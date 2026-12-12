@@ -38,10 +38,10 @@ pub(crate) enum Act {
     NewRoll,
     Ungroup,
     NewProject,
-    /// Opens the projects to add to beside it, each line then `AddToProject`.
+    /// Opens a submenu beside it: the projects to add to, each line then `AddToProject`, or those to leave.
     AddTo,
     AddToProject(usize),
-    RemoveFromProject,
+    RemoveFromProject(oni_settings::Id),
     Export,
     Reset,
     /// A part's name over its lines, out of reach.
@@ -215,7 +215,8 @@ impl Studio {
     fn popup_act(&mut self, act: Act, window: &mut Window, cx: &mut Context<Self>) {
         match act {
             Act::Edit => self.edit_scope(cx),
-            Act::Reveal => oni_engine::system::reveal_all(&self.targets().iter().map(PathBuf::from).collect::<Vec<_>>()),
+            // The Finder shows what the disk holds: a photo whose original is away is left out, as its line counts.
+            Act::Reveal => oni_engine::system::reveal_all(&self.targets().iter().filter(|p| !self.gallery.away.contains_key(*p)).map(PathBuf::from).collect::<Vec<_>>()),
             Act::Copy => self.copy_settings(cx),
             Act::Paste => self.paste_settings(window, cx),
             Act::Trash => self.move_to_trash(cx),
@@ -237,7 +238,7 @@ impl Studio {
             Act::NewProject => self.new_project_named(false, window, cx),
             Act::AddTo | Act::Heading => {}
             Act::AddToProject(i) => self.add_to_project(i, cx),
-            Act::RemoveFromProject => self.remove_from_project(cx),
+            Act::RemoveFromProject(id) => self.remove_from(id, cx),
             // The sheet keeps the photos it opened on: a tree row's is written as its sidecar keeps it, the open one left open.
             Act::Export => self.toggle_export_sheet(cx),
             Act::Reset if self.scope.is_some() => self.reset_scope(),

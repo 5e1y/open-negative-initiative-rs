@@ -1,10 +1,10 @@
 //! The registry: every parameter declared once, tab by tab, in the panel's order.
 
 use crate::automation::{Automation, Balance, WhitePoint};
-use crate::control::{Bend, Choice, Control, Drawing, Drawn, Entry, Notches, Slider, Switch};
+use crate::control::{Bend, Choice, Control, Drawing, Drawn, Entry, Fill, Hue, Notches, Slider, Switch};
 use crate::readout::{Axis, Readout};
 use crate::{Formula, Param, Prefs, Rest, Stage, Tab};
-use oni_core::knob::Knob;
+use oni_core::knob::{Channel, Knob};
 use oni_settings::PipelineSettings;
 
 mod colour;
@@ -44,30 +44,48 @@ fn coloured(s: &PipelineSettings, _: Prefs) -> bool {
     !s.is_monochrome()
 }
 
+/// A parameter laid by `control`, shown on every photo, nothing more to it.
+fn param(id: &'static str, label: &'static str, at: (Tab, &'static str), stage: Stage, formula: Formula, control: Control) -> Param {
+    let (tab, block) = at;
+    Param { id, label, turned: None, tab, block, formula, control, stage, automations: Vec::new(), shown: always, clears: None, told: None, idle: never }
+}
+
+/// A channel's track from its complement to its own hue, as a move along it turns the print.
+fn bipolar(c: Channel) -> Fill {
+    match c {
+        Channel::Red => Fill::Bipolar(Hue::Cyan, Hue::Red),
+        Channel::Green => Fill::Bipolar(Hue::Magenta, Hue::Green),
+        Channel::Blue => Fill::Bipolar(Hue::Yellow, Hue::Blue),
+    }
+}
+
+fn never(_: &PipelineSettings) -> bool {
+    false
+}
+
 /// A slider, shown on every photo.
 fn slider(id: &'static str, label: &'static str, at: (Tab, &'static str), stage: Stage, formula: Formula, control: Slider) -> Param {
-    Param { id, label, turned: None, tab: at.0, block: at.1, formula, control: Control::Slider(control), stage, automations: Vec::new(), shown: always, clears: None }
+    param(id, label, at, stage, formula, Control::Slider(control))
 }
 
 /// A choice laid as a menu.
 fn choice(id: &'static str, label: &'static str, at: (Tab, &'static str), stage: Stage, formula: Formula, choice: Choice) -> Param {
-    Param { id, label, turned: None, tab: at.0, block: at.1, formula, control: Control::Choice(choice), stage, automations: Vec::new(), shown: always, clears: None }
+    param(id, label, at, stage, formula, Control::Choice(choice))
 }
 
 /// A switch, shown on every photo.
 fn switch(id: &'static str, label: &'static str, at: (Tab, &'static str), stage: Stage, formula: Formula, switch: Switch) -> Param {
-    Param { id, label, turned: None, tab: at.0, block: at.1, formula, control: Control::Switch(switch), stage, automations: Vec::new(), shown: always, clears: None }
+    param(id, label, at, stage, formula, Control::Switch(switch))
 }
 
 /// A plot of several values, its rest laid by `rest`.
 fn drawn(id: &'static str, at: (Tab, &'static str), stage: Stage, formula: Formula, drawn: Drawn, rest: fn(&mut PipelineSettings)) -> Param {
-    let control = Control::Drawn(drawn);
-    Param { id, label: at.1, turned: None, tab: at.0, block: at.1, formula, control, stage, automations: Vec::new(), shown: always, clears: Some(rest) }
+    Param { clears: Some(rest), ..param(id, at.1, at, stage, formula, Control::Drawn(drawn)) }
 }
 
 /// Keys, one each of `automations`.
 fn keys(id: &'static str, label: &'static str, at: (Tab, &'static str), stage: Stage, formula: Formula, automations: Vec<Box<dyn Automation>>) -> Param {
-    Param { id, label, turned: None, tab: at.0, block: at.1, formula, control: Control::Keys, stage, automations, shown: always, clears: None }
+    Param { automations, ..param(id, label, at, stage, formula, Control::Keys) }
 }
 
 /// The builder's touches on a declared parameter.
@@ -82,6 +100,8 @@ trait Touch {
     fn turned(self, label: &'static str) -> Self;
     fn automation(self, a: Box<dyn Automation>) -> Self;
     fn clears(self, f: fn(&mut PipelineSettings)) -> Self;
+    fn told(self, f: fn(&PipelineSettings) -> Option<String>) -> Self;
+    fn idle(self, f: fn(&PipelineSettings) -> bool) -> Self;
 }
 
 impl Touch for Param {
@@ -126,6 +146,16 @@ impl Touch for Param {
 
     fn clears(mut self, f: fn(&mut PipelineSettings)) -> Self {
         self.clears = Some(f);
+        self
+    }
+
+    fn told(mut self, f: fn(&PipelineSettings) -> Option<String>) -> Self {
+        self.told = Some(f);
+        self
+    }
+
+    fn idle(mut self, f: fn(&PipelineSettings) -> bool) -> Self {
+        self.idle = f;
         self
     }
 }

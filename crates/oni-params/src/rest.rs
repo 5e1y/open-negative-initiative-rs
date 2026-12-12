@@ -61,6 +61,13 @@ pub fn block(tab: Tab, name: &str, prefs: Prefs, eyes: &dyn Eyes, path: &str, li
     params.iter().flat_map(|p| &p.automations).fold(next, |next, a| a.rest(eyes, path, live, next))
 }
 
+/// Whether the photo `s` stands off what its block's reset writes on what it keeps, a parameter it shows moved or a
+/// texture laid: what the block's Reset key shows by.
+pub fn off(tab: Tab, name: &str, prefs: Prefs, s: &PipelineSettings) -> bool {
+    let rest = block(tab, name, prefs, &Unread, "", s);
+    crate::in_block(tab, name).filter(|p| (p.shown)(s, prefs)).any(|p| p.off(s, &rest))
+}
+
 /// Eyes that read nothing and keep nothing by path: a frame shown with the open one rests on what its own settings keep.
 pub struct Unread;
 

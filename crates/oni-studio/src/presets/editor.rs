@@ -79,7 +79,7 @@ impl Studio {
             return;
         }
         if let Err(e) = presets::save(&p, &self.presets_folder()) {
-            self.notice.tell("", e.to_string());
+            self.say_in_status(e.to_string(), cx);
         }
         self.repick(id);
         cx.notify();

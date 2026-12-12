@@ -42,9 +42,17 @@ impl Tab {
         match self {
             Tab::Roll => oni_i18n::marked("Roll"),
             Tab::Crop => oni_i18n::marked("Crop"),
-            Tab::Colour => "Colour",
-            Tab::Details => "Details",
+            Tab::Colour => oni_i18n::marked("Colour"),
+            Tab::Details => oni_i18n::marked("Details"),
             Tab::Dedust => oni_i18n::marked("De-dust"),
+        }
+    }
+
+    /// The name its tab shows on `s`: a digital photo has no roll of film, its first pane holding where it came from.
+    pub fn label_on(self, s: &PipelineSettings) -> &'static str {
+        match self {
+            Tab::Roll if s.mode.is_digital() => oni_i18n::marked("Source"),
+            tab => tab.name(),
         }
     }
 
@@ -89,12 +97,24 @@ pub struct Param {
     pub shown: fn(&PipelineSettings, Prefs) -> bool,
     /// What its block's reset takes away besides its value: the texture it applies, picked elsewhere.
     pub clears: Option<fn(&mut PipelineSettings)>,
+    /// What the panel says under it on the photo: a value its control leaves out, kept in sight.
+    pub told: Option<fn(&PipelineSettings) -> Option<String>>,
+    /// Whether the render leaves it out on the photo: shown out of reach, its value kept.
+    pub idle: fn(&PipelineSettings) -> bool,
 }
 
 impl Param {
     /// The label the panel shows on `s`, its ends in the order the hand reaches them.
     pub fn label_on(&self, s: &PipelineSettings) -> &'static str {
         self.turned.filter(|_| s.mode.inverts_gain_sense()).unwrap_or(self.label)
+    }
+
+    /// What its track shows on `s`: a bipolar one's hues swapped where its label turns, each under the end it names.
+    pub fn lit_on(&self, s: &PipelineSettings) -> control::Fill {
+        match self.slider().map_or(control::Fill::Level, Slider::lit) {
+            control::Fill::Bipolar(low, high) if self.turned.is_some() && s.mode.inverts_gain_sense() => control::Fill::Bipolar(high, low),
+            fill => fill,
+        }
     }
 
     pub fn slider(&self) -> Option<&Slider> {
@@ -131,6 +151,22 @@ impl Param {
                 (c.chosen)(&rest) != (c.chosen)(s)
             }),
             _ => false,
+        }
+    }
+
+    /// Whether the photo `s` stands off `rest`, what its block's reset writes: its value, or what that reset clears.
+    pub fn off(&self, s: &PipelineSettings, rest: &PipelineSettings) -> bool {
+        let cleared = |clear: fn(&mut PipelineSettings)| {
+            let mut c = s.clone();
+            clear(&mut c);
+            c != *s
+        };
+        match &self.control {
+            Control::Slider(k) => (k.knob.get(s) - k.knob.get(rest)).abs() > 1e-6 || self.clears.is_some_and(cleared),
+            Control::Drawn(d) => (d.moved)(s),
+            Control::Switch(w) => (w.on)(s) != (w.on)(rest),
+            Control::Choice(c) => (c.chosen)(s) != (c.chosen)(rest),
+            Control::Keys => false,
         }
     }
 
@@ -177,6 +213,9 @@ pub const FOLDED: [&str; 11] = [
     registry::MIXER,
     registry::SATURATION,
 ];
+
+/// The blocks whose head holds no Reset key: their values come back one at a time, or with the photo's own Reset.
+pub const UNRESET: [&str; 2] = [oni_i18n::marked("Tone"), oni_i18n::marked("Straighten")];
 
 /// The blocks of `tab`, in the panel's order, the drawn editors last.
 pub fn blocks(tab: Tab) -> Vec<&'static str> {

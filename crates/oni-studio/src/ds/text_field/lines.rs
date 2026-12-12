@@ -186,10 +186,19 @@ pub enum Look {
 /// What a field lays before its words, asked of them at each frame: The Lens DB's disc on a name it gives.
 pub type Lead = std::rc::Rc<dyn Fn(&str, &App) -> Option<gpui::AnyElement>>;
 
-/// The field's frame for its look, its edge lit by the focus.
+/// The corner the keyboard's ring rounds a field of `look` at; none for a field read, or laid inside another's face.
+pub fn ring_radius(look: Look) -> Option<Pixels> {
+    match look {
+        Look::Box | Look::Title => Some(theme::radius_badge()),
+        Look::Well | Look::Menu => Some(theme::radius_card()),
+        Look::Bare | Look::Read => None,
+    }
+}
+
+/// The field's frame for its look, its edge lit by the focus inside the keyboard's ring.
 pub fn dressed(d: gpui::Div, look: Look, focused: bool, rows: usize) -> gpui::Div {
     use gpui::{FontWeight, Styled, prelude::FluentBuilder, px, transparent_black};
-    let edge = if focused { c(theme::ACCENT) } else { transparent_black() };
+    let edge = if focused { c(theme::FIELD_RIM) } else { transparent_black() };
     let framed = |d: gpui::Div| {
         let d = if rows > 1 { d.py(px(theme::SPACE_XS)) } else { d.h(px(26.0)) };
         d.flex().items_center().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT)).border_1()
@@ -197,7 +206,7 @@ pub fn dressed(d: gpui::Div, look: Look, focused: bool, rows: usize) -> gpui::Di
     let d = if look == Look::Read { d } else { framed(d) };
     match look {
         Look::Read => d,
-        Look::Box => d.px(px(theme::SPACE_SM)).rounded(theme::radius_badge()).bg(c(theme::KEYCAP)).border_color(c(if focused { theme::ACCENT } else { theme::SEPARATOR })),
+        Look::Box => d.px(px(theme::SPACE_SM)).rounded(theme::radius_badge()).bg(c(theme::KEYCAP)).border_color(c(if focused { theme::FIELD_RIM } else { theme::SEPARATOR })),
         Look::Well | Look::Menu => {
             let d = d.h(px(theme::WELL)).px(px(theme::SPACE_MD)).rounded(theme::radius_card()).bg(c(theme::CANVAS)).border_color(edge);
             d.when(look == Look::Menu, |d| d.pr(px(theme::SPACE_MD + theme::CHEVRON + theme::SPACE_XS)))

@@ -2,8 +2,12 @@
 //! support folder, which an export's EXIF reads offline.
 
 pub mod account;
+pub mod card;
 pub mod known;
+pub mod mark;
+pub mod offer;
 pub mod search;
+pub mod sheet;
 pub mod view;
 
 use crate::studio::Studio;
@@ -73,6 +77,11 @@ pub struct Kit {
     /// The known field whose list is dropped, and the number of its opening, so its fade plays once.
     pub dropped: Option<(known::KnownAt, u64)>,
     pub openings: u64,
+    /// The piece whose More is dropped, and the sheet's kinds while dropped.
+    pub menu: Option<(Kind, usize, crate::ds::dropdown::Dropped)>,
+    pub kinds: Option<crate::ds::dropdown::Dropped>,
+    /// The bodies' and the lenses' blocks folded in the Kit's column.
+    pub folded: [bool; 2],
     /// The known field that opened the search, given the keys back once the search closes.
     pub searched_from: Option<known::KnownAt>,
     /// Each known field's lists dropped and closed with its keys, for the field laid last where it stands.
@@ -137,9 +146,10 @@ impl Kit {
         self.kept.named(kind, name).map(|p| p.name.clone())
     }
 
-    /// The sheet's words, answers, filters and picks forgotten, as a sheet opened again starts bare.
+    /// The sheet's words, answers, filters, picks and menus forgotten, as a sheet opened again starts bare.
     pub fn clear_search(&mut self) {
         self.asked += 1;
+        (self.menu, self.kinds) = (None, None);
         (self.found, self.picks, self.searching, self.settle) = (Vec::new(), Vec::new(), false, None);
         self.searched.clear();
         self.typed.clear();

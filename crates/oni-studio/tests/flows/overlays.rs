@@ -202,5 +202,5 @@ fn a_key_s_tip_says_what_its_press_does() {
     assert!(root.state("bare")["tip"].is_null(), "no tip unasked");
     assert_eq!(root.state("crop")["tip"], "Copies this photo's crop: its frame, ratio, angle, turns, mirrors and measuring window.");
     assert_eq!(root.state("soft")["tip"], "Turns the frame's light halfway to grey, on the photos selected", "an automation's tip comes from the registry");
-    assert_eq!(root.state("plus")["tip"], "Exposure +: higher", "a slider's key names the slider and the way");
+    assert_eq!(root.state("plus")["tip"], "Exposure +: higher by 0.03 EV", "a slider's key names the slider, the way and its step");
 }

@@ -15,9 +15,9 @@ thread_local! {
     static SHOWN: Cell<Shown> = const { Cell::new(Shown { cmy: false, sheet: false }) };
 }
 
-/// What the studio shows as it lays its frame, which the notes laid in it follow.
+/// What the studio shows as it lays its frame, which the notes laid in it follow: a sheet edited or exported.
 pub fn follow(studio: &crate::studio::Studio) {
-    let sheet = studio.editing && studio.settings().sheet.is_some();
+    let sheet = studio.editing && studio.settings().sheet.is_some() || studio.export.sheet.open && studio.on_contact_sheet();
     SHOWN.set(Shown { cmy: studio.prefs.enlarger, sheet });
 }
 
@@ -51,6 +51,7 @@ pub fn note_in(title: &str, shown: Shown) -> Option<&'static str> {
             "The space the canvas shows and the export writes. Pick the one your lab or printer asks for; Custom converts into an installed ICC \
                 profile.",
         ),
+        "Size" if shown.sheet => tr("The whole sheet's pixels. Empty is full resolution; nothing is enlarged."),
         "Size" => tr(
             "The first photo's pixels; the edge you type caps the same edge, long or short, on every photo. Empty is full resolution; nothing is enlarged.",
         ),

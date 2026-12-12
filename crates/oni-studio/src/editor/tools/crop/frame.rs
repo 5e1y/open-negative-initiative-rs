@@ -130,9 +130,7 @@ impl Studio {
         let crop = self.armed() == Some(Armed::Crop);
         let room = (f64::from(bounds.size.width), f64::from(bounds.size.height));
         let mut marks = crate::ds::frame::marks(shown, room, crop, held.or(self.editor.gesture.over), held.is_some());
-        let full = self.canvas.read(cx).shown.as_ref().map(|s| s.full);
-        if let (Some(full), true, true) = (full, held.is_some(), crop) {
-            let (w, h) = self.settings().geometry.kept_pixels(full);
+        if let (Some((w, h)), true, true) = (self.kept_size(cx), held.is_some(), crop) {
             marks.push(size_badge(format!("{w:.0} × {h:.0}"), shown, room));
         }
         if self.editor.gesture.keys && held.is_none() {

@@ -69,7 +69,8 @@ impl Studio {
             // Out of reach, it promises no folder inside.
             let empty = away.is_some() || nav.model.listings.get(path).is_some_and(Vec::is_empty);
             let chosen = nav.model.selected.as_deref() == Some(path.as_str()) && !heading;
-            let picked = chosen && self.on_a_roll();
+            // Lit while its roll shows: the ONI Trash lights its own row.
+            let picked = chosen && self.on_a_roll() && !self.gallery.trash_open;
             let (fold, click, asked) = (path.clone(), path.clone(), path.clone());
             let title = if heading { tr("Library").to_string() } else { paths::name(path) };
             let mark = (!empty).then(|| super::rows::chevron(&format!("nav-{}", super::rows::node(path)), open, &title));

@@ -1,6 +1,6 @@
-//! A tile's marks over its picture: its medal or, under the hand, its medal keys; an RGB frame's seal, a format no reader
-//! takes or its JPEG's tag; an original out of reach faded under its state's disc, and where it was or that the cloud
-//! keeps it said under the hand.
+//! A tile's marks over its picture: its medal or, under the hand where they fit, its medal keys; an RGB frame's seal, a
+//! format no reader takes or its JPEG's tag; an original out of reach faded under its state's disc; what holds the photo
+//! back said under the hand anywhere on the tile.
 
 use crate::ds::marks::{self, Metal};
 use crate::ds::Told;
@@ -17,6 +17,12 @@ use oni_library::presence::{Away, Presence};
 /// them still reaches the photo.
 pub fn keys_fit(w: f32, h: f32) -> bool {
     3.0 * TILE_KEY + 2.0 * marks::INSET <= w && 2.0 * TILE_KEY <= h
+}
+
+/// Whether a tile's medal keys stand in for its medal under the hand: outside the ONI Trash, its original at hand and
+/// room for them; elsewhere its medal stays.
+pub fn keyed(trash_open: bool, away: bool, (w, h): (f32, f32)) -> bool {
+    !trash_open && !away && keys_fit(w, h)
 }
 
 /// An RGB frame's seal in words and foil: RGB, or the pass gone and where it was.
@@ -49,27 +55,30 @@ impl Studio {
         let Some(path) = self.paths.get(i) else { return Vec::new() };
         let away = self.gallery.away.get(path).copied();
         let mut out = Vec::new();
-        if away.is_none() && self.gallery.cloud.contains(path) {
-            let cloud = div().id(SharedString::from(format!("tile-{i}-cloud"))).absolute().inset_0();
-            out.push(cloud.told(tr("In the cloud: opening it downloads it")).into_any_element());
+        let presence = away.map(|p| away_words(p, path, &Computer::system()));
+        // A note on the whole tile, under the hand wherever it lies on it: where its original was, that the cloud keeps it,
+        // that no reader takes its format, or which of its passes is gone.
+        let seal = self.gallery.seals.get(path).map(seal_words);
+        let cloud = || self.gallery.cloud.contains(path).then(|| tr("In the cloud: opening it downloads it").to_string());
+        let note = presence.as_ref().map(|(note, _)| note.clone()).or_else(cloud).or_else(|| seal.as_ref().and_then(|s| s.2.clone()));
+        if let Some(note) = note {
+            out.push(div().id(SharedString::from(format!("tile-{i}-note"))).absolute().inset_0().told(note).into_any_element());
         }
-        if let Some(badge) = self.tile_badge(path, group.clone()) {
+        let keys = keyed(self.gallery.trash_open, away.is_some(), (w, h));
+        if let Some(badge) = self.tile_badge(path, keys.then(|| group.clone())) {
             out.push(badge.into_any_element());
         }
-        if !self.gallery.trash_open && away.is_none() && keys_fit(w, h) {
+        if keys {
             out.push(self.tile_keys(i, group.clone(), cx).into_any_element());
         }
         let corner = |d: gpui::Div| d.absolute().right(gpui::px(marks::INSET)).bottom(gpui::px(marks::INSET));
-        if let Some(seal) = self.gallery.seals.get(path) {
-            let (words, metal, note) = seal_words(seal);
-            let seal = div().id(SharedString::from(format!("tile-{i}-seal"))).child(marks::seal(words, metal));
-            out.push(corner(div()).child(match note { Some(n) => seal.told(n), None => seal }).into_any_element());
+        if let Some((words, metal, _)) = seal {
+            out.push(corner(div()).child(marks::seal(words, metal)).into_any_element());
         } else if let Some(tag) = self.gallery.companions.get(path) {
             out.push(corner(div()).child(marks::tag(tag.clone())).into_any_element());
         }
-        if let Some(presence) = away {
-            let (note, glyph) = away_words(presence, path, &Computer::system());
-            let disc = div().id(SharedString::from(format!("tile-{i}-away"))).child(marks::disc(glyph)).told(note);
+        if let Some((_, glyph)) = presence {
+            let disc = div().id(SharedString::from(format!("tile-{i}-away"))).child(marks::disc(glyph));
             out.push(div().absolute().right(gpui::px(marks::INSET)).top(gpui::px(marks::INSET)).child(disc).into_any_element());
         }
         out
@@ -87,6 +96,16 @@ mod tests {
         // Twins: a hair narrower or shorter and the keys stay away.
         assert!(!keys_fit(least - 1.0, 2.0 * TILE_KEY));
         assert!(!keys_fit(least, 2.0 * TILE_KEY - 1.0));
+    }
+
+    #[test]
+    fn a_tile_s_medal_gives_way_under_the_hand_only_where_its_keys_stand_in() {
+        let room = (3.0 * TILE_KEY + 2.0 * marks::INSET, 2.0 * TILE_KEY);
+        assert!(keyed(false, false, room), "a folder's tile with room shows its keys in place of its medal");
+        // Twins: the ONI Trash, an original out of reach and a tile too small keep the medal under the hand.
+        assert!(!keyed(true, false, room));
+        assert!(!keyed(false, true, room));
+        assert!(!keyed(false, false, (room.0 - 1.0, room.1)));
     }
 
     #[test]

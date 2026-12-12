@@ -1,5 +1,6 @@
-//! The grid's keys: the arrows walk its cells and rows band by band, ⇧ selecting from the anchor to the tile reached,
-//! each step scrolled into view; Return opens the tile the keys stand on; ⌘A completes the bands the selection touches.
+//! The grid's picks: a press with ⌘ or ⇧; the arrows walking its cells and rows band by band, ⇧ selecting the run from
+//! the anchor to the tile reached, each step scrolled into view; Return opens the tile the keys stand on; ⌘A completes
+//! the bands the selection touches, or every photo a filter shows.
 
 use crate::studio::Studio;
 use gpui::Context;
@@ -55,6 +56,27 @@ pub fn destination(index: usize, step: Step, blocks: &[usize], columns: usize) -
     (first + column).min(last) as usize
 }
 
+/// The photos of `order` from `a` to `b`, either first.
+pub fn run(order: &[usize], a: usize, b: usize) -> BTreeSet<usize> {
+    let (from, to) = (order.iter().position(|&j| j == a), order.iter().position(|&j| j == b));
+    from.zip(to).map(|(f, t)| order[f.min(t)..=f.max(t)].iter().copied().collect()).unwrap_or_default()
+}
+
+/// A press with ⌘ or ⇧ on photo `i` of `order`, the photos as shown, `anchor` the last plain or ⌘ press: ⌘ takes it in
+/// or out and anchors it, down to no selection; ⇧ adds the run from the anchor, kept. None for a plain press, or a ⇧
+/// press with no anchor shown, which picks the photo alone. The selection and the anchor.
+pub fn picked(selected: &BTreeSet<usize>, anchor: Option<usize>, order: &[usize], i: usize, command: bool, shift: bool) -> Option<(BTreeSet<usize>, usize)> {
+    if command {
+        let mut next = selected.clone();
+        if !next.remove(&i) {
+            next.insert(i);
+        }
+        return Some((next, i));
+    }
+    let anchor = anchor.filter(|a| order.contains(a) && order.contains(&i))?;
+    shift.then(|| (selected.iter().copied().chain(run(order, anchor, i)).collect(), anchor))
+}
+
 /// ⌘A's bands: those holding the selection, else the open photo's, else the last; by their cells' ranges.
 pub fn completed(bands: &[std::ops::Range<usize>], selected: &BTreeSet<usize>, open: Option<usize>) -> Vec<usize> {
     let touched: Vec<usize> = (0..bands.len()).filter(|&b| bands[b].clone().any(|k| selected.contains(&k))).collect();
@@ -66,12 +88,23 @@ pub fn completed(bands: &[std::ops::Range<usize>], selected: &BTreeSet<usize>, o
 }
 
 impl Studio {
-    /// An arrow in the grid: the tile beside or a row away, alone selected, or with ⇧ joined to the selection from the
-    /// anchor; scrolled into view.
+    /// Where ⇧ runs from: the photo last pressed or reached, none while the ground has let it go and nothing is picked.
+    pub fn anchor(&self) -> Option<usize> {
+        (!(self.gallery.let_go && self.selected.is_empty())).then_some(self.index)
+    }
+
+    /// The tile the keys stand on, ringed: the cursor while the selection holds it, as a gesture picking elsewhere
+    /// leaves it behind.
+    pub fn cursor(&self) -> Option<usize> {
+        self.gallery.cursor.filter(|c| self.selected.contains(c))
+    }
+
+    /// An arrow in the grid: the tile beside or a row away, alone selected, or with ⇧ the run from the anchor to it in
+    /// place of the selection; scrolled into view. At the grid's edge it reaches none and changes nothing.
     pub fn select_by(&mut self, key: &str, shift: bool, cx: &mut Context<Self>) {
         let Some(laid) = self.gallery.laid.as_ref() else { return };
         let blocks: Vec<usize> = laid.layout.bands.iter().map(|b| b.count).collect();
-        let from = self.gallery.cursor.unwrap_or(self.index);
+        let from = self.cursor().unwrap_or(self.index);
         let step = match key {
             "left" => Step::Cells(-1),
             "right" => Step::Cells(1),
@@ -80,34 +113,40 @@ impl Studio {
         };
         let here = laid.cell_of(from);
         let to = here.map_or(0, |h| destination(h, step, &blocks, laid.layout.columns));
-        let Some(&reached) = laid.order.get(to) else { return };
-        if shift && let (Some(a), true) = (laid.cell_of(self.index), here.is_some()) {
-            self.selected.extend(laid.order[a.min(to)..=a.max(to)].iter().copied());
-        } else {
-            self.index = reached;
-            self.selected = BTreeSet::from([reached]);
+        let Some(&reached) = laid.order.get(to).filter(|_| here != Some(to)) else { return };
+        match self.anchor().filter(|a| shift && here.is_some() && laid.cell_of(*a).is_some()) {
+            Some(anchor) => self.selected = run(&laid.order, anchor, reached),
+            None => (self.index, self.selected) = (reached, BTreeSet::from([reached])),
         }
-        self.gallery.kit_asked = false;
+        (self.gallery.kit_asked, self.gallery.let_go) = (false, false);
         (self.gallery.cursor, self.gallery.aim) = (Some(reached), Some(reached));
         cx.notify();
     }
 
     /// Return in the grid: the tile the keys stand on opened, else the photo selected.
     pub fn open_cursor(&mut self, cx: &mut Context<Self>) {
-        if let Some(c) = self.gallery.cursor.take() {
+        if let Some(c) = self.cursor() {
             self.index = c;
         }
+        self.gallery.cursor = None;
         self.edit(cx);
     }
 
-    /// ⌘A in the grid: the selection completed with every photo of the bands it touches.
+    /// ⌘A in the grid: the selection completed with every photo of the bands it touches, or under a filter with every
+    /// photo shown; an anchor left out moves onto the first photo picked, revealed.
     pub fn select_bands(&mut self, cx: &mut Context<Self>) {
         let Some(laid) = self.gallery.laid.as_ref() else { return };
-        let ranges: Vec<_> = laid.layout.bands.iter().map(|b| b.start..b.start + b.count).collect();
+        let ranges: Vec<_> = match self.gallery.filter.cuts() && !self.gallery.trash_open {
+            true => std::iter::once(0..laid.order.len()).collect(),
+            false => laid.layout.bands.iter().map(|b| b.start..b.start + b.count).collect(),
+        };
         let cells: BTreeSet<usize> = laid.order.iter().enumerate().filter(|(_, i)| self.selected.contains(i)).map(|(k, _)| k).collect();
         let bands = completed(&ranges, &cells, laid.cell_of(self.index));
         let whole: Vec<usize> = bands.into_iter().flat_map(|b| ranges[b].clone()).filter_map(|k| laid.order.get(k).copied()).collect();
         self.selected.extend(whole);
+        if let Some(&first) = laid.order.iter().find(|i| self.selected.contains(i)).filter(|_| !self.selected.contains(&self.index)) {
+            (self.index, self.gallery.aim) = (first, Some(first));
+        }
         cx.notify();
     }
 }
@@ -127,6 +166,36 @@ mod tests {
         assert_eq!(destination(0, Step::Cells(-1), &blocks, 4), 0);
         // Twin: a flat jump of the columns would cross the band unseen.
         assert_ne!(destination(1, Step::Rows(1), &blocks, 4), 1 + 4);
+    }
+
+    #[test]
+    fn a_command_press_toggles_and_anchors_down_to_none_and_a_shift_press_adds_the_run_shown() {
+        let order = [0, 1, 2, 3, 4, 5, 6, 7];
+        let (none, at) = picked(&BTreeSet::from([3]), Some(3), &order, 3, true, false).expect("⌘ picks");
+        assert!(none.is_empty() && at == 3, "⌘ on the one selected leaves none, anchored there");
+        let (two, at) = picked(&BTreeSet::from([0]), Some(0), &order, 5, true, false).expect("⌘ picks");
+        assert_eq!((two.clone(), at), (BTreeSet::from([0, 5]), 5));
+        let (grown, at) = picked(&two, Some(5), &order, 7, false, true).expect("⇧ picks");
+        assert_eq!((grown.clone(), at), (BTreeSet::from([0, 5, 6, 7]), 5), "⇧ keeps the earlier picks and the anchor");
+        // Twin: a run replacing the selection would drop the photo picked first.
+        assert_ne!(grown, run(&order, 5, 7));
+        assert_eq!(picked(&two, Some(5), &order, 7, false, false), None, "a plain press picks the photo alone");
+        assert_eq!(picked(&two, Some(9), &order, 7, false, true), None, "a ⇧ press whose anchor is not shown too");
+        assert_eq!(picked(&BTreeSet::new(), None, &order, 7, false, true), None, "and one whose anchor the ground let go");
+        // Twin: the same press from an anchor still held adds its run.
+        assert!(picked(&BTreeSet::new(), Some(2), &order, 7, false, true).is_some());
+        // The run follows the order shown, not the photos' places in the folder.
+        assert_eq!(run(&[4, 0, 2, 1], 0, 1), BTreeSet::from([0, 1, 2]));
+    }
+
+    #[test]
+    fn a_shift_arrow_back_shrinks_the_run_to_the_anchor() {
+        let order = [0, 1, 2, 3];
+        assert_eq!(run(&order, 0, 2), BTreeSet::from([0, 1, 2]));
+        assert_eq!(run(&order, 0, 1), BTreeSet::from([0, 1]), "⇧← after ⇧→→ leaves the cell walked past");
+        // Twin: the run grown from what was selected keeps the cell left behind.
+        let grown: BTreeSet<usize> = run(&order, 0, 2).union(&run(&order, 0, 1)).copied().collect();
+        assert_ne!(grown, run(&order, 0, 1));
     }
 
     #[test]

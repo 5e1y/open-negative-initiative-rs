@@ -42,3 +42,8 @@ pub const RAISE_DROP: f32 = 3.0;
 pub const RAISE_BLUR: f32 = 8.0;
 /// The lit line's ends, this share of the corner's radius in from the sides.
 pub const RAISE_LIGHT_END: f32 = 0.6;
+/// A block's title engraved as a camera's marking: the groove's shade a line above its letters, none over the light
+/// ground's dark ones, where it smudges, and its lit edge a line below.
+pub const GROOVE: Colour = Colour::new(0x00000073, 0x00000000);
+pub const GROOVE_LIGHT: Colour = Colour::new(0xffffff0f, 0xffffffcc);
+pub const ENGRAVE: f32 = 1.0;

@@ -142,7 +142,7 @@ impl Fit {
         let tabs = 2.0 * theme::STEP_TAB;
         let steps = Widths { whole: history + tabs + 2.0 * gap + rule, compact: glyphs(2) + tabs + gap, bare: glyphs(2) + tabs + gap };
         let own = Widths { whole: keys(&[tr("Feedback"), tr("Settings")]), compact: glyphs(2), bare: glyphs(2) };
-        let mode = cap(window, tr("Edit")).max(cap(window, tr("Back")));
+        let mode = cap(window, tr("EDIT")).max(cap(window, tr("BACK")));
         Fit { language: Some(oni_i18n::current()), mode, editor, gallery, steps, own, year: year.map(|t| cap(window, t)) }
     }
 

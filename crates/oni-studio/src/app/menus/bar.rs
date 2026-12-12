@@ -29,6 +29,8 @@ pub struct Titles {
     dedusting: bool,
     /// The photos a gesture reaches: the open one, or the gallery's selection.
     count: usize,
+    /// The gallery's targets standing in a roll's group, which Ungroup takes out.
+    members: usize,
     trash_open: bool,
     comparing: bool,
     history: bool,
@@ -63,7 +65,7 @@ fn menus(t: &Titles) -> Vec<Menu> {
     let n = t.count;
     let roll = if n > 1 { tr!("Move {count} Photos into a New Roll…", count = n) } else { tr("Move into a New Roll…").to_string() };
     let paste = if n > 1 { tr!("Paste Settings to {count} Photos", count = n) } else { tr("Paste Settings").to_string() };
-    let ungroup = if n > 1 { tr!("Ungroup {count} Photos", count = n) } else { tr("Ungroup").to_string() };
+    let ungroup = if t.members > 1 { tr!("Ungroup {count} Photos", count = t.members) } else { tr("Ungroup").to_string() };
     let project = if n > 1 { tr!("New Project from {count} Photos", count = n) } else { tr("New Project from This Photo").to_string() };
     let export = if n > 1 { trn("Export Photo…", "Export {n} Photos…", n as u64) } else { tr("Export…").to_string() };
     let mode = if t.editing { tr("Gallery") } else { tr("Editor") };
@@ -193,7 +195,8 @@ impl Studio {
         let presets = self.shelf.held.iter().map(|p| (format!("{} · {}", p.name, carries::label(&p.parameters)), p.name.clone())).collect();
         let (panel_hidden, trash_open) = (self.editor.panel.hidden, self.gallery.trash_open);
         let comparing = self.editor.split.is_some();
-        let t = Titles { filter: self.gallery.filter.clone(), editing: self.editing, undo, redo, mirrored, panel_hidden, count, trash_open, comparing, history: self.editor.history.shown,
+        let members = self.roll_members().len();
+        let t = Titles { filter: self.gallery.filter.clone(), editing: self.editing, undo, redo, mirrored, panel_hidden, count, members, trash_open, comparing, history: self.editor.history.shown,
             stripes: crate::editor::stripes::on(), muted: crate::app::clicks::muted(), projects: self.project_names(), library_hidden: self.editor.library_hidden, presets, apply,
             dedusting: self.editing && self.editor.tab == Tab::Dedust, reach: self.chrome.reach, front: front(cx) };
         if self.menus_laid.as_ref() != Some(&t) {

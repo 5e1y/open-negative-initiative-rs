@@ -150,9 +150,11 @@ impl Studio {
         };
         std::thread::Builder::new().name("film base".into()).spawn(read).expect("film base thread");
         cx.spawn(async move |this, cx| {
-            let Ok((path, laid)) = rx.await else { return };
+            let landed = rx.await;
             let _ = this.update(cx, |this, cx| {
+                // A reading that died lays nothing, and frees the key.
                 this.editor.reading = None;
+                let Ok((path, laid)) = landed else { return cx.notify() };
                 match laid {
                     Some((reference, outcome)) if this.path() == path => {
                         this.editor.film_base.folded = folded;
@@ -175,6 +177,7 @@ impl Studio {
             if p == open { oni_core::balance::opened(&s, outcome.as_ref(), default).unwrap_or(s) } else { s }
         };
         self.store.lay_base(reference, tr(step), followed);
+        self.failure_told(tr(step));
         self.offer();
         self.write_at_rest(cx);
     }

@@ -83,28 +83,28 @@ impl Studio {
         }
     }
 
-    /// Aspect Ratio: the ratios as tabs, and Vertical where the ratio stands either way, as a square does not.
+    /// Aspect Ratio: the ratios as tabs, and Vertical's switch where the ratio stands either way, as a square does not.
     pub fn ratio_block(&self, cx: &Context<Self>) -> AnyElement {
         let g = self.settings().geometry;
         let press = |c: Choice| cx.listener(move |this, _e, _w, cx| this.choose_crop(c, cx));
         let ratios = RATIOS.iter().map(|&(label, r)| ds::segment(format!("crop-ratio-{label}"), tr(label), g.ratio == r).on_click(press(Choice::Ratio(r))));
         let orientable = g.ratio.is_some_and(|r| r != AspectRatio::Square);
-        let vertical = orientable.then(|| ds::flat("crop-vertical", None, tr("Vertical"), g.portrait, true).on_click(press(Choice::Vertical)));
+        let vertical = orientable.then(|| ds::switch("crop-vertical", tr("Vertical"), g.portrait).on_click(press(Choice::Vertical)));
         let body = div().flex().flex_col().gap(px(theme::SPACE_SM)).child(ds::segmented().children(ratios)).children(vertical);
         self.own_block(oni_i18n::marked("Aspect Ratio"), "crop", None, body, cx)
     }
 
-    /// Rotate & Mirror: each turn a key the row's width, a mirror lit while laid, as their names run long in French and
-    /// Spanish.
+    /// Rotate & Mirror: each move a key the row's width, as their names run long in French and Spanish; none lights, the
+    /// photo showing what a mirror laid and the tip what a press does.
     pub fn turns_block(&self, cx: &Context<Self>) -> AnyElement {
         let g = self.settings().geometry;
         let (mirror, flip) = (g.mirrored, g.mirrored_vertically);
         let keys = [
-            (Choice::Rotate, "crop-rotate", "rotate-90", false, tr("Rotate 90° Clockwise")),
-            (Choice::Mirror, "crop-mirror", "mirror", mirror, if mirror { tr("Unmirror left for right") } else { tr("Mirror left for right") }),
-            (Choice::MirrorVertically, "crop-mirror-vertically", "mirror-vertical", flip, if flip { tr("Unmirror top for bottom") } else { tr("Mirror top for bottom") }),
+            (Choice::Rotate, "crop-rotate", "rotate-90", tr("Rotate 90° Clockwise")),
+            (Choice::Mirror, "crop-mirror", "mirror", if mirror { tr("Unmirror left for right") } else { tr("Mirror left for right") }),
+            (Choice::MirrorVertically, "crop-mirror-vertically", "mirror-vertical", if flip { tr("Unmirror top for bottom") } else { tr("Mirror top for bottom") }),
         ];
-        let keys = keys.map(|(c, id, glyph, on, tip)| ds::flat(id, Some(glyph), tr(c.label()), on, true).told(tip).on_click(cx.listener(move |this, _e, _w, cx| this.choose_crop(c, cx))));
+        let keys = keys.map(|(c, id, glyph, tip)| ds::flat(id, Some(glyph), tr(c.label()), false, true).told(tip).on_click(cx.listener(move |this, _e, _w, cx| this.choose_crop(c, cx))));
         let body = div().flex().flex_col().gap(px(theme::SPACE_SM)).children(keys);
         self.own_block(oni_i18n::marked("Rotate & Mirror"), "crop", None, body, cx)
     }

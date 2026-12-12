@@ -7,10 +7,18 @@ use crate::studio::Studio;
 use crate::ds::theme::{self, c};
 use gpui::{AnyElement, Context, Div, SharedString, div, point, prelude::*};
 use crate::ds::theme::px;
-use oni_colour::Space;
 use oni_export::presets::Preset;
 use oni_export::settings::Format;
 use oni_i18n::tr;
+
+/// The export's foot and its two keys laid unseen at their own widths, a gap apart, as the window laid them.
+const FOOT: &str = "export-foot";
+const FOOT_WHOLE: &str = "export-foot-whole";
+
+/// Whether the foot, `room` wide, is too narrow for its keys apart on one line, `whole` wide; unmeasured, it is not.
+pub fn stacked(room: Option<f32>, whole: Option<f32>) -> bool {
+    matches!((room, whole), (Some(room), Some(whole)) if room < whole)
+}
 
 /// The words of the export's key: the photos it writes counted, or the contact sheet.
 pub fn key_title(count: usize, sheet: bool) -> String {
@@ -66,11 +74,15 @@ impl Studio {
         Some(div().absolute().left(px(x)).top(px(y)).w(px(w)).h(px(h)).flex().child(crate::app::card::card().child(lines)))
     }
 
-    /// The first photo's pixels once framed, the full frame a size typed caps: the open photo's as the canvas holds it,
-    /// else the first line's as read.
+    /// The pixels a size typed caps: a contact sheet's whole, else the first photo's once framed, the open photo's as the
+    /// canvas holds it, another's as its line reads it.
     pub(crate) fn export_full(&self, cx: &Context<Self>) -> Option<(f64, f64)> {
         let open = self.editing && self.export_targets().first().is_some_and(|p| p == self.path());
-        if open { self.export_kept_size(cx) } else { self.first_size() }
+        match self.on_contact_sheet() {
+            true => self.sheet_drawn().map(|(size, _)| size),
+            false if open => self.export_kept_size(cx),
+            false => self.first_size(),
+        }
     }
 
     /// The open photo's pixels once framed.
@@ -79,10 +91,18 @@ impl Studio {
         Some(self.settings().geometry.kept_pixels(full))
     }
 
-    /// The file's name under the title, or what a batch or a contact sheet asks next.
-    fn export_subtitle(&self) -> String {
+    /// The file's name under the title, or what a batch or a contact sheet asks next; while an export runs, that this one
+    /// waits for it. A contact sheet under way counts no photo and writes one file.
+    pub(crate) fn export_subtitle(&self) -> String {
         let targets = self.export_targets();
+        let (done, total) = match self.export.written {
+            (_, 0) => (0, 1),
+            written => written,
+        };
         match targets.len() {
+            _ if self.export.running.is_some() => {
+                oni_i18n::tr!("An export is under way, {done} of {total}: this one can start once it ends.", done = done, total = total)
+            }
             n if n > 1 && self.on_contact_sheet() => oni_i18n::tr!("{count} photos on one contact sheet. You will be asked for its name.", count = n),
             n if n > 1 => oni_i18n::tr!("{count} photos. You will be asked for a folder; each file takes the name under its preview.", count = n),
             _ => targets.first().and_then(|p| std::path::Path::new(p).file_name()).map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
@@ -122,11 +142,11 @@ impl Studio {
         let bits = (SharedString::from(tr("Bit depth")), SharedString::from(oni_engine::export::bits(s.format())));
         let exif = ds::caption(tr("EXIF as set beside each photo; nothing of the scanner unless left there"));
         let count = self.export_targets().len();
-        let weight = (!self.on_contact_sheet()).then(|| {
-            let label = if count > 1 { tr("Estimated total size") } else { tr("Estimated size") };
-            (SharedString::from(label), SharedString::from(oni_engine::export::weight(self.export.sheet.weight.weighed, count)))
-        });
-        let facts = ds::facts([pixels, bits].into_iter().chain(weight));
+        // A contact sheet is one file.
+        let files = if self.on_contact_sheet() { 1 } else { count };
+        let label = if files > 1 { tr("Estimated total size") } else { tr("Estimated size") };
+        let weight = (SharedString::from(label), SharedString::from(oni_engine::export::weight(self.export.sheet.weight.weighed, files)));
+        let facts = ds::facts([pixels, bits, weight]);
         let low = low_precision(self.export.sheet.line.low, self.export.sheet.line.paths.len());
         let low = (!low.is_empty()).then(|| ds::note(low, true));
         let facts = div().flex().flex_col().gap(px(theme::SPACE_SM)).p(px(theme::SPACE_MD)).child(facts).children(low).child(exif);
@@ -134,23 +154,35 @@ impl Studio {
         let body = ds::scroller::scrolled_on("export-column", div().flex().flex_col().children(sections)).flex_1().min_h_0();
         let head = div().flex().flex_col().gap(px(theme::SPACE_XS)).p(px(theme::SPACE_MD)).border_b_1().border_color(c(theme::SEPARATOR));
         let head = head.child(ds::title(tr("Export"))).child(ds::note(self.export_subtitle(), false));
+        let foot = div().p(px(theme::SPACE_MD)).child(self.export_foot(count, cx));
+        div().size_full().flex().flex_col().bg(c(theme::PANEL)).child(head).child(body).child(foot)
+    }
+
+    /// Cancel at the left, the commit at the right; too narrow for both apart on one line, the commit takes a line of its
+    /// own under Cancel, across the column, as a row of the two laid unseen measures.
+    fn export_foot(&self, count: usize, cx: &Context<Self>) -> Div {
         // Cancel leaves the sheet, an export under way going on; Return writes nothing, the key alone does.
         let cancel = ds::cap("export-cancel", None, tr("Cancel"), theme::KEYCAP, true).on_click(cx.listener(|this, _e, _w, cx| this.leave_export(cx)));
         let exporting = self.export.running.is_some();
         let title = if exporting { tr("Exporting…").to_string() } else { key_title(count, self.on_contact_sheet()) };
-        let ready = count > 0 && !exporting;
+        // Its file or folder asked, the key waits for the answer.
+        let ready = count > 0 && !exporting && !self.export.asking;
         let go = ds::cap("export-go", None, &title, theme::ACCENT, ready).when(ready, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.export(cx))));
-        let foot = div().flex().justify_between().p(px(theme::SPACE_MD)).child(cancel).child(go);
-        div().size_full().flex().flex_col().bg(c(theme::PANEL)).child(head).child(body).child(foot)
+        let ruler = div().absolute().invisible().flex().gap(px(theme::SPACE_MD)).child(ds::geom::anchor(FOOT_WHOLE));
+        let ruler = ruler.child(ds::cap("export-cancel-ruler", None, tr("Cancel"), theme::KEYCAP, false)).child(ds::cap("export-go-ruler", None, &title, theme::ACCENT, false));
+        let foot = div().relative().flex().flex_col().gap(px(theme::SPACE_SM)).child(ds::geom::anchor(FOOT)).child(ruler);
+        match stacked(ds::geom::get(FOOT).map(|b| f32::from(b.size.width)), ds::geom::get(FOOT_WHOLE).map(|b| f32::from(b.size.width))) {
+            true => foot.child(div().flex().child(cancel)).child(go.w_full()),
+            false => foot.child(div().flex().justify_between().gap(px(theme::SPACE_MD)).child(cancel).child(go)),
+        }
     }
 
     /// The colour space, shared by the canvas and the export, and the profiles while Custom is picked.
     fn space_section(&self, s: &oni_export::Settings, cx: &Context<Self>) -> Div {
         let spaces = [tr("sRGB"), tr("P3"), tr("Adobe RGB"), tr("ProPhoto"), tr("Custom")].map(str::to_string);
-        let custom = matches!(s.space(), Space::Profile(_)) || self.export.sheet.profiles.pending;
-        let space = Space::BUILT_IN.iter().position(|x| x == s.space()).unwrap_or(if custom { Space::BUILT_IN.len() } else { usize::MAX });
+        let space = crate::export::profiles::space_lit(s.space(), self.export.sheet.profiles.pending);
         let section = ds::section(oni_i18n::marked("Colour space")).child(segments("space", &spaces, space, Studio::pick_space, cx));
-        section.child(self.space_notes(s.space())).children(self.profile_section(cx))
+        section.child(self.space_notes(s.space())).children(self.profile_section(false, cx))
     }
 }
 
@@ -174,6 +206,22 @@ mod tests {
         assert_eq!(low_precision(1, 3), "1 of 3 sources are 8-bit: their shadows may band once inverted");
         // Twin: every source 8-bit reads as the lone warning, never as a count.
         assert_ne!(low_precision(3, 3), "3 of 3 sources are 8-bit: their shadows may band once inverted");
+    }
+
+    #[test]
+    fn the_commit_takes_its_own_line_once_the_foot_is_too_narrow_for_both_keys() {
+        assert!(stacked(Some(308.0), Some(316.0)), "a foot narrower than its keys apart stacks them");
+        assert!(!stacked(Some(308.0), Some(300.0)), "twin: one wide enough keeps them on one line");
+        assert!(!stacked(None, Some(316.0)) && !stacked(Some(308.0), None), "unmeasured, the foot lays one line");
+    }
+
+    #[test]
+    fn a_contact_sheets_size_note_speaks_of_the_whole_sheet() {
+        use crate::help::notes::{Shown, note_in};
+        let sheet = note_in("Size", Shown { cmy: false, sheet: true }).unwrap();
+        assert!(sheet.starts_with("The whole sheet's pixels"), "{sheet}");
+        let photo = note_in("Size", Shown::default()).unwrap();
+        assert!(photo.starts_with("The first photo's pixels"), "twin: separate photos keep the first photo's note: {photo}");
     }
 
     #[test]

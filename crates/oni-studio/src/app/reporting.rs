@@ -1,12 +1,12 @@
 //! Report a Bug or Give Feedback: a message and, unless the hand takes it off, the diagnostic log sealed
 //! to the maintainers' key on this computer, posted to the site off this thread; a failure stays on the sheet.
 
+use crate::ds;
 use crate::ds::text_field::{Edited, Field};
 use crate::ds::theme::{self, px};
-use crate::ds::{self, Height, Tone};
 use crate::studio::Studio;
 use gpui::prelude::FluentBuilder as _;
-use gpui::{AnyElement, App, AppContext, Context, Entity, Focusable, InteractiveElement, IntoElement, ParentElement, SharedString};
+use gpui::{AnyElement, App, AppContext, Context, Div, Entity, Focusable, InteractiveElement, IntoElement, ParentElement, SharedString};
 use gpui::{StatefulInteractiveElement, Styled, Window, div};
 use oni_engine::{report, system, timing, web};
 use oni_i18n::tr;
@@ -94,11 +94,6 @@ impl Studio {
         let r = &self.report;
         let title = if r.sent { tr("Thank You") } else { tr("Report a Bug or Give Feedback") };
         let mut card = ds::sheet().w(px(theme::NOTICE_WIDTH)).id("report-card").child(ds::title(title));
-        let commit_word = if r.sent { tr("Done") } else if r.sending { tr("Sending…") } else { tr("Send") };
-        let can = r.sent || (!r.sending && !field.read(cx).text().is_empty());
-        let commit = ds::key_when("report-send", commit_word, Tone::Accent, Height::Regular, can);
-        let commit = commit.when(can, |k| k.on_click(cx.listener(|this, _e, _w, cx| if this.report.sent { this.close_report(cx) } else { this.send_report(cx) })));
-        let mut foot = div().flex().items_center().gap(px(theme::SPACE_SM));
         if r.sent {
             card = card.child(ds::note(tr("Your message is on its way to the people who make ONI. It shows with the others on GitHub, where you can follow it."), false));
         } else {
@@ -107,16 +102,73 @@ impl Studio {
                 this.report.without_log = !this.report.without_log;
                 cx.notify();
             }));
-            let cancel = ds::key("report-cancel", tr("Cancel")).on_click(cx.listener(|this, _e, _w, cx| this.close_report(cx)));
-            let community = ds::key_as("report-community", tr("See Community Feedbacks"), Tone::Bare, Height::Regular).on_click(|_e, _w, _cx| system::open_url(report::ISSUES));
-            foot = foot.child(cancel).child(community);
+            let public = tr("Your message and the app's version become a public issue on GitHub, so leave out anything personal. The log is encrypted on this computer before it leaves.");
             card = card
-                .child(ds::note(tr("Your message and the app's version become a public issue on GitHub, so leave out anything personal. The log is encrypted on this computer before it leaves."), false))
-                .child(field)
+                .child(ds::note(public, false))
+                .child(field.clone())
                 .child(log)
                 .children(r.failure.clone().map(|f| ds::note(f, true)));
         }
-        let card = card.child(foot.child(div().flex_1()).child(commit)).on_mouse_down(gpui::MouseButton::Left, |_e, _w, cx| cx.stop_propagation());
+        let card = card.child(self.report_foot(&field, cx)).on_mouse_down(gpui::MouseButton::Left, |_e, _w, cx| cx.stop_propagation());
         Some(crate::ds::veil("report-veil", card).into_any_element())
+    }
+
+    /// Cancel at the left and Send at the right, keycaps, the community's flat key between; too narrow for the three on
+    /// one line, that key takes a line above, and Send one of its own under the rest once Cancel and Send overrun.
+    fn report_foot(&self, field: &Entity<Field>, cx: &Context<Self>) -> Div {
+        let r = &self.report;
+        let word = if r.sent { tr("Done") } else if r.sending { tr("Sending…") } else { tr("Send") };
+        let can = r.sent || (!r.sending && !field.read(cx).text().is_empty());
+        let commit = ds::cap("report-send", None, word, theme::ACCENT, can);
+        let commit = commit.when(can, |k| k.on_click(cx.listener(|this, _e, _w, cx| if this.report.sent { this.close_report(cx) } else { this.send_report(cx) })));
+        let cancel = (!r.sent).then(|| ds::cap("report-cancel", None, tr("Cancel"), theme::PANEL, true).on_click(cx.listener(|this, _e, _w, cx| this.close_report(cx))));
+        let community = (!r.sent).then(|| {
+            let key = ds::key("report-community", tr("See Community Feedbacks"));
+            key.on_click(|_e, _w, _cx| system::open_url(report::ISSUES))
+        });
+        // The keys laid unseen at their own widths, as the foot would hold them on one line and with its ends alone; each
+        // row as wide as its keys, never stretched to the other's.
+        let row = || div().flex().items_center().gap(px(theme::SPACE_SM));
+        let ends = |id: &str| row().child(ds::geom::anchor(id)).children((!r.sent).then(|| ds::cap("report-cancel-ruler", None, tr("Cancel"), theme::PANEL, false)));
+        let whole = ends(WHOLE).children((!r.sent).then(|| ds::key("report-community-ruler", tr("See Community Feedbacks"))));
+        let whole = whole.child(div()).child(ds::cap("report-send-ruler", None, word, theme::ACCENT, false));
+        let ends = ends(ENDS).child(div()).child(ds::cap("report-send-ruler-end", None, word, theme::ACCENT, false));
+        let rulers = div().absolute().invisible().flex().flex_col().items_start().child(whole).child(ends);
+        let width = |id: &str| ds::geom::get(id).map(|b| f32::from(b.size.width));
+        let (apart, stacked) = folds(width(FOOT), width(WHOLE), width(ENDS));
+        let foot = div().relative().flex().flex_col().gap(px(theme::SPACE_SM)).child(ds::geom::anchor(FOOT)).child(rulers);
+        let (above, beside) = if apart { (community, None) } else { (None, community) };
+        let line = row().children(cancel).children(beside).child(div().flex_1());
+        match stacked {
+            true => foot.children(above.map(|k| row().child(k))).child(line).child(commit.w_full()),
+            false => foot.children(above.map(|k| row().child(k))).child(line.child(commit)),
+        }
+    }
+}
+
+/// The report's foot and its keys laid unseen: on one line, and Cancel and Send alone.
+const FOOT: &str = "report-foot";
+const WHOLE: &str = "report-foot-whole";
+const ENDS: &str = "report-foot-ends";
+
+/// Whether the foot, `room` wide, lays its added key on a line of its own, its keys on one line `whole` wide, and its
+/// commit on one of its own, Cancel and the commit `ends` wide; unmeasured, it lays one line.
+fn folds(room: Option<f32>, whole: Option<f32>, ends: Option<f32>) -> (bool, bool) {
+    let over = |keys: Option<f32>| matches!((room, keys), (Some(room), Some(keys)) if room < keys);
+    (over(whole), over(ends))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::folds;
+
+    #[test]
+    fn the_foot_folds_its_added_key_then_its_commit_as_its_room_narrows() {
+        assert_eq!(folds(Some(400.0), Some(380.0), Some(200.0)), (false, false), "room for the three on one line");
+        assert_eq!(folds(Some(360.0), Some(380.0), Some(200.0)), (true, false), "the community's key takes a line above");
+        assert_eq!(folds(Some(180.0), Some(380.0), Some(200.0)), (true, true), "and Send one of its own under the rest");
+        // Twin: a foot read as wide as its keys would never fold.
+        assert_ne!(folds(Some(360.0), Some(380.0), Some(200.0)), (false, false));
+        assert_eq!(folds(None, Some(380.0), Some(200.0)), (false, false), "unmeasured, one line");
     }
 }

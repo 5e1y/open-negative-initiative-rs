@@ -45,3 +45,11 @@ fn the_app_s_menu_holds_about_services_and_the_system_s_hiding() {
     assert_eq!(app_lines(&menus(&Titles::default())), expected, "the same with another of the app's windows in front");
     assert!(titled(&menus(&Titles::default()), &HideOthers).is_some_and(|t| t != "Show All"), "twin: each line acts as it reads");
 }
+
+#[test]
+fn ungroup_counts_the_photos_in_a_group_not_the_selection() {
+    let laid = |count, members| menus(&Titles { front: true, count, members, ..Titles::default() });
+    assert_eq!(titled(&laid(5, 3), &Ungroup), Some("Ungroup 3 Photos"), "three of the five selected stand in a group");
+    assert_ne!(titled(&laid(5, 3), &Ungroup), Some("Ungroup 5 Photos"), "twin: the selection's count is not the group's");
+    assert_eq!(titled(&laid(5, 1), &Ungroup), Some("Ungroup"), "one member is named bare");
+}

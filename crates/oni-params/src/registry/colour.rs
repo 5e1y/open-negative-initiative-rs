@@ -114,12 +114,20 @@ fn colour() -> Vec<Param> {
         slider("colour.tint", oni_i18n::marked("Tint"), COLOUR, Stage::Negative, negative("magenta's odds against green's, × 2^±EV/2"), Slider::on(Knob::Tint, Print::TINT_RANGE, Readout::Stops))
             .axis(Axis::Tint)
             .rest(Rest::Centred)
-            .shown(plain),
+            .shown(plain)
+            .told(filters_shared),
         filter("colour.cyan", oni_i18n::marked("C"), Channel::Red),
         filter("colour.magenta", oni_i18n::marked("M"), Channel::Green),
         filter("colour.yellow", oni_i18n::marked("Y"), Channel::Blue),
         slider("colour.saturation", "Saturation", COLOUR, Stage::Negative, density, Slider::on(Knob::Density, color_density::RANGE, Readout::SignedPercent)).shown(coloured),
     ]
+}
+
+/// The move C, M and Y share, which Temperature and Tint leave out: told under them, in the filters' own stops.
+fn filters_shared(s: &PipelineSettings) -> Option<String> {
+    let shared = s.print.filters().iter().sum::<f32>() / 3.0;
+    let cyan = crate::get("colour.cyan").and_then(|p| p.slider()).filter(|_| shared.abs() >= 0.005)?;
+    Some(oni_i18n::tr!("C, M and Y move the light by {stops}", stops = cyan.readout(shared, None)))
 }
 
 /// Each channel's four sliders: their keys, then their names.
@@ -211,15 +219,6 @@ fn hue(c: Channel) -> Hue {
         Channel::Red => Hue::Red,
         Channel::Green => Hue::Green,
         Channel::Blue => Hue::Blue,
-    }
-}
-
-/// A channel's track from its complement to its own hue, as a move along it turns the print.
-fn bipolar(c: Channel) -> Fill {
-    match c {
-        Channel::Red => Fill::Bipolar(Hue::Cyan, Hue::Red),
-        Channel::Green => Fill::Bipolar(Hue::Magenta, Hue::Green),
-        Channel::Blue => Fill::Bipolar(Hue::Yellow, Hue::Blue),
     }
 }
 

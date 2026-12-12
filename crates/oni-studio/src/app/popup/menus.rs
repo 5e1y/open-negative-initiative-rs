@@ -22,60 +22,71 @@ impl Studio {
     }
 
     /// A photo's menu on the photos the gestures reach, `i` made one of them first: selected alone outside the gallery's
-    /// selection; in the editor, a tree row's photo alone, the open one left as it is; Edit offered from the gallery and
-    /// on a row whose photo is not the open one.
+    /// selection, the keys standing on it; in the editor, a tree row's photo alone, the open one left as it is; Edit offered on one photo, from the
+    /// gallery and on a row whose photo is not the open one.
     pub(super) fn cell_menu(&mut self, i: usize, at: Point<Pixels>, edit: bool, cx: &mut Context<Self>) {
+        self.cell_menu_on(i, at, edit, None, cx);
+    }
+
+    /// `cell_menu`, on the photo rows the projects' tree gathered when `gathered` names them. A photo whose original is
+    /// out of reach is counted first, and each verb that writes beside an original or moves it counts the others.
+    pub(crate) fn cell_menu_on(&mut self, i: usize, at: Point<Pixels>, edit: bool, gathered: Option<Vec<String>>, cx: &mut Context<Self>) {
         let Some(photo) = self.paths.get(i).cloned() else { return };
-        let scope = (self.editing && i != self.index).then(|| vec![photo]);
+        let scope = gathered.or_else(|| (self.editing && i != self.index).then(|| vec![photo]));
         if !self.editing && !self.selected.contains(&i) {
             self.selected = [i].into();
-            self.index = i;
+            (self.index, self.gallery.cursor) = (i, Some(i));
         }
-        let edit = edit && (!self.editing || scope.is_some());
+        let edit = edit && scope.as_ref().map_or(!self.editing, |s| s.len() == 1);
         let reached = scope.clone().unwrap_or_else(|| self.targets());
-        let n = reached.len();
-        let counted = |one: &'static str, many: String| SharedString::from(if n > 1 { many } else { tr(one).to_string() });
-        let reveal = if n > 1 { platform::reveal_photos(Platform::THIS, n) } else { platform::reveal(Platform::THIS).to_string() };
+        let counted = |count: usize, one: &'static str, many: String| SharedString::from(if count > 1 { many } else { tr(one).to_string() });
         if self.gallery.trash_open {
-            let restore = counted("Restore", oni_i18n::tr!("Restore {count} Photos", count = n));
-            let entries = vec![Entry::new(restore, Act::Restore), Entry::new(reveal, Act::Reveal).ruled(true)];
+            let n = reached.len();
+            let restore = Entry::new(counted(n, "Restore", oni_i18n::tr!("Restore {count} Photos", count = n)), Act::Restore).glyph("undo");
+            let entries = vec![restore, Entry::new(platform::reveal(Platform::THIS), Act::Reveal).glyph("search").ruled(true)];
             self.popup = Some(Popup { scope, ..Popup::new(Spot::At(at), entries, cx) });
             return cx.notify();
         }
+        let here: Vec<&String> = reached.iter().filter(|p| !self.gallery.away.contains_key(*p)).collect();
+        let (all, n) = (reached.len(), here.len());
+        let (gone, any) = (all - n, n > 0);
         let mut entries = Vec::new();
-        // The photos whose original is out of reach counted first; a verb with none in reach is shown out of reach.
-        let away = reached.iter().filter(|p| self.gallery.away.contains_key(*p)).count();
-        let any = away < n;
-        if away > 0 {
-            entries.push(Entry::new(oni_i18n::trn("{n} photo missing", "{n} photos missing", away as u64), Act::Heading));
+        if gone > 0 {
+            entries.push(Entry::new(oni_i18n::trn("{n} photo missing", "{n} photos missing", gone as u64), Act::Heading).glyph("warning"));
         }
         if edit {
-            entries.push(Entry::new(tr("Edit"), Act::Edit).ruled(away > 0));
+            entries.push(Entry::new(tr("Edit"), Act::Edit).glyph("pencil").ruled(gone > 0));
         }
         self.board_in();
         let can_paste = self.store.board.settings.is_some();
-        entries.push(Entry::new(tr("Copy Settings…"), Act::Copy).enabled(n == 1 && away == 0).ruled(edit || away > 0));
-        let paste = Entry::new(counted("Paste Settings", oni_i18n::tr!("Paste Settings to {count} Photos", count = n)), Act::Paste);
-        entries.push(paste.enabled(can_paste && any));
-        let part = entries.len();
-        let new_roll = counted("Move into a New Roll…", oni_i18n::tr!("Move into a New Roll… ({count} photos)", count = n));
-        entries.push(Entry::new(new_roll, Act::NewRoll).enabled(any && self.on_a_roll()));
-        entries.push(Entry::new(counted("Ungroup", oni_i18n::tr!("Ungroup ({count} photos)", count = n)), Act::Ungroup));
-        entries.push(Entry::new(counted("New Project from This Photo", oni_i18n::tr!("New Project from {count} Photos", count = n)), Act::NewProject));
+        entries.push(Entry::new(tr("Copy Settings…"), Act::Copy).glyph("copy").enabled(n == 1 && gone == 0).ruled(edit || gone > 0));
+        let paste = counted(n, "Paste Settings", oni_i18n::tr!("Paste Settings ({count} photos)", count = n));
+        entries.push(Entry::new(paste, Act::Paste).glyph("paste").enabled(can_paste && any));
+        let new_roll = counted(n, "Move into a New Roll…", oni_i18n::tr!("Move into a New Roll… ({count} photos)", count = n));
+        entries.push(Entry::new(new_roll, Act::NewRoll).glyph("film-roll").enabled(any).ruled(true));
+        // Ungroup counts the photos a roll holds, as their sidecars name it.
+        let indexed = |p: &str| self.projects.rows.iter().find(|e| e.path == p).is_some_and(|e| e.film.is_some());
+        let j = here.iter().filter(|p| self.gallery.gear.get(p.as_str()).map_or_else(|| indexed(p), |e| e.film.is_some())).count();
+        entries.push(Entry::new(counted(j, "Ungroup", oni_i18n::tr!("Ungroup ({count} photos)", count = j)), Act::Ungroup).enabled(j > 0));
+        let new_project = counted(all, "New Project from This Photo", oni_i18n::tr!("New Project from {count} Photos", count = all));
+        entries.push(Entry::new(new_project, Act::NewProject).glyph("sticky-note"));
+        let to_project = |(k, name): (usize, String)| Entry::new(name, Act::AddToProject(k)).glyph("sticky-note");
         if !self.projects.file.projects.is_empty() {
-            let projects = self.project_names().into_iter().enumerate().map(|(i, name)| Entry::new(name, Act::AddToProject(i))).collect();
-            entries.push(Entry::new(tr("Add to Project"), Act::AddTo).opening(projects));
+            let projects = self.project_names().into_iter().enumerate().map(to_project).collect();
+            entries.push(Entry::new(tr("Add to Project"), Act::AddTo).glyph("plus").opening(projects));
         }
-        if self.projects.open.is_some() {
-            entries.push(Entry::new(tr("Remove from Project"), Act::RemoveFromProject));
+        let members = self.member_projects(&reached);
+        if !members.is_empty() {
+            let projects = members.into_iter().map(|(id, name)| Entry::new(name, Act::RemoveFromProject(id)).glyph("sticky-note")).collect();
+            entries.push(Entry::new(tr("Remove from Project"), Act::AddTo).glyph("minus").opening(projects));
         }
-        entries[part].line.rule = true;
-        entries.push(Entry::new(counted("Export…", oni_i18n::tr!("Export… ({count} photos)", count = n)), Act::Export).enabled(any).ruled(true));
-        entries.push(Entry::new(reveal, Act::Reveal).enabled(any));
-        let reset = counted("Reset Settings", oni_i18n::tr!("Reset Settings ({count} photos)", count = n));
-        entries.push(Entry::new(reset, Act::Reset).enabled(any).ruled(true));
-        let trash = counted("Move to ONI Trash", oni_i18n::tr!("Move {count} Photos to ONI Trash", count = n));
-        entries.push(Entry::new(trash, Act::Trash).enabled(any).ruled(true));
+        entries.push(Entry::new(counted(n, "Export…", oni_i18n::tr!("Export… ({count} photos)", count = n)), Act::Export).glyph("share-ios").enabled(any).ruled(true));
+        let reveal = if n > 1 { platform::reveal_photos(Platform::THIS, n) } else { platform::reveal(Platform::THIS).to_string() };
+        entries.push(Entry::new(reveal, Act::Reveal).glyph("search").enabled(any));
+        let reset = counted(n, "Reset Settings", oni_i18n::tr!("Reset Settings ({count} photos)", count = n));
+        entries.push(Entry::new(reset, Act::Reset).glyph("history").enabled(any).ruled(true));
+        let trash = counted(n, "Move to ONI Trash", oni_i18n::tr!("Move {count} Photos to ONI Trash", count = n));
+        entries.push(Entry::new(trash, Act::Trash).glyph("trash").enabled(any).ruled(true));
         let entries = entries.into_iter().map(|e| match chord(&e.act, Platform::THIS) {
             Some(keys) => e.chord(keys),
             None => e,
@@ -84,11 +95,22 @@ impl Studio {
         cx.notify();
     }
 
+    /// The projects showing any of `photos`, as (id, name) in the file's order: those Remove from Project offers.
+    fn member_projects(&self, photos: &[String]) -> Vec<(oni_settings::Id, String)> {
+        let photos = photos.iter().cloned().collect();
+        let reach = oni_library::project::Reach::rows(&self.projects.rows);
+        oni_library::project::shown_in(&self.projects.file.projects, &reach, &photos).into_iter().map(|(p, _)| (p.id, p.name.clone())).collect()
+    }
+
     /// Reset Settings on a tree row's photos, the open photo left as it is: each back to its rests and what its
-    /// automations keep, as the gallery resets its selection.
+    /// automations keep, as the gallery resets its selection; a photo whose original is away left out, said.
     pub(super) fn reset_scope(&mut self) {
+        if self.moving_said(tr("Reset Settings")) {
+            return;
+        }
         let targets = self.targets();
         self.store.reset_frames_read(&targets, oni_engine::measuring::kept, oni_engine::measuring::white::kept);
+        self.failure_told(tr("Reset Settings"));
         targets.iter().for_each(|t| self.gallery.drawer.ask_first(t));
     }
 
@@ -100,10 +122,16 @@ impl Studio {
         }
     }
 
-    /// The selection's photos out of their roll's group, one step.
+    /// The selection's photos out of their roll's group, one step; a photo whose original is away left out, said
+    /// under the gesture's name.
     pub fn ungroup(&mut self, cx: &mut Context<Self>) {
+        if self.moving_said(tr("Ungroup")) {
+            return cx.notify();
+        }
         let targets = self.targets();
-        if self.store.apply_film(&targets, None, tr("Ungroup")) > 0 {
+        let changed = self.store.apply_film(&targets, None, tr("Ungroup")) > 0;
+        self.failure_told(tr("Ungroup"));
+        if changed {
             if self.scope.is_some() { self.landed(cx) } else { self.pasted(cx) }
         }
     }

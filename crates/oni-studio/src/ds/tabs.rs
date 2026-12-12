@@ -6,8 +6,8 @@ use crate::ds::icons::icon;
 use crate::ds::motion::{self, Tween};
 use crate::ds::theme::{self, c, px};
 use gpui::{
-    App, Background, BorderStyle, Bounds, BoxShadow, Corners, Div, Hsla, IntoElement, ParentElement, Pixels, RenderOnce, SharedString,
-    Stateful, Styled, Window, canvas, div, linear_color_stop, linear_gradient, point, prelude::*, quad, size,
+    App, Background, BorderStyle, Bounds, BoxShadow, Corners, Div, Hsla, IntoElement, KeyDownEvent, ParentElement, Pixels, RenderOnce, Role,
+    SharedString, Stateful, Styled, Window, canvas, div, linear_color_stop, linear_gradient, point, prelude::*, quad, size,
 };
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -70,7 +70,7 @@ pub fn step(id: impl Into<SharedString>, place: usize, label: impl Into<SharedSt
 /// A tab's ground under what it shows: faded until taken or under the hand, or out of reach.
 fn tab(id: SharedString, on: bool, enabled: bool) -> Stateful<Div> {
     let item = div().id(id.clone()).relative().flex_grow(1.0).h_full().px(px(theme::SPACE_XS)).flex().items_center().justify_center();
-    let item = item.rounded_full().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT)).whitespace_nowrap();
+    let item = item.rounded_full().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT)).whitespace_nowrap().role(Role::Tab).aria_selected(on);
     let item = match (on, enabled) {
         (_, false) => item.opacity(theme::DISABLED),
         (true, true) => item.cursor_pointer(),
@@ -167,6 +167,36 @@ pub fn mixed(fill: theme::Colour, toward: f32, share: f32) -> Hsla {
 
 type Pick = Rc<dyn Fn(&usize, &mut Window, &mut App)>;
 
+/// `hollow`'s tabs on Tab's walk as one stop named `id`, ringed whole: ← and → take the tab beside the one `taken`, one
+/// out of reach (`live` false) passed over, none past either end, as a radio group does.
+pub fn keyed(hollow: Div, id: impl Into<SharedString>, live: Vec<bool>, taken: Option<usize>, pick: Pick) -> Stateful<Div> {
+    let id = id.into();
+    let hollow = hollow.id(id.clone()).role(Role::TabList).on_key_down(move |e: &KeyDownEvent, window, cx| {
+        let k = &e.keystroke;
+        let by = match k.key.as_str() {
+            "left" => -1,
+            "right" => 1,
+            _ => return,
+        };
+        if !(k.modifiers.control || k.modifiers.platform || k.modifiers.alt) {
+            cx.stop_propagation();
+            if let Some(next) = beside(taken, &live, by) {
+                pick(&next, window, cx);
+            }
+        }
+    });
+    crate::ds::keycap::focus::control(hollow, &id, px(theme::TABS_HEIGHT / 2.0))
+}
+
+/// The tab `by` places from the one taken, from before the first or past the last while none is, passing over one out
+/// of reach; none past either end.
+fn beside(taken: Option<usize>, live: &[bool], by: isize) -> Option<usize> {
+    let from = taken.map_or(if by > 0 { -1 } else { live.len() as isize }, |t| t as isize);
+    let out = |i: isize| usize::try_from(i).ok().and_then(|i| live.get(i)) == Some(&false);
+    let next = if out(from + by) { from + 2 * by } else { from + by };
+    usize::try_from(next).ok().filter(|&i| live.get(i) == Some(&true))
+}
+
 /// A row of tabs laid from their words: the one taken and what a press on another asks; `id` names each tab `{id}-{i}`
 /// for a script's click.
 #[derive(IntoElement)]
@@ -203,7 +233,12 @@ impl RenderOnce for Tabs {
             let pick = pick.clone().filter(|_| selected != Some(i));
             item.when_some(pick, |d, pick| d.on_click(move |_e, w, cx| pick(&i, w, cx)))
         };
-        segmented().children(labels.into_iter().enumerate().map(tab))
+        let live = vec![true; labels.len()];
+        let hollow = segmented().children(labels.into_iter().enumerate().map(tab));
+        match pick {
+            Some(pick) => keyed(hollow, format!("{id}-tabs"), live, selected, pick).into_any_element(),
+            None => hollow.into_any_element(),
+        }
     }
 }
 
@@ -224,6 +259,17 @@ mod tests {
         // The twin: a pill laid at once stands on the tab taken on its way, which the check above refuses.
         let x = Tween::at_rest(100.0).at(t0 + motion::GRAB.full() / 8);
         assert!(!(x > 0.0 && x < 100.0), "a jump fails the check: {x}");
+    }
+
+    #[test]
+    fn an_arrow_takes_the_tab_beside_passing_over_one_out_of_reach_and_never_round() {
+        let all = [true, true, true];
+        assert_eq!((beside(Some(1), &all, 1), beside(Some(1), &all, -1)), (Some(2), Some(0)));
+        assert_eq!(beside(Some(0), &[true, false, true], 1), Some(2), "a tab out of reach passed over");
+        assert_eq!(beside(Some(0), &[true, false, false], 1), None, "one passed over, no more");
+        assert_eq!((beside(None, &all, 1), beside(None, &all, -1)), (Some(0), Some(2)), "none taken: the first or the last");
+        // Twin: past the last, a step going round would take the first; the row's end holds.
+        assert_eq!((beside(Some(2), &all, 1), beside(Some(0), &all, -1)), (None, None));
     }
 
     #[test]

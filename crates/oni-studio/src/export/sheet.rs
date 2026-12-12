@@ -65,10 +65,11 @@ impl Studio {
         }
     }
 
-    /// Back where the sheet was opened from; an export under way goes on.
+    /// Back where the sheet was opened from, its profile list gone with it; an export under way goes on.
     pub fn leave_export(&mut self, cx: &mut Context<Self>) {
         self.export.sheet.open = false;
         self.export.sheet.edited_in = None;
+        self.close_profiles(cx);
         cx.notify();
     }
 
@@ -230,6 +231,9 @@ impl Studio {
     pub fn export_setting(&mut self, name: &str, value: &str, cx: &mut Context<Self>) {
         if name == "load" {
             return self.load_profiles(&[std::path::PathBuf::from(value)], cx);
+        }
+        if name == "answer" {
+            return crate::export::folder::answer(Some(value).filter(|v| *v != "none").map(std::path::PathBuf::from));
         }
         if let Some(i) = TYPED.iter().position(|t| *t == name) {
             return self.export_typed(i, value, cx);

@@ -1,6 +1,7 @@
 //! Copy Crop, Paste Crop and Paste Crop to Roll, atop the Crop pane: the framing whole (frame, ratio, angle, turns,
 //! mirrors and measuring window) carried, the open photo's fitted inside its own scan; and the size the crop keeps.
 
+use crate::ds::geom::probe;
 use crate::ds::{self, Told};
 use crate::ds::theme::c;
 use crate::studio::Studio;
@@ -13,18 +14,19 @@ use oni_settings::frame::Geometry;
 impl Studio {
     pub fn crop_board(&self, cx: &Context<Self>) -> impl IntoElement {
         let can = self.store.has_copied_framing();
-        let full = self.canvas.read(cx).shown.as_ref().map(|s| s.full);
-        let kept = full.map(|f| self.settings().geometry.kept_pixels(f)).map(|(w, h)| format!("{w:.0} × {h:.0} px"));
-        let badge = div().px(px(theme::SPACE_SM)).py(px(2.0)).rounded(theme::radius_badge()).bg(c(theme::FLAT));
-        let badge = badge.text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).children(kept);
+        let kept = self.kept_size(cx).map_or_else(String::new, |(w, h)| format!("{w:.0} × {h:.0} px"));
+        let kept = ds::readout(kept).child(probe("crop-kept"));
         let g = self.settings().geometry;
-        let reset = (Geometry::reset_keeping(&g) != g).then(|| {
-            let key = ds::mini("crop-reset", None, Some(tr("Reset").into()), true)
-                .told(tr("Puts the crop at rest: the whole photo, upright, unmirrored and level; the measuring window stays."));
-            key.on_click(cx.listener(|this, _e, _w, cx| this.choose_crop(super::choices::Choice::Reset, cx)))
-        });
-        let head = div().flex().items_center().gap(px(theme::SPACE_SM)).text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT_SECONDARY));
-        let head = head.child(div().flex_1().child(tr("Kept"))).children(reset).child(badge);
+        let modified = Geometry::reset_keeping(&g) != g;
+        // Laid at rest too, hidden and out of reach, so the glass beside it never moves and the keyboard never lands on it.
+        let reset = ds::mini("crop-reset", None, Some(tr("Reset").into()), modified)
+            .told(tr("Puts the crop at rest: the whole photo, upright, unmirrored and level; the measuring window stays."));
+        let reset = match modified {
+            true => reset.on_click(cx.listener(|this, _e, _w, cx| this.choose_crop(super::choices::Choice::Reset, cx))),
+            false => reset.invisible(),
+        };
+        let head = div().flex().items_center().gap(px(theme::SPACE_SM)).text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT));
+        let head = head.child(div().flex_1().child(tr("Kept"))).child(reset).child(kept);
         let copy = ds::flat("copy-crop", None, tr("Copy Crop"), false, true).flex_1();
         let copy = copy.told(tr("Copies this photo's crop: its frame, ratio, angle, turns, mirrors and measuring window.")).on_click(cx.listener(|this, _e, _w, cx| {
             this.store.copy_framing();
@@ -40,6 +42,13 @@ impl Studio {
         let row = div().flex().gap(px(theme::SPACE_SM)).child(copy).child(paste);
         let board = div().flex().flex_col().gap(px(theme::SPACE_SM)).px(px(theme::SPACE_MD)).py(px(theme::SPACE_MD)).child(head).child(row).child(roll);
         board.border_b_1().border_color(c(theme::SEPARATOR))
+    }
+
+    /// The open photo's size kept in whole pixels, its own scan cut as its framing cuts it, which the crop's readout and
+    /// its badge say; none until a render of that photo lands.
+    pub fn kept_size(&self, cx: &Context<Self>) -> Option<(f64, f64)> {
+        let scan = self.canvas.read(cx).shown.as_ref().filter(|l| l.path == self.path()).map(|l| l.scan)?;
+        Some(self.settings().geometry.kept_pixels(scan))
     }
 
     /// The copied crop on the open photo or the gallery's selection, or on every photo prepared with the open one's

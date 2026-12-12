@@ -102,6 +102,17 @@ impl Studio {
         Some(oni_core::compare::against(&self.chosen_state(before)?.1, live))
     }
 
+    /// The split's sides named: two states compared by their names, the after's only while the photo stands on it,
+    /// else Before and After.
+    pub fn split_names(&self) -> (String, String) {
+        let compared = match self.editor.history.chosen[..] {
+            [before, after] if self.editor.split.is_some() => self.chosen_state(before).zip(self.chosen_state(after)),
+            _ => None,
+        };
+        let (before, after) = compared.map_or((None, None), |((before, _), (after, laid))| (Some(before), stands_on(&laid, self.settings()).then_some(after)));
+        (before.unwrap_or_else(|| tr("Before").to_owned()), after.unwrap_or_else(|| tr("After").to_owned()))
+    }
+
     /// The pin: the state shown kept as a new version, the one chosen, or the version it stands on forgotten.
     pub fn keep_version(&mut self, cx: &mut Context<Self>) {
         if !self.store.takes_hands() {

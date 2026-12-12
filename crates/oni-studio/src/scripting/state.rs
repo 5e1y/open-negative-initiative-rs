@@ -9,7 +9,8 @@ use std::path::Path;
 impl Studio {
     /// Whether what a script's `until` waits on is reached: `prepared` (no Prepare under way or awaited), `landing` (a
     /// roll measured being written), `shown` (a picture on the canvas), `dust` (no De-dust reading), `kit` (no call to
-    /// The Lens DB), `exported`, `editing`, `written` (no gesture's photos being written), `tiles` (every correction's dust drawn).
+    /// The Lens DB), `exported`, `editing`, `written` (no gesture's photos being written), `tiles` (every correction's dust drawn),
+    /// `balanced` (no balance over the selection under way).
     pub fn reached(&self, what: &str, cx: &Context<Self>) -> bool {
         match what {
             "written" => !self.store.deferring(),
@@ -20,11 +21,12 @@ impl Studio {
             "tiles" => self.dust_drawn(),
             "healed" => self.dust_pending().is_empty(),
             "kit" => !self.kit.sending && !self.kit.searching,
-            "exported" => self.export.running.is_none(),
+            "exported" => self.export.running.is_none() && !self.export.asking,
             "editing" => self.editing,
             "renaming" => self.gallery.sides.nav.as_ref().is_some_and(|n| n.renaming.is_some()),
             "lead" => self.lead().is_some(),
             "read" => self.loading.reading.is_none(),
+            "balanced" => self.loading.balance.is_none(),
             _ => true,
         }
     }
@@ -90,9 +92,11 @@ impl Studio {
         });
         (state["kit"]["typed"], state["kit"]["known"]) = (json!([self.kit.collection.bodies, self.kit.collection.lenses]), self.known_state());
         state["settings_page"] = self.settings_sheet.page.into();
+        state["split_names"] = json!(self.editor.split.map(|_| self.split_names()));
         let (title, key) = self.notice.heading().unzip();
         (state["notice_title"], state["notice_key"]) = (json!(title.map(|t| oni_i18n::spoken(&t))), json!(key.flatten()));
         state["folded"] = json!(self.editor.panel.folded.iter().collect::<std::collections::BTreeSet<_>>());
+        state["cursor"] = json!(self.cursor());
         state["banner"] = self.banner_state();
         (state["preset_deck"], state["preset_saving"]) = (json!(self.shelf.deck), json!(self.shelf.saving.as_ref().map(|s| s.named(cx))));
         state["load_bar"] = json!(self.load_state().map(|(title, count, fraction)| json!({ "title": oni_i18n::spoken(&title), "count": count, "fraction": fraction })));
@@ -104,6 +108,7 @@ impl Studio {
         let presets: Vec<String> = self.kept_presets().into_iter().map(|k| k.name).collect();
         let quality = self.export_kept().jpeg_quality;
         state["export"] = json!({ "presets": presets, "quality": quality, "weight": self.export.sheet.weight.weighed, "naming": self.export.sheet.naming.is_some() });
+        state["export"]["asking"] = json!(self.export.asking);
         state["export"]["lines"] = self.lines_state();
         let line = self.export.sheet.line.rows.first().and_then(Option::as_ref).map(|l| (&l.row.name, &l.row.metadata));
         state["export"]["line"] = line.map_or(Value::Null, |(n, m)| json!({ "name": n, "camera": m.camera, "film": m.film, "iso": m.iso, "date": m.date }));
@@ -112,7 +117,7 @@ impl Studio {
         state["library_hidden"] = json!(self.editor.library_hidden);
         state["project_tree"] = json!(self.tree_rows());
         state["column"] = self.column_state();
-        state["geometry"] = json!(self.settings().geometry);
+        (state["geometry"], state["kept"]) = (json!(self.settings().geometry), json!(self.kept_size(cx)));
         state["corrections"] = json!(self.settings().corrections.len());
         let s = self.settings();
         state["editors"] = json!({ "curves": s.manual_curves, "saturation": s.saturation.points, "mixer": s.spectrogram, "band": self.editor.panel.plots.band });
@@ -142,6 +147,10 @@ impl Studio {
         let scans = self.renderer.engine.get().and_then(|e| e.lock().ok()).map(|e| (e.scans_made(), e.provisional()));
         state["scans"] = json!(scans.map(|(made, provisional)| json!({ "made": made, "provisional": provisional })));
         state["stood"] = json!(standing.stood);
+        (state["side"], state["grid_scroll"]) = (json!(self.side().map(|s| format!("{s:?}"))), json!(self.gallery.scroll));
+        state["homing"] = json!(self.gallery.homing.as_ref().filter(|h| h.travel.gone().is_some()).map(|h| h.index));
+        state["dragging"] = json!(cx.has_active_drag());
+        state["roll_scope"] = json!(self.roll.as_ref().map(|r| json!({ "measured": r.measured, "unmeasured": r.unmeasured.len() })));
         state["tiles"] = json!(self.gallery.tiles.len());
         state["drawn"] = json!(crate::gallery::DRAWN.load(std::sync::atomic::Ordering::Relaxed));
         state["decoded"] = json!(crate::editor::canvas::DECODED.load(std::sync::atomic::Ordering::Relaxed));
@@ -152,7 +161,14 @@ impl Studio {
         let floor = &self.prepare.floor;
         let screens = json!({ "name": floor.name, "voted": floor.voted, "negatives": floor.negatives.iter().flatten().count() });
         state["prepare"] = json!({ "left_out": self.others().len(), "writing": self.prepare.writing, "floor": screens, "order": self.prepare.digitised.order.map(|o| o.label()) });
+        let shown = self.prepare.placing.map(|p| self.measured_frames().get(p.shown).map(|f| oni_library::paths::name(f)));
+        let (p, name) = (&self.prepare, |f: &String| oni_library::paths::name(f));
+        let frames: Vec<String> = self.measured_frames().iter().map(name).collect();
+        let (roll, flat) = (p.on.as_ref().map(name), json!({ "mask": self.flat().mask, "amount": self.flat().amount }));
+        state["prepare_step"] = json!({ "asked": p.asked, "shown": shown, "status": self.prepare_status(), "demo": p.tutorial.shown.is_some(), "roll": roll,
+            "frames": frames, "flat": flat, "from_editor": p.from_editor });
         state["readings"] = json!(oni_engine::measuring::READINGS.load(std::sync::atomic::Ordering::SeqCst));
+        state["reading"] = json!(self.editor.reading);
         state["failure_says"] = json!(self.converting.failure.as_ref().map(|f| (f.title.clone(), f.detail.clone())));
         state["spans"] = json!(self.together_spans());
         state["resets"] = json!(self.resets_shown());
@@ -166,11 +182,12 @@ impl Studio {
         (state["starter"], state["tip"]) = (json!(crate::app::starter::standing()), json!(crate::ds::told_last().map(|t| t.to_string())));
         let bounds = |b: gpui::Bounds<gpui::Pixels>| json!([b.origin.x, b.origin.y, b.size.width, b.size.height].map(f32::from));
         state["probes"] = Value::Object(crate::ds::geom::all().into_iter().map(|(n, b)| (n, bounds(b))).collect());
-        state["help"] = json!(crate::help::card::open_subject());
+        (state["help"], state["keyboard"]) = (json!(crate::help::card::open_subject()), crate::ds::keycap::focus::state());
         state["prepare_film"] = json!(format!("{:?}", self.prepare.film));
         (state["menus"], state["claimed"], state["live"]) = (self.menus_state(cx), json!(crate::app::menus::claimed()), json!(crate::app::menus::lived()));
         state["sharing"] = json!(self.sharing_shown());
         (state["status"], state["pictures"]) = (json!(self.status_words(cx)), json!(self.renderer.pictures.sizes()));
+        (state["said"], state["gallery_scroll"]) = (json!(self.said_words(cx).map(|w| oni_i18n::spoken(&w))), json!(self.gallery.scroll));
         if let Ok(text) = serde_json::to_string_pretty(&state) {
             let _ = std::fs::write(to, text);
         }

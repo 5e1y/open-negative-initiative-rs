@@ -9,7 +9,7 @@ use crate::ds::motion;
 use crate::ds::rail;
 use crate::ds::theme::{self, c, px};
 use gpui::{
-    BoxShadow, Div, InteractiveElement, ParentElement, SharedString, Stateful, StatefulInteractiveElement, Styled, div, point,
+    BoxShadow, Div, InteractiveElement, ParentElement, Role, SharedString, Stateful, StatefulInteractiveElement, Styled, Toggled, div, point,
     prelude::FluentBuilder,
 };
 
@@ -36,11 +36,14 @@ pub fn switch_as(id: impl Into<SharedString>, label: impl Into<SharedString>, on
     let knob = div().absolute().top_0().left(px(theme::KNOB_WIDTH / 2.0 + along)).child(rail::handle(&hand, c(theme::KEYCAP), over));
     let switch = div().relative().flex_none().w(px(theme::KNOB_WIDTH + travel)).h(px(height));
     let switch = switch.child(ground).child(lit).child(lamp).child(shade).child(knob).children(shown.frames());
-    let switch = switch.when(enabled, |d| d.child(sense(hand.into(), false)));
-    let row = div().id(id.clone()).relative().flex().items_center().gap(px(theme::SPACE_SM)).child(switch).child(label.into());
-    let row = row.child(probe(id.to_string()));
+    let switch = switch.when(enabled, |d| d.child(sense(hand.into(), false)).child(keycap::focus::ring(id.clone(), px(height / 2.0), false)));
+    let label: SharedString = label.into();
+    // The row hugs its switch and its words, so a press beside them in a column flips nothing.
+    let row = div().id(id.clone()).relative().self_start().flex().items_center().gap(px(theme::SPACE_SM)).child(switch).child(label.clone());
+    let toggled = if on { Toggled::True } else { Toggled::False };
+    let row = row.role(Role::Switch).aria_label(label).aria_toggled(toggled).child(probe(id.to_string()));
     match enabled {
-        true => row.cursor_pointer().on_click(|_e, _w, _cx| clicks::press()),
+        true => keycap::focus::walked(row.cursor_pointer().on_click(|_e, _w, _cx| clicks::press()), &id),
         // Out of reach it takes no press, whatever its caller listens for.
         false => row.opacity(theme::DISABLED).child(div().absolute().inset_0().occlude()),
     }

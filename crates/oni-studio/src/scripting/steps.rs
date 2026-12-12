@@ -129,6 +129,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             }
             Step::Flat(what) => {
                 let _ = studio.update(cx, |s, cx| {
+                    s.prepare_on_roll(cx);
                     match what.as_str() {
                         "scanner" => s.prepare.digitised.capture = Some(oni_engine::prepare::Capture::Scanner),
                         "camera" => s.prepare.digitised.capture = Some(oni_engine::prepare::Capture::Camera),
@@ -151,6 +152,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             Step::JoinRoll => drop(studio.update(cx, |s, cx| s.join_roll(cx))),
             Step::NewRoll => drop(studio.update(cx, |s, cx| s.new_roll_unasked(cx))),
             Step::TrashView => drop(studio.update(cx, |s, cx| s.toggle_trash(cx))),
+            Step::Tap(i, held) => drop(studio.update(cx, |s, cx| s.pick(i, 1, held, cx))),
             Step::RestoreAll => drop(studio.update(cx, |s, cx| s.restore_all(cx))),
             Step::SlowDrive(ms) => oni_settings::atomic::SLOW_DRIVE_MS.store(ms, std::sync::atomic::Ordering::Relaxed),
             Step::Compare => drop(studio.update(cx, |s, cx| s.toggle_compare(cx))),
@@ -183,6 +185,8 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             Step::PresetName(name) => drop(studio.update(cx, |s, cx| s.type_preset_name(&name, cx))),
             Step::ExportSet(name, value) => drop(studio.update(cx, |s, cx| s.export_setting(&name, &value, cx))),
             Step::Stroke(key, n) => crate::app::menus::strokes(&key, n, cx),
+            Step::Type(words) => crate::ds::text_field::type_in(&words, cx),
+            Step::Hit(key) => crate::ds::keycap::focus::hit(&key, cx),
             Step::Live(name) => crate::app::menus::live(&name, cx),
             Step::Info(which, text) => drop(studio.update(cx, |s, cx| s.type_info(&which, &text, cx))),
             Step::Slide(id, by, alt) => crate::editor::panel::sliding::slide(&id, by, alt, cx).await,
@@ -245,9 +249,9 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                 let _ = studio.update(cx, |s, _| s.export.running.as_ref().map(|stop| stop.store(true, std::sync::atomic::Ordering::Relaxed)));
             }
             Step::Stocks => {
-                let _ = studio.update(cx, |s, cx| {
-                    s.listing = Some(crate::prepare::STOCKS);
-                    cx.notify();
+                cx.update(|cx| {
+                    let Some(w) = cx.windows().first().copied() else { return };
+                    let _ = w.update(cx, |_, window, cx| studio.update(cx, |s, cx| s.open_prepare_stocks(window, cx)));
                 });
             }
             Step::Stock(id) => {
@@ -256,7 +260,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             Step::Prepare(film) => {
                 let _ = studio.update(cx, |s, cx| {
                     s.pick_film(film, cx);
-                    s.prepare_roll(cx);
+                    s.prepare_pressed(cx);
                 });
             }
             Step::Zoom(by) => {

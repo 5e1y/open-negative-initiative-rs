@@ -145,7 +145,7 @@ impl Studio {
                     timing::line(&format!("update left to install by hand: {why}"));
                     system::reveal(&path);
                     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                    self.notice.tell("", oni_i18n::tr!("{name} is in Downloads, its signature checked: open it to install.", name = name));
+                    self.say_in_status(oni_i18n::tr!("{name} is in Downloads, its signature checked: open it to install.", name = name), cx);
                 }
             },
             Err(message) => self.ask(Ask::advice(tr(feed::ERROR_TITLE), message), |_, _, _| {}, cx),
@@ -156,8 +156,9 @@ impl Studio {
     /// The bar's key while an update waits, busy while it downloads.
     pub fn update_key(&self, cx: &Context<Self>) -> Option<Stateful<Div>> {
         let item = self.updates.available.as_ref()?;
-        // EXPORT's slot while an update waits, out of reach while it downloads; the export keeps its chord.
-        let (label, free) = if self.updates.downloading { (tr("UPDATING").to_string(), false) } else { (feed::key_title(), true) };
+        // EXPORT's slot while an update waits, out of reach while it downloads or a sheet covers the bar; the export
+        // keeps its chord.
+        let (label, free) = if self.updates.downloading { (tr("UPDATING").to_string(), false) } else { (feed::key_title(), !self.covered()) };
         let chord = format!("{}E", oni_engine::platform::keys(oni_engine::platform::Platform::THIS).command);
         let help = oni_i18n::tr!("Download version {version} · export stays on {key}", version = item.display, key = chord);
         let key = ds::Told::told(ds::cap("update", Some("download"), &label, crate::ds::theme::ACCENT, free), help);

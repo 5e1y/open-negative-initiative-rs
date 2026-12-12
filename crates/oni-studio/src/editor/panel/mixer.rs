@@ -103,7 +103,9 @@ impl Studio {
             _ => (hsla(0.0, 0.0, 0.0, 0.55), hsla(0.0, 0.0, 1.0, 0.55)),
         };
         let r = rail::Rail { at: mixer::place(s, band, field), rest: vec![(0.0 - low) / (high - low)], levels: Vec::new(), ground: Some(ground) };
-        let track = rail::rail(id, r).on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.band_press(field, e, cx)));
+        let near = oni_params::get("mixer.bands").is_some_and(|p| crate::ds::keycap::touch(&format!("block:{}", p.block), true).over);
+        let look = rail::Look { near, ..rail::grounded(&r) };
+        let track = rail::lit(id, r, look).on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.band_press(field, e, cx)));
         let key = |up: bool| {
             rail::nudge(id, up).on_click(cx.listener(move |this, _e, _w, cx| {
                 let band = Band::ALL[this.editor.panel.plots.band.min(7)];

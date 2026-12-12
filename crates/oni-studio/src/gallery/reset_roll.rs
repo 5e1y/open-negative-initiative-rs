@@ -38,20 +38,22 @@ impl Studio {
         self.ask(asked, move |this, at, cx| if at == Some(0) { this.reset_roll(&reach, cx) }, cx);
     }
 
-    /// Every frame `reach` holds back as scanned, one step; the photos listed again, as a triplet's passes come back.
+    /// Every frame `reach` holds back as scanned, one step, its refusal said; the photos listed again, as a triplet's
+    /// passes come back.
     pub fn reset_roll(&mut self, reach: &ResetReach, cx: &mut Context<Self>) {
         self.store.reset_to_default(reach);
+        self.failure_told(tr("Reset the Roll"));
         self.flush(cx);
         self.relist();
         reach.files.iter().for_each(|p| self.gallery.drawer.ask_first(p));
         cx.notify();
     }
 
-    /// The roll's folder listed again, a pass its lead stands for left out, the photo shown kept where it still is; the
-    /// ONI Trash open, the photos other folders hold in it after them.
+    /// The roll's folder or the projects listed again, a pass its lead stands for left out, the photo the editor shows
+    /// kept, last where the listing leaves it out; the ONI Trash open, the photos other folders hold in it after them.
     pub fn relist(&mut self) {
-        let mut listed = match self.projects.showing {
-            Some(id) => self.project_paths(id),
+        let listed = match self.projects.showing {
+            Some(_) => self.projects_listed(),
             None => match self.relisted_bands() {
                 Some(listed) => listed,
                 None => {
@@ -60,11 +62,13 @@ impl Studio {
                 }
             },
         };
+        let mut listed = self.keeping(listed, self.open_photo());
         if self.gallery.trash_open {
             let here: std::collections::HashSet<String> = listed.iter().cloned().collect();
             listed.extend(self.trashed_elsewhere().into_iter().filter(|p| !here.contains(p) && Path::new(p).exists()));
         }
-        if listed == self.paths || listed.is_empty() {
+        // The projects may list none, as the archive never does.
+        if listed == self.paths || (listed.is_empty() && self.projects.showing.is_none()) {
             self.unprepared_read();
             return;
         }
@@ -72,7 +76,8 @@ impl Studio {
         self.paths = listed;
         self.store.set_archive_paths(self.paths.clone());
         self.index = self.paths.iter().position(|p| *p == shown).unwrap_or(0);
-        self.selected = std::collections::BTreeSet::from([self.index]);
+        // A project left with no photo lists none, and none stays picked.
+        self.selected = self.paths.get(self.index).map(|_| self.index).into_iter().collect();
         self.unprepared_read();
     }
 }

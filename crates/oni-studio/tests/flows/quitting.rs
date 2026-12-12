@@ -100,7 +100,8 @@ fn a_close_on_a_disk_not_answering_names_what_it_loses_and_asks_again_after_canc
     let (on_a, on_b) = (select(&root, "A.tif"), select(&root, "B.tif"));
     // A's roll takes no file: its sidecar's write is refused.
     std::fs::set_permissions(&a, std::fs::Permissions::from_mode(0o555)).unwrap();
-    let edit = ["wait 2000", &on_a, "edit", "until shown 4000", "set lighting.exposure 1", "wait 1500", "back", "wait 300"];
+    // The sheet naming A's kept edits holds every key until it is answered: Keep for Now leaves them unsaved.
+    let edit = ["wait 2000", &on_a, "edit", "until shown 4000", "set lighting.exposure 1", "wait 1500", "back", "wait 300", "click unsaved-keep 0.5 0.5", "wait 300"];
     let flying = [&on_b, "slow-drive 5000", "menu Remove", "wait 2500", "close", "state flying", "close cancel", "close", "state again", "slow-drive 0"];
     let steps: Vec<&str> = edit.into_iter().chain(flying).collect();
     common::run(&root, &steps, &[]);

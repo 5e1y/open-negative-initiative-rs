@@ -2,9 +2,10 @@
 //! each tile wears its own.
 
 use crate::studio::Studio;
-use crate::ds::marks;
+use crate::ds::{Told, marks, motion};
 use crate::ds::theme::{self, c};
-use gpui::{Context, Div, EdgesRefinement, FontWeight, Hsla, InteractiveElement, MouseButton, ParentElement, Rgba, SharedString, Styled, div, linear_color_stop, linear_gradient};
+use gpui::{Context, Div, EdgesRefinement, FontWeight, Hsla, InteractiveElement, MouseButton, ParentElement, Rgba, SharedString, StatefulInteractiveElement, Styled};
+use gpui::{div, linear_color_stop, linear_gradient};
 use crate::ds::theme::px;
 use oni_library::journal::{Kind, medal_detail};
 use oni_settings::Medal;
@@ -23,15 +24,18 @@ pub fn marked(paths: &[String]) -> crate::gallery::reading::Marks {
     let mut m = crate::gallery::reading::Marks::default();
     let mut rolls: HashMap<String, Option<oni_settings::Film>> = HashMap::new();
     for p in paths {
-        let branch = oni_decode::route(Path::new(p));
-        let read = oni_settings::sidecar::read(Path::new(p), branch == oni_decode::Branch::Mosaic);
+        // A file the cloud keeps away is never probed, which would download it: its kind is read off its name alone.
+        let cloud = std::fs::metadata(p).is_ok_and(|meta| oni_library::relink::in_cloud(&meta));
+        let branch = (!cloud).then(|| oni_decode::route(Path::new(p)));
+        let mosaic = branch.as_ref().map_or_else(|| oni_decode::is_raw(Path::new(p)), |b| *b == oni_decode::Branch::Mosaic);
+        let read = oni_settings::sidecar::read(Path::new(p), mosaic);
         let folder = Path::new(p).parent().map(|f| f.to_string_lossy().into_owned()).unwrap_or_default();
         let roll = rolls.entry(folder.clone()).or_insert_with(|| oni_library::folders::roll(&folder));
         let mut entry = oni_library::Entry::new(p, oni_settings::Date::now(), p);
         (entry.marker_body, entry.marker_lens) = oni_library::index::marker_gear(roll.as_ref());
         match &read {
             Ok(l) => {
-                (entry.label, entry.trashed_at, entry.film) = (l.label, l.trashed_at, l.settings.film.clone());
+                (entry.label, entry.trashed_at, entry.film, entry.mode) = (l.label, l.trashed_at, l.settings.film.clone(), Some(l.settings.mode));
                 (entry.kept_camera, entry.kept_lens) = (l.exif.camera.clone(), l.exif.lens.clone());
                 if let Some(passes) = &l.settings.rgb_passes {
                     m.seals.insert(p.clone(), crate::gallery::reading::Seal::of(&folder, passes));
@@ -42,11 +46,13 @@ pub fn marked(paths: &[String]) -> crate::gallery::reading::Marks {
             }
             Err(_) => {}
         }
-        // A file the cloud keeps away is never read for its format, which would download it whole.
-        if std::fs::metadata(p).is_ok_and(|meta| oni_library::relink::in_cloud(&meta)) {
-            m.cloud.insert(p.clone());
-        } else if let Some(format) = oni_decode::unsupported_on(Path::new(p), branch).filter(|_| !m.seals.contains_key(p)) {
-            m.seals.insert(p.clone(), crate::gallery::reading::Seal::Unsupported(format));
+        match branch {
+            None => _ = m.cloud.insert(p.clone()),
+            Some(branch) => {
+                if let Some(format) = oni_decode::unsupported_on(Path::new(p), branch).filter(|_| !m.seals.contains_key(p)) {
+                    m.seals.insert(p.clone(), crate::gallery::reading::Seal::Unsupported(format));
+                }
+            }
         }
         m.medals.insert(p.clone(), entry.label);
         if entry.trashed_at.is_some() {
@@ -119,6 +125,38 @@ pub fn coin(at: usize, size: f32, given: bool, light: f32, group: Option<SharedS
     div().relative().size(px(size)).flex_none().rounded_full().bg(rim).child(face).child(ruled).child(figure)
 }
 
+/// A medal pressed sinks to this share of its side, and springs back once let go.
+const PRESS: f32 = 0.86;
+
+/// What a medal key lays, said under the hand: the one a single photo wears takes it off.
+pub fn medal_tip(medal: Medal, takes_off: bool) -> &'static str {
+    match (medal, takes_off) {
+        (Medal::None, _) | (_, true) => oni_i18n::tr("No Medal (0)"),
+        (Medal::Gold, false) => oni_i18n::tr("Gold (1)"),
+        (Medal::Silver, false) => oni_i18n::tr("Silver (2)"),
+        (Medal::Bronze, false) => oni_i18n::tr("Bronze (3)"),
+    }
+}
+
+/// A key `side` across holding medal `at` of the podium, `size` across and lit while `worn`, landing from `landing`'s
+/// side and glint as a hand gives it: a press sinks it on a lively spring with the keys' click, and it says what it lays.
+/// `id` names its hand and its probe.
+pub fn medal_key(id: SharedString, at: usize, (side, size): (f32, f32), worn: bool, landing: Option<(f32, f32)>, tip: &'static str) -> gpui::Stateful<Div> {
+    let (scale, light) = key_medal(&id, worn, crate::ds::keycap::touch(&id, true));
+    let (drop, glint) = landing.unwrap_or((1.0, 0.0));
+    let medal = coin(at, (size * scale.at * drop).round(), worn, light.at + glint, None);
+    let key = div().id(id.clone()).relative().size(px(side)).flex_none().flex().items_center().justify_center().cursor_pointer();
+    let key = key.child(medal).children(scale.frames()).children(light.frames()).children(landing.map(|_| motion::next_frame()));
+    key.child(crate::ds::keycap::sense(id.clone(), true)).child(crate::ds::geom::probe(id.to_string())).told(tip)
+}
+
+/// A key's medal now: its press's share of its side, and its light turning between the shade, the hand's lift and given.
+fn key_medal(id: &str, worn: bool, touch: crate::ds::keycap::Touch) -> (motion::Shown, motion::Shown) {
+    let scale = motion::eased(&format!("medal-press:{id}"), if touch.held { PRESS } else { 1.0 }, motion::SLIDE, motion::LIVELY);
+    let lit = if worn { 1.0 } else if touch.over { REACHED } else { SHADE };
+    (scale, motion::eased(&format!("medal-light:{id}"), lit, motion::QUICK, motion::FIRM))
+}
+
 /// A tile's medal key: its medal and a hair round it.
 pub const TILE_KEY: f32 = theme::MEDAL_SIZE + theme::SPACE_XS;
 /// A tile's medal over its foot, its middle level with a seal's.
@@ -138,23 +176,26 @@ impl Studio {
         self.lay_medal_on(vec![path], if worn == medal { Medal::None } else { medal }, cx);
     }
 
-    /// A tile's three medals, where its own lies, shown while the hand is on tile `group`; its own medal lit.
+    /// A tile's three medals, where its own lies, shown while the hand is on tile `group`; its own medal lit. A key lays
+    /// its medal once let go on it, its press kept from the tile.
     pub fn tile_keys(&self, i: usize, group: SharedString, cx: &Context<Self>) -> Div {
-        let worn = self.paths.get(i).and_then(|p| self.gallery.medals.get(p)).copied().unwrap_or_default();
+        let path = self.paths.get(i);
+        let worn = path.and_then(|p| self.gallery.medals.get(p)).copied().unwrap_or_default();
         let keys = [Medal::Gold, Medal::Silver, Medal::Bronze].into_iter().enumerate().map(|(k, medal)| {
             let name = SharedString::from(format!("tile-{i}-medal-{}", k + 1));
-            let key = div().id(name.clone()).group(name.clone()).size(px(TILE_KEY)).flex().items_center().justify_center().cursor_pointer();
-            let key = key.child(disc(k + 1, theme::MEDAL_SIZE, worn == medal, Some(name.clone()))).child(crate::ds::geom::probe(name.to_string()));
-            key.on_mouse_down(MouseButton::Left, cx.listener(move |this, _e, _w, cx| {
-                cx.stop_propagation();
-                this.tile_medal(i, medal, cx);
-            }))
+            let landing = path.and_then(|p| self.key_landing(p, k + 1));
+            let key = medal_key(name, k + 1, (TILE_KEY, theme::MEDAL_SIZE), worn == medal, landing, medal_tip(medal, worn == medal));
+            let key = key.on_mouse_down(MouseButton::Left, |_e, _w, cx| cx.stop_propagation());
+            key.on_click(cx.listener(move |this, _e, _w, cx| this.tile_medal(i, medal, cx)))
         });
         let at = marks::INSET - (TILE_KEY - theme::MEDAL_SIZE) / 2.0;
         div().absolute().left(px(at)).bottom(px(FOOT - (TILE_KEY - theme::MEDAL_SIZE) / 2.0)).flex().invisible().group_hover(group, |s| s.visible()).children(keys)
     }
 
     fn lay_medal_on(&mut self, targets: Vec<String>, medal: Medal, cx: &mut Context<Self>) {
+        if self.moving_said(oni_i18n::tr("Something Went Wrong")) {
+            return cx.notify();
+        }
         let written = self.store.lay_medal(&targets, medal);
         self.failure_told(oni_i18n::tr("Something Went Wrong"));
         for path in written {
@@ -192,5 +233,32 @@ impl Studio {
         }
         self.marks_read();
         cx.notify();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ds::keycap::Touch;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn a_key_s_medal_turns_its_light_as_it_is_given_or_reached_rather_than_jumping() {
+        let (start, rest, over) = (Instant::now(), Touch::default(), Touch { over: true, ..Touch::default() });
+        motion::hold(Some(start));
+        assert_eq!(key_medal("light", false, rest).1.at, SHADE, "seen first, a medal not given stands in the shade");
+        let given = key_medal("light", true, rest).1;
+        assert!(given.moving && given.at == SHADE, "given, it starts from the shade: {}", given.at);
+        motion::hold(Some(start + Duration::from_millis(70)));
+        let turning = key_medal("light", true, rest).1.at;
+        // Twin: a light switched in one frame would stand lit already.
+        assert!(turning > SHADE && turning < 1.0, "half way it turns: {turning}");
+        motion::hold(Some(start + Duration::from_secs(1)));
+        assert_eq!(key_medal("light", true, rest).1.at, 1.0);
+        let reached = key_medal("light", false, over).1;
+        assert!(reached.moving && reached.at == 1.0, "taken off under the hand, it turns down toward the lift");
+        motion::hold(Some(start + Duration::from_secs(2)));
+        assert_eq!(key_medal("light", false, over).1.at, REACHED);
+        motion::hold(None);
     }
 }

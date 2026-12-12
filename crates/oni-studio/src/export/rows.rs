@@ -1,8 +1,9 @@
 //! The export column's rows that read the file to be written: the JPEG quality's slider, the file's width and height,
 //! and the notes saying what a space is for and where the photos were edited.
 
-use crate::ds;
+use crate::ds::{self, Told};
 use crate::export::sheet::QUALITY_TRACK;
+use crate::export::profiles::trouble;
 use crate::ds::rail::{self, Rail};
 use crate::studio::Studio;
 use crate::ds::theme::{self, c};
@@ -51,17 +52,26 @@ impl Studio {
         let times = div().text_size(px(theme::BODY_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child("×");
         let boxes = div().h(px(theme::WELL)).px(px(theme::SPACE_MD)).rounded(theme::radius_card()).bg(c(theme::CANVAS));
         let boxes = boxes.flex().items_center().gap(px(theme::SPACE_XS)).child(field(0)).child(times).child(field(1));
-        let full = (resize != Resize::Full).then(|| ds::mini("full-size", Some("history"), None, true).on_click(cx.listener(|this, _e, _w, cx| this.full_size(0, cx))));
+        let full = (resize != Resize::Full).then(|| {
+            let key = ds::mini("full-size", Some("history"), None, true).told(tr("Full Resolution"));
+            key.on_click(cx.listener(|this, _e, _w, cx| this.full_size(0, cx)))
+        });
         div().flex().items_center().gap(px(theme::SPACE_SM)).child(boxes).children(full)
     }
 
-    /// What the space is for, or the profile still to choose; then the space the photos were edited in.
+    /// What stops the profile, the profile still to choose, or what the space is for; then the space the photos were
+    /// edited in.
     pub(crate) fn space_notes(&self, space: &Space) -> Div {
         let pending = self.export.sheet.profiles.pending && !matches!(space, Space::Profile(_));
-        let purpose = match Space::BUILT_IN.iter().position(|s| s == space) {
+        let trouble = match space {
+            Space::Profile(chosen) => trouble(chosen, self.export.sheet.profiles.installed()),
+            _ => None,
+        };
+        let purpose = match (trouble, Space::BUILT_IN.iter().position(|s| s == space)) {
+            (Some(trouble), _) => trouble.to_string(),
             _ if pending => oni_i18n::tr!("Until a profile is chosen, the picture stays in {space}.", space = space.title()),
-            Some(i) => purposes()[i].to_string(),
-            None => purposes()[4].to_string(),
+            (None, Some(i)) => purposes()[i].to_string(),
+            (None, None) => purposes()[4].to_string(),
         };
         let edited = self.export.sheet.edited_in.as_ref().map(|edited_in| {
             let (title, batch) = (edited_in.title(), self.export_targets().len() > 1);

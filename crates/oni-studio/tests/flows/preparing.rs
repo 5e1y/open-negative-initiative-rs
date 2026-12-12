@@ -244,28 +244,31 @@ fn the_stock_picked_in_prepare_lands_on_the_photos_a_roll_they_name_and_on_a_fol
     assert!(films.iter().all(Option::is_none), "and its photos name no roll of their own: {films:?}");
 }
 
+/// The sheet's field searches as it is typed, Return picking nothing; a card's key picks its stock and closes the sheet,
+/// Escape closing it with nothing changed.
 #[test]
-fn the_stock_list_types_as_a_combobox_return_picks_the_first_left_and_escape_changes_nothing() {
-    let root = Root::new("stock-combobox");
+fn the_stock_sheet_searches_as_typed_return_picks_nothing_and_a_card_picks_its_stock() {
+    let root = Root::new("stock-sheet-return");
     let frames: Vec<_> = ["A.tif"].iter().map(|n| root.scans().join(n)).collect();
     oni_fixtures::tiff::graded_tiff(&frames[0], 96, 64, 0.8);
     let strokes = |words: &str| words.chars().map(|c| if c == ' ' { "stroke space".to_string() } else { format!("stroke {c}") }).collect::<Vec<_>>();
     let mut steps: Vec<String> = ["wait 2000", "click prepare-stock 0.5 0.5", "wait 300"].map(String::from).into();
     steps.extend(strokes("portra 4"));
-    steps.extend(["wait 300", "state typed", "stroke enter", "wait 300", "state picked", "click prepare-stock 0.5 0.5", "wait 300"].map(String::from));
+    steps.extend(["wait 300", "state typed", "stroke enter", "wait 300", "state returned", "click stock-card-kodak-portra400 0.5 0.5", "wait 400"].map(String::from));
+    steps.extend(["state picked", "click prepare-stock 0.5 0.5", "wait 300"].map(String::from));
     steps.extend(strokes("gold"));
-    steps.extend(["wait 300", "state gold", "stroke escape", "wait 300", "state escaped"].map(String::from));
+    steps.extend(["wait 300", "stroke escape", "wait 300", "state escaped"].map(String::from));
     common::run(&root, &steps.iter().map(String::as_str).collect::<Vec<_>>(), &[]);
 
-    let typed = root.state("typed")["stocks"].clone();
-    let first = typed["first"].as_str().unwrap_or_default().to_string();
-    assert!(typed["open"].is_string() && first.starts_with("kodak-portra4"), "the words leave Portra 400 first: {typed}");
-    let picked = root.state("picked")["stocks"].clone();
-    assert!(picked["chosen"] == first.as_str() && picked["open"].is_null(), "Return picks it and closes the list: {picked}");
-    let gold = root.state("gold")["stocks"]["first"].as_str().unwrap_or_default().to_string();
-    assert!(gold.contains("gold"), "twin: other words leave another stock first: {gold}");
-    let escaped = root.state("escaped")["stocks"].clone();
-    assert!(escaped["chosen"] == first.as_str() && escaped["open"].is_null(), "twin: Escape closes the list, nothing changed: {escaped}");
+    let typed = root.state("typed");
+    let shown = typed["stock_menu"]["sheet"]["shown"].clone();
+    assert!(shown.as_array().is_some_and(|s| s.iter().any(|id| id == "kodak-portra400")), "the words leave Portra 400: {shown}");
+    let returned = root.state("returned");
+    assert!(returned["stocks"]["chosen"].is_null() && returned["stock_menu"]["list"].is_string(), "Return picks nothing and keeps the sheet: {}", returned["stocks"]);
+    let picked = root.state("picked");
+    assert!(picked["stocks"]["chosen"] == "kodak-portra400" && picked["stock_menu"]["list"].is_null(), "twin: a card's key picks it and closes the sheet");
+    let escaped = root.state("escaped");
+    assert!(escaped["stocks"]["chosen"] == "kodak-portra400" && escaped["stock_menu"]["list"].is_null(), "Escape closes the sheet, nothing changed");
 }
 
 #[test]
@@ -293,6 +296,7 @@ fn a_preparation_left_at_its_window_as_the_app_quits_resumes_there_and_is_droppe
     let resumed = root.state("resumed");
     assert_eq!(resumed["window_step"], true, "the next launch resumes on the window step");
     assert_eq!(resumed["prepare_window"], drawn, "with the window drawn");
+    assert_eq!(resumed["prepare_step"]["demo"], true, "and its demo playing, as the step opened by a press plays it");
     assert_eq!(root.state("back")["window_step"], false, "Back shows the film step");
     assert_eq!(root.state("again")["prepare_window"], drawn, "and keeps the window drawn for the step after it");
     assert!(frames.iter().all(|f| common::sidecar(f).roll_reference.is_some()), "the roll measured on it");

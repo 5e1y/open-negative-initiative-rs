@@ -1,147 +1,97 @@
-//! The Kit's column, where the gallery picks no photo: The Lens DB offered while signed out, the browser awaited while a
-//! sign-in runs, then the bodies and lenses kept, each with the photos that name it, its default and its removal.
+//! The Kit's column, where the gallery picks no photo and beside the gear sheet's search: The Lens DB offered while
+//! signed out, the browser awaited while a sign-in runs, then the bodies and lenses, each folding, its title held on top.
 
-use crate::ds::{self, Height, Told, Tone};
+use crate::ds::theme::{self, c, px};
+use crate::ds::{self, geom};
+use crate::kit::mark::mark;
 use crate::studio::Studio;
-use crate::ds::theme::{self, c};
 use gpui::prelude::FluentBuilder;
-use gpui::{AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div};
-use crate::ds::theme::px;
-use oni_engine::kit::words;
+use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div};
 use oni_i18n::tr;
-use oni_tldb::{Kind, Piece};
-use std::cell::RefCell;
-use std::sync::Arc;
+use oni_tldb::Kind;
+
+/// Which title is held over the list scrolled `down` points, the bodies' block `bodies` tall: none at its top, the
+/// bodies' once it moves, the lenses' once their block reaches the top.
+pub fn held(down: f32, bodies: f32) -> Option<Kind> {
+    match down {
+        d if d > bodies => Some(Kind::Lens),
+        d if d > 0.0 => Some(Kind::Camera),
+        _ => None,
+    }
+}
+
+/// A kind's place among the folds and its words.
+fn side(kind: Kind) -> (usize, &'static str, &'static str) {
+    match kind {
+        Kind::Camera => (0, oni_i18n::marked("Bodies"), oni_i18n::marked("No body yet")),
+        Kind::Lens => (1, oni_i18n::marked("Lenses"), oni_i18n::marked("No lens yet")),
+    }
+}
 
 impl Studio {
     /// The column, in the place of a roll's while no photo is picked.
     pub fn kit_column(&self, cx: &Context<Self>) -> AnyElement {
-        let kit = &self.kit;
-        let column = div().flex().flex_col().gap(px(theme::SPACE_MD)).p(px(theme::SPACE_MD));
-        let title = div().text_size(px(theme::TITLE_SIZE)).font_weight(FontWeight::SEMIBOLD).child(tr("My Kit"));
-        let mut column = column.child(title);
-        if kit.waiting() {
-            let cancel = ds::key("kit-cancel-sign-in", tr("Cancel")).on_click(cx.listener(|s, _e, _w, cx| s.kit_cancel(cx)));
-            column = column
-                .child(ds::heading(tr("Finish in Your Browser")))
-                .child(ds::caption(tr("Sign in to The Lens DB, then authorize ONI. A new account confirms its e-mail first: open the link on this computer, not on a phone. ONI waits 15 minutes.")))
-                .child(div().child(cancel));
-        } else if !kit.linked() {
-            column = column.child(pitch(cx));
-        } else {
-            let search = ds::cap("kit-search", None, tr("Search Gear"), theme::KEYCAP, true).on_click(cx.listener(|s, _e, w, cx| s.kit_open_search(0, w, cx)));
-            let account = kit.kept.account.clone().unwrap_or_default();
-            column = column.when(!account.is_empty(), |d| d.child(ds::caption(account))).child(div().child(search));
-        }
-        if kit.linked() || !kit.kept.items.is_empty() {
-            column = column.child(self.pieces(Kind::Camera, cx)).child(self.pieces(Kind::Lens, cx));
-        }
-        let column = column.children((!kit.note.is_empty()).then(|| ds::note(kit.note.clone(), true)));
-        let column = ds::scroller::scrolled_on("kit-column", column).w(px(theme::PANEL_WIDTH)).flex_none().h_full();
+        let column = self.kit_view(false, cx).w(px(theme::PANEL_WIDTH)).flex_none().h_full();
         column.bg(c(theme::PANEL)).border_l_1().border_color(c(theme::SEPARATOR)).into_any_element()
     }
 
-    /// One kind's pieces, the Kit's then the sheet's picks, or the words saying there are none.
-    fn pieces(&self, kind: Kind, cx: &Context<Self>) -> AnyElement {
-        let (title, empty) = if kind == Kind::Camera { (tr("Bodies"), tr("No body yet")) } else { (tr("Lenses"), tr("No lens yet")) };
-        let default = self.kit.default_of(kind);
-        let kept: Vec<&Piece> = self.kit.kept.of(kind).collect();
-        let cards = kept.iter().enumerate().map(|(i, p)| self.card(kind, i, p, default.as_deref() == Some(p.name.as_str()), cx));
-        let block = div().flex().flex_col().gap(px(theme::SPACE_SM)).child(ds::heading(title));
-        let block = if kept.is_empty() { block.child(ds::caption(empty)) } else { block.children(cards) };
-        block.into_any_element()
-    }
-
-    /// A piece of the Kit: its name, its facts and the photos naming it, its default and removal under its name.
-    fn card(&self, kind: Kind, at: usize, p: &Piece, preferred: bool, cx: &Context<Self>) -> AnyElement {
-        let named = self.kit.counts.as_ref().map(|counts| if kind == Kind::Camera { counts.body(&p.name) } else { counts.lens(&p.name) });
-        let facts = match named {
-            Some(n) => format!("{} · {}", words::detail(p), oni_i18n::trn("{n} photo", "{n} photos", n as u64)),
-            None => words::detail(p),
-        };
-        let id = |what: &str| format!("kit-{}-{what}-{at}", if kind == Kind::Camera { "body" } else { "lens" });
-        let default = if preferred { tr("Remove Default") } else { tr("Set as Default") };
-        let default = ds::key_as(id("default"), default, Tone::Bare, Height::Small).on_click(cx.listener(move |s, _e, _w, cx| s.kit_prefer(kind, at, cx)));
-        let remove = ds::key_as(id("remove"), tr("Remove from My Kit"), Tone::Bare, Height::Small).on_click(cx.listener(move |s, _e, w, cx| s.kit_remove(kind, at, w, cx)));
-        let url = p.url.clone();
-        let more = ds::key_as(id("more"), tr("More for {}").replace("{}", &p.name), Tone::Bare, Height::Small)
-            .on_click(cx.listener(move |s, _e, _w, _cx| s.kit_page(|service| service.page(&url))));
-        let name = div().flex().items_center().gap(px(theme::SPACE_XS)).child(p.name.clone()).when(preferred, |d| d.child(ds::caption(tr("Default"))));
-        let keys = div().flex().flex_wrap().gap(px(theme::SPACE_XS)).child(default).child(remove).child(more);
-        div().flex().flex_col().gap(px(theme::SPACE_XS)).p(px(theme::SPACE_SM)).rounded(theme::radius_card()).bg(c(theme::KEYCAP))
-            .child(name)
-            .child(ds::caption(facts))
-            .child(keys)
-            .into_any_element()
-    }
-}
-
-impl Studio {
-    /// Settings' The Lens DB: its credited mark, who is connected, and the key that changes it; Connect closes Settings
-    /// first, as the sign-in goes on in the browser and the Kit's column.
-    pub fn lens_db(&self, cx: &Context<Self>) -> AnyElement {
-        let kit = &self.kit;
-        let (said, key) = if kit.waiting() {
-            (tr("Waiting for your browser to finish signing in.").to_string(), None)
-        } else if kit.linked() {
-            let account = kit.kept.account.clone().unwrap_or_default();
-            let said = tr("Connected as {}: your Kit fills the camera and the lens of your exports.").replace("{}", &account);
-            let disconnect = ds::key("tldb-disconnect", tr("Disconnect")).told(tr("Signs ONI out of The Lens DB; your Kit stays there"));
-            (said, Some(disconnect.on_click(cx.listener(|s, _e, _w, cx| s.kit_disconnect(cx)))))
-        } else {
-            let connect = ds::key("tldb-connect", tr("Connect The Lens DB")).on_click(cx.listener(|s, _e, _w, cx| {
-                s.settings_sheet.open = false;
-                s.kit_connect(false, cx);
-            }));
-            (tr("Not connected: your Kit shows where nothing is picked in the archive.").to_string(), Some(connect))
-        };
-        let column = div().flex().flex_col().items_start().gap(px(theme::SPACE_SM)).child(tldb_mark(cx));
-        column.child(ds::note(said, false)).children(key).into_any_element()
-    }
-}
-
-/// The Lens DB's mark as the contract credits it: the mention, its aperture in the text's ink cut by the panel's, and its
-/// name in capitals, as tall as a note's line; a press opens its site.
-fn tldb_mark(cx: &Context<Studio>) -> impl IntoElement {
-    let size = theme::NOTE_LINE;
-    let aperture = gpui::img(gpui::ImageSource::Image(aperture(theme::TEXT))).size(px(size)).flex_none();
-    let name = div().text_size(px(theme::LABEL_SIZE)).font_weight(FontWeight::BOLD).text_color(c(theme::TEXT)).child(tr("THE LENS DB"));
-    let mark = div().id("tldb-mark").flex().items_center().gap(px((size / 3.0).round())).cursor_pointer();
-    let mark = mark.child(ds::caption(tr("Catalogue provided by"))).child(aperture).child(name);
-    mark.on_click(cx.listener(|s, _e, _w, _cx| s.kit_page(|service| service.page(&service.site))))
-}
-
-/// The aperture in the theme's inks as the appearance lays them, the disc in `ink` and the blades in the panel's,
-/// drawn once for each ink and appearance.
-fn aperture(ink: theme::Colour) -> Arc<gpui::Image> {
-    let code = |token: theme::Colour| {
-        let v = gpui::Rgba::from(c(token));
-        let byte = |x: f32| (x * 255.0).round() as u8;
-        (format!("#{:02x}{:02x}{:02x}", byte(v.r), byte(v.g), byte(v.b)), v.a)
-    };
-    let ((ink, alpha), (ground, _)) = (code(ink), code(theme::PANEL));
-    let key = format!("{ink}{alpha}{ground}");
-    thread_local! {
-        static MARKS: RefCell<Vec<(String, Arc<gpui::Image>)>> = const { RefCell::new(Vec::new()) };
-    }
-    MARKS.with_borrow_mut(|marks| match marks.iter().find(|(laid, _)| *laid == key) {
-        Some((_, image)) => image.clone(),
-        None => {
-            let svg = include_str!("../../resources/tldb-mark.svg").replace("{ink-opacity}", &format!("{alpha:.3}"));
-            let svg = svg.replace("{ink}", &ink).replace("{ground}", &ground);
-            let image = Arc::new(gpui::Image::from_bytes(gpui::ImageFormat::Svg, svg.into_bytes()));
-            marks.push((key, image.clone()));
-            image
+    /// The Kit as the column shows it; beside the sheet's search, Search Gear is left out, the search being there.
+    pub(crate) fn kit_view(&self, in_sheet: bool, cx: &Context<Self>) -> Div {
+        let place = if in_sheet { "kit-sheet" } else { "kit" };
+        if self.kit.waiting() || !self.kit.linked() {
+            let waiting = self.kit.waiting();
+            let body = if waiting { self.kit_waiting(cx) } else { self.kit_offer(cx) };
+            // The offer stands in the middle of the column's height, scrolled where the window is shorter than it.
+            let middle = div().min_h_full().flex().flex_col().when(!waiting, |d| d.justify_center()).child(body);
+            return div().flex().flex_col().child(ds::scroller::scrolled(format!("{place}-offer"), middle).flex_1().min_h_0());
         }
-    })
-}
+        let head = div().flex().items_center().gap(px(theme::SPACE_SM)).pb(px(theme::SPACE_SM)).child(ds::title(tr("My Kit")).flex_1());
+        let credit = mark(&format!("{place}-credit"), (theme::TLDB_MARK_HEAD, theme::LABEL_SIZE), Some(tr("provided by")), cx);
+        let search = (!in_sheet).then(|| ds::button("kit-search", tr("Search Gear"), theme::KEYCAP, true).on_click(cx.listener(|s, _e, w, cx| s.kit_open_search(0, w, cx))));
+        let top = div().flex().flex_col().gap(px(theme::SPACE_SM)).p(px(theme::SPACE_MD)).child(head.child(credit)).children(search);
+        let note = self.kit_caution().map(|note| div().px(px(theme::SPACE_MD)).pb(px(theme::SPACE_MD)).child(note));
+        let bodies = self.pieces(Kind::Camera, in_sheet, cx).child(geom::probe(format!("{place}-bodies")));
+        let list = format!("{place}-list");
+        let down = -f32::from(ds::scroller::handle(&list).offset().y);
+        let tall = geom::get(&format!("{place}-bodies")).map_or(f32::INFINITY, |b| f32::from(b.size.height));
+        let lists = div().flex().flex_col().child(bodies).child(self.pieces(Kind::Lens, in_sheet, cx));
+        let over = held(down, tall).map(|kind| self.pieces_head(kind, cx).pb(px(theme::SPACE_MD)).absolute().top_0().left_0().right_0().bg(c(theme::PANEL)));
+        let over = over.map(|head| head.child(geom::probe(format!("{place}-held"))));
+        let list = ds::scroller::scrolled_on(list, lists).flex_1().min_h_0().children(over);
+        div().flex().flex_col().child(top).children(note).child(list)
+    }
 
-/// The disc beside a name The Lens DB gives: the aperture in the secondary ink.
-pub fn tldb_disc() -> Arc<gpui::Image> {
-    aperture(theme::TEXT_SECONDARY)
-}
+    /// One kind's block: its folding title over the Kit's pieces then the sheet's picks, or the words saying none, which
+    /// slide shut or open as it folds, each view's on its own.
+    fn pieces(&self, kind: Kind, in_sheet: bool, cx: &Context<Self>) -> Div {
+        let (fold, _, empty) = side(kind);
+        let default = self.kit.default_of(kind);
+        let kept = self.kit.kept.of(kind).chain(self.kit.picks.iter().filter(|p| p.kind == kind));
+        let on_top = in_sheet == self.kit.picking;
+        let cards: Vec<AnyElement> = kept.enumerate().map(|(i, p)| {
+            let preferred = default.as_deref() == Some(p.name.as_str());
+            self.kept_card((kind, i), p, preferred, on_top, cx).into_any_element()
+        }).collect();
+        let body = div().flex().flex_col().gap(px(theme::SPACE_SM)).pt(px(theme::SPACE_SM)).px(px(theme::SPACE_MD));
+        let body = if cards.is_empty() { body.child(ds::note(tr(empty), false)) } else { body.children(cards) };
+        let block = div().relative().flex().flex_col().pb(px(theme::SPACE_MD)).child(self.pieces_head(kind, cx));
+        let name = format!("kit-{}-{}", if in_sheet { "sheet" } else { "column" }, if kind == Kind::Camera { "bodies" } else { "lenses" });
+        let folding = ds::fold::Fold::of(&name, !self.kit.folded[fold]);
+        if folding.laid() { block.child(folding.body(body)) } else { block }
+    }
 
-impl Studio {
+    /// A block's title under its rule, its chevron and its words folding it.
+    fn pieces_head(&self, kind: Kind, cx: &Context<Self>) -> Div {
+        let (fold, title, _) = side(kind);
+        let id = format!("kit-{}-head", if kind == Kind::Camera { "bodies" } else { "lenses" });
+        let head = ds::section_head(id.clone(), tr(title), Some(!self.kit.folded[fold])).on_click(cx.listener(move |s, _e, _w, cx| {
+            s.kit.folded[fold] = !s.kit.folded[fold];
+            cx.notify();
+        }));
+        let head = div().relative().pt(px(theme::SPACE_MD)).px(px(theme::SPACE_MD)).border_t_1().border_color(c(theme::SEPARATOR)).child(head);
+        head.child(geom::probe(id))
+    }
+
     /// A script's step on the Kit: `connect`, `sign-up`, `approve` (the simulated service answering the page kept in the
     /// browser's place), `cancel`, `disconnect`, `search <0-2>`, `type <words>`, `take <i>`, `done`, `prefer <body|lens> <i>`,
     /// `drop <known field>`.
@@ -186,21 +136,16 @@ fn follow(address: String) {
     });
 }
 
-/// The Lens DB offered: what it brings, then Connect and Create an Account.
-fn pitch(cx: &Context<Studio>) -> AnyElement {
-    let points = [oni_i18n::marked("Fill your photos' EXIF with ease"), oni_i18n::marked("Track your camera collection"), oni_i18n::marked("Free: two independent projects, no ads"), oni_i18n::marked("Your photos never leave your computer")];
-    let points = points.map(|p| div().text_size(px(theme::LABEL_SIZE)).child(format!("· {}", tr(p))));
-    let connect = ds::key_as("kit-connect", tr("Connect The Lens DB"), Tone::Accent, Height::Regular).on_click(cx.listener(|s, _e, _w, cx| s.kit_connect(false, cx)));
-    let account = ds::key_as("kit-sign-up", tr("Create an Account"), Tone::Bare, Height::Regular).on_click(cx.listener(|s, _e, _w, cx| s.kit_connect(true, cx)));
-    let keys = div().flex().flex_wrap().gap(px(theme::SPACE_SM)).child(connect).child(account);
-    div()
-        .flex()
-        .flex_col()
-        .gap(px(theme::SPACE_SM))
-        .child(ds::heading(tr("Import your Kit from The Lens DB")))
-        .children(points)
-        .child(ds::caption(tr("ONI partners with The Lens DB, an open, community-edited database of more than 12,000 cameras and lenses.")))
-        .child(keys)
-        .child(ds::caption(tr("Disconnect at any time in Settings")))
-        .into_any_element()
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_title_held_is_the_bodies_once_the_list_moves_and_the_lenses_once_their_block_reaches_the_top() {
+        assert_eq!(held(0.0, 200.0), None, "at its top no title is held");
+        assert_eq!(held(1.0, 200.0), Some(Kind::Camera));
+        assert_eq!(held(201.0, 200.0), Some(Kind::Lens));
+        // Twin: the lenses' title is not held while their block is still under the top.
+        assert_ne!(held(199.0, 200.0), Some(Kind::Lens));
+    }
 }

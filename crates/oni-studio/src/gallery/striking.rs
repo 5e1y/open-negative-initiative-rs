@@ -36,6 +36,13 @@ pub fn striking(s: &Struck, now: Instant) -> Option<(f32, f32, f32)> {
     Some(if s.lands { (side, GLINT * left, 1.0) } else { (side, 0.0, left) })
 }
 
+/// Medal `at` of a key, landing while the strike its photo took lays that medal: its side's share and its glint at
+/// `now`; none once settled, for a medal taken off, or for another.
+pub fn landing(struck: Option<&Struck>, at: usize, now: Instant) -> Option<(f32, f32)> {
+    let (side, glint, _) = striking(struck.filter(|s| s.lands && s.at == at)?, now)?;
+    Some((side, glint))
+}
+
 impl Studio {
     /// The medal `path` wore, `worn`, become `medal` under a hand: one given lands, one taken off leaves.
     pub fn strike(&mut self, path: String, worn: Medal, medal: Medal) {
@@ -52,9 +59,14 @@ impl Studio {
         }
     }
 
-    /// A tile's medal at its foot, landing or leaving while a hand's strike runs; it gives way to the tile's keys under
-    /// the hand of `group`.
-    pub fn tile_badge(&self, path: &str, group: SharedString) -> Option<Div> {
+    /// The key of medal `at` over `path`'s medals landing as a hand gives it there, its side's share and its glint.
+    pub fn key_landing(&self, path: &str, at: usize) -> Option<(f32, f32)> {
+        landing(self.gallery.struck.get(path), at, motion::now())
+    }
+
+    /// A tile's medal at its foot, landing or leaving while a hand's strike runs; it gives way under the hand of `keyed`,
+    /// the tile's hover where its keys stand in for it, and stays where none do.
+    pub fn tile_badge(&self, path: &str, keyed: Option<SharedString>) -> Option<Div> {
         let medal = self.gallery.medals.get(path).copied().unwrap_or_default();
         let now = motion::now();
         let moving = self.gallery.struck.get(path).and_then(|s| Some((s.at, striking(s, now)?)));
@@ -67,7 +79,10 @@ impl Studio {
         let medal = coin(at, size, true, 1.0 + glint, None);
         let badge = div().absolute().left(px(marks::INSET + shift)).bottom(px(FOOT + shift)).opacity(opacity).child(medal);
         let badge = badge.children(moving.map(|_| motion::next_frame()));
-        Some(badge.group_hover(group, |s| s.invisible()))
+        Some(match keyed {
+            Some(group) => badge.group_hover(group, |s| s.invisible()),
+            None => badge,
+        })
     }
 }
 
@@ -87,5 +102,17 @@ mod tests {
         assert!(faded < 1.0, "it fades as it leaves: {faded}");
         // Twin: long after, it stands still at its own side.
         assert!(striking(&lands, since + Duration::from_secs(2)).is_none());
+    }
+
+    #[test]
+    fn a_key_lands_only_the_medal_a_hand_just_gave() {
+        let since = Instant::now();
+        let silver = Struck { at: 2, lands: true, since };
+        let (side, glint) = landing(Some(&silver), 2, since).expect("the silver key lands");
+        assert!((side - LANDING).abs() < 1e-3 && glint > 0.4, "{side} {glint}");
+        // Twins: the gold key beside, a medal taken off and one settled stand still.
+        assert!(landing(Some(&silver), 1, since).is_none());
+        assert!(landing(Some(&Struck { lands: false, ..silver }), 2, since).is_none());
+        assert!(landing(Some(&silver), 2, since + Duration::from_secs(2)).is_none());
     }
 }

@@ -129,9 +129,9 @@ impl Studio {
     }
 
     /// `roll` measured: its draft dropped in its folder, then the editor on its first frame while the gallery shows it,
-    /// else the photos shown marked again.
+    /// else the photos shown marked again; the roll shown takes the choices its frames now hold.
     fn measured_landed(&mut self, roll: &Measuring, cx: &mut Context<Self>) {
-        (self.prepare.draft_id, self.prepare.written) = (None, None);
+        (self.prepare.draft_id, self.prepare.written, self.prepare.on) = (None, None, None);
         let names = super::draft::marked(&roll.frames, roll.mask.as_deref()).into_keys().collect();
         self.queue_draft_in(PathBuf::from(&roll.folder), names, None, cx);
         if self.roll_folder() == roll.folder {
@@ -148,16 +148,19 @@ impl Studio {
         self.drop_draft(cx);
         self.failure_told(tr("Prepare the Roll"));
         self.unprepared_read();
-        (self.prepare.asked, self.prepare.others) = (false, None);
-        self.paths.iter().for_each(|p| self.gallery.drawer.ask_first(p));
+        let p = &mut self.prepare;
+        (p.asked, p.others, p.from_editor, p.laid, p.on) = (false, None, false, None, None);
+        // The roll's own photos alone, whatever other rolls the gallery shows beside it.
+        let roll: Vec<usize> = (0..self.paths.len()).filter(|&i| self.in_roll(&self.paths[i])).collect();
+        roll.iter().for_each(|&i| self.gallery.drawer.ask_first(&self.paths[i]));
         let whole = oni_engine::preferences::Preferences::load(&self.support).whole_roll_after_prepare();
-        let prepared: BTreeSet<usize> = (0..self.paths.len()).filter(|i| !self.prepare.unprepared.contains(i)).collect();
+        let prepared: BTreeSet<usize> = roll.iter().copied().filter(|i| !self.prepare.unprepared.contains(i)).collect();
         if !whole || !prepared.contains(&self.index) {
-            self.index = prepared.first().copied().unwrap_or(0);
+            self.index = prepared.first().copied().unwrap_or(self.index);
         }
         self.selected = if whole { prepared } else { BTreeSet::from([self.index]) };
         self.edit(cx);
-        self.prepare.landed = (!whole && self.paths.len() > 1).then(|| self.path().to_string());
+        self.prepare.landed = (!whole && roll.len() > 1).then(|| self.path().to_string());
         self.tell_fell_back();
     }
 

@@ -2,6 +2,8 @@
 //! member by its path and its print, resolved against the library index this studio keeps for the folders it reads.
 
 pub mod drops;
+pub mod pick;
+pub mod surface;
 mod tree;
 pub mod view;
 
@@ -15,7 +17,7 @@ use oni_library::index::{Entry, LibraryIndex};
 use oni_library::project::{self, Joined, Project, ProjectsFile, Reach};
 use oni_core::store::Members;
 use oni_settings::{Date, Id};
-use std::collections::{BTreeSet, HashSet};
+use std::collections::HashSet;
 
 /// The tidy runs once a launch, on the first rows the gallery laid.
 static TIDIED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -36,14 +38,20 @@ pub struct Projects {
     pub file: ProjectsFile,
     /// The library index's rows the members resolve against, read off this thread.
     pub rows: Vec<Entry>,
-    /// The photos those rows hold in the ONI Trash, latest first, read as the rows land.
-    pub trashed: Vec<String>,
-    /// The project the column picks, which Rename, Remove from Project and Delete Project act on.
+    /// Those rows in the ONI Trash, latest deletion first, read as the rows land.
+    pub trashed: Vec<Entry>,
+    /// The project the column rings, which Rename and Delete Project act on and the info column describes.
     pub open: Option<Id>,
-    /// The project the gallery shows, none on a folder.
+    /// Some while the gallery lays every project (`surface::every_project`), none on the archive.
     pub showing: Option<Id>,
-    /// The library's column on its Projects tab.
+    /// Each project's photos the gallery lists, in its bands' order, and the archive it stands over.
+    pub surface: Vec<(Id, Vec<String>)>,
+    pub left: Option<surface::Left>,
+    /// The photo the editor shows where the gallery's listing leaves it out, kept last in it until the gallery is back.
+    pub kept: Option<String>,
+    /// The library's column on its Projects tab, and the tree's rows its ⌘ and ⇧ presses gather.
     pub tab: bool,
+    pub pick: pick::TreePick<(Id, Option<String>)>,
     pub renaming: Option<(Id, Entity<Field>)>,
     /// The projects the column's tree lays open onto their photos.
     pub expanded: HashSet<Id>,
@@ -100,7 +108,7 @@ impl Studio {
             let rows = read.await;
             let _ = this.update(cx, |this, cx| {
                 let Some(rows) = rows else { return this.notice.tell(tr("Something Went Wrong"), tr("The library index cannot be opened")) };
-                this.projects.trashed = oni_library::index::trashed(&rows).into_iter().map(|e| e.path).collect();
+                this.projects.trashed = oni_library::index::trashed(&rows);
                 this.projects.rows = rows;
                 cx.notify();
             });
@@ -111,6 +119,7 @@ impl Studio {
     /// The projects' members found at their new paths, their prints kept, and the file written; a file a newer ONI
     /// wrote, or one not brought yet, is left as it is.
     pub fn projects_follow(&mut self, moves: &[(String, String)]) {
+        self.surface_follow(moves);
         let carried = project::moved(&self.projects.file.projects, moves);
         if carried == self.projects.file.projects || self.projects.due || self.projects.file.is_newer() {
             return;
@@ -191,22 +200,22 @@ impl Studio {
         let found = self.projects.file.projects.clone();
         project::regroup(&mut self.projects.file.projects, &from, &to);
         self.store.walked(undone, &found, &self.projects.file.projects);
-        let stands = |id: &Option<Id>, projects: &[Project]| id.filter(|id| projects.iter().any(|p| p.id == *id));
-        self.projects.open = stands(&self.projects.open, &self.projects.file.projects);
-        self.projects.showing = stands(&self.projects.showing, &self.projects.file.projects);
+        let projects = &self.projects.file.projects;
+        self.projects.open = self.projects.open.filter(|id| projects.iter().any(|p| p.id == *id));
         if let Err(e) = project::save(&self.support, &self.projects.file) {
             self.notice.tell(tr("Something Went Wrong"), oni_i18n::tr!("The projects could not be saved: {error}", error = e));
         }
-        self.relist();
+        // The archive lists its folder whatever the projects hold.
+        if self.projects.showing.is_some() {
+            self.relist();
+        }
         cx.notify();
     }
 
     /// New Project: the photos picked, each leaving the project it sat in, else an empty one; `empty` makes it empty
     /// whatever is picked, as the Projects column's key does.
     pub fn new_project(&mut self, empty: bool, cx: &mut Context<Self>) -> Option<Id> {
-        self.projects.tab = true;
-        let taken = !empty && (self.editing || self.selected.len() > 1 || self.projects.showing.is_none());
-        let picked = if taken { self.picked_set() } else { HashSet::new() };
+        let picked = if empty { HashSet::new() } else { self.picked_set() };
         let mut made = None;
         self.regroup(
             tr("New Project"),
@@ -218,32 +227,6 @@ impl Studio {
         );
         self.projects.open = made.or(self.projects.open);
         made
-    }
-
-    /// A project picked in the column, shown in the gallery when it holds a photo.
-    pub fn open_project(&mut self, id: Id, cx: &mut Context<Self>) {
-        self.projects.open = Some(id);
-        let listed = self.project_paths(id);
-        if listed.is_empty() {
-            self.notice.tell(tr("No Photos in a Project"), "");
-            return cx.notify();
-        }
-        self.back(cx);
-        self.flush(cx);
-        self.store.close();
-        self.leave_read();
-        self.projects.showing = Some(id);
-        self.paths = listed;
-        self.store.set_archive_paths(self.paths.clone());
-        (self.index, self.selected, self.gallery.filter) = (0, BTreeSet::from([0]), Default::default());
-        self.prepare.clear();
-        (self.roll, self.gallery.trash_open) = (None, false);
-        self.drop_tiles(cx);
-        self.unprepared_read();
-        self.marks_read();
-        self.paths.iter().for_each(|p| self.gallery.drawer.ask(p));
-        self.ask_tree_tiles();
-        cx.notify();
     }
 
     /// Add to Project, asked first when it takes photos from another project, as a photo sits in one.
@@ -292,9 +275,15 @@ impl Studio {
         }
     }
 
-    /// Remove from Project: the photos picked leave the project the column picks, said with where one still shows.
+    /// The menu bar's Remove from Project: the photos picked leave the project the column describes.
     pub fn remove_from_project(&mut self, cx: &mut Context<Self>) {
-        let Some(id) = self.projects.open else { return };
+        if let Some(id) = self.described_project() {
+            self.remove_from(id, cx);
+        }
+    }
+
+    /// The photos picked leave project `id`, said with where one still shows; the project left empty stays.
+    pub fn remove_from(&mut self, id: Id, cx: &mut Context<Self>) {
         let (picked, name) = (self.picked_set(), self.project_named(id));
         let mut said = String::new();
         self.regroup(
@@ -323,7 +312,6 @@ impl Studio {
     }
 
     pub fn delete_project(&mut self, id: Id, cx: &mut Context<Self>) {
-        let first = self.paths.first().cloned();
         self.regroup(
             tr("Delete Project"),
             |projects, _| {
@@ -332,13 +320,7 @@ impl Studio {
             },
             cx,
         );
-        self.projects.open = None;
-        if self.projects.showing == Some(id) {
-            self.projects.showing = None;
-            if let Some(folder) = first.as_deref().and_then(|p| std::path::Path::new(p).parent()) {
-                self.open_folder(folder, cx);
-            }
-        }
+        self.projects.open = self.projects.open.filter(|o| *o != id);
     }
 
     /// The project's name open to type in its row; a commit renames it, an empty one keeps the name it had.

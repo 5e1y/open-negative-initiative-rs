@@ -7,6 +7,7 @@ pub mod rail;
 pub mod plot;
 pub mod text_field;
 pub mod known_field;
+pub mod dropdown;
 pub mod geom;
 pub mod frame;
 pub mod canisters;
@@ -49,7 +50,8 @@ pub fn lamp(lit: bool) -> Div {
 /// A figure the app reports of itself, on the glass every reported figure reads on, dark in either appearance.
 pub fn readout(text: impl Into<SharedString>) -> Div {
     let glass = div().px(px(theme::SPACE_SM)).py(px(theme::SPACE_XXS)).rounded(theme::radius_track()).bg(c(theme::SCREEN));
-    glass.font_family(theme::FAMILY).text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::LCD_INK)).child(text.into())
+    let glass = glass.font_family(theme::FAMILY).text_size(px(theme::CAPTION_SIZE)).line_height(px(theme::CAPTION_LINE));
+    glass.text_color(c(theme::LCD_INK)).child(text.into())
 }
 
 /// A key of the window's bar: its glyph over its word on no face, the hand's veil under the pointer, lit while on.
@@ -64,11 +66,15 @@ pub fn bar_key_inked(id: impl Into<SharedString>, glyph: &str, word: impl Into<S
     let face = div().flex().flex_col().items_center().gap(px(theme::SPACE_XXS)).when(!enabled, |d| d.opacity(theme::DISABLED));
     let glyph = icon(glyph, theme::ICON, theme::SELECTED).when(enabled, |g| g.group_hover(id.clone(), move |s| s.text_color(c(ink))));
     let word: SharedString = word.into();
-    let words = (!word.is_empty()).then(|| div().text_size(px(theme::LABEL_SIZE)).font_weight(FontWeight::SEMIBOLD).child(word));
+    let words = (!word.is_empty()).then(|| div().text_size(px(theme::LABEL_SIZE)).font_weight(FontWeight::SEMIBOLD).child(word.clone()));
     let face = face.child(glyph).children(words);
     let key = key.group(id.clone()).rounded(theme::radius_badge()).text_color(c(theme::SELECTED)).when(on, |d| d.bg(c(theme::ON_FACE)));
-    let key = key.when(enabled && !on, |d| d.cursor_pointer().hover(move |s| s.bg(c(theme::HAND)).text_color(c(ink))).active(|s| s.bg(c(theme::PRESSED))));
-    key.child(face).child(probe(id.to_string()))
+    // Held down by the hand or by Return, for its hold at least, a step firmer than under the pointer.
+    let held = keycap::touch(&id, enabled).held;
+    let veil = if held { theme::PRESSED } else { theme::HAND };
+    let key = key.when(enabled && !on, |d| d.cursor_pointer().hover(move |s| s.bg(c(veil)).text_color(c(ink))).when(held, |d| d.bg(c(veil))));
+    let key = key.role(gpui::Role::Button).when(!word.is_empty(), |d| d.aria_label(word.clone())).child(face).child(probe(id.to_string()));
+    if enabled { keycap::focus::tabbed(key.child(keycap::sense(id.clone(), true)), &id, theme::radius_badge(), false, true) } else { key }
 }
 
 /// The bar's rule between its groups.
@@ -84,8 +90,12 @@ pub fn flat(id: impl Into<SharedString>, glyph: Option<&str>, word: impl Into<Sh
     let veil = veil.map(|v| div().absolute().inset_0().rounded(theme::radius_badge()).bg(c(v)));
     let key = key.rounded(theme::radius_badge()).bg(c(face)).children(veil).children(glyph.map(|g| icon(g, theme::ICON, theme::TEXT)));
     let key = key.text_size(px(theme::LABEL_SIZE)).font_weight(FontWeight::SEMIBOLD).text_color(c(theme::TEXT)).when(!enabled, |d| d.opacity(theme::DISABLED));
-    let key = key.when(enabled, |d| d.cursor_pointer().child(keycap::sense(id.clone(), true)));
-    key.whitespace_nowrap().child(word.into()).child(probe(id.to_string()))
+    let word: SharedString = word.into();
+    let key = key.role(gpui::Role::Button).aria_label(word.clone()).whitespace_nowrap().child(word).child(probe(id.to_string()));
+    match enabled {
+        true => keycap::focus::tabbed(key.cursor_pointer().child(keycap::sense(id.clone(), true)), &id, theme::radius_badge(), false, true),
+        false => key,
+    }
 }
 
 /// A flat key's face, lit while on, and the hand's veil laid over it, so a key on stays lit under the hand.
@@ -97,9 +107,16 @@ fn flat_layers(on: bool, touch: keycap::Touch) -> (theme::Colour, Option<theme::
 pub fn section_head(id: impl Into<SharedString>, title: impl Into<SharedString>, open: Option<bool>) -> Stateful<Div> {
     let (id, title): (SharedString, SharedString) = (id.into(), title.into());
     let fold = open.map(|o| fold::turning(&id, o, oni_i18n::tr(if o { "Hide {}" } else { "Show {}" }).replacen("{}", &title, 1)));
-    let title = div().text_size(px(theme::TITLE_SIZE)).font_weight(FontWeight::SEMIBOLD).text_color(c(theme::TEXT)).child(title);
     let head = div().id(id).flex().items_center().gap(px(theme::SPACE_SM)).min_h(px(theme::MINI_KEY));
-    head.when(open.is_some(), |d| d.cursor_pointer()).children(fold).child(title)
+    head.when(open.is_some(), |d| d.cursor_pointer()).children(fold).child(engraved(title))
+}
+
+/// A block's title engraved as a camera's marking: its groove's shade a line above the words, its lit edge a line below.
+fn engraved(words: SharedString) -> Div {
+    let copy = |ink, by: f32| div().absolute().left_0().right_0().top(px(by)).text_color(c(ink)).child(words.clone());
+    let face = div().relative().text_size(px(theme::TITLE_SIZE)).font_weight(FontWeight::SEMIBOLD);
+    let face = face.child(copy(theme::GROOVE, -theme::ENGRAVE)).child(copy(theme::GROOVE_LIGHT, theme::ENGRAVE));
+    face.child(div().relative().text_color(c(theme::TEXT)).child(words.clone()))
 }
 
 /// The "?" beside a title: its card opened as the hand reaches it, standing while the hand rests on it or on the card.
@@ -163,7 +180,7 @@ pub fn progress_of(key: &str, fraction: f32) -> Div {
 }
 
 /// The veil over the window while a sheet stands on it, the card resting at `SHEET_REST` of the free height: the
-/// scrim darkens as the card rises into place.
+/// scrim darkens as the card rises into place, and Tab walks the sheet's controls alone.
 pub fn veil(id: &'static str, card: impl IntoElement) -> Stateful<Div> {
     let now = motion::now();
     let (scrim, come) = VEILS.with(|v| {
@@ -187,7 +204,8 @@ pub fn veil(id: &'static str, card: impl IntoElement) -> Stateful<Div> {
     let column = column.child(room(theme::SHEET_REST)).child(card).child(room(1.0 - theme::SHEET_REST));
     let scrim_layer = div().absolute().inset_0().bg(c(theme::SHEET_SCRIM)).opacity(scrim.at.clamp(0.0, 1.0));
     let frames = motion::Shown { at: 0.0, moving: scrim.moving || come.moving }.frames();
-    div().id(id).absolute().inset_0().occlude().child(scrim_layer).child(column).children(frames)
+    let sheet = div().id(id).absolute().inset_0().occlude().child(keycap::focus::sheet_edge(true)).child(scrim_layer).child(column);
+    sheet.children(frames).child(keycap::focus::sheet_edge(false))
 }
 
 /// The window's scrim, one for every sheet so a sheet giving way to another keeps it dark; the cards risen, and the
@@ -303,6 +321,16 @@ mod tests {
         // Twin: the veil laid in place of the light face, over the panel, is under a level off the face at rest.
         let swapped = theme::on_white(|| laid(Some(theme::HAND), theme::hex(theme::PANEL.now()).r * 255.0) - flat_grey(false, rest));
         assert!(swapped.abs() < 1.0, "{swapped}");
+    }
+
+    #[test]
+    fn a_bar_key_held_by_return_shows_its_press() {
+        let id = "bar-key-test-held";
+        let face = || theme::on_black(|| bar_key(id, "crop", "Crop", true, false).style().background.clone());
+        assert_eq!(face(), None, "twin: at rest a bar key lays no face");
+        keycap::struck(id, true, false);
+        assert_eq!(face(), Some(theme::on_black(|| c(theme::PRESSED)).into()), "Return holding it lays the press's veil");
+        keycap::touch(id, false);
     }
 
     #[test]

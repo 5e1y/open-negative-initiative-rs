@@ -149,7 +149,7 @@ const OVER_PHOTO: [(&str, &str, &str); 12] = [
     ("dedust/marks.rs", include_str!("../../editor/tools/dedust/marks.rs"), "rounded_full().border_1().border_color("),
     ("dedust/marks.rs", include_str!("../../editor/tools/dedust/marks.rs"), "dash: Some(theme::SOURCE_DASH)"),
     ("compare.rs", include_str!("../../editor/tools/compare.rs"), "let (thick, ink) = if held"),
-    ("compare.rs", include_str!("../../editor/tools/compare.rs"), "group_hover(\"split\""),
+    ("compare.rs", include_str!("../../editor/tools/compare.rs"), "let edge = laid(thick"),
     ("details_band.rs", include_str!("../../editor/panel/details_band.rs"), "let badge = badge.flex()"),
     ("marks.rs", include_str!("../marks.rs"), "disc.child(icon("),
     ("marks.rs", include_str!("../marks.rs"), "tag.bg(c(OVERLAY))"),

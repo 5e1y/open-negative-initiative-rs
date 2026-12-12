@@ -1,14 +1,11 @@
 //! The Kit changed: the catalogue searched in a sheet as the hand rests or the kind changes, the latest
 //! answer alone kept; the sheet's picks sent at its Done, a removal sent once confirmed, each in one call.
 
-use crate::ds::{self, Height, Tone};
+use crate::ds;
 use crate::ds::text_field::{Edited, Field};
 use crate::kit::{Mark, off};
 use crate::studio::Studio;
-use crate::ds::theme::{self, c};
-use gpui::prelude::FluentBuilder;
-use gpui::{AnyElement, AppContext, Context, Focusable, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString};
-use gpui::{StatefulInteractiveElement, Styled, Window, div, px};
+use gpui::{AppContext, Context, Focusable, SharedString, Window};
 use oni_engine::kit::words;
 use oni_engine::system;
 use oni_i18n::tr;
@@ -20,7 +17,7 @@ const SETTLE: Duration = Duration::from_millis(400);
 /// A search's answers asked: the service's most.
 const FOUND: u32 = 50;
 /// The sheet's kinds, in its segments' order.
-const KINDS: [Option<Kind>; 3] = [None, Some(Kind::Camera), Some(Kind::Lens)];
+pub(super) const KINDS: [Option<Kind>; 3] = [None, Some(Kind::Camera), Some(Kind::Lens)];
 
 impl Studio {
     /// The sheet opened bare on `kind` (0 both, 1 bodies, 2 lenses), its field focused; the token read as it opens.
@@ -48,7 +45,7 @@ impl Studio {
         }));
     }
 
-    fn kit_filter(&mut self, at: usize, cx: &mut Context<Self>) {
+    pub(super) fn kit_filter(&mut self, at: usize, cx: &mut Context<Self>) {
         self.kit.kind_filter = KINDS[at.min(2)];
         self.kit_ask(cx);
     }
@@ -196,56 +193,4 @@ impl Studio {
             system::open_url(&page(&service));
         }
     }
-
-    /// The search's sheet while it is open.
-    pub fn kit_sheet(&self, cx: &Context<Self>) -> Option<AnyElement> {
-        let kit = &self.kit;
-        let field = kit.field.clone().filter(|_| kit.picking)?;
-        let head = div().text_size(px(theme::TITLE_SIZE)).font_weight(FontWeight::SEMIBOLD).child(tr("Add to Your Kit"));
-        let kinds = [tr("Bodies & Lenses"), tr("Bodies"), tr("Lenses")].map(str::to_string);
-        let on = KINDS.iter().position(|k| *k == kit.kind_filter).unwrap_or(0);
-        let kinds = crate::app::settings::segments("kit-kinds", &kinds, on, |s, i, cx| s.kit_filter(i, cx), cx);
-        let mut card = ds::sheet().id("kit-card").child(head);
-        if !kit.linked() {
-            let connect = ds::key_as("kit-sheet-connect", tr("Connect The Lens DB"), Tone::Accent, Height::Regular).on_click(cx.listener(|s, _e, _w, cx| s.kit_connect(false, cx)));
-            card = card.child(ds::caption(tr("Connect The Lens DB at the right to search its bodies and lenses and add them to your Kit."))).child(div().child(connect));
-        } else {
-            card = card.child(field).child(kinds);
-            let typed = words::query(&kit.typed).chars().count();
-            if typed < 2 {
-                card = card.child(ds::caption(tr("Type two letters or more: each word is looked for in the brand and the name, as Leica 35 or Nikon FM2.")));
-            } else if kit.searching && kit.found.is_empty() {
-                card = card.child(ds::caption(tr("Searching…")));
-            } else if kit.found.is_empty() && !kit.searched.is_empty() {
-                let none = tr("Nothing on The Lens DB matches “{}”.").replace("{}", &kit.searched);
-                let suggest = ds::key_as("kit-suggest", tr("Suggest Missing Gear"), Tone::Bare, Height::Small).on_click(cx.listener(|s, _e, _w, _cx| s.kit_page(oni_tldb::Service::submit_page)));
-                card = card.child(ds::caption(none)).child(div().child(suggest));
-            }
-            let rows = kit.found.iter().enumerate().map(|(i, p)| found_row(i, p, kit.mark(p), cx));
-            let found = div().flex().flex_col().gap(px(theme::SPACE_XS)).children(rows);
-            card = card.child(ds::scroller::scrolled_on("kit-found", found).max_h(px(360.0)));
-        }
-        let note = (!kit.note.is_empty()).then(|| ds::note(kit.note.clone(), true));
-        let cancel = ds::key("kit-cancel", tr("Cancel")).on_click(cx.listener(|s, _e, _w, cx| s.kit_close_search(cx)));
-        let done = if kit.sending { tr("Saving to The Lens DB…") } else { tr("Done") };
-        let done = ds::cap("kit-done", None, done, theme::ACCENT, true).on_click(cx.listener(|s, _e, _w, cx| s.kit_done(cx)));
-        let foot = div().flex().justify_end().gap(px(theme::SPACE_SM)).child(cancel).child(done);
-        let card = card.children(note).child(foot).on_mouse_down(gpui::MouseButton::Left, |_e, _w, cx| cx.stop_propagation());
-        Some(crate::ds::veil("kit-veil", card).into_any_element())
-    }
-}
-
-/// An answer of the search: its name and facts, and whether a press adds it, takes it out again, or it is kept.
-fn found_row(at: usize, p: &Piece, mark: Mark, cx: &Context<Studio>) -> AnyElement {
-    let words = div().flex_1().min_w_0().flex().flex_col().child(p.name.clone()).child(ds::caption(words::found(p)));
-    let key = match mark {
-        Mark::Kept => ds::caption(tr("In your Kit")).into_any_element(),
-        Mark::Added => ds::key_as(format!("kit-found-{at}"), tr("Added"), Tone::On, Height::Small)
-            .on_click(cx.listener(move |s, _e, _w, cx| s.kit_take(at, cx)))
-            .into_any_element(),
-        Mark::Free => ds::key_as(format!("kit-found-{at}"), tr("Add"), Tone::Keycap, Height::Small)
-            .on_click(cx.listener(move |s, _e, _w, cx| s.kit_take(at, cx)))
-            .into_any_element(),
-    };
-    div().flex().items_center().gap(px(theme::SPACE_SM)).py(px(theme::SPACE_XS)).child(words).child(key).when(mark == Mark::Kept, |d| d.text_color(c(theme::TEXT_SECONDARY))).into_any_element()
 }

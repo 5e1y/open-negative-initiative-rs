@@ -101,3 +101,34 @@ fn a_folder_out_of_reach_the_library_kept_no_photo_of_shows_its_banner_over_an_e
     let kept = oni_library::places::Places::load(&root.support()).map(|l| l.places.into_iter().map(|p| p.path).collect::<Vec<_>>());
     assert!(kept.is_some_and(|k| !k.iter().any(|p| p.ends_with("Ghost"))), "the library file no longer lists it");
 }
+
+/// A name too long for one line wraps the banner's words inside the middle, which keeps its width beside the right column.
+#[test]
+fn a_long_banner_wraps_inside_the_middle_and_leaves_the_right_column_its_place() {
+    let root = Root::new("reach-long");
+    let parent = root.scans().parent().unwrap().to_path_buf();
+    // A step reads its words between spaces, so the name runs on in hyphens.
+    let name = "A-summer-roll-shot-along-the-coast-from-the-north-down-to-the-south-in-the-last-days-of-August";
+    let long = listed_at(&root, &parent.join(name));
+    let short = parent.join("Other");
+    std::fs::create_dir_all(&short).unwrap();
+    oni_fixtures::tiff::linear_tiff(&short.join("D.tif"), 96, 64, 0.5);
+    common::prepared(&[short.join("D.tif")]);
+    let (to_short, back) = (format!("folder {}", short.display()), format!("folder {}", root.scans().display()));
+    common::run(&root, &["wait 2000", &to_short, "wait 1500", &back, "wait 800"], &[]);
+    for gone in [&long, &short] {
+        std::fs::rename(gone, gone.with_extension("moved")).unwrap();
+    }
+    let (to_long, to_short) = (format!("folder {}", long.display()), format!("folder {}", short.display()));
+    common::run(&root, &["wait 2000", &to_long, "until lead 5000", "state long", &to_short, "wait 1500", "until lead 5000", "state short"], &[]);
+    let (long, short) = (root.state("long"), root.state("short"));
+    let probe = |s: &serde_json::Value, key: &str, i: usize| s["probes"][key][i].as_f64().unwrap_or(-1.0);
+    assert!(long["banner"]["message"].as_str().is_some_and(|m| m.contains(name)), "{long}\n{}", root.said());
+    assert!(probe(&long, "card", 2) > 0.0, "{}", long["probes"]);
+    assert_eq!(probe(&long, "card", 2), probe(&short, "card", 2), "the middle keeps the width a one-line banner leaves it: {}", long["probes"]);
+    let right = |s: &serde_json::Value, key: &str| probe(s, key, 0) + probe(s, key, 2);
+    assert!(right(&long, "reach-banner") <= right(&long, "card"), "the banner within the middle: {}", long["probes"]);
+    // Twin: its words wrapped, so the long banner stands taller than the short one.
+    let (high, low) = (probe(&long, "reach-banner", 3), probe(&short, "reach-banner", 3));
+    assert!(high > low, "{high} against {low}: {} against {}", long["banner"], short["banner"]);
+}

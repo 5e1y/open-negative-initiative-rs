@@ -97,9 +97,16 @@ fn lingered(now: Instant) -> bool {
     })
 }
 
-fn close(window: &mut Window) {
+/// The open card closed, by a press on it or by Escape, the innermost thing open.
+pub fn close(window: &mut Window) {
     OPEN.with(|o| *o.borrow_mut() = None);
     window.refresh();
+}
+
+
+/// What assistive tools call a mark and its card.
+fn named(card: &Card) -> String {
+    oni_i18n::tr!("Help on {subject}", subject = oni_i18n::tr(card.subject))
 }
 
 /// The hand's wait checked once it may have run out.
@@ -130,6 +137,9 @@ fn felt(card: &Card, at: Rest, over: bool, mark: Bounds<Pixels>, window: &mut Wi
 
 /// The "?" `key` reaching `card`: the hand on it or a press opens the card, the hand leaving lets it wait.
 pub fn reach(key: Stateful<Div>, card: Card) -> Stateful<Div> {
+    let id = gpui::SharedString::from(format!("help-mark:{}", card.subject));
+    let key = key.role(gpui::Role::Button).aria_label(named(&card)).aria_expanded(open_on(card.subject));
+    let key = crate::ds::keycap::focus::control(key, &id, theme::radius_track());
     let seat = Rc::new(Cell::new(Bounds::default()));
     let laid = seat.clone();
     let record = canvas(move |b, _, _| laid.set(b), |_, (), _, _| {}).absolute().top_0().left_0().size_full();
@@ -164,7 +174,7 @@ pub fn layer(window: &Window) -> Option<AnyElement> {
     })?;
     let canvas = crate::ds::geom::get("card").unwrap_or(Bounds::new(gpui::point(px(0.0), px(0.0)), window.viewport_size()));
     let (x, top, height, drop) = placed(mark, canvas, window.viewport_size());
-    let face = view(&card).id("help-card").occlude().opacity((2.0 * come.at).clamp(0.0, 1.0)).mt(px(((1.0 - come.at) * theme::SHEET_RISE).round()));
+    let face = view(&card).id("help-card").role(gpui::Role::Group).aria_label(named(&card)).occlude().opacity((2.0 * come.at).clamp(0.0, 1.0)).mt(px(((1.0 - come.at) * theme::SHEET_RISE).round()));
     let card = face.on_click(|_, window, _| close(window)).on_hover(move |over, window, cx| {
         felt(&card, Rest::Card, *over, mark, window, cx);
         window.refresh();
@@ -185,7 +195,7 @@ fn view(card: &Card) -> Div {
     let (subject, page) = (card.subject, card.page);
     let words = div().text_color(c(theme::TEXT)).group_hover("learn-more", |s| s.underline()).child(tr("Learn more"));
     let arrow = icon("arrow-up-right", theme::LINK_ARROW, theme::TEXT_TERTIARY).group_hover("learn-more", |s| s.text_color(c(theme::TEXT)));
-    let link = div().id("learn-more").group("learn-more").flex().items_center().gap(px(theme::SPACE_XXS)).cursor_pointer().child(words);
+    let link = div().id("learn-more").role(gpui::Role::Button).aria_label(tr("Learn more")).group("learn-more").flex().items_center().gap(px(theme::SPACE_XXS)).cursor_pointer().child(words);
     let link = link.child(arrow).child(probe("learn-more")).on_click(move |_e, window, cx| {
         learn(subject, page, window, cx);
         close(window);

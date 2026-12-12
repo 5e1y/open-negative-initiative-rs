@@ -209,9 +209,14 @@ impl Studio {
 
     /// `−` and `+`: a notch on a notched slider, three units of the readout's last digit on the others.
     pub fn nudge(&mut self, id: &str, up: bool, cx: &mut Context<Self>) {
+        self.step_slider(id, if up { oni_params::typed::PRESS } else { -oni_params::typed::PRESS }, cx);
+    }
+
+    /// Slider `id` moved `by` units of its readout's last digit, or a notch its way on a notched one, its hues stirred.
+    pub fn step_slider(&mut self, id: &str, by: i32, cx: &mut Context<Self>) {
         let Some(k) = Self::slider_of(id) else { return };
         let s = self.settings();
-        let v = k.shown_steps(s, k.knob.get(s), if up { 3 } else { -3 });
+        let v = k.shown_steps(s, k.knob.get(s), by);
         crate::ds::rail::stir(id, false);
         self.set(id, v, cx);
     }

@@ -8,8 +8,8 @@ use crate::gallery::tile_drag::Dragged;
 use crate::library::column::Choice;
 use crate::library::column::rows::{Kind, Row};
 use crate::studio::{self, Studio};
-use gpui::{AnyElement, ClickEvent, Context, Div, IntoElement, MouseDownEvent, Render, SharedString, Stateful, Window, div, prelude::*};
-use oni_i18n::tr;
+use gpui::{AnyElement, ClickEvent, Context, Div, IntoElement, MouseDownEvent, Pixels, Point, Render, SharedString, Stateful, Window, div, prelude::*};
+use oni_i18n::{tr, trn};
 use oni_library::project::{self, Project};
 use oni_settings::Id;
 use std::collections::HashSet;
@@ -17,13 +17,32 @@ use std::collections::HashSet;
 /// A project's row dragged to another place in the list.
 pub struct ProjectDragged(pub Id);
 
-/// The dragged project's name following the pointer.
-pub struct Chip(SharedString);
+/// What a drag from the tree carries, counted on a dark badge centred on the pointer.
+pub struct Chip {
+    words: SharedString,
+    held: Point<Pixels>,
+}
+
+impl Chip {
+    /// `n` rows carried, the press held at `held` from the dragged row's corner, where the drag lays this view.
+    pub fn carrying(n: usize, held: Point<Pixels>) -> Self {
+        Self { words: trn("{n} item", "{n} items", n as u64).into(), held }
+    }
+}
+
+/// The badge's room: as wide as the column, so its words lie centred on the pointer whatever their width.
+const CHIP_ROOM: (f32, f32) = (crate::library::column::INNER, crate::ds::marks::SEAL);
+
+/// The badge room's corner in the drag's view, half the room back from the press.
+fn chip_corner(held: (f32, f32)) -> (f32, f32) {
+    ((held.0 - CHIP_ROOM.0 / 2.0).round(), (held.1 - CHIP_ROOM.1 / 2.0).round())
+}
 
 impl Render for Chip {
     fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
-        let chip = div().px(px(theme::SPACE_SM)).py(px(theme::SPACE_XS)).rounded(theme::radius_badge());
-        chip.bg(c(theme::KEYCAP)).text_color(c(theme::TEXT)).child(self.0.clone())
+        let (left, top) = chip_corner((f32::from(self.held.x), f32::from(self.held.y)));
+        let room = div().absolute().left(px(left)).top(px(top)).w(px(CHIP_ROOM.0)).h(px(CHIP_ROOM.1)).flex().justify_center();
+        div().relative().child(room.child(crate::ds::marks::tag(self.words.clone())).child(probe("drag-chip")))
     }
 }
 
@@ -44,14 +63,16 @@ impl Studio {
         for (k, p) in newest_first(&self.projects.file.projects) {
             let photos = self.tree_photos(p.id);
             let expanded = !photos.is_empty() && self.projects.expanded.contains(&p.id);
-            let selected = self.projects.open == Some(p.id);
+            let selected = self.projects.open == Some(p.id) || self.projects.pick.selection.contains(&(p.id, None));
             let (key, title, caption) = (format!("project-{k}"), p.name.clone(), photos.len().to_string());
             rows.push(Row { kind: Kind::Project, key, depth: 0, title, number: None, caption, expandable: !photos.is_empty(), expanded, selected });
             nodes.push((p.id, None));
             for (n, e) in photos.into_iter().enumerate().filter(|_| expanded) {
                 let lit = picked.contains(&e.path) || open.as_deref() == Some(e.path.as_str());
                 let title = studio::name_of(&e.path).to_string();
-                let (kind, key, caption) = (Kind::Photo(e.path.clone()), e.path.clone(), String::new());
+                // Its medal in words, as the gallery's tile wears it.
+                let caption = oni_engine::medals::medal(self.gallery.medals.get(&e.path).copied().unwrap_or(e.label));
+                let (kind, key) = (Kind::Photo(e.path.clone()), e.path.clone());
                 let row = Row { kind, key, depth: 1, title, number: Some(n + 1), caption, expandable: false, expanded: false, selected: lit };
                 rows.push(row);
                 nodes.push((p.id, Some(e.path)));
@@ -99,22 +120,28 @@ impl Studio {
         cx.notify();
     }
 
-    /// A project's row pressed opens it in the gallery, a second press alike; a photo's opens it, ⌘ adding it to the
-    /// photos picked or taking it out.
+    /// A row pressed: ⌘ and ⇧ gather rows as the Finder's sidebar does, the photo rows gathered becoming the photos
+    /// picked; a plain press rings a project, or picks its photo, a double click opening it.
     pub(crate) fn project_row_clicked(&mut self, i: usize, e: &ClickEvent, _window: &mut Window, cx: &mut Context<Self>) {
-        let Some((id, photo)) = self.projects.nodes.get(i).cloned() else { return };
-        let Some(path) = photo else { return self.open_project(id, cx) };
-        let command = e.modifiers().platform || e.modifiers().control;
-        if !command {
-            return self.project_photo_clicked(id, &path, e.click_count(), cx);
+        let (command, shift) = (e.modifiers().platform || e.modifiers().control, e.modifiers().shift);
+        self.project_row_pressed(i, command, shift, e.click_count(), cx);
+    }
+
+    /// Row `i` pressed `clicks` times, ⌘ or ⇧ held as `command` and `shift` say.
+    pub(crate) fn project_row_pressed(&mut self, i: usize, command: bool, shift: bool, clicks: usize, cx: &mut Context<Self>) {
+        let Some(node) = self.projects.nodes.get(i).cloned() else { return };
+        if !self.projects.pick.click(&node, &self.projects.nodes, command, shift) {
+            return match node.1 {
+                Some(path) => self.project_photo_clicked(&path, clicks, cx),
+                None => self.open_project(node.0, cx),
+            };
         }
-        if self.projects.showing != Some(id) {
-            self.open_project(id, cx);
-        }
-        if let Some(at) = self.paths.iter().position(|p| *p == path)
-            && !self.selected.remove(&at)
-        {
-            self.selected.insert(at);
+        let gathered: HashSet<&str> = self.projects.pick.selection.iter().filter_map(|(_, p)| p.as_deref()).collect();
+        self.selected = self.paths.iter().enumerate().filter(|(_, p)| gathered.contains(p.as_str())).map(|(i, _)| i).collect();
+        // Beside a photo, the open one stays among them, edited together with the others.
+        if self.editing {
+            self.selected.insert(self.index);
+            if self.selected.len() > 1 { self.join_selection(cx) } else { self.leave_together(cx) }
         }
         cx.notify();
     }
@@ -126,18 +153,27 @@ impl Studio {
         }
     }
 
-    /// A right click on a project: Rename… and Delete Project; on a photo shown in the gallery, its tile's menu.
+    /// A right click on a project: Rename… and Delete Project; on a photo, its tile's menu, on every photo row gathered
+    /// when it is one of them.
     pub(crate) fn project_row_menu(&mut self, i: usize, e: &MouseDownEvent, cx: &mut Context<Self>) {
+        self.project_row_menu_at(i, e.position, cx);
+    }
+
+    /// Row `i`'s menu laid at `at`.
+    pub(crate) fn project_row_menu_at(&mut self, i: usize, at: gpui::Point<gpui::Pixels>, cx: &mut Context<Self>) {
         let Some((id, photo)) = self.projects.nodes.get(i).cloned() else { return };
         if let Some(path) = photo {
-            if let Some(at) = self.paths.iter().position(|p| *p == path) {
-                self.tile_menu(at, e.position, cx);
+            let gathered = self.projects.pick.selection.contains(&(id, Some(path.clone())));
+            let rows = self.projects.nodes.iter().filter(|n| gathered && self.projects.pick.selection.contains(*n)).filter_map(|(_, p)| p.clone());
+            let scope = Some(rows.collect::<Vec<_>>()).filter(|s| s.len() > 1);
+            if let Some(k) = self.paths.iter().position(|p| *p == path) {
+                self.cell_menu_on(k, at, true, scope, cx);
             }
             return;
         }
         let rename = Entry::new(tr("Rename…"), Act::Library(Choice::RenameProject(id))).glyph("pencil");
         let delete = Entry::new(tr("Delete Project"), Act::Library(Choice::DeleteProject(id))).glyph("trash").ruled(true);
-        self.popup = Some(Popup::new(Spot::At(e.position), vec![rename, delete], cx));
+        self.popup = Some(Popup::new(Spot::At(at), vec![rename, delete], cx));
         cx.notify();
     }
 
@@ -152,7 +188,7 @@ impl Studio {
     /// lands just above it, a line marking where while the drag is over it.
     pub(crate) fn project_drops(&self, k: usize, cell: Stateful<Div>, cx: &Context<Self>) -> Stateful<Div> {
         let Some(project) = self.projects.file.projects.get(k) else { return cell };
-        let (id, name) = (project.id, SharedString::from(project.name.clone()));
+        let id = project.id;
         let group = SharedString::from(format!("project-drop-{k}"));
         let line = div().absolute().left_0().top_0().w_full().h(px(theme::DROP_LINE)).bg(c(theme::ACCENT)).invisible();
         let line = line.group_drag_over::<ProjectDragged>(group.clone(), |s| s.visible());
@@ -161,7 +197,7 @@ impl Studio {
         let cell = cell.on_drop(cx.listener(move |this, d: &Dragged, _w, cx| this.dropped_on_project(k, d, cx)));
         let cell = cell.drag_over::<super::drops::MemberDragged>(|s, _, _, _| s.bg(c(theme::SELECTION)));
         let cell = cell.on_drop(cx.listener(move |this, d: &super::drops::MemberDragged, _w, cx| this.members_joined(&d.0, id, cx)));
-        let cell = cell.on_drag(ProjectDragged(id), move |_d, _at, _w, cx| cx.new(|_| Chip(name.clone())));
+        let cell = cell.on_drag(ProjectDragged(id), move |_d, at, _w, cx| cx.new(|_| Chip::carrying(1, at)));
         cell.on_drop(cx.listener(move |this, d: &ProjectDragged, _w, cx| this.project_moved(d.0, id, cx)))
     }
 
@@ -197,7 +233,7 @@ impl Studio {
 
 #[cfg(test)]
 mod tests {
-    use super::newest_first;
+    use super::{CHIP_ROOM, chip_corner, newest_first};
     use oni_library::project::Project;
     use oni_settings::Date;
 
@@ -212,5 +248,12 @@ mod tests {
         // Twin: a place under the newest leaves the newest first.
         projects[0].manual_order = Some(100.0);
         assert_eq!(names(&projects)[0].1, "New");
+    }
+
+    #[test]
+    fn the_tree_s_badge_is_centred_on_the_pointer() {
+        let centred = |(left, top): (f32, f32)| (left + CHIP_ROOM.0 / 2.0, top + CHIP_ROOM.1 / 2.0) == (40.0, 12.0);
+        assert!(centred(chip_corner((40.0, 12.0))), "the badge's centre under the pointer");
+        assert!(!centred((0.0, 0.0)), "twin: laid at the view's own corner, the pointer holds the press's place instead");
     }
 }

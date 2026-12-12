@@ -57,6 +57,22 @@ fn a_tile_s_own_medal_key_rates_that_photo_alone_and_a_second_press_takes_it_off
 }
 
 #[test]
+fn a_tile_s_medal_key_lays_its_medal_once_let_go_on_it() {
+    let root = Root::new("tile-medal-release");
+    let frames = common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
+    let steps = [
+        "wait 2000", "hover tile-2 0.5 0.5", "wait 300", "hold-on tile-2-medal-2 0.5 0.5 0.5 0.5", "wait 300", "state held", "let-go", "wait 800",
+        "state laid", "hover tile-1 0.5 0.5", "wait 300", "hold-on tile-1-medal-1 0.5 0.5 0.5 -4", "wait 300", "let-go", "wait 800", "state slid",
+    ];
+    common::run(&root, &steps, &[]);
+    assert_eq!(root.state("held")["medals"]["C.tif"], "None", "a key held down lays nothing yet\n{}", root.said());
+    assert_eq!(root.state("laid")["medals"]["C.tif"], "Silver", "let go on it, it lays its medal");
+    assert_eq!(common::loaded(&frames[2]).label, oni_settings::Medal::Silver);
+    assert_eq!(root.state("slid")["medals"]["B.tif"], "None", "a press slid off the key lays none");
+    assert_eq!(common::loaded(&frames[1]).label, oni_settings::Medal::None, "and writes none");
+}
+
+#[test]
 fn a_roll_never_prepared_is_prepared_as_digital_and_opens() {
     let root = Root::new("prepare");
     let frames: Vec<_> = ["A.tif", "B.tif"].iter().map(|n| root.scans().join(n)).collect();
@@ -268,7 +284,7 @@ fn a_tile_menu_shows_out_of_reach_what_its_photos_cannot_take() {
     let two = root.state("two");
     assert_eq!(two["selected"], serde_json::json!([0, 1]), "the menu acts on the selection holding the tile");
     let lines: Vec<&str> = two["popup"].as_array().unwrap().iter().filter_map(|l| l.as_str()).collect();
-    assert_eq!(lines.get(1..3), Some(&["Copy Settings…", "Paste Settings to 2 Photos"][..]), "Copy stays in its place on two photos: {lines:?}");
+    assert_eq!(lines.get(1..3), Some(&["Copy Settings…", "Paste Settings (2 photos)"][..]), "Copy stays in its place on two photos: {lines:?}");
     assert!(!root.state("kept")["popup"].is_null(), "Copy Settings… out of reach on two photos: choosing it keeps the menu");
     assert!(root.state("one")["popup"].is_null(), "twin: on one photo Copy Settings… acts and the menu closes");
 }

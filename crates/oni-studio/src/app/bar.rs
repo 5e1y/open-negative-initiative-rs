@@ -74,7 +74,7 @@ impl Studio {
 
     pub fn bar(&self, window: &Window, cx: &Context<Self>) -> Stateful<Div> {
         let fit = &self.chrome.fit;
-        let preparing = self.prepare.placing.is_some();
+        let preparing = self.window_up();
         let year_shown = !self.editing && !preparing && Studio::wrapped_title().is_some();
         let (wide, start) = (f32::from(window.viewport_size().width), chrome::bar_start(window, self.chrome.lights.room));
         let fold = fit.fold(wide, start, year_shown);
@@ -111,18 +111,18 @@ impl Studio {
             .child(export)
     }
 
-    /// The mode's key, as wide as EDIT or BACK so the bar holds still: back to the gallery out of it, the roll's
-    /// window step left while it is prepared, except while it measures.
+    /// The mode's key, as wide as EDIT or BACK so the bar holds still: back to the gallery out of it, the roll left for
+    /// where its Prepare was asked while it is prepared, as Escape leaves it, except while it measures.
     fn mode_key(&self, preparing: bool, cx: &Context<Self>) -> Stateful<Div> {
         let key = match (preparing, self.editing) {
             (true, _) => {
-                let free = self.prepare.progress.is_none();
-                let key = cap("gallery", Some("arrow-left"), tr("Back"), theme::KEYCAP, free).told(tr("Gallery (Esc)"));
-                key.when(free, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.leave_window(cx))))
+                let free = self.live(self.prepare.progress.is_none());
+                let key = cap("gallery", Some("arrow-left"), tr("BACK"), theme::KEYCAP, free).told(tr("Gallery (Esc)"));
+                key.when(free, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.roll_cancel(cx))))
             }
-            (false, true) => cap("gallery", Some("arrow-left"), tr("Back"), theme::KEYCAP, true).told(tr("Gallery (Esc)")).on_click(cx.listener(|this, _e, _w, cx| this.back(cx))),
+            (false, true) => cap("gallery", Some("arrow-left"), tr("BACK"), theme::KEYCAP, self.live(true)).told(tr("Gallery (Esc)")).on_click(cx.listener(|this, _e, _w, cx| this.back(cx))),
             (false, false) => {
-                let key = cap("edit", Some("pencil"), tr("Edit"), theme::KEYCAP, !self.paths.is_empty()).told(tr("Editor (Return)"));
+                let key = cap("edit", Some("pencil"), tr("EDIT"), theme::KEYCAP, self.live(!self.paths.is_empty())).told(tr("Editor (Return)"));
                 key.on_click(cx.listener(|this, _e, _w, cx| this.edit(cx)))
             }
         };
@@ -132,19 +132,9 @@ impl Studio {
     /// The year on film's key through its season, out of reach while the year shows; bare, its glyph alone.
     fn year_key(&self, fold: Fold, cx: &Context<Self>) -> Option<Stateful<Div>> {
         let title = Studio::wrapped_title()?;
-        let free = !self.wrapped.shown;
+        let free = self.live(!self.wrapped.shown);
         let key = cap("wrapped", Some("film"), if fold == Fold::Bare { "" } else { title }, theme::KEYCAP, free).told(title);
         Some(held(key.when(free, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.show_wrapped(cx))))))
-    }
-
-    /// The roll's window step left for its film type, its choices kept, as the column's Back leaves it.
-    pub fn leave_window(&mut self, cx: &mut Context<Self>) {
-        if self.prepare.progress.is_some() {
-            return;
-        }
-        self.prepare.drawn = self.prepare.placing.take().map(|p| p.window);
-        self.save_draft(cx);
-        cx.notify();
     }
 
     /// Undo's or Redo's help: the step it takes back or again, then its chord.
@@ -186,8 +176,13 @@ impl Studio {
         words.replacen("{}", &chord, 1)
     }
 
+    /// A bar key within reach: `enabled`, and no sheet over the window, under which every key of the bar stands greyed.
+    fn live(&self, enabled: bool) -> bool {
+        enabled && !self.covered()
+    }
+
     /// Whether Reset has anything to lay: photos picked, unless the open photo alone already rests.
-    fn can_reset(&self) -> bool {
+    pub(crate) fn can_reset(&self) -> bool {
         let n = self.targets().len();
         n > 0 && (n != 1 || !self.editing || *self.settings() != oni_core::parameters::reset_blank(self.settings()))
     }
@@ -195,10 +190,10 @@ impl Studio {
     /// The history, the mode's tools between two rules, then the keys that reset and remove; folded, the rules give way
     /// to the gaps alone.
     fn centre_keys(&self, tools: Div, fold: Fold, cx: &Context<Self>) -> Div {
-        let reset = bar_key("reset", "history", word(fold, tr("Reset")), self.can_reset(), false).told(chord(tr("Reset the settings ({})"), &format!("{}R", keys().command_shift)));
+        let reset = bar_key("reset", "history", word(fold, tr("Reset")), self.live(self.can_reset()), false).told(chord(tr("Reset the settings ({})"), &format!("{}R", keys().command_shift)));
         let reset = held(reset.on_click(cx.listener(|this, _e, _w, cx| this.reset_targets(cx))));
         let trash = (!self.editing).then(|| {
-            let key = bar_key_inked("trash", "trash", word(fold, tr("Trash")), !self.targets().is_empty(), false, theme::DESTRUCTIVE).told(self.trash_help());
+            let key = bar_key_inked("trash", "trash", word(fold, tr("Trash")), self.live(!self.targets().is_empty()), false, theme::DESTRUCTIVE).told(self.trash_help());
             held(key.on_click(cx.listener(|this, _e, _w, cx| this.move_to_trash(cx))))
         });
         let rule = || (fold == Fold::Whole).then(|| div().flex().child(rule()).child(gap()));
@@ -208,12 +203,13 @@ impl Studio {
 
     /// Undo and Redo, at the head of the centre in every mode: the history is the app's, never one screen's.
     fn history_keys(&self, fold: Fold, cx: &Context<Self>) -> Div {
-        let (undo, redo) = (self.store.can_undo(), self.store.can_redo());
-        let undo = bar_key("undo", "undo", word(fold, tr("Undo")), undo, false).told(self.history_help(true));
-        let redo = bar_key("redo", "redo", word(fold, tr("Redo")), redo, false).told(self.history_help(false));
-        group()
-            .child(held(undo.on_click(cx.listener(|this, _e, _w, cx| this.history_step(true, cx)))))
-            .child(held(redo.on_click(cx.listener(|this, _e, _w, cx| this.history_step(false, cx)))))
+        let (can_undo, can_redo) = self.history_reach();
+        let undo = bar_key("undo", "undo", word(fold, tr("Undo")), can_undo, false).told(self.history_help(true));
+        let redo = bar_key("redo", "redo", word(fold, tr("Redo")), can_redo, false).told(self.history_help(false));
+        // Out of reach a key takes no press, as its menu item and chord take none.
+        let undo = undo.when(can_undo, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.history_step(true, cx))));
+        let redo = redo.when(can_redo, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.history_step(false, cx))));
+        group().child(held(undo)).child(held(redo))
     }
 
     /// The gallery's tool: ADD FOLDER…, the primary on the archive while there is no roll to prepare, nothing to export
@@ -222,21 +218,21 @@ impl Studio {
         let archive = self.projects.showing.is_none() && !self.gallery.trash_open;
         let first = archive && !self.roll_waits() && !self.exportable() && self.updates.available.is_none();
         let legend = if fold == Fold::Bare { "" } else { tr("ADD FOLDER…") };
-        let add = cap("add-folder", Some("folder-plus"), legend, if first { theme::ACCENT } else { theme::KEYCAP }, true).told(tr("Star a folder of scans and open it"));
+        let add = cap("add-folder", Some("folder-plus"), legend, if first { theme::ACCENT } else { theme::KEYCAP }, self.live(true)).told(tr("Star a folder of scans and open it"));
         group().child(held(add.on_click(cx.listener(|this, _e, window, cx| this.ask_folder(window, cx)))))
     }
 
     /// The roll's steps while it is prepared, the history at their head past a rule: its film type, done, and its window,
     /// shown; out of reach while it measures.
     fn step_keys(&self, fold: Fold, cx: &Context<Self>) -> Div {
-        let free = self.prepare.progress.is_none();
+        let free = self.live(self.prepare.progress.is_none());
         // The window is the step on screen, the film type behind it, done.
         const WINDOW: usize = 2;
         let step = |n: usize, words: &str| {
             let tab = crate::ds::tabs::step(SharedString::from(format!("step-{n}")), n, words.to_string(), n == WINDOW, n < WINDOW, free);
             tab.w(px(theme::STEP_TAB)).flex_none()
         };
-        let film = step(1, tr("Film Type")).when(free, |t| t.on_click(cx.listener(|this, _e, _w, cx| this.leave_window(cx))));
+        let film = step(1, tr("Film Type")).when(free, |t| t.on_click(cx.listener(|this, _e, _w, cx| this.window_back(cx))));
         let tabs = crate::ds::segmented().flex_none().child(held(film)).child(held(step(WINDOW, tr("Window"))));
         let rule = (fold == Fold::Whole).then(|| div().flex().child(rule()).child(gap()));
         div().flex().items_center().flex_none().child(self.history_keys(fold, cx)).child(gap()).children(rule).child(tabs)
@@ -246,7 +242,7 @@ impl Studio {
     /// show it held, never its own face.
     fn tool_key(&self, id: &'static str, glyph: &str, tab: Tab, fold: Fold, cx: &Context<Self>) -> Stateful<Div> {
         let single = self.editing && !self.paths.is_empty() && !self.together();
-        let key = bar_key(id, glyph, word(fold, tr(tab.name())), single, false);
+        let key = bar_key(id, glyph, word(fold, tr(tab.name())), self.live(single), false);
         let key = key.told(match (tab, self.editor.tab == tab) {
             (Tab::Crop, _) if !single => tr("Select one photo to crop it").to_string(),
             (_, _) if !single => tr("Select one photo to de-dust it").to_string(),
@@ -261,14 +257,14 @@ impl Studio {
     /// Compare, a photo shown alone or frames together: its ring and tab show it on.
     fn compare_key(&self, fold: Fold, cx: &Context<Self>) -> Stateful<Div> {
         let on = self.editor.split.is_some();
-        let key = bar_key("compare", "arrow-expand-vertical", word(fold, tr("Compare")), !self.paths.is_empty(), false);
+        let key = bar_key("compare", "arrow-expand-vertical", word(fold, tr("Compare")), self.live(!self.paths.is_empty()), false);
         held(key.told(if on { tr("Close Comparison") } else { tr("Compare Before/After") }).on_click(cx.listener(|this, _e, _w, cx| this.toggle_compare(cx))))
     }
 
     /// The editor's tools on the canvas, then what passes a photo's look to others.
     fn editor_tools(&self, fold: Fold, cx: &Context<Self>) -> Div {
-        let pastes = self.store.has_copied_settings();
-        let sheet = bar_key("sheet", "orthographic-view", word(fold, tr("Sheet")), self.paths.len() > 1, false).told(if self.together() {
+        let pastes = self.live(self.store.has_copied_settings());
+        let sheet = bar_key("sheet", "orthographic-view", word(fold, tr("Sheet")), self.live(self.paths.len() > 1), false).told(if self.together() {
             tr("Back to One Photo").to_string()
         } else {
             chord(tr("Show the Whole Roll Together ({})"), &format!("{}A", keys().command))
@@ -278,7 +274,7 @@ impl Studio {
             .child(self.tool_key("crop", "crop", Tab::Crop, fold, cx))
             .child(self.tool_key("dedust", "bandage", Tab::Dedust, fold, cx))
             .child(self.compare_key(fold, cx));
-        let copy = bar_key("copy", "copy", word(fold, tr("Copy")), !self.paths.is_empty(), false).told(chord(tr("Copy Settings ({})"), &format!("{}C", keys().command)));
+        let copy = bar_key("copy", "copy", word(fold, tr("Copy")), self.live(!self.paths.is_empty()), false).told(chord(tr("Copy Settings ({})"), &format!("{}C", keys().command)));
         let paste = bar_key("paste", "paste", word(fold, tr("Paste")), pastes, false).told(self.paste_help());
         let all = bar_key("paste-all", "film-roll", word(fold, tr("Paste All")), pastes, false).told(self.paste_all_help());
         let looks = group()
@@ -290,8 +286,8 @@ impl Studio {
 
     /// Feedback and Settings, the same in every mode.
     fn app_keys(&self, fold: Fold, cx: &Context<Self>) -> Div {
-        let feedback = bar_key("feedback", "bug", word(fold, tr("Feedback")), true, false).told(tr("Report a Bug / Give Feedback"));
-        let settings = bar_key("settings", "gear", word(fold, tr("Settings")), true, false).told(tr("Settings"));
+        let feedback = bar_key("feedback", "bug", word(fold, tr("Feedback")), self.live(true), false).told(tr("Report a Bug / Give Feedback"));
+        let settings = bar_key("settings", "gear", word(fold, tr("Settings")), self.live(true), false).told(tr("Settings"));
         group()
             .child(held(feedback.on_click(cx.listener(|this, _e, window, cx| this.open_report(window, cx)))))
             .child(held(settings.on_click(cx.listener(|this, _e, _w, cx| this.toggle_settings(cx)))))
@@ -306,8 +302,9 @@ impl Studio {
         let first = !self.editing && self.roll_waits();
         let tool = self.editing && self.editor.tab.is_tool();
         let face = if !first && !tool { theme::ACCENT } else { theme::KEYCAP };
-        let key = cap("export", Some("share-ios"), tr("Export"), face, self.exportable()).w(px(theme::EXPORT_WIDTH)).text_ellipsis().told(self.export_help());
-        held(key.when(self.exportable(), |k| k.on_click(cx.listener(|this, _e, _w, cx| this.toggle_export_sheet(cx))))).into_any_element()
+        let free = self.live(self.exportable());
+        let key = cap("export", Some("share-ios"), tr("Export"), face, free).w(px(theme::EXPORT_WIDTH)).text_ellipsis().told(self.export_help());
+        held(key.when(free, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.toggle_export_sheet(cx))))).into_any_element()
     }
 
     /// Something to export: the open photo, or the gallery's selection; else Add Folder takes the accent.
@@ -327,13 +324,18 @@ impl Studio {
         self.join_selection(cx);
     }
 
-    /// Reset: the open photo, or the gallery's selection, back to its rests and what its automations keep, one step.
+    /// Reset: the open photo, or the gallery's selection, back to its rests and what its automations keep, one step; a
+    /// photo whose original is away left out, said.
     pub fn reset_targets(&mut self, cx: &mut Context<Self>) {
         if self.editing {
             return self.reset_photo(cx);
         }
+        if self.moving_said(oni_i18n::tr("Reset Settings")) {
+            return cx.notify();
+        }
         let targets = self.targets();
         self.store.reset_frames_read(&targets, oni_engine::measuring::kept, oni_engine::measuring::white::kept);
+        self.failure_told(oni_i18n::tr("Reset Settings"));
         targets.iter().for_each(|t| self.gallery.drawer.ask_first(t));
         cx.notify();
     }

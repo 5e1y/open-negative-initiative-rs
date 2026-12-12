@@ -46,6 +46,20 @@ pub fn steps(readout: &str, typed: &str) -> i32 {
     ((wanted - shown) / 10f64.powi(-(places as i32))).round() as i32
 }
 
+/// The steps a slider's `−` or `+` moves, in units of the readout's last digit.
+pub const PRESS: i32 = 3;
+
+/// What `steps` of a readout's last digit amount to, in its places and unit, unsigned: what a press of `−` or `+` moves,
+/// as its tip says; empty where the readout holds no number.
+pub fn pressed(readout: &str, steps: i32) -> String {
+    let Some(end) = readout.rfind(|c: char| c.is_ascii_digit()) else { return String::new() };
+    let start = readout[..end].rfind(|c: char| !(c.is_ascii_digit() || matches!(c, '.' | ','))).map_or(0, |i| i + readout[i..].chars().next().map_or(1, char::len_utf8));
+    let figure = &readout[start..=end];
+    let places = figure.find(['.', ',']).map_or(0, |i| figure.len() - i - 1);
+    let amount = f64::from(steps.unsigned_abs()) * 10f64.powi(-(places as i32));
+    format!("{amount:.places$}{}", &readout[end + 1..])
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -59,5 +73,16 @@ mod tests {
         // Twin: a word typed, or a readout holding no number, moves nothing.
         assert_eq!(steps("12%", "abc"), 0);
         assert_eq!(steps("Auto", "3"), 0);
+    }
+
+    #[test]
+    fn a_press_reads_three_units_of_the_readouts_last_digit() {
+        assert_eq!(pressed("+1.50 EV", PRESS), "0.03 EV");
+        assert_eq!(pressed("\u{2212}12%", PRESS), "3%");
+        assert_eq!(pressed("Warm +0.4 EV", -PRESS), "0.3 EV");
+        assert_eq!(pressed("1.2\u{2013}2.4 px", PRESS), "0.3 px");
+        // Twins: a readout with no number reads nothing, and a press is never read as a whole unit.
+        assert_eq!(pressed("Off", PRESS), "");
+        assert_ne!(pressed("+1.50 EV", PRESS), "3 EV");
     }
 }

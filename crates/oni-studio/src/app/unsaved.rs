@@ -13,7 +13,7 @@ const MOUNTS: Duration = Duration::from_secs(1);
 
 impl Studio {
     /// The photos whose kept edits the sheet names, none while it is answered for them.
-    fn unsaved_named(&self) -> Option<Vec<String>> {
+    pub(crate) fn unsaved_named(&self) -> Option<Vec<String>> {
         let named: Vec<String> = self.store.unsaved().into_iter().map(|u| u.path).collect();
         (!named.is_empty() && named != self.converting.kept_for_now).then_some(named)
     }
@@ -43,8 +43,8 @@ impl Studio {
         let Some(named) = self.unsaved_named() else { return };
         match retry {
             Some(true) => match self.store.retry_unsaved(Some(&named)) {
-                Some(refused) => self.notice.tell("", refused),
-                None => self.notice.tell("", tr("The kept edits are saved.")),
+                Some(refused) => self.say_in_status(refused, cx),
+                None => self.say_in_status(tr("The kept edits are saved."), cx),
             },
             Some(false) => {
                 if self.store.discard_unsaved(&named) && self.editing {
@@ -85,7 +85,7 @@ impl Studio {
     fn volumes_moved(&mut self, cx: &mut Context<Self>) {
         if !self.store.unsaved().is_empty() && self.store.retry_unsaved(None).is_none() && self.store.unsaved().is_empty() {
             self.converting.kept_for_now.clear();
-            self.notice.tell("", tr("The kept edits are saved."));
+            self.say_in_status(tr("The kept edits are saved."), cx);
         }
         self.migrate(false, cx);
         cx.notify();

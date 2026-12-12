@@ -1,5 +1,5 @@
 //! A question as a sheet: its title in a section's face, its message, then Cancel at the left and its keys apart at the
-//! right, the confirm an accent keycap and Return's, a destructive key red under the hand and set apart.
+//! right, the confirm an accent keycap and Return's, a destructive key red under the hand or the keyboard and set apart.
 
 use crate::ds::keycap::{self, Height, Tone};
 use crate::ds::theme::{self, c, px};
@@ -63,11 +63,11 @@ pub fn sheet(q: &Question, answered: Answered) -> Stateful<Div> {
 }
 
 /// One key of a question: a keycap where the question is capped, the confirm on the accent's face and the others on the
-/// sheet's; else a flat key. A destructive key shows its red only under the hand.
+/// sheet's; else a flat key. A destructive key shows its red only under the hand or holding the keyboard.
 fn ask_key(id: String, label: &str, role: Role, capped: bool) -> Stateful<Div> {
     let reached = role == Role::Destructive && {
         let t = keycap::touch(&id, true);
-        t.over || t.held
+        t.over || t.held || keycap::focus::holds(&id)
     };
     let key = match capped {
         true => keycap::cap(SharedString::from(id), None, label, if role == Role::Confirm { theme::ACCENT } else { theme::PANEL }, true),
@@ -91,5 +91,17 @@ mod tests {
         assert_eq!(default_key(&keys(&[Role::Destructive])), None, "a destructive key takes no Return");
         // Twin: a question of options alone has no default, so no choice is a reflex.
         assert_eq!(default_key(&keys(&[Role::Option, Role::Option])), None);
+    }
+
+    #[test]
+    fn a_destructive_key_holding_the_keyboard_turns_red_as_under_the_hand() {
+        let ink = |role| theme::on_black(|| ask_key("ask-key-test".into(), "Discard", role, true).style().text.color);
+        let red = Some(theme::on_black(|| c(theme::DESTRUCTIVE)));
+        keycap::focus::held_by(Some("ask-key-test"));
+        assert_eq!(ink(Role::Destructive), red, "reached by Tab, it says it destroys");
+        assert_ne!(ink(Role::Option), red, "an option holding it keeps its ink");
+        // Twin: the keyboard gone from it, its words go back to the plain ink.
+        keycap::focus::held_by(None);
+        assert_ne!(ink(Role::Destructive), red);
     }
 }

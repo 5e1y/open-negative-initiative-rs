@@ -92,3 +92,11 @@ fn a_scroll_or_a_key_stirs_its_slider_a_settle_long() {
     assert_eq!(stirred("test-never"), None);
     motion::hold(None);
 }
+
+#[test]
+fn a_hand_on_its_block_brings_a_rail_s_hues_out() {
+    let near = Look { near: true, ..Look::default() };
+    assert!(vivid("test-near", near, false), "the hand on the block lights the rail's hues");
+    // Twin: no hand on the block nor on the rail, the hues rest faint.
+    assert!(!vivid("test-near", Look::default(), false));
+}

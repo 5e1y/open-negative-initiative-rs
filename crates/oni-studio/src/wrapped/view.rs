@@ -168,6 +168,7 @@ impl Studio {
             let ring = div().id(("wrapped-card", i)).absolute().inset_0().cursor_pointer().border(px((RING * u).max(2.0).round()));
             let ring = ring.border_color(gpui::transparent_black());
             let ring = ring.hover(|s| s.border_color(c(SELECTED))).child(crate::ds::geom::probe(format!("wrapped-card-{i}")));
+            let ring = ring.role(gpui::Role::Button).aria_label(oni_i18n::tr!("Save card {number}", number = i + 1));
             let ring = ring.on_click(cx.listener(move |this, _e, window, cx| this.save_card(i, window, cx)));
             div().absolute().left(px(x.round())).top(px(y.round())).child(frame::frame(&self.laid(i, u, now), cx)).child(ring)
         };

@@ -47,3 +47,9 @@ pub const HISTORY_WIDTH: f32 = super::RULE + STEP_KEY + 2.0 * super::SPACE_SM;
 /// The cross on a tag's corner that removes what it names: its disc and its glyph.
 pub const CROSS_DISC: f32 = 16.0;
 pub const CROSS_GLYPH: f32 = 8.0;
+/// The ring round the control holding the keyboard: its stroke, and how far out from the control's edge it reaches,
+/// a gap of `SPACE_XXS` inside it.
+pub const FOCUS_WIDTH: f32 = 2.0;
+pub const FOCUS_REACH: f32 = super::SPACE_XXS + FOCUS_WIDTH;
+/// A field's edge while it holds the keyboard, inside the ring.
+pub const FIELD_RIM: Colour = Colour::new(0xffffff66, 0x00000066);

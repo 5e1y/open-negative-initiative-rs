@@ -87,17 +87,20 @@ fn a_tile_s_seal_stays_still_under_the_hand() {
     oni_settings::sidecar::write(&s, &frames[0], oni_settings::sidecar::WriteOptions::default()).unwrap();
     let shot = |n: &str| root.support().join(format!("{n}.png"));
     let at = |n: &str| format!("shot {}", shot(n).display());
-    // The seal lies 8 points in from the tile's bottom right corner, 20 high; its tip says the hand came onto it.
-    let steps = ["wait 2500", "hover tile-0 0.5 0.4", "wait 400", &at("tile"), "hover tile-0 0.9 0.88", "wait 300", &at("seal"), "wait 1500", "state on", &at("told")];
+    // The seal lies 8 points in from the tile's bottom right corner, 20 high; the tile's tip says its pass is gone.
+    let steps = [
+        "wait 2500", "hover card 0.5 0.99", "wait 300", &at("away"), "hover tile-0 0.5 0.4", "wait 1500", &at("tile"), "hover tile-0 0.9 0.88", "wait 300",
+        &at("seal"), "state on",
+    ];
     common::run(&root, &steps, &[]);
 
     let on = root.state("on");
     assert_eq!(on["tip"], "Its red pass \u{201c}R.tif\u{201d} is missing beside it.", "the hand rests on the seal\n{}", root.said());
     let read = |n: &str| image::open(shot(n)).unwrap_or_else(|e| panic!("{n} not shot: {e}\n{}", root.said())).to_rgba8();
     let tile = &on["probes"]["tile-0"];
-    assert_eq!(differing(&read("tile"), &read("seal"), tile, 8.0), 0, "no light crosses the seal as the hand comes onto it");
-    // Twin: the tip come under the seal is seen.
-    assert!(differing(&read("seal"), &read("told"), tile, 48.0) > 0);
+    assert_eq!(differing(&read("tile"), &read("seal"), tile, 8.0), 0, "no light crosses the seal as the hand comes onto it, its tip kept");
+    // Twin: the hand come onto the tile, its ring and its tip, is seen.
+    assert!(differing(&read("away"), &read("tile"), tile, 48.0) > 0);
 }
 
 #[test]
@@ -196,12 +199,12 @@ fn delete_in_the_presets_editor_asks_on_the_sheet_and_cancel_keeps_the_preset() 
 fn a_script_scrolls_the_panel_down_to_its_last_blocks_and_back() {
     let root = Root::new("panel-scroll");
     common::roll(&root, &["A.tif"]);
-    let steps = ["wait 2000", "edit", "until shown 4000", "wait 500", "state top", "scroll blocks 4000", "wait 600", "state foot", "scroll blocks -4000", "wait 600", "state back"];
+    let steps = ["wait 2000", "edit", "until shown 4000", "wait 500", "state top", "scroll blocks-Colour 4000", "wait 600", "state foot", "scroll blocks-Colour -4000", "wait 600", "state back"];
     common::run(&root, &steps, &[]);
 
-    let offset = |n: &str| number(&root.state(n)["scrollers"]["blocks"]["offset"]);
+    let offset = |n: &str| number(&root.state(n)["scrollers"]["blocks-Colour"]["offset"]);
     assert_eq!(offset("top"), 0.0, "the panel opens on its top\n{}", root.said());
-    assert!(root.state("top")["scrollers"]["blocks"]["overflows"] == true, "its blocks pass the window's foot");
+    assert!(root.state("top")["scrollers"]["blocks-Colour"]["overflows"] == true, "its blocks pass the window's foot");
     assert!(offset("foot") > 0.0, "the wheel takes it down");
     // Twin: turned back, it stands on its top again.
     assert_eq!(offset("back"), 0.0);

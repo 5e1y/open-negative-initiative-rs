@@ -50,10 +50,11 @@ impl Studio {
         self.notice.tell(tr("Refresh"), refreshed(&before, &self.paths, away));
     }
 
-    /// The Finder opened on the photo open, else the first selected.
-    pub fn reveal_selected(&self) {
-        if let Some(path) = self.targets().first() {
-            oni_engine::system::reveal(Path::new(path));
+    /// The gallery scrolled to the first photo selected in its order, as it is laid next.
+    pub fn show_selected(&mut self, cx: &mut Context<Self>) {
+        if let Some(i) = self.shown().into_iter().find(|i| self.selected.contains(i)) {
+            self.gallery.aim = Some(i);
+            cx.notify();
         }
     }
 }

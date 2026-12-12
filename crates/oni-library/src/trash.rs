@@ -1,8 +1,10 @@
 //! The ONI Trash: a deleted photo is marked in its sidecar and hidden, its file never touched,
 //! moved or removed. The index caches the mark.
 
+use crate::film_group::FilmGroup;
 use crate::folders;
 use crate::index::Entry;
+use crate::navigator::{Computer, trails};
 use crate::paths;
 use crate::refusal;
 use oni_i18n::{tr, trn};
@@ -123,12 +125,74 @@ pub fn folders(trashed: &[Entry]) -> Vec<Folder> {
     out
 }
 
+/// The ONI Trash's bands: one a folder its photos were taken from, latest deletion first, headed as `headings` names
+/// it, its photos in the order given.
+pub fn groups(trashed: &[Entry], computer: &Computer) -> Vec<FilmGroup> {
+    let mut by_folder: HashMap<String, Vec<Entry>> = HashMap::new();
+    for entry in trashed {
+        by_folder.entry(folders::parent(&entry.path)).or_default().push(entry.clone());
+    }
+    let listed = folders(trashed);
+    let mut named = headings(&listed, computer);
+    listed
+        .into_iter()
+        .map(|folder| {
+            let entries = by_folder.remove(&folder.path).unwrap_or_default();
+            let heading = named.remove(&folder.path).map(|(trail, name)| trail + &name).unwrap_or_default();
+            FilmGroup { folder: folder.path, film: None, entries, heading }
+        })
+        .collect()
+}
+
+/// Each folder's name as the navigator gives it, and the folders above it only where another folder bears the same
+/// name, as the navigator's favourites: the account's folders title nothing, the path is the tooltip's.
+pub fn headings(listed: &[Folder], computer: &Computer) -> HashMap<String, (String, String)> {
+    let places: Vec<String> = listed.iter().map(|f| f.path.clone()).collect();
+    let mut trails = trails(&places);
+    places
+        .into_iter()
+        .map(|path| {
+            let name = computer.name(&path);
+            // A drive's root keeps its letter alone, the disk's root its slash.
+            let name = if name.len() > 1 { name.trim_end_matches('/').to_owned() } else { name };
+            (path.clone(), (trails.remove(&path).unwrap_or_default(), name))
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod round_trip;
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn row(path: &str, trashed: Date) -> Entry {
+        let mut e = Entry::new(path, Date::since_reference_date(8e8), path);
+        e.trashed_at = Some(trashed);
+        e
+    }
+
+    #[test]
+    fn the_trash_bands_each_folder_latest_deletion_first_under_its_name() {
+        let older = Date::since_reference_date(812_000_000.0);
+        let when = Date::since_reference_date(812_345_678.0);
+        let rows = [row("/Users/a/Scans/One/1.RW2", older), row("/Volumes/T7/Two/2.RW2", when), row("/Users/a/Scans/One/3.RW2", older)];
+        let mac = Computer { home: "/Users/a".into(), volumes: "/Volumes".into() };
+        let bands = groups(&rows, &mac);
+        let laid: Vec<(String, usize)> = bands.iter().map(|g| (g.heading_title(), g.entries.len())).collect();
+        assert_eq!(laid, [("Two".to_string(), 1), ("One".to_string(), 2)], "each band by its folder's name, no account's folder in it");
+        assert_eq!(bands[1].entries.iter().map(|e| e.path.as_str()).collect::<Vec<_>>(), ["/Users/a/Scans/One/1.RW2", "/Users/a/Scans/One/3.RW2"]);
+        assert!(bands.iter().all(|g| g.trail().is_none()), "a name no other folder bears takes no trail");
+        // Twin: two folders of one name take the folders above them, as far as tells them apart.
+        let alike = [row("/Users/a/Scans/One/1.RW2", older), row("/Volumes/T7/One/2.RW2", when)];
+        let titled: Vec<(String, Option<String>)> = groups(&alike, &mac).iter().map(|g| (g.heading_title(), g.trail())).collect();
+        assert_eq!(titled, [("One".to_string(), Some("T7".to_string())), ("One".to_string(), Some("Scans".to_string()))]);
+        assert_eq!(headings(&folders(&alike), &mac)["/Volumes/T7/One"], ("T7/".to_owned(), "One".to_owned()));
+        // A standard folder of the home in the reader's words, a disk's root by its slash.
+        let roots: Vec<String> = groups(&[row("/Users/a/Pictures/1.RW2", when), row("/2.RW2", older)], &mac).iter().map(|g| g.heading.clone()).collect();
+        assert_eq!(roots, ["Pictures", "/"]);
+    }
 
     #[test]
     fn a_partial_restore_says_what_came_back() {

@@ -41,16 +41,26 @@ impl Studio {
         folder.map(|f| oni_library::paths::name(&f)).unwrap_or_default()
     }
 
-    /// The status line: Rating's medals, then what loads with its count and progress, or what the card shows and the
-    /// hint at its far end.
+    /// The status line: Rating's medals, outside the ONI Trash, then what loads with its count and progress, or what the
+    /// card shows, the seal of an RGB frame it names alone and the hint at its far end.
     pub fn status_line(&self, cx: &Context<Self>) -> Div {
         let line = div().h(px(theme::STATUS_HEIGHT + 2.0 * theme::SPACE_SM)).flex_none().flex().items_center().pl(px(theme::SPACE_LG)).pr(px(theme::SPACE_LG));
-        let line = line.gap(px(theme::SPACE_LG)).overflow_hidden().when(!self.targets().is_empty(), |d| d.child(self.medal_keys(cx)));
+        // A roll's Prepare says what its measure does, with no medal or hint beside it.
+        let preparing = self.prepare_status();
+        let rated = !self.targets().is_empty() && (self.editing || !self.gallery.trash_open) && preparing.is_none();
+        let line = line.gap(px(theme::SPACE_LG)).overflow_hidden().when(rated, |d| d.child(self.medal_keys(cx)));
         if let Some(busy) = self.busy_line(cx) {
             return line.child(busy);
         }
+        if let Some(said) = preparing {
+            return line.child(small(said, theme::TEXT_SECONDARY));
+        }
+        let alone = named_alone(self.editing, self.together(), self.gallery.trash_open, &self.selected, self.index);
+        let seal = alone.and_then(|i| self.paths.get(i)).filter(|p| leads(self.gallery.seals.get(*p)));
+        let seal = seal.map(|_| div().relative().flex_none().child(ds::marks::seal(tr("RGB"), ds::marks::Metal::Holographic)).child(ds::geom::probe("status-seal")));
+        let words = div().flex().items_center().gap(px(theme::SPACE_SM)).min_w_0().child(small(self.status_said(cx), theme::TEXT_SECONDARY)).children(seal);
         let hint = self.status_hint().map(|h| div().ml_auto().flex_none().child(small(h, theme::TEXT_TERTIARY)));
-        line.child(small(self.status_words(cx), theme::TEXT_SECONDARY)).children(hint)
+        line.child(words).children(hint)
     }
 
     /// Once a roll prepared opens on one frame alone, how to show every frame together; in the gallery, while the
@@ -85,6 +95,7 @@ impl Studio {
         let shown = self.shown();
         let one = self.selected.first().and_then(|&i| self.paths.get(i)).filter(|_| self.selected.len() == 1 && !self.gallery.trash_open);
         let words = match (self.selected.len(), one) {
+            (0, _) if self.gallery.trash_open => oni_i18n::tr!("{photos} in the ONI Trash", photos = trn("{n} photo", "{n} photos", shown.len() as u64)),
             (0, _) => trn("{n} photo", "{n} photos", shown.len() as u64),
             // One photo picked is named, as the editor names the open one.
             (_, Some(path)) => oni_library::paths::name(path),
@@ -98,17 +109,21 @@ impl Studio {
         }
     }
 
-    /// Rating: three medals that rate the open photo or the selection, the one it wears lit.
+    /// Rating: three medals that rate the open photo or the selection, the one it wears lit; one photo's own takes it off.
+    /// Each is on Tab's walk, Return or Space laying it, as a tile's are not, the grid keeping the keyboard there.
     fn medal_keys(&self, cx: &Context<Self>) -> Div {
         let targets = self.targets();
         let worn: Vec<Medal> = targets.iter().map(|p| self.gallery.medals.get(p).copied().unwrap_or_default()).collect();
         let current = worn.first().copied().filter(|m| worn.iter().all(|w| w == m));
+        let alone = targets.len() == 1;
+        let sides = (theme::MINI_KEY, theme::MINI_KEY - 2.0 * theme::SPACE_XXS);
         let keys = PODIUM.into_iter().enumerate().map(|(i, medal)| {
             let lit = current == Some(medal);
-            let name = SharedString::from(format!("medal-{}", i + 1));
-            let disc = crate::gallery::medals::disc(i + 1, 20.0, lit, Some(name.clone()));
-            let key = div().id(name.clone()).group(name).size(px(theme::MINI_KEY)).flex().items_center().justify_center();
-            let key = key.when(!targets.is_empty(), |d| d.cursor_pointer()).child(disc).child(crate::ds::geom::probe(format!("medal-{}", i + 1)));
+            let tip = crate::gallery::medals::medal_tip(medal, alone && lit);
+            let landing = targets.first().and_then(|p| self.key_landing(p, i + 1)).filter(|_| lit);
+            let id = SharedString::from(format!("medal-{}", i + 1));
+            let key = crate::gallery::medals::medal_key(id.clone(), i + 1, sides, lit, landing, tip);
+            let key = crate::ds::keycap::focus::tabbed(key, &id, px(theme::MINI_KEY / 2.0), false, true);
             key.on_click(cx.listener(move |this, _e, _w, cx| {
                 let off = this.targets().len() == 1 && lit;
                 this.lay_medal(if off { Medal::None } else { medal }, cx);
@@ -163,6 +178,19 @@ impl Studio {
     }
 }
 
+/// The photo the status line names alone: the open one, its frames not together; in a folder's gallery the one selected.
+fn named_alone(editing: bool, together: bool, trash_open: bool, selected: &std::collections::BTreeSet<usize>, index: usize) -> Option<usize> {
+    match editing {
+        true => (!together).then_some(index),
+        false => selected.first().copied().filter(|_| selected.len() == 1 && !trash_open),
+    }
+}
+
+/// Whether a tile's seal marks a frame leading its RGB passes, every pass there or one gone.
+fn leads(seal: Option<&crate::gallery::reading::Seal>) -> bool {
+    matches!(seal, Some(crate::gallery::reading::Seal::Rgb | crate::gallery::reading::Seal::Gone(..)))
+}
+
 /// The canvas's band and its zoom keys, as the colour-space chip reads where they were laid.
 const BAND: &str = "canvas-band";
 const ZOOM: &str = "canvas-zoom";
@@ -178,7 +206,22 @@ fn chip_room(band: Option<(f32, f32)>, library: Option<(f32, f32)>, zoom: Option
 
 #[cfg(test)]
 mod tests {
-    use super::chip_room;
+    use super::{chip_room, leads, named_alone};
+    use crate::gallery::reading::Seal;
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn the_status_line_seals_the_one_frame_it_names_when_it_leads_passes() {
+        let one = BTreeSet::from([4]);
+        assert_eq!(named_alone(false, false, false, &one, 2), Some(4), "the gallery names the photo selected alone");
+        assert_eq!(named_alone(true, false, false, &BTreeSet::new(), 2), Some(2), "the editor its open photo");
+        // Twins: several selected, the ONI Trash's pick and frames together are named by none.
+        assert_eq!(named_alone(false, false, false, &BTreeSet::from([1, 4]), 2), None);
+        assert_eq!(named_alone(false, false, true, &one, 2), None);
+        assert_eq!(named_alone(true, true, false, &one, 2), None);
+        assert!(leads(Some(&Seal::Rgb)) && leads(Some(&Seal::Gone(0, "R.tif".into()))));
+        assert!(!leads(Some(&Seal::Unsupported("AVIF".into()))) && !leads(None), "twin: a format's seal is no lead's");
+    }
 
     #[test]
     fn the_chip_narrows_alike_on_both_sides_to_the_nearer_key() {

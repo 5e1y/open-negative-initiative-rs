@@ -6,7 +6,6 @@ use crate::ds::{self, tip::Told};
 use crate::editor::panel::flat_field::Onto;
 use crate::studio::Studio;
 use gpui::{AnyElement, Context, IntoElement, div, prelude::*};
-use oni_engine::flat_fields;
 use oni_engine::masks::{self, MaskLine};
 use oni_engine::prepare::Capture;
 use oni_i18n::tr;
@@ -17,7 +16,7 @@ use std::path::{Path, PathBuf};
 /// The captures offered, with their labels.
 const CAPTURES: [(Capture, &str); 3] = [(Capture::Scanner, oni_i18n::marked("Scanner")), (Capture::Camera, oni_i18n::marked("DSLR Scan")), (Capture::RgbPasses, oni_i18n::marked("RGB Passes"))];
 
-/// The roll's capture and flat-field, read off its first photo until the hand picks, and the photo taken as its mask.
+/// The roll's capture and flat-field, laid from its first photo until the hand picks, and the photo taken as its mask.
 #[derive(Default)]
 pub struct Digitised {
     pub capture: Option<Capture>,
@@ -31,8 +30,8 @@ pub struct Digitised {
     pub offset: usize,
     /// Each roll file's capture time once read, which says a triplet whose passes lie further apart than the frames.
     pub captured: std::collections::HashMap<String, Option<oni_settings::Date>>,
-    /// The flat-field read off the first photo and the colour last dialled, once a Prepare, never on every frame.
-    pub read: std::cell::OnceCell<FlatField>,
+    /// The roll files whose sidecars already name their passes, a Prepare having grouped them; none while read.
+    pub leads: Option<std::collections::HashSet<String>>,
     /// The mask whose name is open to type, by its id, in the editor's Flat-Field block.
     pub renaming: Option<(String, gpui::Entity<crate::ds::text_field::Field>)>,
     /// Amount and Colour shown under the roll's mask, and under the open photo's.
@@ -45,18 +44,13 @@ pub struct Digitised {
 impl Studio {
     /// What the roll was digitised with: a RAW's camera over a light panel, any other file a scanner's.
     pub fn capture(&self) -> Capture {
-        let camera = || self.paths.first().is_some_and(|p| oni_decode::decodes_via_mosaic(Path::new(p)));
+        let camera = || self.roll_files().first().is_some_and(|p| oni_decode::decodes_via_mosaic(Path::new(p)));
         self.prepare.digitised.capture.unwrap_or_else(|| if camera() { Capture::Camera } else { Capture::Scanner })
     }
 
-    /// The roll's flat-field: its first photo's, the colour last dialled where it was never moved.
+    /// The roll's flat-field: its first photo's, the colour last dialled where it was never moved, as laid on the roll.
     pub fn flat(&self) -> FlatField {
-        let read = || {
-            let read = self.paths.first().map(Path::new).and_then(|p| oni_settings::sidecar::read(p, oni_decode::decodes_via_mosaic(p)).ok());
-            let kept = flat_fields::remembered(&oni_engine::preferences::Preferences::load(&self.support));
-            flat_fields::with_remembered(&read.map(|l| l.settings.flat_field).unwrap_or_default(), kept)
-        };
-        self.prepare.digitised.flat.clone().unwrap_or_else(|| self.prepare.digitised.read.get_or_init(read).clone())
+        self.prepare.digitised.flat.clone().unwrap_or_default()
     }
 
     /// The mask the roll is measured through: none while neutral, on a scanner or digital.
@@ -127,7 +121,8 @@ impl Studio {
             cx.notify();
         }));
         let row = div().flex().items_center().justify_between().child(switch).child(options);
-        let section = ds::section(oni_i18n::marked("Flat-field")).child(row);
+        let near = crate::ds::keycap::sense(crate::prepare::flat_slider::NEAR.into(), false);
+        let section = ds::section(oni_i18n::marked("Flat-field")).relative().child(near).child(row);
         let section = section.when(on, |s| s.child(self.mask_field("flat-mask", &flat, cx)));
         let label = if d.taking { tr("Setting…") } else { tr("Use This Frame as Flat-Field") };
         let can_take = self.flat_pick().is_some() && !d.taking && !d.loading && !self.prepare.busy();

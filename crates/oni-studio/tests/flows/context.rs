@@ -233,7 +233,7 @@ fn ungroup_takes_the_selection_out_of_its_roll_s_group() {
 fn the_trash_s_column_restores_the_photos_picked() {
     let root = Root::new("trash-column");
     common::roll(&root, &["A.tif", "B.tif"]);
-    let steps = ["wait 2000", "select 0", "keys cmd-backspace", "wait 800", "trash-view", "wait 400", "state trashed", "click trash-restore 0.5 0.5", "wait 800", "state restored"];
+    let steps = ["wait 2000", "select 0", "keys cmd-backspace", "wait 800", "trash-view", "wait 400", "select 0", "state trashed", "click trash-restore 0.5 0.5", "wait 800", "state restored"];
     common::run(&root, &steps, &[]);
     assert_eq!(root.state("trashed")["trashed"], serde_json::json!(["A.tif"]), "twin: the photo lies in the ONI Trash first\n{}", root.said());
     assert_eq!(root.state("restored")["trashed"], serde_json::json!([]), "the column's Restore puts the photo picked back");

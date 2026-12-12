@@ -40,9 +40,11 @@ gpui_platform = { package = "gpui-pre-platform", version = "=0.3.16", default-fe
 gpui_apple = { package = "gpui-pre-apple", version = "=0.3.16" }
 png = "0.18"
 raw-window-handle = "0.6"
+# The export's folder asked with its words over the files: an open panel of AppKit's own, its answer in a block.
+block2 = "0.6"
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", features = ["NSApplication", "NSPasteboard", "NSRunningApplication", "NSView", "NSResponder", "objc2-quartz-core"] }
-objc2-foundation = { version = "0.3", features = ["NSString"] }
+objc2-app-kit = { version = "0.3", features = ["NSApplication", "NSPasteboard", "NSRunningApplication", "NSView", "NSResponder", "objc2-quartz-core", "NSOpenPanel", "NSSavePanel", "NSPanel", "NSWindow", "block2"] }
+objc2-foundation = { version = "0.3", features = ["NSString", "NSArray", "NSURL"] }
 objc2-core-foundation = { version = "0.3", features = ["CFDictionary", "CFNumber", "CFString"] }
 objc2-core-video = { version = "0.3", features = ["CVPixelBuffer", "CVImageBuffer", "CVBuffer", "CVReturn", "objc2-io-surface"] }
 objc2-io-surface = { version = "0.3", features = ["IOSurfaceRef", "objc2-core-foundation"] }

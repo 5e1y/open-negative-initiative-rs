@@ -29,6 +29,31 @@ fn not_answering(volume: Option<&str>) -> String {
 }
 
 impl Studio {
+    /// Short words on the status line in place of its own, until the editor's next picture lands or another photo opens,
+    /// or the gallery's own words move.
+    pub fn say_in_status(&mut self, words: impl Into<String>, cx: &Context<Self>) {
+        let beside = self.status_beside(cx);
+        self.notice.say(words, beside);
+    }
+
+    /// The status line's words: those said while they stand, else its own.
+    pub(crate) fn status_said(&self, cx: &Context<Self>) -> String {
+        self.said_words(cx).unwrap_or_else(|| self.status_words(cx))
+    }
+
+    /// The words said, while they stand.
+    pub(crate) fn said_words(&self, cx: &Context<Self>) -> Option<String> {
+        self.notice.said(&self.status_beside(cx))
+    }
+
+    /// What the status line stands for: the open photo and the picture last landed in the editor, its own words else.
+    fn status_beside(&self, cx: &Context<Self>) -> String {
+        match self.editing {
+            true => format!("{}\u{1}{}", self.path(), self.canvas.read(cx).shown.as_ref().map_or(0, |l| l.seq)),
+            false => self.status_words(cx),
+        }
+    }
+
     /// The notice of a gesture on the disk, titled with it, its Show in Finder key on `folder` where what it moved, or
     /// could not, lies.
     pub fn told_in(&mut self, title: &str, said: String, folder: Option<String>) {

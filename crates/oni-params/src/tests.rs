@@ -179,3 +179,92 @@ fn the_icc_gains_are_offered_only_while_the_picture_is_proofed_on_a_paper() {
     // Twin: on a screen's space the gains act on nothing, so the block shows none of them.
     assert!(gains.iter().all(|p| !(p.shown)(&s, screen)));
 }
+
+/// A photo on its automatic balance and White point stands where its blocks' resets lay it, so neither shows its Reset;
+/// twins, the bare double-click rest reads it as moved, and a hand's move is off.
+#[test]
+fn a_photo_on_its_automatic_modes_stands_at_its_blocks_rests() {
+    use oni_core::auto::Found;
+    use oni_core::balance::Auto;
+    let _modes = MODES.lock().unwrap_or_else(|e| e.into_inner());
+    let modes = Modes { white: true, balance: Some(Auto::Soft) };
+    modes.make_current();
+    let mut kept = PipelineSettings::rest(ConversionMode::Negative, true);
+    (kept.balance_filters, kept.auto_white_point) = (Some([0.2, 0.0, -0.3]), Some(0.9));
+    let s = Found::kept(&kept, modes).laid(&kept);
+    let prefs = Prefs::default();
+    for block in ["Colour", "Lighting"] {
+        assert!(!crate::rest::off(Tab::Colour, block, prefs, &s), "{block} stands at its reset's rest");
+        let bare = in_block(Tab::Colour, block).any(|p| (p.shown)(&s, prefs) && p.slider().is_some_and(|k| (k.knob.get(&s) - k.rest.of(k.knob, &s, modes)).abs() > 1e-6));
+        assert!(bare, "twin: {block} reads moved against its double click's rest");
+    }
+    let temperature = get("colour.temperature").and_then(Param::slider).expect("Temperature");
+    let warmed = temperature.knob.set(&s, temperature.knob.get(&s) + 0.1);
+    assert!(crate::rest::off(Tab::Colour, "Colour", prefs, &warmed), "twin: a hand's move stands off");
+}
+
+/// A flat-field mask laid is what the Flat-Field block's reset takes away, its amount at rest or not; a digital photo
+/// shows no block, its pipe evening no copy stand's light.
+#[test]
+fn a_flat_field_mask_stands_off_its_block_and_a_digital_photo_shows_none() {
+    let prefs = Prefs::default();
+    let s = PipelineSettings::rest(ConversionMode::Negative, true);
+    assert!(!crate::rest::off(Tab::Roll, "Flat-Field", prefs, &s));
+    let mut masked = s.clone();
+    masked.flat_field.custom = Some("lamp".into());
+    assert!(crate::rest::off(Tab::Roll, "Flat-Field", prefs, &masked), "a mask laid shows the Reset");
+    let digital = PipelineSettings::rest(ConversionMode::Digital, true);
+    assert!(in_block(Tab::Roll, "Flat-Field").all(|p| !(p.shown)(&digital, prefs)));
+    // Twin: a scan shows the block.
+    assert!(in_block(Tab::Roll, "Flat-Field").any(|p| (p.shown)(&s, prefs)));
+}
+
+/// A shared C, M and Y move is told under Tint in the filters' stops, none under 0.005; a contact sheet leaves the
+/// detail sliders idle; a digital photo's first tab names its source.
+#[test]
+fn what_the_panel_tells_and_leaves_idle() {
+    let s = PipelineSettings::rest(ConversionMode::Negative, true);
+    let told = get("colour.tint").and_then(|p| p.told).expect("Tint tells the shared move");
+    let mut moved = s.clone();
+    moved.print.set_filters([-1.0, -1.0, -1.0]);
+    assert_eq!(told(&moved).as_deref(), Some("C, M and Y move the light by \u{2212}1.00 EV"));
+    let mut slight = s.clone();
+    slight.print.set_filters([0.004, 0.0, 0.0]);
+    assert_eq!((told(&s), told(&slight)), (None, None), "twin: no shared move, none told");
+    let mut sheet = s.clone();
+    let tile = oni_settings::cg::Size { width: 32.0, height: 32.0 };
+    sheet.sheet = Some(oni_settings::frame::ContactSheetGrid { columns: 3, rows: 1, frames: 3, tile, margin: 0.0, windows: None });
+    let idle = |id: &str, s: &PipelineSettings| get(id).is_some_and(|p| (p.idle)(s));
+    assert!(["sharpen.amount", "sharpen.radius", "sharpen.halo", "denoise.amount", "denoise.radius"].iter().all(|id| idle(id, &sheet)));
+    assert!(!idle("sharpen.amount", &s) && !idle("texture.amount", &sheet), "twin: one frame, and Texture, stay live");
+    assert_eq!((Tab::Roll.label_on(&PipelineSettings::rest(ConversionMode::Digital, true)), Tab::Roll.label_on(&s)), ("Source", "Roll"));
+}
+
+/// The Filtration gains and the lens fringes show their hues, a negative's gains each hue under the end its turned
+/// label names; Exposure stays a level.
+#[test]
+fn filtration_and_fringe_tracks_show_the_hues_their_labels_name() {
+    use crate::control::{Fill, Hue};
+    let (negative, slide) = (PipelineSettings::rest(ConversionMode::Negative, true), PipelineSettings::rest(ConversionMode::Positive, true));
+    let lit = |id: &str, s: &PipelineSettings| get(id).map(|p| p.lit_on(s)).expect(id);
+    assert_eq!(lit("filtration.red", &negative), Fill::Bipolar(Hue::Red, Hue::Cyan), "on a negative, Red ↔ Cyan");
+    assert_eq!(lit("filtration.blue", &negative), Fill::Bipolar(Hue::Blue, Hue::Yellow));
+    // Twin: where the label does not turn, the hues do not either.
+    assert_eq!(lit("filtration.red", &slide), Fill::Bipolar(Hue::Cyan, Hue::Red));
+    assert_eq!(get("filtration.red").map(|p| p.label_on(&negative)), Some("Red ↔ Cyan"));
+    assert_eq!(lit("filtration.temperature", &slide), Fill::Bipolar(Hue::Blue, Hue::Yellow), "Blue ↔ Amber");
+    assert_eq!(lit("filtration.tint", &slide), Fill::Bipolar(Hue::Magenta, Hue::Green), "Magenta ↔ Green");
+    let digital = PipelineSettings::rest(ConversionMode::Digital, true);
+    assert_eq!(lit("lens.red", &digital), Fill::Bipolar(Hue::Cyan, Hue::Red), "no turned label, no swap");
+    assert_eq!(lit("lens.blue", &digital), Fill::Bipolar(Hue::Yellow, Hue::Blue));
+    assert_eq!(lit("lighting.exposure", &negative), Fill::Level, "twin: a tone slider keeps its level");
+}
+
+/// Tone and Straighten hold no Reset key, as each is a name the panel lays; every other block keeps one.
+#[test]
+fn the_blocks_holding_no_reset_are_blocks_the_panel_lays() {
+    assert!(UNRESET.iter().all(|b| Tab::ALL.iter().any(|&t| blocks(t).contains(b))), "{UNRESET:?}");
+    // Twin: a name no block carries is caught.
+    assert!(!Tab::ALL.iter().any(|&t| blocks(t).contains(&"Tones")));
+    assert!(!UNRESET.contains(&"Colour") && !UNRESET.contains(&"Lighting"));
+}

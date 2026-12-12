@@ -53,7 +53,7 @@ impl Studio {
         let preset = Preset::new(&name, s.draft.parameters.clone(), s.draft.tint, self.settings().clone());
         self.cancel_save(window, cx);
         if let Err(e) = presets::save(&preset, &presets::directory(&self.support)) {
-            self.notice.tell("", e.to_string());
+            self.say_in_status(e.to_string(), cx);
         }
         self.reload_presets();
     }

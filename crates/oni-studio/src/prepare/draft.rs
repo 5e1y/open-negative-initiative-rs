@@ -135,36 +135,44 @@ impl Studio {
         .detach();
     }
 
-    /// The folder's draft read off this thread as it opens, laid unless the folder changed or a hand chose meanwhile.
+    /// The draft of the roll Prepare stands on, read off this thread once the drafts queued before are written, laid
+    /// unless the roll or its photos changed or a hand chose meanwhile.
     pub fn resume_draft(&mut self, cx: &mut Context<Self>) {
-        let Some(folder) = self.paths.first().map(|p| PathBuf::from(paths::parent(p))) else { return };
-        let names: Vec<String> = self.paths.iter().map(|p| paths::name(p)).collect();
-        let read = cx.background_executor().spawn(async move { (oni_settings::migrate::draft::found(&folder, &names), names) });
+        let Some(roll) = self.prepare.on.clone() else { return };
+        let names: Vec<String> = self.paths.iter().filter(|p| self.in_roll(p)).map(|p| paths::name(p)).collect();
+        let (folder, drained) = (PathBuf::from(&roll), drafts_drained());
+        let read = cx.background_executor().spawn(async move {
+            drained();
+            (oni_settings::migrate::draft::found(&folder, &names), names)
+        });
         cx.spawn(async move |this, cx| {
             let (drafts, names) = read.await;
-            let _ = this.update(cx, |this, cx| this.lay_draft(drafts, &names, cx));
+            let _ = this.update(cx, |this, cx| this.lay_draft(drafts, &roll, &names, cx));
         })
         .detach();
     }
 
-    /// The draft most of the folder's photos are in: its choices laid, its window step shown while the photo selected
-    /// waits on its Prepare, else its window kept for that step.
-    fn lay_draft(&mut self, drafts: Vec<Draft>, names: &[String], cx: &mut Context<Self>) {
+    /// The draft most of `roll`'s photos are in: its choices laid, its window step shown while the photo selected waits
+    /// on its Prepare and no Prepare waits to go on, else its window kept for that step.
+    fn lay_draft(&mut self, drafts: Vec<Draft>, roll: &str, names: &[String], cx: &mut Context<Self>) {
         let here = |d: &Draft| names.iter().filter(|n| d.frames.contains_key(*n)).count();
         let lead = drafts.iter().map(here).max().filter(|&n| n > 0);
         let Some(d) = drafts.into_iter().find(|d| Some(here(d)) == lead) else { return };
         let p = &self.prepare;
-        if !self.paths.iter().map(|p| paths::name(p)).eq(names.iter().cloned()) || p.draft_id.is_some() || p.busy() || p.placing.is_some() {
+        let same = self.paths.iter().filter(|p| self.in_roll(p)).map(|p| paths::name(p)).eq(names.iter().cloned());
+        if p.on.as_deref() != Some(roll) || !same || p.draft_id.is_some() || p.busy() || p.placing.is_some() {
             return;
         }
-        let mask = unticked(&d).and_then(|n| self.paths.iter().find(|p| paths::name(p) == n).cloned());
+        let mask = unticked(&d).and_then(|n| self.paths.iter().find(|p| self.in_roll(p) && paths::name(p) == n).cloned());
+        let window = matches!(Step::named(&d.step), Some(Step::Window)) && !self.prepare.goes_on && self.waits_on_prepare(self.index);
         let p = &mut self.prepare;
         (p.film, p.stock, p.draft_id, p.digitised.mask_frame) = (d.film, d.stock.clone(), Some(d.id), mask);
         p.digitised.capture = Capture::from_raw(&d.capture);
-        (p.digitised.order, p.digitised.offset, p.digitised.flat) = (d.pass_order, d.pass_offset.unwrap_or(0), d.flat_field);
-        match Step::named(&d.step) {
-            Some(Step::Window) if p.unprepared.contains(&self.index) => p.placing = Some(d.window.map_or_else(Placing::default, Placing::at)),
-            _ => p.drawn = d.window,
+        (p.digitised.order, p.digitised.offset) = (d.pass_order, d.pass_offset.unwrap_or(0));
+        p.digitised.flat = d.flat_field.or(p.digitised.flat.take());
+        match window {
+            true => self.window_step(d.window.map_or_else(Placing::default, Placing::at), cx),
+            false => self.prepare.drawn = d.window,
         }
         self.prepare.written = self.draft();
         cx.notify();

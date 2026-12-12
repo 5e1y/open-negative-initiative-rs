@@ -143,11 +143,17 @@ pub fn touch(id: &str, live: bool) -> Touch {
 /// Key `id` held down or let go by its own key on the keyboard: its cap sinks and rises as under a press, silent, as
 /// the keyboard made its own sound. Once let go, how long till it rises, none past its hold.
 pub fn hold(id: &str, down: bool) -> Option<Duration> {
+    struck(id, down, false)
+}
+
+/// Key `id` pressed or let go by Return or Space as the hand presses it, its click with it where `sounds`; once let go,
+/// how long till it rises, none past its hold.
+pub fn struck(id: &str, down: bool, sounds: bool) -> Option<Duration> {
     let now = motion::now();
     with(|hands| match (down, hands.get_mut(id)) {
         (true, Some(hand)) if hand.held() => None,
         (true, _) => {
-            hands.entry(id.to_owned()).or_insert(Hand::new(false)).press(now);
+            hands.entry(id.to_owned()).or_insert(Hand::new(sounds)).press(now);
             None
         }
         (false, Some(hand)) if hand.held() => {
@@ -297,6 +303,20 @@ mod tests {
         // On the press's 100 ms, not the release's 20 ms.
         assert!(hand.touch(t0 + ms(420)).depth < theme::KEY_HOVER_DEPTH);
         assert_eq!(hand.touch(t0 + ms(500)).depth, theme::KEY_HOVER_DEPTH);
+    }
+
+    #[test]
+    fn return_on_a_key_that_clicks_sounds_its_press_as_the_hand_does() {
+        let (id, silent) = ("hand-test-struck", "hand-test-held");
+        struck(id, true, true);
+        assert!(with(|hands| hands.get(id).is_some_and(|h| h.sounds && h.held())), "Return pressed a key that clicks: it clicks");
+        // Twin: a key the keyboard holds silent, as Wrapped's, makes no sound.
+        hold(silent, true);
+        assert!(with(|hands| hands.get(silent).is_some_and(|h| !h.sounds && h.held())));
+        with(|hands| {
+            hands.remove(id);
+            hands.remove(silent);
+        });
     }
 
     #[test]

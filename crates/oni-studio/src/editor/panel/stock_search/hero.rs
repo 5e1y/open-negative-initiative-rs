@@ -77,7 +77,7 @@ impl Studio {
         div().py(px(theme::SPACE_XS)).child(self.stock_menu("film-stock", FILM, Some(card), films(), current, Picks::Param(FILM), cx)).into_any_element()
     }
 
-    /// The paper named on its picker under its label, which drops the papers, ONI's first.
+    /// The paper named on its picker, which drops the papers, ONI's first.
     fn paper_picker(&self, p: &'static Param, cx: &Context<Self>) -> AnyElement {
         let Some(choice) = p.choice() else { return div().into_any_element() };
         let s = self.settings();
@@ -85,8 +85,7 @@ impl Studio {
         let open = self.listing == Some(PAPER);
         let face = picker(format!("choice-{PAPER}"), Face::Field, name, true, open, true);
         let face = face.on_click(cx.listener(|this, _e, w, cx| this.drop_menu(PAPER, Picks::Param(PAPER), false, w, cx))).into_any_element();
-        let label = div().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT)).child(tr(p.label).to_string());
         let menu = self.stock_menu("paper", PAPER, Some(face), papers(choice, s, self.prefs), Some((choice.chosen)(s)), Picks::Param(PAPER), cx);
-        div().flex().flex_col().gap(px(theme::SPACE_XS)).py(px(theme::SPACE_XS)).child(label).child(menu).into_any_element()
+        div().py(px(theme::SPACE_XS)).child(menu).into_any_element()
     }
 }

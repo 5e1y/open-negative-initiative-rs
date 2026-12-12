@@ -2,12 +2,14 @@
 //! time, files loaded into the person's profiles; the canvas proofs in it as the file is written, its colours alone
 //! where asked. The canvas's chip opens the same choice under it, the editor staying.
 
-use crate::ds::self;
+use crate::ds::{self, Height, Tone};
+use crate::ds::dropdown::{Chosen, Closed, Dropped, dropdown};
+use crate::ds::menu::Line;
 use crate::app::settings::switch;
 use crate::studio::Studio;
-use crate::ds::theme::{self, c};
-use gpui::{AnyElement, Context, FontWeight, KeyDownEvent, MouseDownEvent, PathPromptOptions, SharedString, Window, anchored, deferred, div, point, prelude::*};
-use crate::ds::theme::px;
+use crate::ds::theme::{self, px};
+use gpui::{AnyElement, Context, FontWeight, KeyDownEvent, MouseDownEvent, PathPromptOptions, Window, anchored, deferred, div, point, prelude::*};
+use std::rc::Rc;
 use oni_engine::export_card::{LAST_PROFILE, PROOF_COLOUR_ONLY, user_profiles};
 use oni_engine::export::{import_report, listed_profiles, profile_titles};
 use oni_engine::preferences::Preferences;
@@ -16,12 +18,40 @@ use oni_i18n::tr;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
-/// The profiles installed, once walked, and Custom asked with none to land on.
+/// The profiles installed, once walked, Custom asked with none to land on, and the picker's list while dropped.
 #[derive(Default)]
 pub struct Profiles {
     listed: Option<Vec<OutputProfile>>,
     walking: bool,
     pub pending: bool,
+    dropped: Option<Dropped>,
+}
+
+/// What stops a profile: it can no longer be read, or none is installed to choose; none once it can be used among others.
+pub fn trouble(chosen: &OutputProfile, installed: Option<&[OutputProfile]>) -> Option<&'static str> {
+    match installed {
+        _ if !chosen.is_usable() => Some(tr("This profile can no longer be read. Choose another one.")),
+        Some([]) => Some(tr("No printer or paper profile is installed yet: load one, or get your paper's below.")),
+        _ => None,
+    }
+}
+
+/// The space segment lit: Custom while a profile is on or `pending`, still to choose, else the built-in space chosen.
+pub fn space_lit(space: &Space, pending: bool) -> usize {
+    let custom = pending || matches!(space, Space::Profile(_));
+    if custom { Space::BUILT_IN.len() } else { Space::BUILT_IN.iter().position(|x| x == space).unwrap_or(usize::MAX) }
+}
+
+/// The picker's lines while a profile is still to choose: the choice itself, then loading one.
+fn pending_lines() -> [&'static str; 2] {
+    [tr("Choose a profile…"), tr("Load a Profile…")]
+}
+
+impl Profiles {
+    /// The profiles installed, once walked.
+    pub fn installed(&self) -> Option<&[OutputProfile]> {
+        self.listed.as_deref()
+    }
 }
 
 impl Studio {
@@ -127,43 +157,81 @@ impl Studio {
         cx.notify();
     }
 
-    /// Under the spaces while Custom is on or asked: the profiles to choose from, then loading more and the proof's
-    /// colours alone.
-    pub fn profile_section(&self, cx: &Context<Self>) -> Option<AnyElement> {
-        let chosen = match self.export_kept().space() {
+    /// Under the spaces while Custom is on or asked: the profile in its picker, or the choice still to make, then the
+    /// keys that load or fetch one; in the chip's chooser, the proof's colours alone.
+    pub fn profile_section(&self, chip: bool, cx: &Context<Self>) -> Option<AnyElement> {
+        let on_profile = match self.export_kept().space() {
             Space::Profile(p) => Some(p.clone()),
             _ if self.export.sheet.profiles.pending => None,
             _ => return None,
         };
         let shown = self.shown_profiles();
-        let titles = profile_titles(&shown);
-        let row = |(i, title): (usize, String)| {
-            let lit = chosen.as_ref() == shown.get(i);
-            let d = div().id(SharedString::from(format!("profile-{i}"))).px(px(theme::SPACE_SM)).py(px(theme::SPACE_XS)).rounded(theme::radius_badge());
-            let d = d.when(lit, |d| d.bg(c(theme::KEYCAP)).font_weight(FontWeight::SEMIBOLD)).cursor_pointer().child(title);
-            d.on_click(cx.listener(move |this, _e, _w, cx| this.pick_profile(i, cx)))
+        let at = on_profile.as_ref().and_then(|p| shown.iter().position(|s| s == p));
+        let words: Vec<String> = match on_profile {
+            Some(_) => profile_titles(&shown),
+            None => pending_lines().map(str::to_string).to_vec(),
         };
-        let walking = self.export.sheet.profiles.listed.is_none();
-        let list = div().flex().flex_col().text_size(px(theme::LABEL_SIZE));
-        let list = list.children(titles.into_iter().enumerate().map(row)).when(walking, |l| l.child("…"));
-        let list = crate::ds::scroller::scrolled_on("profiles", list).max_h(px(160.0));
-        let load = div().id("load-profile").h(px(28.0)).px(px(theme::SPACE_MD)).flex().items_center().rounded(theme::radius_badge()).bg(c(theme::KEYCAP));
-        let load = load.font_weight(FontWeight::SEMIBOLD).cursor_pointer().child(tr("Load a Profile…").to_string());
+        let value = words.get(at.unwrap_or(0)).cloned().unwrap_or_default();
+        let dropped = self.export.sheet.profiles.dropped.clone();
+        let picker = ds::menu::picker(PICKER, ds::menu::Face::Field, value, true, dropped.is_some(), true);
+        let picker = picker.on_click(cx.listener(|this, _e, window, cx| this.drop_profiles(window, cx)));
+        let list = dropped.zip(ds::geom::get(PICKER)).map(|(dropped, under)| {
+            let lines: Vec<Line> = words.iter().enumerate().map(|(i, w)| Line { checked: i == at.unwrap_or(0), ..Line::new(w.clone()) }).collect();
+            let this = cx.entity().downgrade();
+            let chosen: Chosen = Rc::new(move |i, window, cx| {
+                let _ = this.update(cx, |this, cx| this.profile_chosen(i, window, cx));
+            });
+            let this = cx.entity().downgrade();
+            let closed: Closed = Rc::new(move |_window, cx| {
+                let _ = this.update(cx, |this, cx| this.close_profiles(cx));
+            });
+            dropdown(PICKER, &lines, (under, 0.0, gpui::Anchor::TopLeft), &dropped, chosen, closed)
+        });
+        let picker = div().w_full().child(picker).children(list);
+        let only = Preferences::load(&self.support).bool(PROOF_COLOUR_ONLY).unwrap_or(false);
+        let only = (chip && at.is_some()).then(|| switch("colour-only", tr("Show only colour variation (not recommended)"), only, Studio::flip_colour_only, cx));
         // A key opening a window of its own closes the chooser it lies in first.
-        let load = load.on_click(cx.listener(|this, _e, window, cx| {
+        let load = ds::key_as("load-profile", tr("Load a Profile…"), Tone::Keycap, Height::Large).on_click(cx.listener(|this, _e, window, cx| {
             this.close_space_chip(window, cx);
             this.ask_profiles(window, cx);
         }));
-        let papers = div().id("get-papers").h(px(28.0)).px(px(theme::SPACE_MD)).flex().items_center().rounded(theme::radius_badge()).bg(c(theme::KEYCAP));
-        let papers = papers.font_weight(FontWeight::SEMIBOLD).cursor_pointer().child(tr("Get Paper Profiles…").to_string());
-        let papers = papers.on_click(cx.listener(|this, _e, window, cx| {
+        let papers = ds::key_as("get-papers", tr("Get Paper Profiles…"), Tone::Keycap, Height::Large).on_click(cx.listener(|this, _e, window, cx| {
             this.close_space_chip(window, cx);
             this.open_papers(cx);
         }));
-        let only = Preferences::load(&self.support).bool(PROOF_COLOUR_ONLY).unwrap_or(false);
-        let only = chosen.is_some().then(|| switch("colour-only", tr("Show only colour variation (not recommended)"), only, Studio::flip_colour_only, cx));
-        let body = div().flex().flex_col().gap(px(theme::SPACE_SM)).child(list).child(div().flex().gap(px(theme::SPACE_SM)).child(load).child(papers)).children(only);
-        Some(ds::field(tr("Profile"), body.into_any_element(), "").into_any_element())
+        // Side by side across the column, each on a line of its own once their words no longer fit beside each other.
+        let keys = div().flex().flex_wrap().gap(px(theme::SPACE_SM)).children([load, papers].map(|k| k.flex_grow_1().whitespace_nowrap()));
+        let field = ds::field(tr("Profile"), picker, "");
+        Some(div().flex().flex_col().gap(px(theme::SPACE_MD)).child(field).children(only).child(keys).into_any_element())
+    }
+
+    /// The picker's list dropped, or taken back when it lies under it.
+    fn drop_profiles(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        match self.export.sheet.profiles.dropped.take() {
+            Some(dropped) => dropped.hand_back(window, cx),
+            None => self.export.sheet.profiles.dropped = Some(Dropped::new(window, cx)),
+        }
+        cx.notify();
+    }
+
+    /// The picker's list gone with the surface that laid it.
+    pub(super) fn close_profiles(&mut self, cx: &mut Context<Self>) {
+        if self.export.sheet.profiles.dropped.take().is_some() {
+            cx.notify();
+        }
+    }
+
+    /// A line of the picker pressed: an installed profile chosen, or, while one is still to choose, the files asked.
+    fn profile_chosen(&mut self, i: usize, window: &mut Window, cx: &mut Context<Self>) {
+        self.close_profiles(cx);
+        match self.export_kept().space() {
+            Space::Profile(_) => self.pick_profile(i, cx),
+            _ if i == 1 => {
+                self.close_space_chip(window, cx);
+                self.ask_profiles(window, cx);
+            }
+            _ => {}
+        }
     }
 
     /// The canvas's chip pressed: the colour-space chooser opens under it holding the keys, the profiles walked for
@@ -182,6 +250,7 @@ impl Studio {
     /// The chooser closed, the keys back with the photos.
     pub fn close_space_chip(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.export.sheet.chooser.take().is_some() {
+            self.close_profiles(cx);
             window.focus(&self.focus, cx);
             cx.notify();
         }
@@ -194,8 +263,7 @@ impl Studio {
         let chip = crate::ds::geom::get(CHIP)?;
         let s = self.export_kept();
         let spaces = [tr("sRGB"), tr("P3"), tr("Adobe RGB"), tr("ProPhoto"), tr("Custom")].map(str::to_string);
-        let custom = matches!(s.space(), Space::Profile(_)) || self.export.sheet.profiles.pending;
-        let space = Space::BUILT_IN.iter().position(|x| x == s.space()).unwrap_or(if custom { Space::BUILT_IN.len() } else { usize::MAX });
+        let space = space_lit(s.space(), self.export.sheet.profiles.pending);
         let title = div().text_size(px(theme::TITLE_SIZE)).font_weight(FontWeight::SEMIBOLD).child(tr("Colour space"));
         let head = div().flex().flex_col().gap(px(theme::SPACE_XS)).child(title).child(ds::note(tr("Shared by the canvas and the export."), false));
         let tabs = crate::app::settings::segments("space", &spaces, space, Studio::pick_space, cx);
@@ -207,13 +275,14 @@ impl Studio {
                 this.close_space_chip(window, cx);
             }
         }));
-        // The chip's own press toggles it: only a press beside both closes it here.
+        // The chip's own press toggles it, and the profile picker's list lies outside it: only a press beside all closes it.
         let panel = panel.on_mouse_down_out(cx.listener(|this, e: &MouseDownEvent, window, cx| {
-            if !crate::ds::geom::get(CHIP).is_some_and(|b| b.contains(&e.position)) {
+            let menu = this.export.sheet.profiles.dropped.is_some().then_some(LIST);
+            if ![Some(CHIP), menu].into_iter().flatten().any(|n| crate::ds::geom::get(n).is_some_and(|b| b.contains(&e.position))) {
                 this.close_space_chip(window, cx);
             }
         }));
-        let panel = panel.child(head).child(body).children(self.profile_section(cx)).child(crate::ds::geom::probe("space-chooser"));
+        let panel = panel.child(head).child(body).children(self.profile_section(true, cx)).child(crate::ds::geom::probe("space-chooser"));
         let at = point(chip.center().x - px(theme::POPOVER_WIDTH) / 2.0, chip.bottom());
         Some(deferred(anchored().position(at).snap_to_window().child(panel)).with_priority(1).into_any_element())
     }
@@ -221,3 +290,38 @@ impl Studio {
 
 /// The canvas's colour-space chip, which the chooser drops under.
 pub const CHIP: &str = "profile-chip";
+/// The profile's picker and the list it drops.
+const PICKER: &str = "export-profile";
+const LIST: &str = "export-profile-menu";
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn custom_stays_lit_while_its_profile_is_still_to_choose() {
+        let p3 = Space::BUILT_IN.iter().position(|s| *s == Space::DisplayP3).unwrap();
+        assert_eq!(space_lit(&Space::DisplayP3, true), Space::BUILT_IN.len(), "Custom asked, the space kept until a profile comes");
+        // Twin: nothing asked, the built-in space chosen stays lit.
+        assert_eq!(space_lit(&Space::DisplayP3, false), p3);
+    }
+
+    #[test]
+    fn a_profile_says_what_stops_it_and_nothing_once_it_can_be_used() {
+        let folder = std::env::temp_dir().join(format!("oni-profile-trouble-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let mut header = vec![0u8; 128];
+        header[12..20].copy_from_slice(b"prtrRGB ");
+        header[36..40].copy_from_slice(b"acsp");
+        let path = folder.join("Paper.icc");
+        std::fs::write(&path, &header).unwrap();
+        let paper = OutputProfile::new(path.to_string_lossy().into_owned());
+        let gone = OutputProfile::new(folder.join("Gone.icc").to_string_lossy().into_owned());
+        assert_eq!(trouble(&gone, Some(std::slice::from_ref(&paper))), Some("This profile can no longer be read. Choose another one."));
+        assert_eq!(trouble(&paper, Some(&[])), Some("No printer or paper profile is installed yet: load one, or get your paper's below."));
+        assert_eq!(trouble(&paper, None), None, "the list still walked says nothing yet");
+        // Twin: a profile read among those installed says nothing.
+        assert_eq!(trouble(&paper, Some(std::slice::from_ref(&paper))), None);
+        let _ = std::fs::remove_dir_all(&folder);
+    }
+}

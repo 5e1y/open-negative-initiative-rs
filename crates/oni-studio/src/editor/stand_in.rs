@@ -4,7 +4,7 @@
 use crate::ds::motion;
 use crate::editor::canvas::walk::Flight;
 use crate::studio::Studio;
-use gpui::{AnyElement, App, Bounds, Context, Div, IntoElement, ParentElement, RenderImage, Styled, Window, div, point, size};
+use gpui::{AnyElement, App, Bounds, Context, Div, IntoElement, ParentElement, Pixels, RenderImage, Styled, Window, div, point, size};
 use oni_engine::display::Screen;
 use oni_engine::viewport::{Size, Viewport};
 use oni_settings::frame::Geometry;
@@ -125,6 +125,33 @@ fn guessed_full(size: Size, last: Option<Size>) -> Size {
     (size.0 * k, size.1 * k)
 }
 
+/// The open photo flying back into its tile: which photo, its tile's picture and shape, where the canvas laid it and the
+/// canvas's room in the window as it left, and its travel.
+#[derive(Clone)]
+pub struct Homing {
+    pub index: usize,
+    pub path: String,
+    image: Arc<RenderImage>,
+    aspect: f64,
+    from: Bounds<Pixels>,
+    room: Bounds<Pixels>,
+    pub travel: crate::editor::canvas::walk::Travel,
+}
+
+/// Where the photo flying home stands `gone` of the way from the canvas to `tile` as the grid lays it now, whole in it,
+/// and what shows of it, from the canvas's room to that tile: the flight from the tile run backwards.
+fn homed(h: &Homing, tile: Bounds<Pixels>, gone: f64) -> (Bounds<Pixels>, Bounds<Pixels>) {
+    Flight { tile, travel: h.travel }.at(h.aspect, h.from, h.room, 1.0 - gone)
+}
+
+/// A flying picture laid at `laid`, cut to `seen`, both in the window, the next frame asked.
+fn flown(image: Arc<RenderImage>, laid: Bounds<Pixels>, seen: Bounds<Pixels>) -> AnyElement {
+    let picture = div().absolute().left(laid.origin.x - seen.origin.x).top(laid.origin.y - seen.origin.y).w(laid.size.width).h(laid.size.height);
+    let picture = picture.child(gpui::img(image).size_full());
+    let seen = div().absolute().left(seen.origin.x).top(seen.origin.y).w(seen.size.width).h(seen.size.height).overflow_hidden();
+    seen.child(picture).child(motion::next_frame()).into_any_element()
+}
+
 /// `path`'s JPEG framed as `geometry` frames it, on the canvas's screen; none for a file carrying none.
 fn read(path: &str, side: usize, geometry: &Geometry) -> Option<(Vec<u8>, usize, usize)> {
     oni_engine::scans::stand_in(Path::new(path), side, Screen::DisplayP3, geometry)
@@ -189,9 +216,34 @@ impl Studio {
         self.read_jpegs(reading, geometry, cx);
     }
 
+    /// The open photo's flight back into its tile as the editor is left: its tile's picture from where the canvas lays
+    /// the photo; none without a tile drawn, with frames together or under Reduce Motion.
+    pub(crate) fn homing(&self, cx: &App) -> Option<Homing> {
+        let image = self.gallery.tiles.get(self.path()).cloned().filter(|_| !self.together() && self.editor.split.is_none())?;
+        let c = self.canvas.read(cx);
+        let shown = c.shown.as_ref().filter(|l| l.path == self.path())?;
+        let room = crate::ds::geom::get("canvas")?;
+        let ((w, h), scale) = c.size.get();
+        let (x, y, pw, ph) = self.editor.viewport.placement(shown.full, (f64::from(w), f64::from(h))).image;
+        // The photo lies on the screen's own pixels, finer than the points every other length keeps to.
+        let at = |v: f64| gpui::px((v / f64::from(scale)) as f32);
+        let from = Bounds { origin: point(room.origin.x + at(x), room.origin.y + at(y)), size: size(at(pw), at(ph)) };
+        let side = image.size(0);
+        let aspect = f64::from(side.width.0) / f64::from(side.height.0.max(1));
+        let travel = crate::editor::canvas::walk::Travel::start(motion::TRAVEL, 0.1)?;
+        Some(Homing { index: self.index, path: self.path().to_string(), image, aspect, from, room, travel })
+    }
+
     /// A photo opened from the gallery on its way from its tile to where the canvas will lay it, over the whole window
-    /// and shown within its tile at first, within the canvas at last.
+    /// and shown within its tile at first, within the canvas at last; or the way back, into its tile as the grid lays it.
     pub fn flight_view(&self, cx: &App) -> Option<AnyElement> {
+        if let Some(h) = self.gallery.homing.as_ref() {
+            let gone = h.travel.gone()?;
+            // The grid's first frame lays the tile: until then the next frame is asked, the tile held blank.
+            let Some(tile) = crate::ds::geom::get(&format!("tile-{}", h.index)) else { return Some(motion::next_frame().into_any_element()) };
+            let (laid, seen) = homed(h, tile, gone);
+            return Some(flown(h.image.clone(), laid, seen));
+        }
         let c = self.canvas.read(cx);
         let (flight, gone) = c.standing.flying()?;
         let (stand, _) = c.standing.standing()?;
@@ -203,10 +255,7 @@ impl Studio {
         let at = |v: f64| gpui::px((v / f64::from(scale)) as f32);
         let to = Bounds { origin: point(room.origin.x + at(x), room.origin.y + at(y)), size: size(at(pw), at(ph)) };
         let (laid, seen) = flight.at(stand.size.0 / stand.size.1.max(1.0), to, room, gone);
-        let picture = div().absolute().left(laid.origin.x - seen.origin.x).top(laid.origin.y - seen.origin.y).w(laid.size.width).h(laid.size.height);
-        let picture = picture.child(gpui::img(stand.image.clone()).size_full());
-        let seen = div().absolute().left(seen.origin.x).top(seen.origin.y).w(seen.size.width).h(seen.size.height).overflow_hidden();
-        Some(seen.child(picture).child(motion::next_frame()).into_any_element())
+        Some(flown(stand.image.clone(), laid, seen))
     }
 
     /// The open photo's path, then its neighbours' in the order their JPEGs are read.

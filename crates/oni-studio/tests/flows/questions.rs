@@ -142,8 +142,8 @@ fn reset_the_roll_resets_only_on_its_key() {
 fn restore_all_restores_only_on_its_key() {
     let root = Root::new("ask-restore-all");
     common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
-    let trashed = ["wait 2000", "select 0 2", "keys cmd-backspace", "wait 800", "trash-view", "wait 400", "click trash-restore-all 0.5 0.5", "wait 400"];
-    let answered = ["state asked", "keys escape", "wait 300", "state kept", "click trash-restore-all 0.5 0.5", "wait 400", "keys enter", "wait 1200", "state restored"];
+    let trashed = ["wait 2000", "select 0 2", "keys cmd-backspace", "wait 800", "trash-view", "wait 400", "click trash-restore 0.5 0.5", "wait 400"];
+    let answered = ["state asked", "keys escape", "wait 300", "state kept", "click trash-restore 0.5 0.5", "wait 400", "keys enter", "wait 1200", "state restored"];
     common::run(&root, &trashed.into_iter().chain(answered).collect::<Vec<_>>(), &[]);
 
     let (title, keys) = asked(&root.state("asked"));
@@ -163,8 +163,8 @@ fn members(root: &Root) -> Vec<Vec<String>> {
 /// changes no project, each key does what it names.
 #[test]
 fn a_move_between_projects_and_a_deletion_happen_only_on_their_keys() {
-    let made = ["wait 2500", "select 0", "project new", "wait 300", "select 1", "project new", "wait 300", "select 0", "wait 300"];
-    let dropped = ["drop tile-0 project-1", "wait 600", "state asked", "keys escape", "wait 300"];
+    let made = ["wait 2500", "select 0", "project new", "wait 300", "select 1", "project new", "wait 300", "project tab on", "wait 600"];
+    let dropped = ["drop tile-1 project-1", "wait 600", "state asked", "keys escape", "wait 300"];
     let cancelled = Root::new("ask-project-kept");
     common::roll(&cancelled, &["A.tif", "B.tif"]);
     common::run(&cancelled, &made.into_iter().chain(dropped).collect::<Vec<_>>(), &[]);
@@ -174,7 +174,7 @@ fn a_move_between_projects_and_a_deletion_happen_only_on_their_keys() {
 
     let root = Root::new("ask-project-moved");
     common::roll(&root, &["A.tif", "B.tif"]);
-    let moved = ["drop tile-0 project-1", "wait 600", "click ask-key-0 0.5 0.5", "wait 600", "project open 1", "wait 600"];
+    let moved = ["drop tile-1 project-1", "wait 600", "click ask-key-0 0.5 0.5", "wait 600", "project open 1", "wait 600"];
     let deleting = ["menu DeleteProject", "wait 300", "state delete", "keys enter", "wait 300", "keys escape", "wait 300", "state kept"];
     let deleted = ["menu DeleteProject", "wait 300", "click ask-key-0 0.5 0.5", "wait 600", "state deleted"];
     let steps: Vec<&str> = made.into_iter().chain(moved).chain(deleting).chain(deleted).collect();
@@ -186,9 +186,9 @@ fn a_move_between_projects_and_a_deletion_happen_only_on_their_keys() {
     assert_eq!(members(&root), [Vec::<String>::new()], "Move took A out of Project 1, left empty, before Project 2 went");
 }
 
-/// A preset write the disk refuses is told on a sheet its OK closes, no longer in the bar.
+/// A preset write the disk refuses is said on the status line, no sheet stopping the hand.
 #[test]
-fn a_preset_write_refused_is_told_on_a_sheet() {
+fn a_preset_write_refused_is_said_on_the_status_line() {
     let root = Root::new("ask-advice");
     common::roll(&root, &["A.tif"]);
     let folder = oni_core::presets::directory(&root.support());
@@ -196,15 +196,14 @@ fn a_preset_write_refused_is_told_on_a_sheet() {
     let preset = oni_core::presets::Preset::new("Warm", Default::default(), Default::default(), rest);
     oni_core::presets::save(&preset, &folder).unwrap();
     std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o555)).unwrap();
-    let steps = ["wait 2000", "context card 0", "state menu", "context pick 2", "wait 400", "state advised", "keys enter", "wait 300", "state closed"];
+    let steps = ["wait 2000", "context card 0", "state menu", "context pick 2", "wait 400", "state advised"];
     common::run(&root, &steps, &[]);
     std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o755)).unwrap();
 
-    assert!(root.state("menu")["ask"].is_null(), "twin: no sheet before the copy\n{}", root.said());
+    assert!(root.state("menu")["said"].is_null(), "twin: nothing said before the copy\n{}", root.said());
     let advised = root.state("advised");
-    let (title, keys) = asked(&advised);
-    assert!(title.contains("Permission denied") && keys == json!(["OK"]), "the refusal on a sheet: {title} {keys}\n{}", root.said());
-    assert!(!advised["notice"].as_str().unwrap_or_default().contains("Permission denied"), "and no longer in the bar: {}", advised["notice"]);
-    assert!(root.state("closed")["ask"].is_null(), "Return is its OK");
+    let said = advised["said"].as_str().unwrap_or_default();
+    assert!(said.contains("Permission denied"), "the refusal on the status line: {said}\n{}", root.said());
+    assert!(advised["ask"].is_null() && advised["notice"].is_null(), "on no sheet and in no notice: {} {}", advised["ask"], advised["notice"]);
     assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1, "nothing written");
 }

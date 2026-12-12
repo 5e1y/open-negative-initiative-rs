@@ -27,11 +27,27 @@ pub(crate) const INNER: f32 = theme::LIBRARY_WIDTH - 2.0 * theme::SPACE_MD;
 /// The gallery's filter over the folders, its pill and the space under it.
 const FILTER_ROW: f32 = theme::MINI_KEY + theme::SPACE_SM;
 
+/// How a row is lit: in the selection's band, or held in the hand's while it is picked and opens nothing of its own.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Lit {
+    Held,
+    Selected,
+}
+
 /// A row's ground: its fold's room, its glyph's slot and its words, lit while picked.
 pub(crate) fn row(id: SharedString, depth: usize, picked: bool) -> gpui::Stateful<Div> {
+    lit_row(id, depth, picked.then_some(Lit::Selected))
+}
+
+/// `row`, lit as `lit` says; an unlit row's words in the secondary ink, the hand's band under the pointer.
+pub(crate) fn lit_row(id: SharedString, depth: usize, lit: Option<Lit>) -> gpui::Stateful<Div> {
     let row = div().id(id).h(px(theme::ROW)).flex_none().pl(px(theme::SPACE_XS + STEP * depth as f32)).pr(px(theme::SPACE_SM)).flex().items_center();
     let row = row.gap(px(theme::SPACE_XS)).rounded(theme::radius_badge()).text_size(px(theme::LABEL_SIZE)).cursor_pointer();
-    row.when(picked, |d| d.bg(c(theme::TRACK)).text_color(c(theme::TEXT))).when(!picked, |d| d.text_color(c(theme::TEXT_SECONDARY)).hover(|s| s.bg(c(theme::HAND))))
+    match lit {
+        Some(Lit::Selected) => row.bg(c(theme::TRACK)).text_color(c(theme::TEXT)),
+        Some(Lit::Held) => row.bg(c(theme::HAND)).text_color(c(theme::TEXT)),
+        None => row.text_color(c(theme::TEXT_SECONDARY)).hover(|s| s.bg(c(theme::HAND))),
+    }
 }
 
 /// A row's glyph in its slot.
@@ -49,12 +65,10 @@ impl Studio {
     /// The column: its tabs, then its room holding the archive and the projects, each in its part as they move.
     pub fn nav_column(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let nav = self.gallery.sides.nav.as_ref()?;
-        let on_projects = self.projects.tab;
+        // The Projects tab lays every project in the gallery: a folder opened since stands on the Archive's.
+        let on_projects = self.projects.tab && self.projects.showing.is_some();
         let tab = |id: &'static str, words: &'static str, on: bool| {
-            ds::segment(id, tr(words), on).flex_1().on_click(cx.listener(move |this, _e, _w, cx| {
-                this.projects.tab = id == "projects-tab";
-                cx.notify();
-            }))
+            ds::segment(id, tr(words), on).flex_1().on_click(cx.listener(move |this, _e, _w, cx| this.show_projects(id == "projects-tab", cx)))
         };
         let tabs = ds::segmented().child(tab("archive-tab", oni_i18n::marked("Archive"), !on_projects)).child(tab("projects-tab", oni_i18n::marked("Projects"), on_projects));
         let column = div().id("nav-column").w(px(theme::LIBRARY_WIDTH)).flex_none().h_full().flex().flex_col().bg(c(theme::PANEL));
@@ -123,11 +137,16 @@ impl Studio {
         div().size_full().flex().flex_col().children(filter).child(body)
     }
 
-    /// A photo's tile in a list: its picture three by two, ringed while open, its number and name under it.
+    /// A photo's tile in a list: its picture three by two, faded while its original is out of reach, its medal and its
+    /// RGB seal as the gallery's tile wears them, ringed while open, its number and name under it.
     pub(crate) fn tile_cell(&self, id: SharedString, path: &str, width: f32, open: bool, number: usize) -> Stateful<Div> {
         let picture = div().relative().w(px(width)).h(px((width * 2.0 / 3.0).round())).rounded(theme::radius_card()).bg(c(theme::TILE));
-        let picture = picture.children(self.gallery.tiles.get(path).map(|t| img(t.clone()).size_full().rounded(theme::radius_card()).object_fit(ObjectFit::Contain)));
-        let picture = picture.child(self.tile_watch(path));
+        let faded = if self.gallery.away.contains_key(path) { ds::marks::FADED } else { 1.0 };
+        let shown = self.gallery.tiles.get(path).map(|t| img(t.clone()).size_full().rounded(theme::radius_card()).object_fit(ObjectFit::Contain).opacity(faded));
+        let picture = picture.children(shown).child(self.tile_watch(path)).children(self.tile_badge(path, None));
+        let seal = self.gallery.seals.get(path).map(crate::gallery::tile_marks::seal_words);
+        let seal = seal.map(|(words, metal, _)| div().absolute().right(px(ds::marks::INSET)).bottom(px(ds::marks::INSET)).child(ds::marks::seal(words, metal)));
+        let picture = picture.children(seal);
         let picture = picture.when(open, |d| d.child(ds::marks::selected()));
         let full = studio::name_of(path).to_string();
         let stem = full.rsplit_once('.').map_or(full.as_str(), |(s, _)| s).to_string();

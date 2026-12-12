@@ -52,12 +52,19 @@ impl Studio {
         self.mark(paths, None, Some(folder), cx);
     }
 
-    /// The trash's view, the photos other folders hold in it laid after the folder's, or the folder's photos again.
+    /// The trash's view, the photos other folders hold in it laid after the folder's, none picked, or the folder's
+    /// photos again; the ONI Trash is the archive's, so the Projects tab gives way to it.
     pub fn toggle_trash(&mut self, cx: &mut Context<Self>) {
         self.back(cx);
-        self.gallery.trash_open = !self.gallery.trash_open;
+        if !self.gallery.trash_open && self.projects.showing.is_some() {
+            self.show_projects(false, cx);
+        }
+        (self.gallery.trash_open, self.gallery.trash_picked) = (!self.gallery.trash_open, None);
         self.relist();
         self.marks_read();
+        if self.gallery.trash_open {
+            self.selected.clear();
+        }
         let undrawn: Vec<String> = self.paths.iter().filter(|p| !self.gallery.tiles.made(p)).cloned().collect();
         undrawn.iter().for_each(|p| self.gallery.drawer.ask(p));
         cx.notify();
@@ -108,7 +115,7 @@ impl Studio {
         // A folder of rolls lists its own as their rolls land, a read under way included.
         let rolls = self.gallery.sides.bands.as_ref().filter(|_| self.projects.showing.is_none()).map(|b| b.folder.as_str());
         let elsewhere = |p: &&String| !here.contains(p.as_str()) && !rolls.is_some_and(|f| oni_library::paths::holds(f, p));
-        self.projects.trashed.iter().filter(elsewhere).cloned().collect()
+        self.projects.trashed.iter().map(|e| &e.path).filter(elsewhere).cloned().collect()
     }
 
     /// The medals and the trash's marks read again, the photo shown and the selection kept among those shown.
@@ -118,15 +125,17 @@ impl Studio {
         self.keep_on_shown();
     }
 
-    /// The photo shown moved to the next one shown, else the one before, when it is no longer shown.
+    /// The photo shown moved to the next one shown, else the one before, when it is no longer shown; the editor's own
+    /// stays, as no filter takes the photo from under it.
     pub fn keep_on_shown(&mut self) {
         let shown = self.shown();
-        if !shown.contains(&self.index) {
+        if !shown.contains(&self.index) && !self.editing {
             let after = shown.iter().find(|&&i| i > self.index).or(shown.last());
             self.index = after.copied().unwrap_or(0);
         }
         self.selected.retain(|i| shown.contains(i));
-        if self.selected.is_empty() && shown.contains(&self.index) {
+        // In the ONI Trash none picked is a state of its own, its key restoring every photo.
+        if self.selected.is_empty() && shown.contains(&self.index) && !self.gallery.trash_open {
             self.selected = BTreeSet::from([self.index]);
         }
     }

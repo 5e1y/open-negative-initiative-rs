@@ -1,7 +1,8 @@
-//! The column beside a project's photos and beside the ONI Trash: a project's name to retype, its first
-//! photos stacked, the films its photos were shot on counted by photo and its description; the trash's count and Restore.
+//! The column beside the projects and beside the ONI Trash: the project ringed or holding the photo picked, its name to
+//! retype, its first photos stacked, the films its photos were shot on counted by photo and its description; the trash's
+//! count and its one key, Restore on the photos picked or Restore All.
 
-use crate::ds::{self, Told};
+use crate::ds;
 use crate::ds::text_field::{Committed, Field};
 use crate::ds::text_field::lines::Look;
 use crate::studio::Studio;
@@ -38,9 +39,11 @@ impl ProjectInfo {
 const STACKED: usize = 3;
 
 impl Studio {
-    /// The fields made for the project shown, or laid anew on what it holds; its films counted once its members move.
+    /// The fields made for the project the column describes, or laid anew on what it holds; its films counted once its
+    /// members move.
     pub fn lay_project_info(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(project) = self.projects.showing.and_then(|id| self.projects.file.projects.iter().find(|p| p.id == id)).cloned() else {
+        let described = self.described_project().filter(|_| self.projects.showing.is_some());
+        let Some(project) = described.and_then(|id| self.projects.file.projects.iter().find(|p| p.id == id)).cloned() else {
             self.gallery.sides.project = None;
             return;
         };
@@ -73,12 +76,17 @@ impl Studio {
         cx.notify();
     }
 
-    /// The project's column: its name, its first photos stacked, its films counted and its description.
+    /// The project's column: its name, its first photos stacked, its films counted and its description; with no project
+    /// ringed nor picked, what to do.
     pub fn project_column(&self, cx: &Context<Self>) -> Option<AnyElement> {
-        let info = self.gallery.sides.project.as_ref()?;
+        let Some(info) = self.gallery.sides.project.as_ref() else {
+            let said = div().p(px(theme::SPACE_MD)).text_color(c(theme::TEXT_SECONDARY)).child(tr("Select a project"));
+            return Some(div().id("project-info").w(px(theme::PANEL_WIDTH)).flex_none().h_full().bg(c(theme::PANEL)).child(said).into_any_element());
+        };
         let title = div().px(px(theme::SPACE_MD - theme::SPACE_XS)).py(px(theme::SPACE_SM + theme::SPACE_XS)).child(info.name.clone());
         // The first photo lies on top, the others behind it, each a step down and to the right.
-        let cards: Vec<_> = self.shown().into_iter().take(STACKED).filter_map(|i| self.shown_tile(&self.paths[i])).enumerate().collect();
+        let first = self.projects.surface.iter().find(|(id, _)| *id == info.id).map(|(_, photos)| photos.as_slice()).unwrap_or_default();
+        let cards: Vec<_> = first.iter().take(STACKED).filter_map(|p| self.shown_tile(p)).enumerate().collect();
         let cards = cards.into_iter().rev().map(|(k, t)| {
             let card = div().absolute().left(px(16.0 * k as f32)).top(px(8.0 * k as f32)).w(px(160.0)).h(px(108.0)).rounded(theme::radius_card());
             card.overflow_hidden().border_1().border_color(c(theme::SEPARATOR)).bg(c(theme::TILE)).child(img(t).size_full().object_fit(ObjectFit::Cover))
@@ -102,20 +110,27 @@ impl Studio {
         Some(ds::scroller::scrolled_on("project-info", column).w(px(theme::PANEL_WIDTH)).flex_none().h_full().bg(c(theme::PANEL)).into_any_element())
     }
 
-    /// The trash's column: its name, how many photos it holds, what it is, and Restore on the photos picked.
-    pub fn trash_column(&self, cx: &Context<Self>) -> AnyElement {
+    /// The trash's one key and whether it restores the photos picked: Restore All… with none picked, none while the trash
+    /// holds nothing.
+    pub fn trash_key(&self) -> Option<(String, bool)> {
         let picked = self.targets().iter().filter(|p| self.gallery.trashed.contains(*p)).count();
-        let key = (picked > 0).then(|| {
-            let key = ds::mini("trash-restore", None, Some(trn("Restore Photo", "Restore {n} Photos", picked as u64).into()), true);
-            key.h(px(32.0)).px(px(theme::SPACE_MD)).on_click(cx.listener(|this, _e, _w, cx| this.restore(cx)))
-        });
-        let all = (!self.trash_held().is_empty()).then(|| {
-            let key = ds::mini("trash-restore-all", None, Some(tr("Restore All…").into()), true).told(tr("Restore every photo in the ONI Trash"));
-            key.h(px(32.0)).px(px(theme::SPACE_MD)).on_click(cx.listener(|this, _e, _w, cx| this.ask_restore_all(cx)))
+        match (self.trash_held().len(), picked) {
+            (0, 0) => None,
+            (_, 0) => Some((tr("Restore All…").to_string(), false)),
+            (_, n) => Some((trn("Restore Photo", "Restore {n} Photos", n as u64).to_string(), true)),
+        }
+    }
+
+    /// The trash's column: its name, how many photos it holds, what it is, and its one key, a plain one as no key here
+    /// deletes a file.
+    pub fn trash_column(&self, cx: &Context<Self>) -> AnyElement {
+        let key = self.trash_key().map(|(words, picked)| {
+            let key = ds::flat("trash-restore", None, words, false, true).self_start().px(px(theme::SPACE_MD));
+            key.on_click(cx.listener(move |this, _e, _w, cx| if picked { this.restore(cx) } else { this.ask_restore_all(cx) }))
         });
         let column = div().id("trash-info").w(px(theme::PANEL_WIDTH)).flex_none().h_full().p(px(theme::SPACE_MD)).flex().flex_col().gap(px(theme::SPACE_SM));
-        let column = column.bg(c(theme::PANEL)).child(ds::title(tr("ONI Trash"))).child(trn("{n} photo", "{n} photos", self.gallery.trashed.len() as u64));
+        let column = column.bg(c(theme::PANEL)).child(ds::title(tr("ONI Trash"))).child(trn("{n} photo", "{n} photos", self.trash_held().len() as u64));
         let note = ds::caption(tr("A photo deleted in ONI waits here, its file untouched, until it is restored."));
-        column.child(note).child(div().flex().gap(px(theme::SPACE_SM)).children(key).children(all)).into_any_element()
+        column.child(note).children(key).into_any_element()
     }
 }

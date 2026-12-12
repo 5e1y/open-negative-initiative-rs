@@ -151,6 +151,9 @@ impl Studio {
                 .child(headline(titles[i], title))
                 .child(says(lead, 17.0, false))
                 .when(!text.is_empty(), |d| d.child(says(text, 15.0, false)));
+            if p == 2 {
+                said_here = said_here.children(self.kit_gift(cx));
+            }
             if p == 4 {
                 let open = cap("open-wrapped", None, tr("Open My Wrapped"), theme::KEYCAP, true).on_click(cx.listener(|this, _e, _w, cx| {
                     if let Some(w) = this.welcome.as_mut() {

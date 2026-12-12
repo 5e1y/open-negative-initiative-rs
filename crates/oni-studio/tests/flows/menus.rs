@@ -127,7 +127,7 @@ fn a_row_s_menu_in_the_editor_groups_trashes_and_files_its_own_photo() {
     let steps = [
         "wait 2000", "select 0", "edit", "until shown 20000", "context tile 1", "context pick 4", "wait 1200", "state ungrouped", "context tile 3", "context pick 9",
         "wait 1500", "state trashed", "context tile 2", "context pick 5", "wait 600", "context tile 1", "context pick 6", "context sub 0", "wait 600",
-        "project fold 0", "wait 300", "state added", "context tile 2", "context pick 7", "wait 600", "state removed",
+        "project fold 0", "wait 300", "state added", "context tile 2", "context pick 7", "context sub 0", "wait 600", "state removed",
     ];
     common::run(&root, &steps, &[]);
 

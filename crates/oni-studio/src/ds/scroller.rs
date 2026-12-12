@@ -33,7 +33,8 @@ pub fn reaching(key: impl Into<SharedString>, surface: Div, reach: f32) -> Div {
     let held = handle(&key);
     let surface = surface.id(key.clone()).flex_1().min_h_0().overflow_y_scroll().overflow_x_hidden().track_scroll(&held);
     let edge = Edge { reach, whole: None };
-    div().relative().flex().flex_col().child(surface).child(bar(key.clone(), edge)).child(geom::probe(key.to_string()))
+    let surface = div().relative().flex().flex_col().child(surface).child(crate::ds::keycap::focus::reveal_in(held));
+    surface.child(bar(key.clone(), edge)).child(geom::probe(key.to_string()))
 }
 
 /// The scroller over a surface whose content its caller lays at `handle(key)`'s offset, `whole` long, and moves by

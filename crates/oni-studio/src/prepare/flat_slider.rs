@@ -9,6 +9,9 @@ use oni_i18n::tr;
 use oni_settings::PipelineSettings;
 use oni_settings::frame::FlatField;
 
+/// The hand anywhere on the Flat-field section, which brings its rails' hues out as on a panel block.
+pub const NEAR: &str = "block:prepare-flat";
+
 /// Each slider's parameter and its rail's own id, Temperature and Tint laid on a colour roll alone.
 const SLIDERS: [(&str, &str); 3] = [("flat.amount", "prepare.flat.amount"), ("flat.temperature", "prepare.flat.temperature"), ("flat.tint", "prepare.flat.tint")];
 
@@ -68,7 +71,8 @@ impl Studio {
         let v = k.knob.get(&s);
         let rest = k.position(&s, k.knob.get(&on(&FlatField::default())));
         let r = Rail { at: k.position(&s, v), rest: vec![rest], levels: Vec::new(), ground: None };
-        let track = rail::lit(id, r, rail::look(k, self.prepare.digitised.sliding == Some(id)));
+        let near = masked && crate::ds::keycap::touch(NEAR, true).over;
+        let track = rail::lit(id, r, rail::Look { near, ..rail::look(k, self.prepare.digitised.sliding == Some(id)) });
         let track = track.when(masked, |t| t.on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.press_roll_flat(id, e, cx))));
         let key = |up: bool| rail::nudge(id, up).when(masked, |k| k.on_click(cx.listener(move |this, _e, _w, cx| this.nudge_roll_flat(id, up, cx))));
         let label = SharedString::from(tr(oni_params::get(SLIDERS.iter().find(|(_, r)| *r == id)?.0)?.label));

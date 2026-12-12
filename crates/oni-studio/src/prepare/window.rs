@@ -1,24 +1,27 @@
-//! Prepare's second step on a film roll: the measuring window drawn over each frame in turn on the canvas's card, taken
-//! by its corners, edges and body or moved by the arrows, PREPARE ROLL then measuring every frame inside it.
+//! Prepare's second step on a film roll: the measuring window drawn over each measured frame in turn on the canvas's
+//! card, taken by its corners, edges and body, or by the arrows once Tab gave the card the keyboard; PREPARE ROLL then
+//! measures them.
 
-use crate::ds::frame::{handle_at, marks};
+use crate::ds::frame::{badge, handle_at, hatched};
 use crate::ds::geom;
 use crate::ds::motion;
 use crate::ds::theme::{self, px};
 use crate::editor::canvas::pictures::{Ask, Look, Shows, Slot};
 use crate::studio::Studio;
+use gpui::prelude::FluentBuilder;
 use gpui::{
-    AnyElement, Context, InteractiveElement, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, ObjectFit, ParentElement, Pixels, Point,
-    Styled, StyledImage, div, img,
+    AnyElement, Context, Div, InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent, ObjectFit, ParentElement,
+    Pixels, Point, SharedString, Stateful, Styled, StyledImage, div, img,
 };
 use oni_settings::cg::Rect;
 use oni_settings::geometry::handles::{self, Handle};
 
-/// The room inside the card the frame is laid whole in.
+/// The room inside the card the frame is laid whole in, and the stop on Tab's walk that gives the window the arrows.
 const ROOM: &str = "prepare-card";
+const KEYS: &str = "prepare-card-keys";
 
-/// The step under way: the window in the scan's fractions, the frame the card shows and the one it dissolves from, the
-/// steps a key took so far, and the hand on the window.
+/// The step under way: the window in the scan's fractions, the measured frame the card shows and the one it dissolves
+/// from, the steps a key took so far, and the hand on the window.
 #[derive(Clone, Copy)]
 pub struct Placing {
     pub window: Rect,
@@ -53,9 +56,9 @@ pub fn dissolved(eased: f32, stepped: u32) -> f32 {
 }
 
 impl Studio {
-    /// Frame `i` of the roll in the card's room: its tile laid whole inside it.
-    fn frame_laid(&self, i: usize) -> Option<(f64, f64, f64, f64)> {
-        let tile = self.gallery.tiles.get(self.paths.get(i)?)?;
+    /// Frame `path` of the roll in the card's room: its tile laid whole inside it.
+    fn frame_laid(&self, path: &str) -> Option<(f64, f64, f64, f64)> {
+        let tile = self.gallery.tiles.get(path)?;
         let size = tile.size(0);
         let bounds = geom::get(ROOM)?;
         let room = (f64::from(bounds.size.width), f64::from(bounds.size.height));
@@ -64,19 +67,18 @@ impl Studio {
 
     /// Frames `shown` as Prepare reads them, on the roll's film and flat-field, framed and uninverted, at the size the card
     /// shows them once each lands; none before the card is laid.
-    fn card_pictures(&self, shown: &[usize], cx: &Context<Self>) -> Vec<(usize, Slot)> {
+    fn card_pictures(&self, shown: &[&String], cx: &Context<Self>) -> Vec<(String, Slot)> {
         let (Some(room), Some(scale)) = (geom::get(ROOM).map(|b| b.size), crate::editor::canvas::picture_scale()) else { return Vec::new() };
         let room = (f64::from(room.width) * scale, f64::from(room.height) * scale, 0.0);
         let shows = Shows::Framed(self.prepare.film, self.roll_mask());
         let look = |path: &String| Look { shows: shows.clone(), tile: self.gallery.tiles.get(path).map(|t| t.id) };
-        let frames: Vec<(usize, &String)> = shown.iter().filter_map(|i| Some((*i, self.paths.get(*i)?))).collect();
-        let asks: Vec<Ask> = frames.iter().map(|(_, path)| ((*path).clone(), look(path), room)).collect();
-        frames.iter().map(|(i, _)| *i).zip(self.renderer.pictures.showing(&asks, cx)).collect()
+        let asks: Vec<Ask> = shown.iter().map(|path| ((*path).clone(), look(path), room)).collect();
+        shown.iter().map(|path| (*path).clone()).zip(self.renderer.pictures.showing(&asks, cx)).collect()
     }
 
-    /// The frame the card shows, in the room's points.
+    /// The measured frame the card shows, in the room's points.
     fn card_frame(&self) -> Option<(f64, f64, f64, f64)> {
-        self.frame_laid(self.prepare.placing?.shown)
+        self.frame_laid(self.measured_frames().get(self.prepare.placing?.shown)?)
     }
 
     /// Where `handle` of the window lies on the window, for a scripted drag.
@@ -88,11 +90,17 @@ impl Studio {
         Some(gpui::point(origin.x + gpui::px((x + w * fx) as f32), origin.y + gpui::px((y + h * fy) as f32)))
     }
 
+    /// The window step shown on `placing`, its demo played from its start.
+    pub(crate) fn window_step(&mut self, placing: Placing, cx: &mut Context<Self>) {
+        self.prepare.placing = Some(placing);
+        self.play_tutorial(cx);
+    }
+
     /// The press takes the window's handle under it.
     pub fn grab_window(&mut self, at: Point<Pixels>) {
-        let (Some(frame), Some(origin)) = (self.card_frame(), geom::get(ROOM).map(|b| b.origin)) else { return };
-        let busy = self.prepare.busy();
+        let (frame, origin, busy) = (self.card_frame(), geom::get(ROOM).map(|b| b.origin), self.prepare.busy());
         let Some(p) = self.prepare.placing.as_mut().filter(|_| !busy) else { return };
+        let (Some(frame), Some(origin)) = (frame, origin) else { return };
         let point = (f64::from(at.x - origin.x), f64::from(at.y - origin.y));
         p.held = handle_at(handles::shown(p.window, frame), point).map(|h| (h, p.window, (frame.2, frame.3), at));
         if p.held.is_some() {
@@ -117,10 +125,27 @@ impl Studio {
         }
     }
 
-    /// An arrow moves the window as a drag does, ⌥ its right and bottom edges; whether it was the window's.
-    pub fn window_key(&mut self, key: &str, shift: bool, option: bool, cx: &mut Context<Self>) -> bool {
-        let Some(frame) = self.card_frame().filter(|_| !self.prepare.busy()) else { return false };
-        let (Some(p), Some((handle, by))) = (self.prepare.placing.as_mut(), handles::arrow(key, shift, option)) else { return false };
+    /// An arrow on the window step where the card does not hold the keyboard: ← and →, bare or with ⇧, walk the measured
+    /// frames. Whether the key was the step's.
+    pub fn window_key(&mut self, key: &str, _shift: bool, option: bool, cx: &mut Context<Self>) -> bool {
+        if self.prepare.placing.is_none() || self.prepare.busy() {
+            return false;
+        }
+        let by = match (key, option) {
+            ("left", false) => -1,
+            ("right", false) => 1,
+            _ => return false,
+        };
+        self.show_frame(by, cx);
+        true
+    }
+
+    /// An arrow while the card holds the keyboard: the window moved as a drag moves it, ⌥ its right and bottom edges,
+    /// ⇧ ten times as far. Whether the key moved it.
+    fn arrow_window(&mut self, key: &str, shift: bool, option: bool, cx: &mut Context<Self>) -> bool {
+        let (Some(frame), Some((handle, by))) = (self.card_frame(), handles::arrow(key, shift, option)) else { return false };
+        let busy = self.prepare.busy();
+        let Some(p) = self.prepare.placing.as_mut().filter(|_| !busy) else { return false };
         p.window = handles::bounded(handles::apply(handle, p.window, (frame.2, frame.3), by));
         self.save_draft(cx);
         cx.notify();
@@ -132,45 +157,48 @@ impl Studio {
         self.frame_shown(by, true, cx);
     }
 
+    /// The card on the measured frame `by` frames on.
     pub(crate) fn frame_shown(&mut self, by: isize, dissolving: bool, cx: &mut Context<Self>) {
-        let (last, busy) = (self.paths.len().saturating_sub(1), self.prepare.busy());
+        let (frames, busy) = (self.measured_frames(), self.prepare.busy());
         if let Some(p) = self.prepare.placing.as_mut().filter(|_| !busy) {
-            let to = p.shown.saturating_add_signed(by).min(last);
+            let to = p.shown.saturating_add_signed(by).min(frames.len().saturating_sub(1));
             if to != p.shown {
                 p.before = dissolving.then_some(p.shown);
                 p.stepped += u32::from(dissolving);
                 p.shown = to;
-                self.gallery.drawer.ask_first(&self.paths[to]);
+                self.gallery.drawer.ask_first(&frames[to]);
             }
         }
         cx.notify();
     }
 
     /// The card on the canvas's grey: the measure's screens while it runs, else the frame shown laid whole in its room,
-    /// the one before dissolving out under it, and the window over it, its outside veiled.
+    /// the one before dissolving out under it, the window over it, its outside hatched, and what the arrows do.
     pub fn window_card(&self, cx: &Context<Self>) -> AnyElement {
         let card = crate::app::card::card().p(px(theme::CARD_PAD)).flex();
         if self.prepare.progress.is_some() {
-            return card.child(self.measure_floor(cx)).into_any_element();
+            return self.with_status(card.child(self.measure_floor(cx)), cx);
         }
         let mut room = div().id(ROOM).relative().size_full().child(geom::anchor(ROOM)).child(crate::editor::canvas::scale_probe());
         if let Some(p) = self.prepare.placing {
+            let frames = self.measured_frames();
             let shown = motion::eased("prepare-dissolve", p.stepped as f32, motion::DISSOLVE, motion::EASE);
             let over = dissolved(shown.at, p.stepped);
-            let layers: Vec<(usize, f32)> = p.before.filter(|_| over < 1.0).into_iter().map(|i| (i, 1.0)).chain([(p.shown, over)]).collect();
-            let pictures = self.card_pictures(&layers.iter().rev().map(|(i, _)| *i).collect::<Vec<_>>(), cx);
-            for (i, opacity) in layers {
-                let (Some(tile), Some((x, y, w, h))) = (self.paths.get(i).and_then(|path| self.gallery.tiles.get(path)), self.frame_laid(i)) else { continue };
-                let drawn = pictures.iter().find(|(at, _)| *at == i).and_then(|(_, shown)| shown.drawn());
+            let before = p.before.filter(|_| over < 1.0).and_then(|i| frames.get(i)).map(|f| (f, 1.0));
+            let layers: Vec<(&String, f32)> = before.into_iter().chain(frames.get(p.shown).map(|f| (f, over))).collect();
+            let pictures = self.card_pictures(&layers.iter().rev().map(|(f, _)| *f).collect::<Vec<_>>(), cx);
+            for (path, opacity) in &layers {
+                let (Some(tile), Some((x, y, w, h))) = (self.gallery.tiles.get(path), self.frame_laid(path)) else { continue };
+                let drawn = pictures.iter().find(|(at, _)| at == *path).and_then(|(_, shown)| shown.drawn());
                 let picture = img(drawn.unwrap_or_else(|| tile.clone())).absolute().left(px(x as f32)).top(px(y as f32)).w(px(w as f32)).h(px(h as f32));
-                room = room.child(picture.object_fit(ObjectFit::Fill).opacity(opacity));
+                room = room.child(picture.object_fit(ObjectFit::Fill).opacity(*opacity));
             }
-            if let Some((x, y, w, h)) = self.card_frame() {
+            if let Some((x, y, w, h)) = frames.get(p.shown).and_then(|f| self.frame_laid(f)) {
                 let inside = div().absolute().left(px(x as f32)).top(px(y as f32)).w(px(w as f32)).h(px(h as f32));
                 let held = p.held.map(|(handle, ..)| handle);
-                room = room.child(inside.children(marks(handles::shown(p.window, (0.0, 0.0, w, h)), (w, h), false, held, held.is_some())));
+                room = room.child(inside.children(hatched(handles::shown(p.window, (0.0, 0.0, w, h)), (w, h), held, held.is_some())));
             }
-            room = room.children(shown.frames());
+            room = room.children(self.card_keys(p, cx)).children(shown.frames());
         }
         let room = room
             .on_mouse_down(MouseButton::Left, cx.listener(|this, e: &MouseDownEvent, _w, cx| {
@@ -183,7 +211,29 @@ impl Studio {
                 }
             }))
             .on_mouse_up(MouseButton::Left, cx.listener(|this, _e, _w, cx| this.release_window(cx)));
-        card.child(room).into_any_element()
+        self.with_status(card.child(room), cx)
+    }
+
+    /// The card's stop on Tab's walk, over its room: a press of the hand never takes it; holding the keyboard it rings the
+    /// card, gives the arrows to the window and says so under the frame while no hand holds the window.
+    fn card_keys(&self, p: Placing, cx: &Context<Self>) -> Option<Stateful<Div>> {
+        let room = geom::get(ROOM)?.size;
+        let k = oni_engine::platform::keys(oni_engine::platform::Platform::THIS);
+        let told = oni_i18n::tr!("Arrows move the measuring window, {option}-arrows its right or bottom edge, {shift} ten times as far.", option = k.option, shift = k.shift);
+        let foot = (f64::from(room.width) / 2.0, f64::from(room.height) - f64::from(theme::SPACE_SM));
+        let keys = div().id(KEYS).absolute().inset_0().opacity(0.0).focus(|s| s.opacity(1.0)).when(p.held.is_none(), |k| k.child(badge(told, foot)));
+        let keys = keys.on_key_down(cx.listener(|this, e: &KeyDownEvent, _w, cx| {
+            let m = e.keystroke.modifiers;
+            if !m.platform && this.arrow_window(&e.keystroke.key, m.shift, m.alt, cx) {
+                cx.stop_propagation();
+            }
+        }));
+        Some(crate::ds::keycap::focus::control(keys, &SharedString::from(KEYS), theme::radius_card()))
+    }
+
+    /// The step's card above the status line, which says what the measure does.
+    fn with_status(&self, card: gpui::Div, cx: &Context<Self>) -> AnyElement {
+        div().flex_1().h_full().flex().flex_col().child(card).child(self.status_line(cx)).into_any_element()
     }
 }
 

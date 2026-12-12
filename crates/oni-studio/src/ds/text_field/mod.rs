@@ -6,13 +6,21 @@ pub mod lines;
 pub mod undo;
 pub mod events;
 mod line;
+mod view;
 
 use gpui::{
-    App, Bounds, ClipboardItem, Context, CursorStyle, EntityInputHandler, FocusHandle, Focusable, KeyBinding, MouseButton,
-    MouseDownEvent, MouseMoveEvent, Pixels, Render, ShapedLine, SharedString, UTF16Selection, Window, actions, div, point, prelude::*,
+    App, Bounds, Context, EntityInputHandler, FocusHandle, Focusable, KeyBinding, MouseDownEvent, Pixels, ShapedLine, SharedString,
+    UTF16Selection, Window, actions, point, prelude::*,
 };
 use crate::ds::theme::px;
+use std::cell::Cell;
 use std::ops::Range;
+
+thread_local! {
+    /// How many times a field was entered: one the focus comes back to with no other entered meanwhile, as the window
+    /// comes back to the front, keeps its caret and its selection.
+    static ENTERED: Cell<u64> = const { Cell::new(0) };
+}
 
 actions!(field, [Backspace, Delete, DeleteToStart, Left, Right, Up, Down, SelectLeft, SelectRight, SelectAll, Home, End, Paste, Copy, Cut, Commit, Revert]);
 actions!(field, [UndoText, RedoText]);
@@ -46,6 +54,12 @@ pub fn bind(cx: &mut App) {
 }
 
 pub use crate::ds::text_field::events::{Committed, Edited, Reverted};
+
+/// `words` typed where the keyboard lies as an input method commits them, through the field's `replace_text_in_range`.
+pub fn type_in(words: &str, cx: &mut gpui::AsyncApp) {
+    let stroke = gpui::Keystroke { modifiers: gpui::Modifiers::default(), key: String::new(), key_char: Some(words.into()) };
+    let _ = cx.update(|cx| cx.windows().first().map(|w| w.update(cx, |_, window, cx| window.dispatch_keystroke(stroke, cx))));
+}
 
 /// Whether a field has the keys, which the studio's own shortcuts then leave alone.
 pub fn typing(window: &Window) -> bool {
@@ -82,12 +96,17 @@ pub struct Field {
     limit: Option<usize>,
     /// A text read, selected and copied, never edited: laid whole, its holder scrolling it.
     pub(crate) read_only: bool,
+    /// The press that entered the field is held: it selected the whole text, which its drag leaves be.
+    entering: bool,
+    /// The count `ENTERED` stood at once this field was last entered, none before it ever was.
+    entry: Option<u64>,
 }
 
 impl Field {
     pub fn new(text: &str, placeholder: SharedString, window: &mut Window, cx: &mut Context<Self>) -> Field {
         let focus = cx.focus_handle();
         cx.on_blur(&focus, window, |this, _w, cx| this.commit(cx)).detach();
+        cx.on_focus(&focus, window, |this, _w, cx| this.focused(cx)).detach();
         let at = text.len();
         let (wrapped, scroll, line_height) = (Vec::new(), px(0.0), px(0.0));
         let (selected, reversed, marked, line, bounds) = (at..at, false, None, None, None);
@@ -95,7 +114,8 @@ impl Field {
         let (limit, read_only) = (None, false);
         let look = lines::Look::Box;
         let (held, rows, lead) = (text.into(), 1, None);
-        Field { focus, text: text.into(), held, placeholder, selected, reversed, marked, steps, line, bounds, rows, wrapped, scroll, line_height, look, lead, limit, read_only }
+        let (entering, entry) = (false, None);
+        Field { focus, text: text.into(), held, placeholder, selected, reversed, marked, steps, line, bounds, rows, wrapped, scroll, line_height, look, lead, limit, read_only, entering, entry }
     }
 
     /// A field of `rows` rows, its text wrapped.
@@ -228,7 +248,30 @@ impl Field {
         self.utf16_at(r.start)..self.utf16_at(r.end)
     }
 
+    /// The focus come to the field: entered anew it selects its whole text, so typing replaces it; come back with no
+    /// other field entered since, the window's return, it keeps its caret.
+    fn focused(&mut self, cx: &mut Context<Self>) {
+        if enters(&mut self.entry) {
+            self.entered(cx);
+        }
+    }
+
+    /// The field's whole text selected, as a press entering it, Tab or its owner does.
+    fn entered(&mut self, cx: &mut Context<Self>) {
+        if !self.read_only {
+            self.move_to(0, cx);
+            self.select_to(self.text.len(), cx);
+        }
+    }
+
+    /// A press: the one entering the field selects its whole text; once in, a press places the caret or, with Shift,
+    /// stretches the selection.
     fn down(&mut self, e: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.focus.is_focused(window) && !self.read_only {
+            window.focus(&self.focus, cx);
+            self.entering = true;
+            return self.entered(cx);
+        }
         window.focus(&self.focus, cx);
         let at = self.index_for(e.position).unwrap_or(self.text.len());
         if e.modifiers.shift { self.select_to(at, cx) } else { self.move_to(at, cx) }
@@ -241,6 +284,16 @@ impl Field {
         let to = self.point_for(self.caret()).filter(|_| self.rows > 1).and_then(|p| self.index_for(point(p.x, p.y + lh * (by + 0.5))));
         self.move_to(to.unwrap_or(edge), cx);
     }
+}
+
+/// A field last entered at `entry` taking the focus: whether it is entered anew, another field entered since; either way
+/// it is now the last entered.
+fn enters(entry: &mut Option<u64>) -> bool {
+    let last = ENTERED.get();
+    let anew = *entry != Some(last);
+    ENTERED.set(last + 1);
+    *entry = Some(last + 1);
+    anew
 }
 
 /// `new` cut to the characters `limit` leaves once `range` of `text` is gone.
@@ -312,84 +365,6 @@ impl EntityInputHandler for Field {
     fn character_index_for_point(&mut self, at: gpui::Point<Pixels>, _: &mut Window, _: &mut Context<Self>) -> Option<usize> {
         self.bounds?.localize(&at)?;
         Some(self.utf16_at(self.index_for(at)?))
-    }
-}
-
-impl Render for Field {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let focused = self.focus.is_focused(window);
-        div()
-            .key_context("Field")
-            .track_focus(&self.focus)
-            .cursor(CursorStyle::IBeam)
-            .on_action(cx.listener(|this, _: &Backspace, _w, cx| {
-                let at = this.caret();
-                let range = if this.selected.is_empty() { this.before(at)..at } else { this.selected.clone() };
-                this.replace(range, "", cx);
-            }))
-            .on_action(cx.listener(|this, _: &Delete, _w, cx| {
-                let at = this.caret();
-                let range = if this.selected.is_empty() { at..this.after(at) } else { this.selected.clone() };
-                this.replace(range, "", cx);
-            }))
-            .on_action(cx.listener(|this, _: &DeleteToStart, _w, cx| {
-                let at = this.caret();
-                let start = this.text[..at].rfind('\n').map_or(0, |i| i + 1);
-                this.replace(if this.selected.is_empty() { start..at } else { this.selected.clone() }, "", cx);
-            }))
-            .on_action(cx.listener(|this, _: &UndoText, _w, cx| this.step(true, cx)))
-            .on_action(cx.listener(|this, _: &RedoText, _w, cx| this.step(false, cx)))
-            .on_action(cx.listener(|this, _: &Left, _w, cx| this.move_to(if this.selected.is_empty() { this.before(this.caret()) } else { this.selected.start }, cx)))
-            .on_action(cx.listener(|this, _: &Right, _w, cx| this.move_to(if this.selected.is_empty() { this.after(this.caret()) } else { this.selected.end }, cx)))
-            .on_action(cx.listener(|this, _: &Up, _w, cx| this.row(-1.0, cx)))
-            .on_action(cx.listener(|this, _: &Down, _w, cx| this.row(1.0, cx)))
-            .on_action(cx.listener(|this, _: &SelectLeft, _w, cx| this.select_to(this.before(this.caret()), cx)))
-            .on_action(cx.listener(|this, _: &SelectRight, _w, cx| this.select_to(this.after(this.caret()), cx)))
-            .on_action(cx.listener(|this, _: &SelectAll, _w, cx| {
-                this.move_to(0, cx);
-                this.select_to(this.text.len(), cx);
-            }))
-            .on_action(cx.listener(|this, _: &Home, _w, cx| this.move_to(0, cx)))
-            .on_action(cx.listener(|this, _: &End, _w, cx| this.move_to(this.text.len(), cx)))
-            .on_action(cx.listener(|this, _: &Copy, _w, cx| cx.write_to_clipboard(ClipboardItem::new_string(this.text[this.selected.clone()].to_string()))))
-            .on_action(cx.listener(|this, _: &Cut, _w, cx| {
-                cx.write_to_clipboard(ClipboardItem::new_string(this.text[this.selected.clone()].to_string()));
-                this.replace(this.selected.clone(), "", cx);
-            }))
-            .on_action(cx.listener(|this, _: &Paste, _w, cx| {
-                // A line field turns a paste's line breaks into spaces; a field of rows keeps them.
-                let pasted = cx.read_from_clipboard().and_then(|c| c.text()).unwrap_or_default().replace("\r\n", "\n").replace('\r', "\n");
-                let pasted = if this.rows > 1 { pasted } else { pasted.replace('\n', " ") };
-                this.replace(this.selected.clone(), &pasted, cx);
-            }))
-            .on_action(cx.listener(|this, _: &Commit, window, cx| match this.rows {
-                1 => {
-                    this.commit(cx);
-                    window.blur(cx);
-                }
-                _ => this.replace(this.selected.clone(), "\n", cx),
-            }))
-            .on_action(cx.listener(|this, _: &Revert, window, cx| {
-                this.text = this.held.clone();
-                this.move_to(this.text.len(), cx);
-                window.blur(cx);
-                cx.emit(Reverted);
-            }))
-            .on_mouse_down(MouseButton::Left, cx.listener(Field::down))
-            .on_mouse_move(cx.listener(|this, e: &MouseMoveEvent, window, cx| {
-                // A press dragged across the text selects what it passes.
-                if e.pressed_button == Some(MouseButton::Left) && this.focus.is_focused(window) && let Some(at) = this.index_for(e.position) {
-                    this.select_to(at, cx);
-                }
-            }))
-            .w_full()
-            .map(|d| lines::dressed(d, self.look, focused, self.rows))
-            .children(self.lead.as_ref().and_then(|lead| lead(&self.text, cx)))
-            .gap(px(crate::ds::theme::SPACE_XS))
-            .map(|d| match self.rows {
-                1 => d.child(line::Line { field: cx.entity() }),
-                _ => d.child(lines::Lines { field: cx.entity() }),
-            })
     }
 }
 

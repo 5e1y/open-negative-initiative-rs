@@ -297,7 +297,7 @@ impl Studio {
         let Some(job) = self.converting.job.take() else { return };
         let refused = if dngs_only { job.converted.iter().filter(|raw| system::trash(raw).is_err()).count() } else { 0 };
         if refused > 0 {
-            self.notice.tell("", trn("One NEF file could not be moved to the Trash.", "{n} NEF files could not be moved to the Trash.", refused as u64));
+            self.say_in_status(trn("One NEF file could not be moved to the Trash.", "{n} NEF files could not be moved to the Trash.", refused as u64), cx);
         }
         self.refresh(cx);
         let Some(from) = job.from else { return cx.notify() };
@@ -317,6 +317,18 @@ impl Studio {
             job.stop.store(true, Ordering::Relaxed);
         }
         cx.notify();
+    }
+
+    /// Escape on the sheet: its Cancel or its OK, the choice between the files waiting on a press.
+    pub(crate) fn dng_escaped(&mut self, cx: &mut Context<Self>) {
+        if self.converting.job.as_ref().is_some_and(|j| j.stage != Stage::Choice) {
+            self.dng_closed(cx);
+        }
+    }
+
+    /// Whether the conversion's sheet stands over the window.
+    pub fn converting_shown(&self) -> bool {
+        self.converting.job.is_some()
     }
 
     /// The sheet while a job is under way.

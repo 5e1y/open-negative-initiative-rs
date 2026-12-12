@@ -190,3 +190,91 @@ fn an_export_invites_to_share_until_its_don_t_show_again_and_settings_brings_it_
     assert!(invite("back"), "Settings brings it back, the next export inviting again");
     assert!(oni_engine::preferences::Preferences::load(&root.support()).export_invite(), "twin: the preference back on");
 }
+
+/// The files `folder` holds, by name.
+fn files(folder: &Path) -> Vec<String> {
+    let mut names: Vec<String> = std::fs::read_dir(folder).map(|d| d.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect()).unwrap_or_default();
+    names.sort();
+    names
+}
+
+/// The pixels of the one file `folder` holds.
+fn sheet_size(folder: &Path) -> (u32, u32) {
+    let file = std::fs::read_dir(folder).unwrap().flatten().next().unwrap_or_else(|| panic!("nothing written in {}", folder.display())).path();
+    image::image_dimensions(&file).unwrap_or_else(|e| panic!("{}: {e}", file.display()))
+}
+
+/// A contact sheet is written as its key was pressed: the column read again on other photos while its file is asked lays
+/// none of their shapes on it.
+#[test]
+fn a_contact_sheet_is_written_on_the_shapes_of_the_photos_pressed_whatever_the_column_reads_while_it_is_asked() {
+    let root = Root::new("export-sheet-pressed");
+    let frames: Vec<std::path::PathBuf> = ["A.tif", "B.tif", "C.tif", "D.tif"].iter().map(|n| root.scans().join(n)).collect();
+    for (i, f) in frames.iter().enumerate() {
+        let (w, h) = if i < 2 { (96, 64) } else { (64, 96) };
+        oni_fixtures::tiff::linear_tiff(f, w, h, 0.8);
+    }
+    common::prepared(&frames);
+    let out = root.scans().parent().unwrap().join("Out");
+    let [wide, tall, raced] = ["Wide", "Tall", "Raced"].map(|n| out.join(n));
+    [&wide, &tall, &raced].iter().for_each(|d| std::fs::create_dir_all(d).unwrap());
+    let sheet_of = |picked: &str| [picked, "export-sheet", "wait 1000", "export-set as 1", "wait 300"].map(String::from).to_vec();
+    let written = |into: &Path| [format!("export {}", into.display()), "wait 300".into(), "until exported 30000".into()].to_vec();
+    let mut steps: Vec<String> = ["wait 2000", "export-set format 0"].map(String::from).to_vec();
+    steps.extend(sheet_of("select 0 1").into_iter().chain(written(&wide)));
+    steps.extend(sheet_of("select 2 3").into_iter().chain(written(&tall)));
+    steps.extend(sheet_of("select 0 1").into_iter().chain(["click export-go 0.5 0.5", "wait 300", "state asked", "export-sheet"].map(String::from)));
+    steps.extend(sheet_of("select 2 3"));
+    steps.extend([format!("export-set answer {}", raced.join("Sheet.tiff").display()), "wait 500".into(), "until exported 30000".into()]);
+    common::run(&root, &steps.iter().map(String::as_str).collect::<Vec<_>>(), &[]);
+
+    assert_eq!(root.state("asked")["export"]["asking"], true, "the press asks its file\n{}", root.said());
+    assert_eq!(files(&raced), ["Sheet.tiff"], "one sheet written where the answer named it\n{}", root.said());
+    let (wide, tall, raced) = (sheet_size(&wide), sheet_size(&tall), sheet_size(&raced));
+    assert_ne!(wide, tall, "the landscape pair and the portrait pair lay sheets of their own sizes");
+    assert_eq!(raced, wide, "the sheet pressed on the landscape pair is laid on their shapes");
+    // Twin: laid on what the column read after, it would take the portrait pair's size.
+    assert_ne!(raced, tall);
+}
+
+/// While the export's file or folder is asked, its key waits: a second press, or ⌘E, starts no other export.
+#[test]
+fn a_press_while_the_export_is_asked_starts_no_other() {
+    let root = Root::new("export-asked-once");
+    common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
+    let out = root.scans().parent().unwrap().join("Out");
+    std::fs::create_dir_all(&out).unwrap();
+    let answer = format!("export-set answer {}", out.display());
+    let steps = [
+        "wait 2000", "export-set format 0", "select 0 1 2", "export-sheet", "wait 800", "click export-go 0.5 0.5", "wait 300", "state asked",
+        "export-set format 1", "click export-go 0.5 0.5", "keys cmd-e", "wait 300", "state pressed", &answer, "wait 500", "until exported 30000",
+    ];
+    common::run(&root, &steps, &[]);
+
+    let (asked, pressed) = (root.state("asked"), root.state("pressed"));
+    assert_eq!(asked["export"]["asking"], true, "the press asks its folder\n{}", root.said());
+    assert_eq!((pressed["export"]["asking"].clone(), pressed["sheets"]["export"].clone()), (true.into(), true.into()), "still asked, the column up");
+    let written = files(&out);
+    assert_eq!(written, ["A.tiff", "B.tiff", "C.tiff"], "the batch pressed first lands whole, in the format it was pressed in\n{}", root.said());
+    // Twin: a second batch, pressed once JPEG was chosen, would have written its files.
+    assert!(!written.iter().any(|n| n.ends_with(".jpg")), "{written:?}");
+}
+
+/// The profile's list takes Escape before its column, and goes with the column that laid it.
+#[test]
+fn escape_closes_the_profile_list_before_the_column_and_the_list_goes_with_its_column() {
+    let root = Root::new("export-profile-list");
+    common::roll(&root, &["A.tif", "B.tif"]);
+    let steps = [
+        "wait 2000", "select 0 1", "export-sheet", "wait 800", "export-set space 4", "wait 500", "click export-profile 0.5 0.5", "wait 300",
+        "state dropped", "stroke escape", "wait 300", "state escaped", "click export-profile 0.5 0.5", "wait 300", "export-sheet", "wait 300",
+        "export-sheet", "wait 800", "state reopened",
+    ];
+    common::run(&root, &steps, &[]);
+
+    let laid = |n: &str| root.state(n)["probes"]["export-profile-menu"].is_array();
+    let up = |n: &str| root.state(n)["sheets"]["export"] == true;
+    assert!(laid("dropped") && up("dropped"), "the picker drops its list in the column\n{}", root.said());
+    assert!(!laid("escaped") && up("escaped"), "Escape closes the list, the column staying");
+    assert!(up("reopened") && !laid("reopened"), "the column opened again shows its picker closed");
+}

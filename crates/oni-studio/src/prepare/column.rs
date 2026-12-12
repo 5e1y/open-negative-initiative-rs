@@ -4,9 +4,9 @@
 use crate::ds::theme::{self, c, px};
 use crate::ds::{self, tip::Told};
 use crate::editor::panel::stock_search;
-use crate::prepare::{FILMS, STOCKS, mode_name, named, offered};
+use crate::prepare::{FILMS, mode_name, named, offered};
 use crate::studio::Studio;
-use gpui::{AnyElement, Context, IntoElement, div, prelude::*};
+use gpui::{AnyElement, Context, IntoElement, Window, div, prelude::*};
 use oni_i18n::tr;
 
 /// The stock's section, which folds as the info column's do.
@@ -42,11 +42,11 @@ impl Studio {
     fn film_foot(&self, cx: &Context<Self>) -> impl IntoElement {
         let go = ds::button("prepare-roll", tr("PREPARE ROLL"), theme::ACCENT, !self.prepare.busy()).told(tr("Prepare the Roll"));
         let foot = div().flex_none().p(px(theme::SPACE_MD)).border_t_1().border_color(c(theme::SEPARATOR));
-        foot.child(go.on_click(cx.listener(|this, _e, _w, cx| this.prepare_roll(cx))))
+        foot.child(go.on_click(cx.listener(|this, _e, _w, cx| this.prepare_pressed(cx))))
     }
 
     /// The roll's stock on its card, folding as a section: the one picked, else its film type's default, said so;
-    /// Change lists the stocks that type takes.
+    /// Change opens the sheet of every stock that type takes.
     fn stock_section(&self, cx: &Context<Self>) -> AnyElement {
         use oni_settings::film::{default_stock_id, film_stock};
         let film = self.prepare.film;
@@ -56,15 +56,20 @@ impl Studio {
             _ => (None, tr("No film stock set").to_string()),
         };
         let change = stock_search::change_key("prepare-stock", !self.prepare.busy());
-        let change = change.on_click(cx.listener(|this, _e, w, cx| this.toggle_stocks(STOCKS, Studio::pick_stock, w, cx)));
+        let change = change.on_click(cx.listener(|this, _e, w, cx| this.open_prepare_stocks(w, cx)));
         let card = stock_search::hero(kind.map(|k| k.id), kind.as_ref().map(named).unwrap_or_default(), said, change);
-        let listed = (self.listing == Some(STOCKS)).then(|| self.stock_rows("prepare-stock", offered(film), kind.map(|k| k.id), Studio::pick_stock, cx));
         let open = !self.block_folded(STOCK_BLOCK);
         let help = crate::help::notes::mark("help-prepare-stock", "Film Stock", None);
         let head = ds::section_head("prepare-stock-head", tr("Film Stock"), Some(open)).children(help);
         let head = head.on_click(cx.listener(|this, _e, _w, cx| this.fold(STOCK_BLOCK, cx)));
         let section = div().flex().flex_col().gap(px(theme::SPACE_SM)).p(px(theme::SPACE_MD)).border_b_1().border_color(c(theme::SEPARATOR));
-        section.child(head).when(open, |d| d.child(card).children(listed)).into_any_element()
+        section.child(head).when(open, |d| d.child(card)).into_any_element()
+    }
+
+    /// Change: the sheet of every stock the roll's film type takes, the one it holds named Current.
+    pub fn open_prepare_stocks(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let current = oni_settings::film::film_stock(self.prepare.stock.as_deref()).map(|k| k.id);
+        self.open_stock_sheet(offered(self.prepare.film), current, Studio::pick_stock, window, cx);
     }
 }
 

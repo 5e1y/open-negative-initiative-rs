@@ -17,10 +17,11 @@ pub struct Beside {
 }
 
 impl Studio {
-    /// Whether the block's Reset key shows: a parameter of it the photo shows stands off its rest, or a frame beside does.
+    /// Whether the block's Reset key shows: the photo stands off what the reset would write, or a frame beside does;
+    /// never on a block that holds none.
     pub(crate) fn block_off(&self, tab: Tab, name: &'static str) -> bool {
-        let (s, prefs) = (self.settings(), self.prefs);
-        oni_params::in_block(tab, name).any(|p| (p.shown)(s, prefs) && super::moved(p, s)) || self.beside_moved(tab, name)
+        let held = !oni_params::UNRESET.contains(&name);
+        held && (oni_params::rest::off(tab, name, self.prefs, self.settings()) || self.beside_moved(tab, name))
     }
 
     /// The blocks of the tab shown whose Reset key shows, as a scripted run reads them.
@@ -39,7 +40,7 @@ impl Studio {
         if beside.read.as_ref() != Some(&read) {
             *beside = Beside { read: Some(read), blocks: HashMap::new() };
         }
-        let off = |s: &PipelineSettings| oni_params::in_block(tab, name).any(|p| (p.shown)(s, prefs) && super::moved(p, s));
+        let off = |s: &PipelineSettings| oni_params::rest::off(tab, name, prefs, s);
         let rests = || self.store.together_moved_by(&crate::editor::reset::block_rest(tab, name, prefs, Unread), off);
         *beside.blocks.entry(name).or_insert_with(rests)
     }

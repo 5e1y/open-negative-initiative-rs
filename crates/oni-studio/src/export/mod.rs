@@ -6,6 +6,7 @@ pub mod sheet;
 pub mod line;
 pub mod column;
 pub mod contact;
+pub mod folder;
 pub mod rows;
 pub mod weight;
 pub mod presets;
@@ -16,7 +17,7 @@ pub mod invite;
 use crate::app::asking::Ask;
 use crate::ds::ask::Role;
 use crate::studio::Studio;
-use gpui::{Context, PathPromptOptions};
+use gpui::Context;
 use oni_engine::contact::{ContactSheet, Inks, Lettering, write_contact_sheet};
 use oni_engine::export_card::{ARTIST, COPYRIGHT};
 use oni_engine::export::{self, Line, Target, batch, clash};
@@ -34,6 +35,8 @@ pub struct Export {
     pub sheet: sheet::Sheet,
     /// The batch under way, its Stop raised between files.
     pub running: Option<std::sync::Arc<AtomicBool>>,
+    /// A batch pressed whose file or folder is still asked: no other starts until the panel answers.
+    pub asking: bool,
     /// The photos the batch under way has written, and how many it writes.
     pub written: (usize, usize),
     /// The engine the batches render on, apart from the canvas's, made by the first.
@@ -47,14 +50,17 @@ pub struct Photo {
     line: Line,
 }
 
-/// What an export writes: its photos and the person's export settings, artist and copyright, and whether its lines are
-/// the sheet's, whose first artist and copyright are then remembered.
+/// What an export writes, read whole as its key is pressed: its photos and the person's export settings, artist and
+/// copyright, whether its lines are the sheet's, whose first artist and copyright are then remembered, and whether it is
+/// one contact sheet, laid on the shapes its lines read once all are.
 pub struct Batch {
     photos: Vec<Photo>,
     export: oni_export::Settings,
     artist: String,
     copyright: String,
     lined: bool,
+    sheet: bool,
+    shapes: Option<Vec<(f64, f64)>>,
 }
 
 impl Batch {
@@ -123,39 +129,44 @@ impl Studio {
         // The first line's artist and copyright are the ones remembered, which every line's own is told from.
         let first = photos.first().filter(|_| lined).map(|p| (p.line.row.metadata.artist.clone(), p.line.row.metadata.copyright.clone()));
         let (artist, copyright) = first.unwrap_or((artist, copyright));
-        Batch { photos, export, artist, copyright, lined }
+        let sheet = self.on_contact_sheet();
+        let shapes = self.sheet_shapes().filter(|_| sheet && lined);
+        Batch { photos, export, artist, copyright, lined, sheet, shapes }
     }
 
     /// Its key: a save panel for one photo, a folder for several, a clash asked about, then the files written; none while
-    /// a gesture on the disk runs, as it would read the settings that gesture is replacing, nor while an export runs.
+    /// a gesture on the disk runs, as it would read the settings that gesture is replacing, nor while another export is
+    /// asked or runs.
     pub fn export(&mut self, cx: &mut Context<Self>) {
-        if self.busy_said(tr("Export")) || self.export.running.is_some() {
+        if self.busy_said(tr("Export")) || self.export.running.is_some() || self.export.asking {
             return cx.notify();
         }
         let b = self.prepared(cx);
         let ledger = Ledger::in_support(&self.support);
-        let sheet = self.on_contact_sheet();
-        let one = b.photos.len() == 1 || sheet;
+        let one = b.photos.len() == 1 || b.sheet;
         let (panel, folder) = match b.photos.first() {
-            Some(p) if one => (Some(b.named(p, sheet)), p.path.parent().map(PathBuf::from)),
+            Some(p) if one => (Some(b.named(p, b.sheet)), p.path.parent().map(PathBuf::from)),
             _ => (None, None),
         };
-        let file = panel.map(|name| cx.prompt_for_new_path(&folder.unwrap_or_default(), Some(&name)));
-        let options = PathPromptOptions { files: false, directories: true, multiple: false, prompt: Some(tr("Export").into()) };
-        let folder = file.is_none().then(|| cx.prompt_for_paths(options));
+        let scripted = folder::scripted();
+        let file = panel.filter(|_| scripted.is_none()).map(|name| cx.prompt_for_new_path(&folder.unwrap_or_default(), Some(&name)));
+        let count = b.photos.len();
+        self.export.asking = true;
+        cx.notify();
         cx.spawn(async move |this, cx| {
-            let named = match (file, folder) {
-                (Some(file), _) => match file.await {
-                    Ok(Ok(Some(path))) => vec![path],
-                    _ => return,
-                },
-                (_, Some(folder)) => match folder.await {
-                    Ok(Ok(Some(paths))) if !paths.is_empty() => b.in_folder(&paths[0]),
-                    _ => return,
-                },
-                _ => return,
+            let chosen = match (scripted, file) {
+                (Some(answer), _) => answer.await.ok().flatten(),
+                (None, Some(file)) => file.await.ok().and_then(Result::ok).flatten(),
+                (None, None) => folder::ask_folder(count).await.ok().flatten(),
             };
-            let _ = this.update(cx, |this, cx| this.export_lands(b, named, one, &ledger, cx));
+            let _ = this.update(cx, |this, cx| {
+                this.export.asking = false;
+                cx.notify();
+                if let Some(chosen) = chosen {
+                    let named = if one { vec![chosen] } else { b.in_folder(&chosen) };
+                    this.export_lands(b, named, one, &ledger, cx);
+                }
+            });
         })
         .detach();
     }
@@ -179,7 +190,7 @@ impl Studio {
             return cx.notify();
         }
         let b = self.prepared(cx);
-        let sheet = self.on_contact_sheet().then(|| b.photos.first().map(|p| folder.join(b.named(p, true)))).flatten();
+        let sheet = b.sheet.then(|| b.photos.first().map(|p| folder.join(b.named(p, true)))).flatten();
         let named = if let Some(sheet) = sheet { vec![sheet] } else if b.photos.len() == 1 { vec![folder.to_path_buf()] } else { b.in_folder(folder) };
         let (destinations, replacing) = match b.clash(&named, &Ledger::in_support(&self.support)) {
             Some(n) => (n.destinations, n.replaces),
@@ -201,9 +212,8 @@ impl Studio {
             let mut prefs = Preferences::load(&self.support);
             let _ = prefs.set(ARTIST, b.artist.clone().into()).and_then(|_| prefs.set(COPYRIGHT, b.copyright.clone().into()));
         }
-        let sheet = self.on_contact_sheet();
         self.leave_export(cx);
-        if sheet {
+        if b.sheet {
             return self.write_sheet(b, destinations, replacing, cx);
         }
         let Some(editor) = self.renderer.engine.get().cloned() else { return };
@@ -314,7 +324,8 @@ impl Studio {
             }
         }
         let metadata = b.photos.first().map(|p| p.line.row.metadata.clone()).unwrap_or_default();
-        let sheet = ContactSheet { targets: targets.clone(), folders, sizes: None, metadata, destination };
+        // The sheet is laid on the shapes its lines read as it was pressed, so the file has the pixels the column showed.
+        let sheet = ContactSheet { targets: targets.clone(), folders, sizes: b.shapes, metadata, destination };
         let [ground, ink, logo] = crate::ds::theme::SHEET_INKS.map(crate::ds::theme::hex).map(|x| [x.r, x.g, x.b]);
         let inks = Inks { ground, numbers: Lettering { ink, weight: crate::ds::theme::SHEET_NUMBER_WEIGHT }, logo };
         let (apart, support, export) = (self.export.engine.clone(), self.support.clone(), b.export);

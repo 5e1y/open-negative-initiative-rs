@@ -108,21 +108,30 @@ impl Studio {
     }
 
     /// A scripted step on the column: `archive` or `projects` its layouts' menu, `trash` the trash's row's, `trash <k>`
-    /// the menu of its k-th folder, `pick <i> cmd|shift` archive row i pressed with that key held.
+    /// the menu of its k-th folder, `trash-row [k]` its own row or its k-th folder's pressed, `pick <i> cmd|shift` archive
+    /// row i pressed with that key held, `project-row <i> cmd|shift` the projects' row i alike, `project-menu <i>` its menu.
     pub fn library_menu_step(&mut self, arg: &str, at: Point<Pixels>, cx: &mut Context<Self>) {
         match arg.split_once(' ').unwrap_or((arg, "")) {
             ("pick", rest) => {
                 let (i, held) = rest.split_once(' ').unwrap_or((rest, ""));
                 i.parse().into_iter().for_each(|i| self.archive_clicked(i, held == "cmd", held == "shift", cx));
             }
+            ("project-row", rest) => {
+                let (i, held) = rest.split_once(' ').unwrap_or((rest, ""));
+                i.parse().into_iter().for_each(|i| self.project_row_pressed(i, held == "cmd", held == "shift", 1, cx));
+            }
+            ("project-menu", i) => i.parse().into_iter().for_each(|i| self.project_row_menu_at(i, at, cx)),
             ("archive", _) => self.layout_menu(Which::Archive, cx),
             ("projects", _) => self.layout_menu(Which::Projects, cx),
             ("trash", "") => self.trash_menu(None, at, cx),
             ("trash", k) => {
-                let folders = super::trash_rows::trash_folders(&self.trash_held(), &self.projects.trashed);
-                let folder = k.parse::<usize>().ok().and_then(|k| folders.into_iter().nth(k)).map(|(f, _)| f);
+                let folder = k.parse::<usize>().ok().and_then(|k| self.trash_groups().into_iter().nth(k)).map(|g| g.folder);
                 folder.into_iter().for_each(|f| self.trash_menu(Some(f), at, cx));
             }
+            ("trash-row", k) => match k.parse::<usize>().ok().and_then(|k| self.trash_groups().into_iter().nth(k)) {
+                Some(g) => self.trash_pressed(g.folder, cx),
+                None => self.trash_pressed(String::new(), cx),
+            },
             _ => {}
         }
     }
@@ -140,6 +149,12 @@ impl Studio {
             "picked": nav.and_then(|n| n.model.selected.as_deref().map(oni_library::paths::name)),
             "ringed": nav.is_some_and(|n| n.ringed),
             "project_renaming": self.projects.renaming.is_some(),
+            "project_tab": self.projects.tab && self.projects.showing.is_some(),
+            "project_rows": self.projects.tree.rows.iter().map(|r| serde_json::json!([r.title, r.caption, r.selected])).collect::<Vec<_>>(),
+            "described": self.described_project().and_then(|id| self.projects.file.projects.iter().find(|p| p.id == id)).map(|p| p.name.clone()),
+            "popup_subs": self.popup.as_ref().map(|p| p.entries.iter().filter(|e| !e.sub.is_empty()).map(|e| {
+                serde_json::json!([e.line.words.to_string(), e.sub.iter().map(|s| s.line.words.to_string()).collect::<Vec<_>>()])
+            }).collect::<Vec<_>>()),
         })
     }
 

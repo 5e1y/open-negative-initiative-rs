@@ -43,29 +43,35 @@ pub enum Fill {
     Metal,
 }
 
-/// How a rail is lit, its knob's albedo, and whether a hand holds it.
+/// How a rail is lit, its knob's albedo, whether a hand holds it, and whether the hand is on its block, which brings
+/// its hues out as its own row does.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Look {
     pub fill: Fill,
     pub knob: Hsla,
     pub held: bool,
+    pub near: bool,
 }
 
 impl Default for Look {
     fn default() -> Look {
-        Look { fill: Fill::Level, knob: c(theme::KEYCAP), held: false }
+        Look { fill: Fill::Level, knob: c(theme::KEYCAP), held: false, near: false }
     }
 }
 
 /// A parameter's look: its rail and its knob in the hues it names, held while a hand drags it.
 pub fn look(k: &oni_params::Slider, held: bool) -> Look {
-    let fill = match k.lit() {
+    Look { fill: fill(k.lit()), knob: k.knob_hue.map_or(c(theme::KEYCAP), hue), held, near: false }
+}
+
+/// A track's hues as the palette paints them.
+pub fn fill(lit: Lit) -> Fill {
+    match lit {
         Lit::Level => Fill::Level,
         Lit::Ramp(h) => Fill::Ramp(hue(h)),
         Lit::Bipolar(low, high) => Fill::Bipolar(hue(low), hue(high)),
         Lit::Metal => Fill::Metal,
-    };
-    Look { fill, knob: k.knob_hue.map_or(c(theme::KEYCAP), hue), held }
+    }
 }
 
 /// A hue as the palette paints it: a channel's in the appearance's own, white and black as they are.
@@ -84,17 +90,20 @@ pub fn hue(h: Hue) -> Hsla {
 
 /// The rail of slider `id`, lit plainly or in its ground's two inks.
 pub fn rail(id: &str, r: Rail) -> Stateful<Div> {
-    let fill = r.ground.map_or(Fill::Level, |(low, high)| Fill::Bipolar(low, high));
-    lit(id, r, Look { fill, ..Look::default() })
+    let look = grounded(&r);
+    lit(id, r, look)
+}
+
+/// The look of a rail lit plainly or in its ground's two inks.
+pub fn grounded(r: &Rail) -> Look {
+    Look { fill: r.ground.map_or(Fill::Level, |(low, high)| Fill::Bipolar(low, high)), ..Look::default() }
 }
 
 /// The rail of slider `id` in `look`, its travel probed as `track:{id}` for the hand that drags it: its hollow deepens
-/// and its knob grows under the hand or held, its hues come out while the hand is on its row.
+/// and its knob grows under the hand or held, its hues come out while the hand is on its row or its block.
 pub fn lit(id: &str, r: Rail, look: Look) -> Stateful<Div> {
     let (handled, stirred, notched) = (handled(id, look.held), stirred(id), !r.levels.is_empty());
-    let keyed = ["−", "+"].iter().any(|glyph| touch(&format!("key-{id}-{glyph}"), true).held);
-    let vivid = handled || keyed || stirred.is_some() || touch(&format!("slider:{id}"), true).over;
-    let hues = motion::eased(&format!("rail-hues:{id}"), if vivid { 1.0 } else { 0.0 }, motion::RISE, motion::EASE_OUT);
+    let hues = motion::eased(&format!("rail-hues:{id}"), if vivid(id, look, handled) { 1.0 } else { 0.0 }, motion::RISE, motion::EASE_OUT);
     let ends = theme::HUE_REST + (1.0 - theme::HUE_REST) * hues.at;
     let ground = match look.fill {
         Fill::Bipolar(low, high) if !hued(low) && !hued(high) => div().bg(linear_gradient(90., linear_color_stop(low, 0.), linear_color_stop(high, 1.))),
@@ -117,6 +126,12 @@ pub fn lit(id: &str, r: Rail, look: Look) -> Stateful<Div> {
     let track = div().id(SharedString::from(format!("track-{id}"))).relative().flex_1().h(px(height)).cursor_pointer();
     let frames = (hues.moving || shown.moving || stirred.is_some()).then(motion::next_frame);
     track.child(well(id, handled, ground)).child(travel).children(frames)
+}
+
+/// Whether rail `id` shows its hues whole: a hand on its well, its keys, its row or its block, or just moved.
+fn vivid(id: &str, look: Look, handled: bool) -> bool {
+    let keyed = ["−", "+"].iter().any(|glyph| touch(&format!("key-{id}-{glyph}"), true).held);
+    handled || keyed || look.near || stirred(id).is_some() || touch(&format!("slider:{id}"), true).over
 }
 
 /// Where knob `id` shows its place `at`: there at once when `placed`, at its first drawing or once a photo opened,

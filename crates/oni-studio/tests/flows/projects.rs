@@ -169,7 +169,8 @@ fn a_project_s_name_typed_keeps_its_keys_from_the_studio() {
     let root = Root::new("project-typed");
     common::roll(&root, &["A.tif", "B.tif"]);
     let typed = ["stroke cmd-a", "stroke R", "stroke 1", "stroke cmd-backspace", "stroke H", "wait 200", "stroke cmd-z", "stroke cmd-z", "wait 200", "stroke enter"];
-    let steps: Vec<&str> = ["wait 2500", "select 0", "menu NewProject", "wait 400"].into_iter().chain(typed).chain(["wait 600", "state typed"]).collect();
+    let key = ["wait 2500", "select 0", "project new", "wait 400", "project tab on", "wait 600", "select 0", "click project-new 0.5 0.5", "wait 400"];
+    let steps: Vec<&str> = key.into_iter().chain(typed).chain(["wait 600", "state typed"]).collect();
     common::run(&root, &steps, &[]);
 
     let state = root.state("typed");
@@ -177,7 +178,7 @@ fn a_project_s_name_typed_keeps_its_keys_from_the_studio() {
     assert!(medals.values().all(|m| m == "None"), "a digit typed in the name lays no medal: {medals:?}");
     assert_eq!(state["trashed"], serde_json::json!([]), "⌘⌫ in the name deletes the text, never the photo: {}", state["trashed"]);
     let names: Vec<_> = oni_library::project::load(&root.support()).projects.into_iter().map(|p| p.name).collect();
-    assert_eq!(names, ["R1"], "⌘⌫ cleared the name, ⌘Z took the H typed then gave the name back");
+    assert_eq!(names, ["Project 1", "R1"], "⌘⌫ cleared the name, ⌘Z took the H typed then gave the name back");
 }
 
 #[test]
@@ -191,6 +192,8 @@ fn a_new_project_is_undone_and_redone() {
     assert_eq!(oni_library::project::load(&root.support()).projects.len(), 1, "the redo makes the project again");
 }
 
+/// On the Projects tab, tiles dragged onto another project's row move there once asked; a press that starts the drag
+/// keeps the selection, a press and release alone narrows it.
 #[test]
 fn photos_dragged_onto_a_project_join_it_and_a_press_alone_narrows_the_selection() {
     let root = Root::new("project-drop");
@@ -201,9 +204,17 @@ fn photos_dragged_onto_a_project_join_it_and_a_press_alone_narrows_the_selection
         "project new",
         "wait 300",
         "select 1 2",
+        "project new",
+        "wait 300",
+        "project tab on",
+        "wait 800",
+        "select 0 1",
         "wait 300",
         "drop tile-1 project-0",
         "wait 600",
+        "state asked",
+        "click ask-key-0 0.5 0.5",
+        "wait 800",
         "state dropped",
         "click tile-2 0.5 0.5",
         "wait 300",
@@ -215,10 +226,13 @@ fn photos_dragged_onto_a_project_join_it_and_a_press_alone_narrows_the_selection
     ];
     common::run(&root, &steps, &[]);
 
-    let dropped = root.state("dropped");
-    assert_eq!(dropped["selected"], serde_json::json!([1, 2]), "the press that starts a drag keeps the selection");
-    let members = oni_library::project::load(&root.support()).projects.first().map(|p| p.members.len()).unwrap_or(0);
-    assert_eq!(members, 3, "A, made the project with, then B and C dragged onto it: {}", root.said());
+    let asked = root.state("asked");
+    assert_eq!(asked["shown_photos"], serde_json::json!(["B.tif", "C.tif", "A.tif"]), "the newest project's band first: {asked}");
+    assert_eq!(asked["selected"], serde_json::json!([0, 1]), "the press that starts a drag keeps the selection");
+    let file = oni_library::project::load(&root.support());
+    let sizes: Vec<usize> = file.projects.iter().map(|p| p.members.len()).collect();
+    assert_eq!(sizes, [3, 0], "B and C moved into the project A made: {}", root.said());
+    assert_eq!(root.state("dropped")["shown_photos"], serde_json::json!(["A.tif", "B.tif", "C.tif"]), "the empty project leaves the gallery");
     assert_eq!(root.state("pressed")["selected"], serde_json::json!([0]), "twin: a press and release with no drag selects the tile alone");
 }
 

@@ -217,13 +217,8 @@ impl Studio {
         }
     }
 
-    /// The stocks of `groups` under their brands, the chosen one checked, a press handing its key to `pick`; while the
-    /// list has its field, the field above them and only the stocks its words leave.
-    pub(crate) fn stock_rows(&self, prefix: &str, groups: Offered, chosen: Option<&str>, pick: Pick, cx: &Context<Self>) -> impl IntoElement {
-        self.stock_rows_under(prefix, self.listing.unwrap_or_default(), None, groups, chosen, pick, cx)
-    }
-
-    /// The menu `list` of `groups` under `head`, the card whose key drops it and a press on which keeps it open.
+    /// The menu `list` of `groups` under their brands and `head`, the card whose key drops it and a press on which keeps it
+    /// open; the chosen stock checked, a press handing its key to `pick`.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn stock_rows_under(
         &self,

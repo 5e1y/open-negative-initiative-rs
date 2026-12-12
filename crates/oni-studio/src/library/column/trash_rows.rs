@@ -3,7 +3,7 @@
 
 use super::head::Choice;
 use super::rows::cut_title;
-use super::{glyph, row};
+use super::{Lit, glyph, lit_row};
 use crate::app::popup::{Act, Entry, Popup, Spot};
 use crate::ds;
 use crate::ds::theme::{self, c, px};
@@ -11,29 +11,13 @@ use crate::studio::Studio;
 use gpui::{AnyElement, Context, Div, MouseButton, MouseDownEvent, Pixels, Point, SharedString, Stateful, div, prelude::*};
 use oni_engine::platform::{self, Platform};
 use oni_i18n::{tr, trn};
-use oni_library::paths;
-use std::collections::BTreeSet;
 
 /// The trash's own row in the navigator's folds, which keep it open or folded across launches.
 pub(crate) const TRASH_ROW: &str = "oni-trash";
 
-/// The folders the trash's photos were taken from, each with its photos: in the order `latest` lists them, latest
-/// first, then those it does not know yet.
-pub(crate) fn trash_folders(held: &BTreeSet<String>, latest: &[String]) -> Vec<(String, Vec<String>)> {
-    let mut folders: Vec<(String, Vec<String>)> = Vec::new();
-    let known = latest.iter().filter(|p| held.contains(*p));
-    for path in known.chain(held.iter().filter(|p| !latest.contains(p))) {
-        let folder = paths::parent(path);
-        match folders.iter_mut().find(|(f, _)| *f == folder) {
-            Some((_, photos)) => photos.push(path.clone()),
-            None => folders.push((folder, vec![path.clone()])),
-        }
-    }
-    folders
-}
-
 impl Studio {
-    /// The trash's row, then while it is open the folders its photos were taken from.
+    /// The trash's row, then while it is open the folders its photos were taken from, latest deletion first, each under
+    /// its name and the folders above it where two names clash; a folder whose disk is away greyed, the one pressed lit.
     pub(super) fn trash_rows(&self, cx: &Context<Self>) -> Vec<AnyElement> {
         let held = self.trash_held();
         let open = self.gallery.sides.nav.as_ref().is_some_and(|n| n.model.unfolded.contains(TRASH_ROW)) && !held.is_empty();
@@ -45,28 +29,56 @@ impl Studio {
             this.trash_folded(cx);
         }));
         let help = (!held.is_empty()).then(|| tr("Restore every photo in the ONI Trash").to_string());
-        let own = row(SharedString::from("oni-trash"), 0, self.gallery.trash_open).mt(px(theme::SPACE_SM)).group("oni-trash");
+        let own = lit_row(SharedString::from("oni-trash"), 0, self.trash_lit("")).mt(px(theme::SPACE_SM)).group("oni-trash");
         let own = own.child(chevron).child(glyph("trash")).child(div().flex_1().min_w_0().child(tr("ONI Trash")));
         let own = self.restoring(own, "oni-trash", help, Choice::RestoreAll, held.len(), cx);
-        // Its own row opens the trash and, pressed again, leaves it for the folder it hid.
-        let own = own.on_click(cx.listener(|this, _e, _w, cx| this.toggle_trash(cx)));
+        // Its own row opens the trash and picks it, as a folder's opens the folder; pressed again it stays open.
+        let own = own.on_click(cx.listener(|this, _e, _w, cx| this.trash_pressed(String::new(), cx)));
         let own = own.on_mouse_down(MouseButton::Right, cx.listener(|this, e: &MouseDownEvent, _w, cx| this.trash_menu(None, e.position, cx)));
         let mut rows = vec![own.into_any_element()];
         if !open {
             return rows;
         }
-        for (k, (folder, photos)) in trash_folders(&held, &self.projects.trashed).into_iter().enumerate() {
+        for (k, g) in self.trash_groups().into_iter().enumerate() {
             let id = format!("oni-trash-{k}");
-            let face = row(SharedString::from(id.clone()), 1, false).group(SharedString::from(id.clone())).child(div().w(px(theme::CHEVRON_ZONE)).flex_none());
-            let face = face.child(glyph("folder")).child(cut_title(&paths::name(&folder)));
-            let help = trn("Restore this photo", "Restore these {n} photos", photos.len() as u64).to_string();
-            let face = ds::Told::told(self.restoring(face, &id, Some(help), Choice::RestoreFolder(folder.clone()), photos.len(), cx), folder.clone());
-            let face = face.on_click(cx.listener(|this, _e, _w, cx| this.open_trash(cx)));
-            let asked = folder.clone();
-            let face = face.on_mouse_down(MouseButton::Right, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.trash_menu(Some(asked.clone()), e.position, cx)));
+            let (folder, n, title, trail) = (g.folder.clone(), g.entries.len(), g.heading_title(), g.trail());
+            let (away, lit) = (!self.folder_presence(&folder).is_present(), self.trash_lit(&folder));
+            let face = lit_row(SharedString::from(id.clone()), 1, lit).group(SharedString::from(id.clone())).child(div().w(px(theme::CHEVRON_ZONE)).flex_none());
+            let face = face.when(away, |d| d.text_color(c(theme::TEXT_TERTIARY)));
+            let trail = trail.map(|t| div().flex_none().text_color(c(theme::TEXT_TERTIARY)).child(format!("{t}/")));
+            let face = face.child(glyph("folder")).children(trail).child(cut_title(&title));
+            let help = trn("Restore this photo", "Restore these {n} photos", n as u64).to_string();
+            let face = ds::Told::told(self.restoring(face, &id, Some(help), Choice::RestoreFolder(folder.clone()), n, cx), folder.clone());
+            let pressed = folder.clone();
+            let face = face.on_click(cx.listener(move |this, _e, _w, cx| this.trash_pressed(pressed.clone(), cx)));
+            let face = face.on_mouse_down(MouseButton::Right, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.trash_menu(Some(folder.clone()), e.position, cx)));
             rows.push(face.into_any_element());
         }
         rows
+    }
+
+    /// Whether the trash's row of `folder`, `""` its own, was the one last pressed while the trash shows.
+    fn trash_picked(&self, folder: &str) -> bool {
+        self.gallery.trash_open && self.gallery.trash_picked.as_deref() == Some(folder)
+    }
+
+    /// How the trash's row of `folder` is lit, `""` its own: its own selected while the trash shows, a folder's held
+    /// once pressed, as it opens nothing of its own.
+    fn trash_lit(&self, folder: &str) -> Option<Lit> {
+        match folder {
+            "" => self.gallery.trash_open.then_some(Lit::Selected),
+            _ => self.trash_picked(folder).then_some(Lit::Held),
+        }
+    }
+
+    /// A trash row pressed: the trash opened with no photo picked, the row lit; the row lit pressed again changes nothing.
+    pub(crate) fn trash_pressed(&mut self, folder: String, cx: &mut Context<Self>) {
+        if self.trash_picked(&folder) {
+            return;
+        }
+        self.open_trash(cx);
+        self.gallery.trash_picked = Some(folder);
+        cx.notify();
     }
 
     /// A trash row's count, and under the hand its Restore key with what it restores said: the count while it holds none.
@@ -84,11 +96,21 @@ impl Studio {
         face.children(key).children(count)
     }
 
-    /// The trash's rows as the checks read them: whether open, then each folder's name and count.
+    /// The trash's rows as the checks read them: whether unfolded, then each folder's name, trail, count, whether its
+    /// disk answers and whether its row is lit; the gallery's bands and its column's key while the trash shows.
     pub(super) fn trash_state(&self) -> serde_json::Value {
         let open = self.gallery.sides.nav.as_ref().is_some_and(|n| n.model.unfolded.contains(TRASH_ROW));
-        let folders = trash_folders(&self.trash_held(), &self.projects.trashed).into_iter().map(|(f, p)| serde_json::json!({ "name": paths::name(&f), "count": p.len() }));
-        serde_json::json!({ "open": open, "count": self.trash_held().len(), "folders": folders.collect::<Vec<_>>() })
+        let folders = self.trash_groups().into_iter().map(|g| {
+            let (present, picked) = (self.folder_presence(&g.folder).is_present(), self.trash_picked(&g.folder));
+            let lit = self.trash_lit(&g.folder).map(|l| format!("{l:?}"));
+            serde_json::json!({ "name": g.heading_title(), "trail": g.trail(), "count": g.entries.len(), "present": present, "picked": picked, "lit": lit })
+        });
+        let shown = self.shown();
+        let bands = self.gallery.trash_open.then(|| self.gallery_bands(&shown).into_iter().map(|(t, c, p)| serde_json::json!([t, c, p.len()])).collect::<Vec<_>>());
+        let key = self.gallery.trash_open.then(|| self.trash_key().map(|(words, _)| words));
+        serde_json::json!({ "open": open, "count": self.trash_held().len(), "folders": folders.collect::<Vec<_>>(), "own_picked": self.trash_picked(""), "bands": bands, "key": key,
+            "own_lit": self.trash_lit("").map(|l| format!("{l:?}")),
+            "prepare_column": self.prepare_column_shown() })
     }
 
     /// The trash's chevron: its folders shown under it or folded away, kept across launches.
@@ -101,16 +123,17 @@ impl Studio {
         cx.notify();
     }
 
-    /// The trash's view opened, its own row and a folder's alike.
+    /// The trash's view opened, its own row and a folder's alike, the photos picked let go as a fresh opening's are.
     pub(crate) fn open_trash(&mut self, cx: &mut Context<Self>) {
         if !self.gallery.trash_open {
             self.toggle_trash(cx);
         }
+        self.selected.clear();
     }
 
     /// A folder's photos in the trash back in it, at once, as its row's key says.
     pub(crate) fn restore_trash_folder(&mut self, folder: &str, cx: &mut Context<Self>) {
-        let photos = trash_folders(&self.trash_held(), &self.projects.trashed).into_iter().find(|(f, _)| f == folder).map(|(_, p)| p);
+        let photos = self.trash_groups().into_iter().find(|g| g.folder == folder).map(|g| g.entries.into_iter().map(|e| e.path).collect());
         self.restore_paths(folder.to_string(), photos.unwrap_or_default(), cx);
     }
 
@@ -124,31 +147,16 @@ impl Studio {
                 vec![open, Entry::new(tr("Restore All…"), library(Choice::RestoreAll)).glyph("undo").enabled(!held.is_empty()).ruled(true)]
             }
             Some(folder) => {
-                let n = trash_folders(&held, &self.projects.trashed).into_iter().find(|(f, _)| *f == folder).map_or(0, |(_, p)| p.len());
+                let n = self.trash_groups().into_iter().find(|g| g.folder == folder).map_or(0, |g| g.entries.len());
+                let present = self.folder_presence(&folder).is_present();
                 vec![
                     Entry::new(tr("Open the ONI Trash"), library(Choice::OpenTrash)).glyph("trash"),
                     Entry::new(trn("Restore Photo", "Restore {n} Photos", n as u64), library(Choice::RestoreFolder(folder.clone()))).glyph("undo").ruled(true),
-                    Entry::new(platform::reveal(Platform::THIS), Act::RevealFolder(folder)).glyph("search"),
+                    Entry::new(platform::reveal(Platform::THIS), Act::RevealFolder(folder)).glyph("search").enabled(present),
                 ]
             }
         };
         self.popup = Some(Popup::new(Spot::At(at), entries, cx));
         cx.notify();
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_trash_lists_its_folders_latest_first() {
-        let held: BTreeSet<String> = ["/a/1.nef", "/a/2.nef", "/b/3.nef", "/c/4.nef"].map(String::from).into();
-        let latest = ["/b/3.nef", "/a/2.nef", "/a/1.nef"].map(String::from);
-        let folders = trash_folders(&held, &latest);
-        let laid: Vec<(&str, usize)> = folders.iter().map(|(f, p)| (f.as_str(), p.len())).collect();
-        assert_eq!(laid, [("/b", 1), ("/a", 2), ("/c", 1)], "the folder deleted from last first, one the index lacks after");
-        // Twin: in the paths' own order the folders would not stand latest first.
-        assert_ne!(trash_folders(&held, &[]).first().map(|(f, _)| f.as_str()), Some("/b"));
     }
 }

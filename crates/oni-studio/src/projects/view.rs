@@ -57,35 +57,34 @@ impl Studio {
         open.filter(|p| !self.gallery.tiles.contains_key(p)).for_each(|p| self.gallery.drawer.ask(&p));
     }
 
-    /// A photo of the tree: its project shown in the gallery and the photo picked there, a double click opening it;
-    /// beside a photo, that photo opened in the editor.
-    pub fn project_photo_clicked(&mut self, id: Id, path: &str, clicks: usize, cx: &mut Context<Self>) {
-        let beside = self.editing;
-        if self.projects.showing != Some(id) {
-            self.open_project(id, cx);
+    /// A photo of the tree: picked alone and shown in the gallery, the ring on it so the column describes its project, a
+    /// double click opening it; beside a photo, that photo opened in the editor.
+    pub fn project_photo_clicked(&mut self, path: &str, clicks: usize, cx: &mut Context<Self>) {
+        if self.projects.showing.is_none() {
+            self.show_projects(true, cx);
         }
-        self.projects.open = Some(id);
+        self.projects.open = None;
         let Some(i) = self.paths.iter().position(|p| p == path) else { return cx.notify() };
         if self.editing {
             self.walk_to(i, cx);
             return cx.notify();
         }
-        (self.selected, self.index) = (BTreeSet::from([i]), i);
-        if clicks >= 2 || beside {
+        (self.selected, self.index, self.gallery.aim) = (BTreeSet::from([i]), i, Some(i));
+        if clicks >= 2 {
             self.edit(cx);
         }
         cx.notify();
     }
 
-    /// The column's key, a project empty, and File > New Project, of the photos picked: the project made, its name
-    /// open to type.
+    /// The Projects tab's key, a project empty, its name open to type; File > New Project, of the photos picked, keeps
+    /// the tab shown and its name.
     pub fn new_project_named(&mut self, empty: bool, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(id) = self.new_project(empty, cx) {
+        if let Some(id) = self.new_project(empty, cx).filter(|_| empty && self.projects.tab) {
             self.rename_project(id, window, cx);
         }
     }
 
-    /// A scripted gesture on the projects: `new` of the photos picked, `empty` as the column's key, `open <i>`,
+    /// A scripted gesture on the projects: `new` of the photos picked, `empty` as the column's key, `tab on|off`, `open <i>`,
     /// `fold <i>`, `photo <i> <k>`, `add <i>`, `remove`, `rename <name>`, `describe <text>` or `delete`.
     pub fn project_step(&mut self, verb: &str, arg: &str, cx: &mut Context<Self>) {
         let nth = |s: &Studio, n: Option<usize>| n.and_then(|i| s.projects.file.projects.get(i)).map(|p| p.id);
@@ -94,16 +93,17 @@ impl Studio {
         match verb {
             "new" => drop(self.new_project(false, cx)),
             "empty" => drop(self.new_project(true, cx)),
+            "tab" => self.show_projects(arg == "on", cx),
             "open" => at(self).into_iter().for_each(|id| self.open_project(id, cx)),
             "fold" => at(self).into_iter().for_each(|id| self.project_folded(id, cx)),
             "photo" => {
-                let photo = at(self).and_then(|id| Some((id, self.tree_photos(id).get(*numbers.get(1)?)?.path.clone())));
-                photo.into_iter().for_each(|(id, path)| self.project_photo_clicked(id, &path, 1, cx));
+                let photo = at(self).and_then(|id| Some(self.tree_photos(id).get(*numbers.get(1)?)?.path.clone()));
+                photo.into_iter().for_each(|path| self.project_photo_clicked(&path, 1, cx));
             }
             "add" => at(self).into_iter().for_each(|id| self.join(id, self.picked_set(), cx)),
             "remove" => self.remove_from_project(cx),
             "rename" => self.projects.open.into_iter().for_each(|id| self.renamed(id, arg.to_string(), cx)),
-            "describe" => self.projects.showing.into_iter().for_each(|id| self.described(id, arg, cx)),
+            "describe" => self.described_project().into_iter().for_each(|id| self.described(id, arg, cx)),
             "delete" => self.projects.open.into_iter().for_each(|id| self.delete_project(id, cx)),
             _ => {}
         }

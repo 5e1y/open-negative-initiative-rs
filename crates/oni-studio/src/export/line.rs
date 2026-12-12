@@ -201,6 +201,9 @@ impl Studio {
         let running = self.export.running.is_some();
         let low = crate::export::screen::low_precision(l.low, l.paths.len());
         let shown = self.export.sheet.open.then(|| self.export_card_place().map(|(at, _)| at)).flatten();
-        serde_json::json!({ "rows": rows, "low": low, "folded": l.folded, "key": if running { tr("Exporting…").to_string() } else { key }, "card": shown })
+        let key = if running { tr("Exporting…").to_string() } else { key };
+        let sheet = self.on_contact_sheet().then(|| self.sheet_drawn().map(|(size, _)| size)).flatten();
+        let subtitle = self.export_subtitle();
+        serde_json::json!({ "rows": rows, "low": low, "folded": l.folded, "key": key, "card": shown, "sheet": sheet, "subtitle": subtitle })
     }
 }

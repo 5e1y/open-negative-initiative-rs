@@ -1,11 +1,12 @@
 //! Compare Before/After: the photo as a Reset lays it left of a split the hand moves, as it stands right of it; frames
 //! together compare on their sheet, each frame's before laid where it lies.
 
+use crate::ds::geom::probe;
+use crate::ds::keycap;
 use crate::ds::theme::{self, c, px};
 use crate::editor::navigate::Hold;
 use crate::studio::Studio;
 use gpui::{AnyElement, Context, CursorStyle, FontWeight, Pixels, Point, Window, div, prelude::*};
-use oni_i18n::tr;
 use oni_settings::PipelineSettings;
 
 impl Studio {
@@ -57,26 +58,28 @@ impl Studio {
         self.lay_split(Some((x / width).clamp(0.0, 1.0) as f32), cx);
     }
 
-    /// The split's guide over the canvas: its line, thicker and lit under the hand, the knob across its middle and each
-    /// side's name near its top; the line doubles under the hand, and the band around it shows it moves sideways.
+    /// The split's guide over the canvas: its line on a dark edge, thicker and lit under the hand or held, the knob across
+    /// its middle growing with it, and each side's name near its top; the band around it shows it moves sideways.
     pub fn split_guide(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let split = self.editor.split?;
         let ((w, h), scale) = self.canvas.read(cx).size.get();
         let (width, height) = (w as f32 / scale.max(1.0), h as f32 / scale.max(1.0));
         let x = (width * split).round();
-        let held = matches!(self.editor.hold, Some(Hold::Split));
-        let line = |held: bool| {
-            let (thick, ink) = if held { (2.0 * theme::GUIDE_LINE, theme::WHITE) } else { (theme::GUIDE_LINE, theme::GUIDE) };
-            div().absolute().top_0().h_full().left(px(((theme::SPLIT_GRAB - thick) / 2.0).round())).w(px(thick)).bg(c(ink))
-        };
+        let held = matches!(self.editor.hold, Some(Hold::Split)) || keycap::touch("split", true).over;
+        let (thick, ink) = if held { (2.0 * theme::GUIDE_LINE, theme::WHITE) } else { (theme::GUIDE_LINE, theme::GUIDE) };
+        let laid = |breadth: f32| div().absolute().top_0().h_full().left(px(((theme::SPLIT_GRAB - breadth) / 2.0).floor())).w(px(breadth));
+        let edge = laid(thick + 2.0 * theme::GUIDE_LINE).bg(c(theme::CONTRAST_EDGE));
+        let (before, after) = self.split_names();
         let name = |text: String, shift: f32| {
             let at = div().absolute().top(px(theme::SPACE_SM)).left(px(theme::SPLIT_GRAB / 2.0 + shift)).w(px(0.0)).flex().justify_center();
-            at.child(div().whitespace_nowrap().text_size(px(theme::LABEL_SIZE)).font_weight(FontWeight::SEMIBOLD).text_color(c(theme::TEXT)).child(text))
+            let text = div().whitespace_nowrap().text_size(px(theme::CAPTION_SIZE)).line_height(px(theme::CAPTION_LINE)).child(text);
+            at.child(text.font_weight(FontWeight::NORMAL).text_color(c(theme::TEXT)))
         };
         let knob = div().absolute().left(px(theme::SPLIT_GRAB / 2.0)).top(px(((height - theme::SLIDER_HEIGHT) / 2.0).round()));
-        let band = div().id("split").group("split").absolute().top_0().h_full().left(px(x - theme::SPLIT_GRAB / 2.0)).w(px(theme::SPLIT_GRAB));
-        let band = band.cursor(CursorStyle::ResizeLeftRight).child(line(held).group_hover("split", |s| s.w(px(2.0 * theme::GUIDE_LINE)).bg(c(theme::WHITE))));
+        let band = div().id("split").absolute().top_0().h_full().left(px(x - theme::SPLIT_GRAB / 2.0)).w(px(theme::SPLIT_GRAB));
+        let band = band.cursor(CursorStyle::ResizeLeftRight).child(keycap::sense("split".into(), false)).child(probe("split")).child(edge);
+        let band = band.child(laid(thick).bg(c(ink)).child(probe("split-line")));
         let band = band.child(knob.child(crate::ds::rail::handle("split", c(theme::KEYCAP), held)));
-        Some(band.child(name(tr("Before").to_string(), -theme::SPLIT_LABEL_INSET)).child(name(tr("After").to_string(), theme::SPLIT_LABEL_INSET)).into_any_element())
+        Some(band.child(name(before, -theme::SPLIT_LABEL_INSET)).child(name(after, theme::SPLIT_LABEL_INSET)).into_any_element())
     }
 }

@@ -16,6 +16,19 @@ pub fn fitted(sheet: &Sheet, room: (f32, f32)) -> (f64, (f64, f64)) {
 }
 
 impl Studio {
+    /// Every frame's shape in the export's order, once all are read: the sheet the file draws is laid on them.
+    pub(crate) fn sheet_shapes(&self) -> Option<Vec<(f64, f64)>> {
+        self.export.sheet.line.sizes.iter().copied().collect()
+    }
+
+    /// The contact sheet's pixels as its file draws them, and its first tile's longest side, once every shape is read.
+    pub(crate) fn sheet_drawn(&self) -> Option<((f64, f64), f64)> {
+        let sheet = laid(&self.sheet_shapes()?);
+        let (w, h) = sheet.drawn(1.0);
+        let &(_, _, tw, th) = sheet.pictures.first()?;
+        Some(((f64::from(w), f64::from(h)), tw.max(th)))
+    }
+
     /// The sheet as laid on the frames' shapes, a shape not yet read taken as 3:2's.
     fn sheet_laid(&self) -> Sheet {
         let shapes: Vec<(f64, f64)> = self.export.sheet.line.sizes.iter().map(|s| s.unwrap_or(UNKNOWN)).collect();

@@ -93,6 +93,81 @@ fn texts(source: &str, call: &str) -> Vec<Text> {
     out
 }
 
+/// The source without its test items: each `#[cfg(test)]` and the item it marks, a module of checks or a helper only
+/// they call, every other line kept.
+fn untested(source: &str) -> String {
+    const MARK: &str = "#[cfg(test)]";
+    let (mut out, mut at, mut kept) = (String::new(), 0, 0);
+    while at < source.len() {
+        if source[at..].starts_with(MARK) {
+            out.push_str(&source[kept..at]);
+            at = item_end(source, at + MARK.len());
+            kept = at;
+        } else {
+            at = past(source, at);
+        }
+    }
+    out + &source[kept..]
+}
+
+/// Where the item from `at` ends: past its `;` or the brace closing its first, read through its brackets and literals;
+/// at the brace closing what holds it, for an item last in a block.
+fn item_end(source: &str, mut at: usize) -> usize {
+    let mut depth = 0usize;
+    while at < source.len() {
+        match source.as_bytes()[at] {
+            b'(' | b'[' | b'{' => depth += 1,
+            b')' | b']' => depth = depth.saturating_sub(1),
+            b'}' if depth <= 1 => return at + depth,
+            b'}' => depth -= 1,
+            b';' if depth == 0 => return at + 1,
+            _ => {}
+        }
+        at = past(source, at);
+    }
+    source.len()
+}
+
+/// Where the code goes on from `at`: past a whole comment, string or character starting there, else past one character.
+fn past(source: &str, at: usize) -> usize {
+    let rest = &source[at..];
+    let end = |from: usize, close: &str| source[from..].find(close).map_or(source.len(), |n| from + n + close.len());
+    if rest.starts_with("//") {
+        return end(at, "\n");
+    }
+    if rest.starts_with("/*") {
+        return end(at + 2, "*/");
+    }
+    let unprefixed = rest.strip_prefix('b').unwrap_or(rest);
+    if let Some(raw) = unprefixed.strip_prefix('r') {
+        let hashes = raw.len() - raw.trim_start_matches('#').len();
+        if raw[hashes..].starts_with('"') {
+            return end(source.len() - raw.len() + hashes + 1, &format!("\"{}", "#".repeat(hashes)));
+        }
+    }
+    let mut chars = rest.char_indices().skip(1);
+    match rest.chars().next() {
+        Some('"') => {
+            while let Some((i, c)) = chars.next() {
+                match c {
+                    '\\' => _ = chars.next(),
+                    '"' => return at + i + 1,
+                    _ => {}
+                }
+            }
+            source.len()
+        }
+        // A character, its escape read whole; else a lifetime's mark.
+        Some('\'') => match (chars.next(), chars.next()) {
+            (Some((_, '\\')), Some((i, _))) => end(at + i + 1, "'"),
+            (Some((_, _)), Some((i, '\''))) => at + i + 1,
+            _ => at + 1,
+        },
+        Some(c) => at + c.len_utf8(),
+        None => source.len(),
+    }
+}
+
 /// Every text of the sources, each once, in the order first met, with the files that use it.
 fn sources() -> Vec<(Text, BTreeSet<String>)> {
     let root = root();
@@ -111,11 +186,10 @@ fn sources() -> Vec<(Text, BTreeSet<String>)> {
         files(&root.join(dir), "rs", &mut rust);
     }
     for file in &rust {
-        let source = std::fs::read_to_string(file).unwrap();
-        // A module's checks hold no text the app shows.
-        let source = source.split("#[cfg(test)]").next().unwrap_or_default();
+        // A module's checks hold no text the app shows, but what follows a test-only item still does.
+        let source = untested(&std::fs::read_to_string(file).unwrap());
         for call in ["tr(", "tr!(", "trc(", "trn(", "marked("] {
-            texts(source, call).into_iter().for_each(|t| add(t, file));
+            texts(&source, call).into_iter().for_each(|t| add(t, file));
         }
     }
     found
@@ -235,6 +309,35 @@ fn the_extraction_reads_rust_calls_and_skips_longer_names() {
     assert_eq!(texts(rust, "trn("), vec![("{n} roll".to_string(), Some("{n} rolls".to_string()))]);
     // Twin: a reader blind to the name before the call would take `attr("no")` as a text.
     assert!(!texts(rust, "tr(").iter().any(|(t, _)| t == "no"));
+}
+
+#[test]
+fn a_test_item_is_skipped_alone_and_what_follows_it_is_read() {
+    let rust = r##"
+#[cfg(test)]
+pub(crate) fn later(at: Vec<[u8; 2]>) -> &'static str { if at.is_empty() { "{" } else { '}'.to_string(); r#"}"# } }
+
+pub fn write() { tr!("{file} cannot be read", file = f); }
+
+#[cfg(test)]
+mod tests;
+
+fn shown() { trn("{n} roll", "{n} rolls", n); }
+
+#[cfg(test)]
+mod checks {
+    fn check() { tr("Checked"); let s = "}"; }
+}
+"##;
+    let read = untested(rust);
+    assert_eq!(texts(&read, "tr!("), vec![("{file} cannot be read".to_string(), None)], "a text after a test helper is read:\n{read}");
+    assert_eq!(texts(&read, "trn("), vec![("{n} roll".to_string(), Some("{n} rolls".to_string()))], "and one after a test module declared");
+    assert!(texts(&read, "tr(").is_empty(), "a check's own text is not read: {read}");
+    // Twin: the whole source past its first test mark, as a split there reads it, loses the helper's neighbours.
+    let split = rust.split("#[cfg(test)]").next().unwrap_or_default();
+    assert!(texts(split, "tr!(").is_empty(), "a reader stopping at the first mark misses the text after it");
+    let last = "fn a() {\n    #[cfg(test)]\n    fn b() {}\n}\nfn c() { tr(\"After\"); }";
+    assert_eq!(texts(&untested(last), "tr("), vec![("After".to_string(), None)], "an item last in a block ends with it");
 }
 
 #[test]

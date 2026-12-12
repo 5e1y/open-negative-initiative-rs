@@ -67,11 +67,20 @@ pub struct Studio {
 }
 
 impl Studio {
-    /// A sheet holds the keys while it is open, Escape closing it.
+    /// A sheet holds the keys while it is open, Escape closing it: those the menus count, the export's and a menu's.
     pub fn sheet_up(&self) -> bool {
-        let (settings, export, presets) = (self.settings_sheet.open, self.export.sheet.open, self.shelf.editor.is_some() || self.shelf.saving.is_some());
-        let copying = self.editor.copying.rows.is_some();
-        settings || export || presets || copying || self.kit.picking || self.report_open() || self.popup.is_some() || self.ask.is_some() || self.stock_sheet_open()
+        self.sheets_shown() || self.export.sheet.open || self.popup.is_some()
+    }
+
+    /// Escape under the sheets: the kept edits kept for now, the new format's sheet read, the DNG's job stopped short of
+    /// its choice, else every other sheet closed.
+    fn sheet_escaped(&mut self, cx: &mut Context<Self>) {
+        match (self.unsaved_named().is_some(), self.migrating.sheet, self.converting_shown()) {
+            (true, _, _) => self.unsaved_answered(None, cx),
+            (_, true, _) => self.migration_read(cx),
+            (_, _, true) => self.dng_escaped(cx),
+            _ => self.close_sheets(cx),
+        }
     }
 
     /// The open photo's path; none on a gallery that shows no photo.
@@ -143,7 +152,7 @@ impl Studio {
         let failure = self.store.flush();
         self.journal_settled();
         if let Some(failure) = failure {
-            self.notice.tell("", reader::said(&failure));
+            self.say_in_status(reader::said(&failure), cx);
             cx.notify();
         }
     }
@@ -158,7 +167,6 @@ impl Studio {
             return cx.notify();
         }
         self.index = next;
-        self.editor.reading = None;
         if self.waits_on_prepare(next) {
             // A photo whose roll waits on a Prepare opens nothing: the gallery comes back on it, its column on the film
             // saying what to do, so no notice says it twice.
@@ -200,7 +208,7 @@ impl Studio {
         self.redraw_written();
         match &opened {
             Ok(_) => self.journal_opened(),
-            Err(e) => self.notice.tell("", reader::said(&e.to_string())),
+            Err(e) => self.say_in_status(reader::said(&e.to_string()), cx),
         }
         self.arm_for_tab();
         self.opening_shown(cx);
@@ -249,7 +257,7 @@ impl Studio {
                     }
                     Some(_) => cx.notify(),
                     None => {
-                        this.notice.tell("", oni_i18n::tr("Auto found nothing to read on this photo."));
+                        this.say_in_status(oni_i18n::tr("Auto found nothing to read on this photo."), cx);
                         cx.notify();
                     }
                 }
@@ -263,15 +271,24 @@ impl Studio {
         // A key the window takes is claimed, so the menu item printing it never acts on it a second time.
         cx.stop_propagation();
         match (k.key.as_str(), k.modifiers.platform, k.modifiers.shift, self.editing) {
+            // Tab walks the controls, Shift-Tab back, inside the top sheet while one stands.
+            ("tab", false, back, _) if !(k.modifiers.control || k.modifiers.alt || self.wrapped.shown || self.welcome.is_some() || self.popup.is_some()) => {
+                crate::ds::keycap::focus::walk(back, &self.focus, window, cx)
+            }
             // A question holds every key, a field behind it included.
             _ if self.ask.is_some() => self.ask_key(k, e.is_held, cx),
+            // An open help card is the innermost thing Escape closes.
+            ("escape", false, _, _) if crate::help::card::open_subject().is_some() => crate::help::card::close(window),
             // A field typed in keeps its keys.
             _ if crate::ds::text_field::typing(window) => cx.propagate(),
+            // The colour-space chooser closes on Escape wherever the keyboard lies, as a popover does.
+            ("escape", false, _, _) if self.export.sheet.chooser.is_some() => self.close_space_chip(window, cx),
+            // The colour-space chooser closes on Escape wherever the keyboard lies, as a popover does.
             // Save a Preset saves on Return and puts itself away on Escape.
             ("enter", false, _, _) if self.shelf.saving.is_some() => self.confirm_save(window, cx),
             ("escape", false, _, _) if self.shelf.saving.is_some() => self.cancel_save(window, cx),
             // The sheet holds the keys while it is open, Escape closing it.
-            (key, false, _, _) if self.sheet_up() => drop((key == "escape").then(|| self.close_sheets(cx))),
+            (key, false, _, _) if self.sheet_up() => drop((key == "escape").then(|| self.sheet_escaped(cx))),
             // A menu dropped holds the keys its field does not take.
             (key, false, _, _) if self.stock_menu_open() => self.stock_menu_key(key, cx),
             (key, false, _, _) if self.wrapped.shown || self.welcome.is_some() => self.overlay_key(key, window, cx),

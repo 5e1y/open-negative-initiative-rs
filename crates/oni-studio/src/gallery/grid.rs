@@ -28,9 +28,22 @@ fn span(from: f32, to: f32, top: f32) -> (f32, f32) {
     (a, b - a)
 }
 
+/// The grid's scroller, its handle holding the scroll a drag of the knob lays.
+const KNOB: &str = "gallery-grid";
+
 impl Studio {
-    /// The grid's layout for `width` laid on the photos shown, the scroll kept inside it and a photo aimed at revealed.
+    /// The grid's layout for `width` laid on the photos shown, the scroll kept inside it and a photo aimed at revealed;
+    /// a drag of the knob scrolls it, and the knob follows every other scroll.
     pub(crate) fn lay_grid(&mut self, width: f32) {
+        let knob = crate::ds::scroller::handle(KNOB);
+        let dragged = -f32::from(knob.offset().y);
+        if dragged != self.gallery.knob {
+            self.gallery.scroll = dragged;
+        }
+        // A flight landed, or whose photo another folder laid in the gallery took away, is over.
+        if self.gallery.homing.as_ref().is_some_and(|h| h.travel.gone().is_none() || self.paths.get(h.index) != Some(&h.path)) {
+            self.gallery.homing = None;
+        }
         let shown = self.shown();
         let bands = self.gallery_bands(&shown);
         let counts: Vec<(String, String, usize)> = bands.iter().map(|(t, c, b)| (t.clone(), c.clone(), b.len())).collect();
@@ -42,6 +55,9 @@ impl Studio {
             self.gallery.scroll = laid.layout.reveal(aim, self.gallery.scroll, viewport).unwrap_or(self.gallery.scroll);
         }
         self.gallery.scroll = laid.layout.clamped(self.gallery.scroll, viewport);
+        // A scroll is no length laid: the trackpad leaves it between points.
+        knob.set_offset(gpui::point(gpui::px(0.0), gpui::px(-self.gallery.scroll)));
+        self.gallery.knob = -f32::from(knob.offset().y);
         self.gallery.laid = Some(laid);
         self.view_asked();
     }
@@ -93,10 +109,13 @@ impl Studio {
         .size_full();
         let mut grid = div().id("gallery").relative().size_full().overflow_hidden().child(room).child(crate::ds::geom::probe("gallery"));
         grid = grid.on_scroll(cx.listener(|this, e: &ScrollEvent, w, cx| this.grid_scrolled(e, w, cx)));
-        // A press on the ground between the tiles picks none, and the Kit takes the roll's column.
+        // A press on the ground between the tiles picks none and, outside the ONI Trash, lets the anchor go; in a folder
+        // the Kit takes the roll's column.
         grid = grid.on_mouse_down(MouseButton::Left, cx.listener(|this, _e, _w, cx| {
             this.selected.clear();
-            this.gallery.kit_asked = true;
+            this.chosen_in_gallery();
+            this.gallery.let_go |= !this.gallery.trash_open;
+            this.gallery.kit_asked |= !this.gallery.trash_open && this.projects.showing.is_none();
             cx.notify();
         }));
         if let Some(laid) = self.gallery.laid.as_ref() {
@@ -105,6 +124,7 @@ impl Studio {
             grid = grid.children(laid.layout.headers(top, viewport).map(|b| self.band_heading(laid, b, top, false, window, cx)));
             grid = grid.children(cells.filter_map(|k| self.cell(laid, k, top, cx)));
             grid = grid.children(laid.layout.pinned(top).map(|(b, _)| self.band_heading(laid, b, top, true, window, cx)));
+            grid = grid.child(crate::ds::scroller::over(KNOB, laid.layout.height));
         }
         grid.children(self.empty_grid(cx)).into_any_element()
     }
@@ -116,7 +136,8 @@ impl Studio {
         let frame = laid.layout.frame(k)?;
         let (x, w) = span(frame.x, frame.x + laid.layout.tile.0, 0.0);
         let (y, h) = span(frame.y, frame.y + laid.layout.tile.1, top);
-        let carried = self.carried(i);
+        // A drag lands only beside a project's photos, so the archive and the ONI Trash start none.
+        let ghost = self.projects.showing.is_some().then(|| self.ghost(path));
         let group = SharedString::from(format!("tile-group-{i}"));
         let mut tile = div()
             .id(SharedString::from(format!("tile-{i}")))
@@ -137,18 +158,22 @@ impl Studio {
                 let plain = e.modifiers == Modifiers::default();
                 if e.modifiers.control {
                     this.tile_menu(i, e.position, cx)
-                } else if !this.press_kept(i, e.click_count, plain) {
+                } else if this.press_kept(i, e.click_count, plain) {
+                    this.gallery.cursor = Some(i);
+                } else {
                     this.pick(i, e.click_count, e.modifiers, cx)
                 }
             }))
             .on_mouse_up(MouseButton::Left, cx.listener(move |this, _e, _w, cx| this.released(i, cx)))
-            .on_drag(crate::gallery::tile_drag::Dragged(i), move |_d, _at, _w, cx| cx.new(|_| crate::gallery::tile_drag::Badge(carried)))
+            .when_some(ghost, |d, ghost| d.on_drag(crate::gallery::tile_drag::Dragged(i), move |_d, at, _w, cx| cx.new(|_| ghost.clone().held(at))))
             .child(crate::ds::geom::probe(format!("tile-{i}")))
             .on_mouse_down(MouseButton::Right, cx.listener(move |this, e: &MouseDownEvent, _w, cx| {
                 cx.stop_propagation();
                 this.tile_menu(i, e.position, cx);
             }));
-        if let Some(t) = self.gallery.tiles.get(path) {
+        // The photo flying home from the editor covers its tile, blank under it until it lands.
+        let covered = self.gallery.homing.as_ref().is_some_and(|h| h.index == i && h.travel.gone().is_some());
+        if let Some(t) = self.gallery.tiles.get(path).filter(|_| !covered) {
             self.gallery.tiles.seen(path);
             // An image paints its own corners: the cell's rounding clips nothing.
             let faded = if self.gallery.away.contains_key(path) { marks::FADED } else { 1.0 };
@@ -158,7 +183,7 @@ impl Studio {
         if self.selected.contains(&i) {
             tile = tile.child(marks::selected());
         }
-        if self.gallery.cursor == Some(i) {
+        if self.cursor() == Some(i) {
             tile = tile.child(marks::focused());
         }
         tile = tile.child(marks::hovered().invisible().group_hover(group, |s| s.visible()));

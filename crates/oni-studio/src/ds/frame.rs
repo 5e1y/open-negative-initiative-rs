@@ -1,8 +1,8 @@
-//! A frame drawn over a picture, the crop's and the measuring window's: the outside veiled, a bracket at each corner
-//! and a bar across each edge, a cursor at each handle; and the handle a press takes.
+//! A frame drawn over a picture, the crop's and the measuring window's: the outside veiled or hatched, a bracket at each
+//! corner and a bar across each edge, a cursor at each handle; and the handle a press takes.
 
 use crate::ds::theme::{self, c, px};
-use gpui::{AnyElement, CursorStyle, div, prelude::*};
+use gpui::{AnyElement, App, Bounds, ContentMask, CursorStyle, Div, PathBuilder, Pixels, Window, canvas, div, point, prelude::*, size};
 use oni_settings::geometry::handles::Handle;
 
 /// How near a corner or an edge a press takes it, in points.
@@ -26,17 +26,82 @@ pub fn handle_at((x, y, w, h): (f64, f64, f64, f64), p: (f64, f64)) -> Option<Ha
     })
 }
 
+/// A box at `(l, t)` of `(wd, ht)`, each edge on a whole point so the veils and marks laid side by side still meet.
+fn at(l: f64, t: f64, wd: f64, ht: f64) -> Div {
+    let (l0, t0, r, b) = (l.round(), t.round(), (l + wd.max(0.0)).round(), (t + ht.max(0.0)).round());
+    div().absolute().left(px(l0 as f32)).top(px(t0 as f32)).w(px((r - l0) as f32)).h(px((b - t0) as f32))
+}
+
+/// The four bands outside a frame shown at `(x, y, w, h)` in a box `(cw, ch)`: above, below, left and right of it.
+fn outside((x, y, w, h): (f64, f64, f64, f64), (cw, ch): (f64, f64)) -> [(f64, f64, f64, f64); 4] {
+    [(0.0, 0.0, cw, y), (0.0, y + h, cw, ch - y - h), (0.0, y, x, h), (x + w, y, cw - x - w, h)]
+}
+
 /// A frame shown at `(x, y, w, h)` in a box `(cw, ch)`: the outside veiled, the crop's thirds, its border, a bracket in
 /// each corner and a bar across each edge's middle, each on a dark edge so it reads over any photo, and a cursor at each.
 /// The handle under the hand, `active`, thickens its marks and lights the border; `held` closes the body's hand.
-pub fn marks((x, y, w, h): (f64, f64, f64, f64), (cw, ch): (f64, f64), crop: bool, active: Option<Handle>, held: bool) -> Vec<AnyElement> {
-    // Each edge on a whole point, so the veils and marks laid side by side still meet.
-    let at = |l: f64, t: f64, wd: f64, ht: f64| {
-        let (l0, t0, r, b) = (l.round(), t.round(), (l + wd.max(0.0)).round(), (t + ht.max(0.0)).round());
-        div().absolute().left(px(l0 as f32)).top(px(t0 as f32)).w(px((r - l0) as f32)).h(px((b - t0) as f32))
+pub fn marks(frame: (f64, f64, f64, f64), room: (f64, f64), crop: bool, active: Option<Handle>, held: bool) -> Vec<AnyElement> {
+    let mut marks: Vec<AnyElement> = outside(frame, room).into_iter().map(|(l, t, wd, ht)| at(l, t, wd, ht).bg(c(theme::CROP_SCRIM)).into_any_element()).collect();
+    marks.extend(framed(frame, crop, active, held));
+    marks
+}
+
+/// The measuring window as Prepare lays it over a whole frame: its outside hatched in its ink rather than veiled, so the
+/// film's border it leaves out reads apart from what it measures, then its marks.
+pub fn hatched(frame: (f64, f64, f64, f64), room: (f64, f64), active: Option<Handle>, held: bool) -> Vec<AnyElement> {
+    let mut marks = vec![hatch(outside(frame, room))];
+    marks.extend(framed(frame, false, active, held));
+    marks
+}
+
+/// The hatch's tile and stroke, and the share of the window's ink it is drawn at, the film showing through it.
+const HATCH_TILE: f64 = 12.0;
+const HATCH_STROKE: f32 = 2.0;
+const HATCH_INK: f32 = 0.6;
+
+/// `bands` hatched with stripes rising to the right, each on a dark shade a point below, anchored on the box's corner
+/// so they hold still as the window moves.
+fn hatch(bands: [(f64, f64, f64, f64); 4]) -> AnyElement {
+    let paint = move |bounds: Bounds<Pixels>, (): (), window: &mut Window, _: &mut App| {
+        let o = bounds.origin;
+        let on = |x: f64, y: f64| point(o.x + gpui::px(x as f32), o.y + gpui::px(y as f32));
+        for band in bands.into_iter().filter(|b| b.2 > 0.0 && b.3 > 0.0) {
+            let mask = ContentMask { bounds: Bounds::new(on(band.0, band.1), size(gpui::px(band.2 as f32), gpui::px(band.3 as f32))) };
+            window.with_content_mask(Some(mask), |window| {
+                for (drop, ink) in [(1.0, c(theme::CONTRAST_IDLE)), (0.0, theme::brand::faded(theme::WINDOW_INK, HATCH_INK))] {
+                    let mut path = PathBuilder::stroke(gpui::px(HATCH_STROKE));
+                    for ((x0, y0), (x1, y1)) in stripes(band) {
+                        path.move_to(on(x0, y0 + drop));
+                        path.line_to(on(x1, y1 + drop));
+                    }
+                    if let Ok(path) = path.build() {
+                        window.paint_path(path, ink);
+                    }
+                }
+            });
+        }
     };
-    let veil = |l, t, wd, ht| at(l, t, wd, ht).bg(c(theme::CROP_SCRIM)).into_any_element();
-    let mut marks = vec![veil(0.0, 0.0, cw, y), veil(0.0, y + h, cw, ch - y - h), veil(0.0, y, x, h), veil(x + w, y, cw - x - w, h)];
+    canvas(|_, _, _| (), paint).absolute().top_0().left_0().size_full().into_any_element()
+}
+
+/// The stripes x + y = a tile's multiple crossing the band `(l, t, w, h)`, each from below its foot to past its head.
+fn stripes((l, t, w, h): (f64, f64, f64, f64)) -> Vec<((f64, f64), (f64, f64))> {
+    let (first, last) = (((l + t) / HATCH_TILE).floor() as i64, ((l + w + t + h) / HATCH_TILE).ceil() as i64);
+    let reach = HATCH_TILE;
+    (first..=last).map(|n| n as f64 * HATCH_TILE).map(|s| ((s - t - h - reach, t + h + reach), (s - t + reach, t - reach))).collect()
+}
+
+/// A badge of `text` centred on `bx`, its foot on `by`, over a picture, as a step's keys are told under its frame.
+pub fn badge(text: String, (bx, by): (f64, f64)) -> AnyElement {
+    let badge = div().px(px(theme::SPACE_SM)).py(px(theme::SPACE_XS / 2.0)).rounded(theme::radius_badge()).bg(c(theme::FLAT)).whitespace_nowrap();
+    let badge = badge.text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT)).child(text);
+    let anchor = div().absolute().left(px(bx.round() as f32)).top(px(by.round() as f32)).w(px(0.0)).h(px(0.0)).flex().items_end().justify_center();
+    anchor.child(badge).into_any_element()
+}
+
+/// A frame's crop thirds, border, brackets, bars and cursors over its outside, as `marks` says.
+fn framed((x, y, w, h): (f64, f64, f64, f64), crop: bool, active: Option<Handle>, held: bool) -> Vec<AnyElement> {
+    let mut marks = Vec::new();
     let (line, edge) = (f64::from(theme::GUIDE_LINE), c(theme::CONTRAST_EDGE));
     for k in [1.0, 2.0].into_iter().filter(|_| crop) {
         let (gx, gy) = (x + w * k / 3.0, y + h * k / 3.0);
@@ -104,5 +169,19 @@ mod tests {
         // Twin: a press past the reach outside the frame takes nothing, beside an edge but off its length too.
         assert_eq!(handle_at(frame, (60.0, 250.0)), None);
         assert_eq!(handle_at(frame, (92.0, 450.0)), None);
+    }
+
+    /// Every stripe through a band crosses it on the box's tile, the band's corners between the first and the last.
+    #[test]
+    fn the_hatch_crosses_every_band_on_the_tile_s_multiples() {
+        let band = (30.0, 50.0, 100.0, 40.0);
+        let lines = stripes(band);
+        let sums: Vec<f64> = lines.iter().map(|((x, y), _)| x + y).collect();
+        assert!(sums.iter().all(|s| (s / HATCH_TILE).fract() == 0.0), "{sums:?}");
+        assert!(lines.iter().all(|((x0, y0), (x1, y1))| (x0 + y0 - x1 - y1).abs() < 1e-9 && *y0 > 90.0 && *y1 < 50.0));
+        let (low, high) = (sums[0], sums[sums.len() - 1]);
+        assert!(low <= 30.0 + 50.0 && high >= 130.0 + 90.0, "every corner of the band lies between the stripes");
+        let on_band: Vec<f64> = (0..3).map(|n| 30.0 + 50.0 + f64::from(n) * HATCH_TILE).collect();
+        assert!(on_band.iter().any(|s| (s / HATCH_TILE).fract() != 0.0), "twin: stripes anchored on the band drift with it");
     }
 }

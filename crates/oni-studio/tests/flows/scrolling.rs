@@ -5,7 +5,7 @@ use crate::common::{self, Root};
 use serde_json::Value;
 
 fn blocks(state: &Value) -> &Value {
-    &state["scrollers"]["blocks"]
+    &state["scrollers"]["blocks-Colour"]
 }
 
 fn offset(state: &Value, key: &str) -> f64 {
@@ -64,13 +64,13 @@ fn the_panels_scroller_shows_under_the_hand_and_pages_on_its_track() {
         "hover card 0.5 0.5",
         "wait 1200",
         "state rest",
-        "hover blocks 0.99 0.5",
+        "hover blocks-Colour 0.99 0.5",
         "wait 400",
         "state near",
         "hover card 0.5 0.5",
         "wait 1200",
         "state away",
-        "click blocks 0.99 0.97",
+        "click blocks-Colour 0.99 0.97",
         "wait 400",
         "state paged",
     ];
@@ -84,4 +84,22 @@ fn the_panels_scroller_shows_under_the_hand_and_pages_on_its_track() {
     assert!(offset(&away) == 0.0 && offset(&paged) > 100.0, "a press below the knob pages down: {} then {}", offset(&away), offset(&paged));
     // Twin: the press reached the scroller alone, so the blocks under the strip took no click and the page moved.
     assert_ne!(offset(&paged), offset(&away));
+}
+
+/// Each tab scrolls on its own: the Roll tab opens on its top while the Colour tab, left at its foot, comes back there.
+#[test]
+fn each_tab_comes_back_where_it_was_scrolled() {
+    let root = Root::new("scroller-tabs");
+    common::roll(&root, &["A.tif"]);
+    let steps = [
+        "wait 2000", "edit", "until shown 4000", "wait 500", "scroll blocks-Colour 4000", "wait 600", "state down", "tab roll", "wait 900",
+        "state roll", "tab colour", "wait 900", "state back",
+    ];
+    common::run(&root, &steps, &[]);
+    let (down, roll, back) = (root.state("down"), root.state("roll"), root.state("back"));
+    assert!(offset(&down, "blocks-Colour") > 100.0, "the Colour tab scrolled to its foot: {}\n{}", down["scrollers"], root.said());
+    assert_eq!(offset(&roll, "blocks-Roll"), 0.0, "the Roll tab opens on its own top: {}", roll["scrollers"]);
+    assert_eq!(offset(&back, "blocks-Colour"), offset(&down, "blocks-Colour"), "back on Colour, where it was left: {}", back["scrollers"]);
+    // Twin: one scroll shared by the tabs would read the same offset on both.
+    assert_ne!(offset(&roll, "blocks-Roll"), offset(&back, "blocks-Colour"));
 }

@@ -24,29 +24,39 @@ pub(super) fn all() -> Vec<Param> {
     let gains = Formula::Kernel { kernel: "stage47", equation: "each channel's light × 2^EV before its window is read" };
     let levels = Formula::Kernel { kernel: "negative", equation: "each channel's own window, its black and white, then its shadows, mids and highlights on its tone share" };
     let ceiling = Formula::Kernel { kernel: "inversion", equation: "the densest a channel is read to, the top of every window" };
-    let gain = |id, label, knob| slider(id, label, FILTRATION, Stage::Window, gains, Slider::on(knob, Gains::RANGE, Readout::Stops)).rest(Rest::Gains);
+    let gain = |id, label, knob, fill| {
+        slider(id, label, FILTRATION, Stage::Window, gains, Slider { fill, ..Slider::on(knob, Gains::RANGE, Readout::Stops) }).rest(Rest::Gains)
+    };
+    let fringe = |id, label, knob, c| {
+        slider(id, label, LENS, Stage::Frame, map, Slider { fill: bipolar(c), ..Slider::on(knob, LensCorrection::RANGE, Readout::SignedWhole) }).shown(digital)
+    };
     let range = oni_settings::axis::density_axis::mosaic_range();
     vec![
         slider("flat.amount", oni_i18n::marked("Amount"), FLAT, Stage::Capture, flat, Slider::on(Knob::FlatFieldAmount, FlatField::AMOUNT_RANGE, Readout::Percent))
-            .clears(|s| s.flat_field = FlatField::default()),
+            .clears(|s| s.flat_field = FlatField::default())
+            .shown(scanned),
         slider("flat.temperature", oni_i18n::marked("Temperature"), FLAT, Stage::Capture, flat, Slider::on(Knob::FlatFieldTemperature, FlatField::COLOUR_RANGE, Readout::SignedPercent))
             .axis(Axis::Warmth)
-            .shown(coloured),
-        slider("flat.tint", oni_i18n::marked("Tint"), FLAT, Stage::Capture, flat, Slider::on(Knob::FlatFieldTint, FlatField::COLOUR_RANGE, Readout::SignedPercent)).axis(Axis::Tint).shown(coloured),
+            .shown(scanned_colour),
+        slider("flat.tint", oni_i18n::marked("Tint"), FLAT, Stage::Capture, flat, Slider::on(Knob::FlatFieldTint, FlatField::COLOUR_RANGE, Readout::SignedPercent))
+            .axis(Axis::Tint)
+            .shown(scanned_colour),
         // A file naming no colour profile is read as sRGB until the hand names the encoding its scanner wrote.
         choice("scan.encoding", oni_i18n::marked("Read as"), PROFILE, Stage::Decode, encoding, encodings()).shown(undeclared).clears(|s| s.source_encoding = None),
         // On, LibRaw's matrix carries the camera's colours into ONI's; a film's RAW rests off it, a digital photo's on it.
         switch("camera.matrix", oni_i18n::marked("Camera colour matrix"), MATRIX, Stage::Decode, matrix, matrix_switch()).shown(mosaic),
         slider("lens.distortion", oni_i18n::marked("Distortion"), LENS, Stage::Frame, map, Slider::on(Knob::LensDistortion, LensCorrection::RANGE, Readout::SignedWhole)).shown(digital),
-        slider("lens.red", oni_i18n::marked("Red fringe"), LENS, Stage::Frame, map, Slider::on(Knob::LensRed, LensCorrection::RANGE, Readout::SignedWhole)).shown(digital),
-        slider("lens.blue", oni_i18n::marked("Blue fringe"), LENS, Stage::Frame, map, Slider::on(Knob::LensBlue, LensCorrection::RANGE, Readout::SignedWhole)).shown(digital),
+        fringe("lens.red", oni_i18n::marked("Red fringe"), Knob::LensRed, Channel::Red),
+        fringe("lens.blue", oni_i18n::marked("Blue fringe"), Knob::LensBlue, Channel::Blue),
         slider("lens.vignetting", oni_i18n::marked("Vignetting"), LENS, Stage::Capture, falloff, Slider::on(Knob::LensVignetting, LensCorrection::RANGE, Readout::SignedWhole)).shown(digital),
         // A slide moves its cast on two axes, never turned; a negative's three layers each, its ends swapped.
-        gain("filtration.temperature", oni_i18n::marked("Blue ↔ Amber"), Knob::GainTemperature).shown(slide),
-        gain("filtration.tint", oni_i18n::marked("Magenta ↔ Green"), Knob::GainTint).shown(slide),
-        gain("filtration.red", oni_i18n::marked("Cyan ↔ Red"), Knob::Gain(Channel::Red)).shown(not_slide).turned(oni_i18n::marked("Red ↔ Cyan")),
-        gain("filtration.green", oni_i18n::marked("Magenta ↔ Green"), Knob::Gain(Channel::Green)).shown(not_slide).turned(oni_i18n::marked("Green ↔ Magenta")),
-        gain("filtration.blue", oni_i18n::marked("Yellow ↔ Blue"), Knob::Gain(Channel::Blue)).shown(not_slide).turned(oni_i18n::marked("Blue ↔ Yellow")),
+        gain("filtration.temperature", oni_i18n::marked("Blue ↔ Amber"), Knob::GainTemperature, Fill::Bipolar(Hue::Blue, Hue::Yellow)).shown(slide),
+        gain("filtration.tint", oni_i18n::marked("Magenta ↔ Green"), Knob::GainTint, bipolar(Channel::Green)).shown(slide),
+        gain("filtration.red", oni_i18n::marked("Cyan ↔ Red"), Knob::Gain(Channel::Red), bipolar(Channel::Red)).shown(not_slide).turned(oni_i18n::marked("Red ↔ Cyan")),
+        gain("filtration.green", oni_i18n::marked("Magenta ↔ Green"), Knob::Gain(Channel::Green), bipolar(Channel::Green))
+            .shown(not_slide)
+            .turned(oni_i18n::marked("Green ↔ Magenta")),
+        gain("filtration.blue", oni_i18n::marked("Yellow ↔ Blue"), Knob::Gain(Channel::Blue), bipolar(Channel::Blue)).shown(not_slide).turned(oni_i18n::marked("Blue ↔ Yellow")),
         drawn("levels.window", (Tab::Roll, LEVELS), Stage::Window, levels, Drawn { drawing: Drawing::Window, counts: Some(Stage::Window), moved: |s| crate::levels::marked(s).contains(&true) }, |s| {
             *s = crate::levels::rest(s)
         }),
@@ -86,6 +96,15 @@ fn undeclared(_: &PipelineSettings, prefs: Prefs) -> bool {
 }
 
 /// A photo decoded from a mosaic, the only one a camera's matrix reads.
+/// A photo scanned off film, whose copy stand's light a flat-field evens: a digital photo was shot on none.
+fn scanned(s: &PipelineSettings, _: Prefs) -> bool {
+    !s.mode.is_digital()
+}
+
+fn scanned_colour(s: &PipelineSettings, prefs: Prefs) -> bool {
+    scanned(s, prefs) && coloured(s, prefs)
+}
+
 fn mosaic(s: &PipelineSettings, _: Prefs) -> bool {
     s.decoded_from_mosaic
 }

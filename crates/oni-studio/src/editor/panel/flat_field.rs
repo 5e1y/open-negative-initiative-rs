@@ -153,7 +153,7 @@ impl Studio {
 
     /// The rows a block lays over its parameters that no parameter's module holds yet.
     pub fn block_rows(&self, tab: Tab, name: &str, cx: &Context<Self>) -> Vec<AnyElement> {
-        if tab != Tab::Roll || name != "Flat-Field" || self.settings().mode.is_digital() {
+        if tab != Tab::Roll || name != "Flat-Field" {
             return Vec::new();
         }
         let d = &self.prepare.digitised;

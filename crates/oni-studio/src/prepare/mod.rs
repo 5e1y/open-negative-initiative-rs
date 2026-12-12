@@ -14,6 +14,9 @@ pub mod floor;
 pub mod negative;
 pub mod trace;
 pub mod differ;
+pub mod tutorial;
+pub mod again;
+pub mod roll;
 
 use crate::studio::Studio;
 use futures::StreamExt;
@@ -68,27 +71,39 @@ pub struct Prepare {
     pub exposures: differ::Exposures,
     /// The stock picked that the roll's film type did not take, the one laid instead and that type: said as it lands.
     pub fell_back: Option<(String, String, ConversionMode)>,
+    /// The window step's demo; whether Prepare the Roll… was asked from the editor, which leaving the roll opens again;
+    /// the window the roll was read with, which leaving keeps without asking.
+    pub tutorial: tutorial::Tutorial,
+    pub from_editor: bool,
+    pub laid: Option<oni_settings::cg::Rect>,
+    /// The roll folder the choices were laid for, none until one is, or once a roll lands.
+    pub on: Option<String>,
 }
 
 impl Default for Prepare {
     fn default() -> Self {
-        let (drawn, draft_id, written) = (None, None, None);
+        let (drawn, draft_id, written, on) = (None, None, None, None);
         let (film, digitised, landed) = (ConversionMode::Negative, Default::default(), None);
         let (unprepared, marks_read) = (Default::default(), false);
         let (others, laying, floor, exposures) = (None, None, Default::default(), Default::default());
         let (progress, stop, placing, asked, writing) = (None, Arc::default(), None, false, false);
-        let (goes_on, fell_back, stock) = (false, None, None);
-        Prepare { film, stock, progress, stop, placing, digitised, asked, drawn, draft_id, written, landed, unprepared, marks_read, others, goes_on, laying, writing, floor, exposures, fell_back }
+        let (goes_on, fell_back, stock, tutorial, from_editor, laid) = (false, None, None, Default::default(), false, None);
+        Prepare {
+            film, stock, progress, stop, placing, digitised, asked, drawn, draft_id, written, landed, unprepared, marks_read, others, goes_on, laying,
+            writing, floor, exposures, fell_back, tutorial, from_editor, laid, on,
+        }
     }
 }
-
-/// The listing the stock's button opens.
-pub const STOCKS: &str = "prepare.stock";
 
 impl Prepare {
     /// Whether a roll is measured or written, which no choice may change.
     pub fn busy(&self) -> bool {
         self.progress.is_some() || self.writing
+    }
+
+    /// The roll the window step stands on, which no selection moves while it does.
+    pub fn held(&self) -> Option<&str> {
+        self.on.as_deref().filter(|_| self.placing.is_some())
     }
 
     /// The stock the roll is prepared on: the one picked, else its film type's generic one.
@@ -159,13 +174,26 @@ impl Studio {
 
     /// The folder's frames this roll leaves out, measured on another roll than the photo picked, as read.
     pub fn others(&self) -> BTreeSet<String> {
-        let read = self.prepare.others.as_ref().filter(|(picked, _)| picked == self.path());
+        let read = self.prepare.others.as_ref().filter(|(picked, _)| self.others_of(picked));
         read.and_then(|(_, others)| others.clone()).unwrap_or_default()
     }
 
     /// Whether the frames another roll holds were read for the photo picked, or are being read.
     pub fn others_asked(&self) -> Option<bool> {
-        self.prepare.others.as_ref().filter(|(picked, _)| picked == self.path()).map(|(_, read)| read.is_some())
+        self.prepare.others.as_ref().filter(|(picked, _)| self.others_of(picked)).map(|(_, read)| read.is_some())
+    }
+
+    /// Whether frames read against `picked` are the roll's others: those of the window step whatever the selection
+    /// does, else those of the photo picked.
+    fn others_of(&self, picked: &str) -> bool {
+        self.prepare.placing.is_some() || picked == self.others_photo()
+    }
+
+    /// The photo the frames of other rolls are read against: the one picked, else the first of the roll held.
+    fn others_photo(&self) -> String {
+        let picked = self.path();
+        let first = || self.paths.iter().find(|p| self.in_roll(p)).cloned().unwrap_or_default();
+        if self.in_roll(picked) { picked.to_string() } else { first() }
     }
 
     /// The frames measured on another roll than the photo picked's, read off this thread.
@@ -181,7 +209,7 @@ impl Studio {
             return;
         }
         self.prepare.goes_on = go_on;
-        let picked = self.path().to_string();
+        let picked = self.others_photo();
         self.prepare.others = Some((picked.clone(), None));
         let roll: Vec<String> = self.paths.iter().filter(|p| self.in_roll(p) && **p != picked).cloned().collect();
         let read = cx.background_executor().spawn(async move {
@@ -192,7 +220,7 @@ impl Studio {
         cx.spawn(async move |this, cx| {
             let read = read.await;
             let _ = this.update(cx, |this, cx| {
-                if this.path() == read.0 {
+                if this.others_of(&read.0) {
                     this.prepare.others = Some(read);
                     if std::mem::take(&mut this.prepare.goes_on) {
                         this.prepare_roll(cx);
@@ -204,9 +232,18 @@ impl Studio {
         .detach();
     }
 
-    /// Whether photo `i` waits on a Prepare, which opens it nothing: as the marks read say, else as its own sidecar says
-    /// while they are read.
+    /// Whether the window step holds the screen, its roll measured or not yet; a photo of another roll opened while the
+    /// roll measures holds the editor's.
+    pub fn window_up(&self) -> bool {
+        self.prepare.placing.is_some() && !self.editing
+    }
+
+    /// Whether photo `i` waits on a Prepare, which opens it nothing: every photo while the window step stands before its
+    /// measure, as it holds the screen, else as the marks read say, else as its own sidecar says while they are read.
     pub fn waits_on_prepare(&self, i: usize) -> bool {
+        if self.prepare.placing.is_some() && !self.prepare.busy() {
+            return true;
+        }
         match self.prepare.marks_read {
             true => self.prepare.unprepared.contains(&i),
             false => self.paths.get(i).is_some_and(|p| !roll_measure::prepared(p)),
@@ -214,6 +251,7 @@ impl Studio {
     }
 
     pub fn pick_stock(&mut self, id: &str, cx: &mut Context<Self>) {
+        self.prepare_on_roll(cx);
         if !self.prepare.busy() {
             (self.prepare.stock, self.prepare.fell_back) = (Some(id.to_string()), None);
             self.listing = None;
@@ -225,6 +263,7 @@ impl Studio {
     /// A film type pressed: the stock picked kept, so a type pressed back finds it; PREPARE ROLL lays its generic one
     /// where that type does not take it.
     pub fn pick_film(&mut self, film: ConversionMode, cx: &mut Context<Self>) {
+        self.prepare_on_roll(cx);
         if !self.prepare.busy() {
             self.prepare.film = film;
             self.save_draft(cx);
@@ -247,10 +286,14 @@ impl Studio {
         if self.prepare.busy() || self.busy_said(tr("Prepare the Roll")) {
             return cx.notify();
         }
-        self.narrow_to_roll(cx);
-        // The frames another roll holds are known before any frame is measured or written.
+        self.prepare_on_roll(cx);
+        // The frames another roll holds and the passes a Prepare grouped are known before any frame is measured or written.
         if self.others_asked() != Some(true) {
             return self.read_others_then(true, cx);
+        }
+        if self.leads_unread() {
+            self.prepare.goes_on = true;
+            return cx.notify();
         }
         let frames = self.roll_frames();
         let film = self.prepare.film;
@@ -262,7 +305,10 @@ impl Studio {
             return self.land_off(frames.clone(), lay, |this, _, cx| this.roll_landed(cx), cx);
         }
         let Some(placing) = self.prepare.placing else {
-            self.prepare.placing = Some(self.prepare.drawn.map_or_else(Default::default, crate::prepare::window::Placing::at));
+            // The window step stands in the gallery's column, a prepared roll's as asked again.
+            self.back(cx);
+            self.prepare.asked |= !self.roll_waits();
+            self.window_step(self.prepare.drawn.map_or_else(Default::default, crate::prepare::window::Placing::at), cx);
             self.save_draft(cx);
             return cx.notify();
         };
@@ -273,7 +319,7 @@ impl Studio {
         self.measure_ended(cx);
         self.prepare.progress = Some((0, frames.len()));
         let others = self.others();
-        let paths = self.paths.iter().filter(|p| !others.contains(*p)).cloned().collect();
+        let paths = self.paths.iter().filter(|p| self.in_roll(p) && !others.contains(*p)).cloned().collect();
         let (folder, stock, mask) = (self.roll_folder(), self.prepare.stock_or_default(), self.prepare.digitised.mask_frame.clone());
         let roll = landing::Measuring { folder, paths, stock, frames: frames.clone(), mask };
         let asked = roll_measure::Asked {
@@ -326,5 +372,26 @@ mod tests {
         let waiting = unprepared(&[bare, digital, negative]);
         let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(waiting, BTreeSet::from([0, 2]));
+    }
+
+    /// What a roll writes, the stock its measure lays and a digital roll's film, once its film type falls back.
+    fn written(film: ConversionMode, stock: Option<&str>) -> (Option<String>, Option<oni_settings::VirtualStock>) {
+        let p = Prepare { film, stock: stock.map(str::to_string), ..Prepare::default() };
+        let digital = film == ConversionMode::Digital;
+        ((!digital).then(|| p.stock_or_default()).flatten(), digital.then(|| digital_base(p.stock.as_deref())))
+    }
+
+    /// A stock kept across film type presses that the type does not take writes what no pick writes, for every type,
+    /// Digital's film included; twin: a stock the type takes writes its own.
+    #[test]
+    fn a_stock_its_film_type_does_not_take_writes_what_no_pick_writes() {
+        let picks = ["kodak-portra400", "kodak-ektachrome", "generic-black-and-white", "generic-color-negative", "generic-neutral"];
+        for (film, _) in FILMS {
+            for picked in picks.into_iter().filter(|p| prepared_on(p, film) != *p) {
+                assert_eq!(written(film, Some(prepared_on(picked, film))), written(film, None), "{picked} as {film:?}");
+            }
+        }
+        assert_ne!(written(ConversionMode::Negative, Some("kodak-portra400")), written(ConversionMode::Negative, None));
+        assert_ne!(written(ConversionMode::Digital, Some("kodak-portra400")), written(ConversionMode::Digital, None));
     }
 }

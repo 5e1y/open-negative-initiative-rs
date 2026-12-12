@@ -3,7 +3,7 @@
 
 use crate::ds::geom::probe;
 use crate::ds::theme::{self, c, px};
-use crate::gallery::tile_drag::{Badge, Dragged};
+use crate::gallery::tile_drag::Dragged;
 use crate::studio::Studio;
 use gpui::{AppContext, Context, Div, SharedString, Stateful, StyleRefinement, div, prelude::*};
 use oni_i18n::tr;
@@ -36,9 +36,12 @@ impl Studio {
             return self.project_drops(k, cell, cx);
         }
         let Some((_, Some(path))) = self.projects.nodes.get(i) else { return cell };
-        let picked = self.picked_set();
-        let n = if picked.contains(path) { picked.len() } else { 1 };
-        let cell = cell.on_drag(MemberDragged(path.clone()), move |_d, _at, _w, cx| cx.new(|_| Badge(n)));
+        // The badge counts the rows the drag carries as it starts, the picks as the press left them.
+        let (studio, carried) = (cx.weak_entity(), path.clone());
+        let cell = cell.on_drag(MemberDragged(path.clone()), move |_d, at, _w, cx| {
+            let n = studio.upgrade().map_or(1, |s| s.read(cx).row_carries(&carried).len());
+            cx.new(|_| super::tree::Chip::carrying(n, at))
+        });
         self.beside_drops(cell, &format!("project-tree-{i}"), path, self.projects.tree.layout.columns() > 1, cx)
     }
 

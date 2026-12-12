@@ -21,7 +21,7 @@ fn a_photo_dragged_in_a_project_s_tree_lands_where_it_is_dropped_and_one_undo_ta
     let root = Root::new("project-drops-tree");
     common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
     let steps = [
-        "wait 2000", "select 0 1 2", "project new", "wait 600", "project rename Trip", "wait 400", "project fold 0", "wait 600", "select 1",
+        "wait 2000", "select 0 1 2", "project new", "wait 600", "project rename Trip", "wait 400", "project tab on", "wait 600", "project fold 0", "wait 600", "select 1",
         "wait 400", "state before", "drop project-tree-3 project-tree-1-before", "wait 600", "state moved",
         "drop project-tree-1 project-tree-2-before", "wait 600", "state kept", "undo", "wait 600", "state undone", "redo", "wait 600", "state redone",
     ];

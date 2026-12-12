@@ -287,7 +287,11 @@ impl Studio {
         let thumb = tree.layout.columns() > 0;
         let cell = match row.photo() {
             Some(path) if thumb => self.tile_cell(id.clone(), path, w, row.selected, row.number.unwrap_or(i + 1)),
-            _ => self.folding(which, i, row_face(id.clone(), which, row), cx),
+            _ => {
+                // A photo whose original is out of reach reads in the quietest ink, as its tile fades.
+                let away = row.photo().is_some_and(|p| self.gallery.away.contains_key(p));
+                self.folding(which, i, row_face(id.clone(), which, row).when(away, |d| d.text_color(c(theme::TEXT_TERTIARY))), cx)
+            }
         };
         let cell = cell.child(probe(id.to_string())).on_click(cx.listener(move |this, e: &ClickEvent, w, cx| this.tree_pressed(which, i, e, w, cx)));
         let cell = cell.on_mouse_down(MouseButton::Right, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.tree_menu(which, i, e, cx)));

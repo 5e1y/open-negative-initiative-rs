@@ -36,7 +36,7 @@ fn a_folder_of_rolls_lays_each_roll_under_its_heading_and_prepares_the_photo_s_r
     assert_eq!(root.state("on-b")["roll_waits"], true, "the roll of the photo shown waits on its Prepare");
     assert_eq!(root.state("on-a")["roll_waits"], false, "twin: a prepared roll's photo waits on none");
     let prepared = root.state("prepared");
-    assert!(prepared["bands"].is_null(), "the Prepare opens its roll alone: {}", prepared["bands"]);
+    assert!(prepared["bands"].is_array(), "the Prepare leaves the folder of rolls listed: {}", prepared["bands"]);
     assert_eq!(common::sidecar(&waiting[0]).mode, oni_settings::ConversionMode::Digital, "the photo's roll is prepared\n{}", root.said());
     assert!(kept.iter().all(|f| common::sidecar(f).mode == oni_settings::ConversionMode::Negative), "twin: the other roll is left as it was");
 }
@@ -71,8 +71,8 @@ fn index_of(root: &Root, n: &str, photo: &str) -> usize {
     order.iter().position(|p| p == photo).unwrap_or_else(|| panic!("{photo} among {order:?}\n{}", root.said()))
 }
 
-/// A Prepare among rolls lays the photo's roll alone at once, keeping the frame taken as its flat-field, and measures that
-/// roll whatever folder is asked meanwhile: its frames and its film land in its own folder, and no other.
+/// A Prepare among rolls leaves them listed, keeps the frame taken as its flat-field, and measures the photo's roll
+/// whatever folder is asked meanwhile: its frames and its film land in its own folder, and no other.
 #[test]
 fn a_prepare_among_rolls_keeps_its_choices_and_lands_on_its_own_roll() {
     let root = Root::new("rolls-prepare");
@@ -89,7 +89,7 @@ fn a_prepare_among_rolls_keeps_its_choices_and_lands_on_its_own_roll() {
     common::run(&root, &steps, &[]);
 
     let window = root.state("window");
-    assert!(window["bands"].is_null(), "the Prepare lays the photo's roll alone: {}", window["bands"]);
+    assert!(window["bands"].is_array(), "the Prepare leaves the folder of rolls listed: {}", window["bands"]);
     assert_eq!(window["window_step"], true, "and goes on to the window\n{}", root.said());
     assert_eq!(window["mask_frame"], "F0.tif", "the frame taken as the flat-field is kept out of the measure");
     let prepared = |f: &PathBuf| oni_settings::sidecar::read(f, false).is_ok_and(|l| l.settings.roll_reference.is_some());

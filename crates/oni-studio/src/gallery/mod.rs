@@ -33,6 +33,8 @@ pub struct Gallery {
     /// The photos of the folder in the ONI Trash, and whether the gallery shows them alone.
     pub trashed: std::collections::BTreeSet<String>,
     pub trash_open: bool,
+    /// The ONI Trash's row last pressed in the column, lit while the trash shows: `""` its own, else a folder's.
+    pub trash_picked: Option<String>,
     /// The Kit asked by a press on the gallery's ground, in the roll's column until a photo is picked.
     pub kit_asked: bool,
     pub sides: crate::library::navigator::Sides,
@@ -77,12 +79,18 @@ pub struct Gallery {
     pub carried: Option<gpui::ExternalPaths>,
     /// The library's field for a folder's name while a band's heading holds it.
     pub band_field: Option<gpui::EntityId>,
-    /// The tile the grid's keys stand on, ringed, since the last arrow; a press puts it down.
+    /// The tile the grid's keys stand on, ringed: the one last pressed or reached, while the selection holds it.
     pub cursor: Option<usize>,
+    /// A press on the ground outside the ONI Trash let the anchor go: ⇧ picks alone until a photo is picked again.
+    pub let_go: bool,
     /// The medals a hand just gave or took off, landing or leaving on their tiles.
     pub struck: std::collections::HashMap<String, striking::Struck>,
     /// The history's revision last read, and the photos its steps wrote since, their tiles drawn again at rest.
     pub written: (u64, BTreeSet<String>),
+    /// The photo left in the editor flying back into its tile, which stays blank under it until it lands.
+    pub homing: Option<crate::editor::stand_in::Homing>,
+    /// The scroll the knob was last laid at, so a drag of it is told from a scroll the grid made.
+    pub knob: f32,
 }
 
 impl Gallery {
@@ -92,6 +100,7 @@ impl Gallery {
         Gallery {
             trashed: Default::default(),
             trash_open: false,
+            trash_picked: None,
             kit_asked: false,
             sides,
             tiles: Default::default(),
@@ -118,10 +127,22 @@ impl Gallery {
             carried: None,
             band_field: None,
             cursor: None,
+            let_go: false,
             struck: Default::default(),
             written: Default::default(),
+            homing: None,
+            knob: 0.0,
         }
     }
+}
+
+/// What the gallery's right column shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Side {
+    Trash,
+    Project,
+    Kit,
+    Info,
 }
 
 /// RGBA bytes as GPUI's image, which it holds in B, G, R, A order.
@@ -136,13 +157,13 @@ pub(crate) fn picture(mut rgba: Vec<u8>, w: usize, h: usize) -> Option<Arc<Rende
 impl Studio {
     /// The grid of the photos shown between the library and the roll's column, or the window step's card.
     pub fn gallery_screen(&mut self, window: &Window, cx: &Context<Self>) -> impl IntoElement {
-        let column = (self.roll_waits() || self.prepare.asked) && self.projects.showing.is_none();
-        let kit = self.selected.is_empty() && !column && (self.gallery.kit_asked || self.paths.is_empty());
-        let info = match () {
-            _ if kit => Some(self.kit_column(cx)),
-            _ if self.gallery.trash_open => Some(self.trash_column(cx)),
-            _ if self.projects.showing.is_some() => self.project_column(cx),
-            _ => self.info_column(cx).filter(|_| !column),
+        let column = self.prepare_column_shown();
+        let info = match self.side() {
+            Some(Side::Trash) => Some(self.trash_column(cx)),
+            Some(Side::Project) => self.project_column(cx),
+            Some(Side::Kit) => Some(self.kit_column(cx)),
+            Some(Side::Info) => self.info_column(cx),
+            None => None,
         };
         let right = if column || info.is_some() { theme::PANEL_WIDTH } else { 0.0 };
         let estimate = f32::from(window.viewport_size().width) - theme::LIBRARY_WIDTH - right;
@@ -152,7 +173,8 @@ impl Studio {
             None => {
                 let grid = div().relative().flex_1().min_h_0().child(self.grid(window, cx));
                 let card = crate::app::card::card().flex().flex_col().children(self.reach_banner(cx)).child(grid);
-                div().flex_1().h_full().flex().flex_col().child(card).child(self.status_line(cx)).into_any_element()
+                // No least width of its own: a banner's long words wrap in the middle instead of pushing the right column out.
+                div().flex_1().min_w_0().h_full().flex().flex_col().child(card).child(self.status_line(cx)).into_any_element()
             }
         };
         // Back from the export, the columns travel in from the window's sides as the bar comes down.
@@ -162,27 +184,43 @@ impl Studio {
         div().flex_1().min_h_0().flex().children(nav).child(tiles).when(column, |d| d.child(self.prepare_column(cx))).children(info)
     }
 
-    /// A press on a tile: it alone is selected, a double click opening it; ⌘ adds or takes it away, ⇧ selects every
-    /// tile from the photo at `index` to it, as the Finder does.
+    /// Whether Prepare's film step stands in the gallery's column, a roll waiting on it or a Prepare asked; the ONI
+    /// Trash and the projects are no roll, so they keep their own column.
+    pub(crate) fn prepare_column_shown(&self) -> bool {
+        (self.roll_waits() || self.prepare.asked) && self.projects.showing.is_none() && !self.gallery.trash_open
+    }
+
+    /// The gallery's right column: the ONI Trash and a project keep their own; in a folder the Kit stands in for the
+    /// roll's Info while nothing is picked after a press on the ground or no photo shows; none beside Prepare's.
+    pub fn side(&self) -> Option<Side> {
+        match () {
+            _ if self.gallery.trash_open => Some(Side::Trash),
+            _ if self.projects.showing.is_some() => Some(Side::Project),
+            _ if self.prepare_column_shown() => None,
+            _ if self.selected.is_empty() && (self.gallery.kit_asked || self.paths.is_empty()) => Some(Side::Kit),
+            _ => Some(Side::Info),
+        }
+    }
+
+    /// A press on a tile, where the keys then stand: it alone is selected and anchored, a double click opening it, read
+    /// ahead outside the ONI Trash; ⌘ takes it in or out, ⇧ adds the run from the anchor in the order shown (`keys::picked`).
     pub fn pick(&mut self, i: usize, clicks: usize, m: Modifiers, cx: &mut Context<Self>) {
-        (self.gallery.kit_asked, self.gallery.cursor) = (false, None);
-        if m.shift {
-            self.selected = self.shown().into_iter().filter(|&j| j >= self.index.min(i) && j <= self.index.max(i)).collect();
-        } else if m.platform && self.selected.contains(&i) && self.selected.len() > 1 {
-            self.selected.remove(&i);
-            self.index = if self.index == i { self.selected.first().copied().unwrap_or(i) } else { self.index };
-        } else if m.platform {
-            self.selected.insert(i);
-            self.index = i;
+        let anchor = self.anchor();
+        (self.gallery.kit_asked, self.gallery.let_go, self.gallery.cursor) = (false, false, Some(i));
+        self.chosen_in_gallery();
+        let order = self.gallery.laid.as_ref().map_or_else(|| self.shown(), |l| l.order.clone());
+        if let Some((selected, anchor)) = keys::picked(&self.selected, anchor, &order, i, m.platform, m.shift) {
+            (self.selected, self.index) = (selected, anchor);
         } else {
             self.selected = BTreeSet::from([i]);
             self.index = i;
             match clicks >= 2 {
                 true => self.edit(cx),
-                false => {
+                false if !self.gallery.trash_open => {
                     self.balance_selected();
                     self.decode_selected();
                 }
+                false => {}
             }
         }
         cx.notify();
@@ -190,15 +228,16 @@ impl Studio {
 
     /// The selected photo opened in the editor.
     pub fn edit(&mut self, cx: &mut Context<Self>) {
-        // A gallery showing no photo, empty or its folder still being read, has none to open.
-        if self.editing || self.paths.get(self.index).is_none() {
+        // A gallery showing no photo, empty or its folder still being read, has none to open; the ONI Trash's open none.
+        if self.editing || self.paths.get(self.index).is_none_or(|p| self.gallery.trashed.contains(p)) {
             return;
         }
+        self.gallery.homing = None;
         if self.waits_on_prepare(self.index) {
             self.notice.tell(oni_i18n::tr("Prepare the Roll"), oni_i18n::tr("To edit this photograph, prepare the roll first"));
             return cx.notify();
         }
-        if self.writes_said() {
+        if self.moving_said(oni_i18n::tr("Edit")) {
             return cx.notify();
         }
         self.editing = true;
@@ -207,11 +246,12 @@ impl Studio {
         self.join_selection(cx);
     }
 
-    /// Back to the gallery, the photo's sidecar written and its tile drawn again first.
+    /// Back to the gallery, the photo's sidecar written and its tile drawn again first, the photo flying into its tile.
     pub fn back(&mut self, cx: &mut Context<Self>) {
         if !self.editing {
             return;
         }
+        self.gallery.homing = self.homing(cx);
         self.store.close();
         self.leave_together(cx);
         self.lay_split(None, cx);
@@ -223,6 +263,7 @@ impl Studio {
         self.gallery.aim = Some(self.index);
         self.redraw_written();
         self.gallery.drawer.ask_first(self.path());
+        self.let_go_kept();
         cx.notify();
     }
 

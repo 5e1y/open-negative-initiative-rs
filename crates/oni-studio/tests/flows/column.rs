@@ -73,7 +73,8 @@ fn the_trash_folds_onto_its_folders_and_restores_one_from_its_menu() {
     assert_eq!((trashed["count"].as_u64(), trashed["open"].as_bool()), (Some(2), Some(false)), "twin: the trash holds two, folded: {trashed}\n{}", root.said());
     let open = root.state("open")["column"]["trash"].clone();
     assert_eq!(open["open"], true, "its chevron unfolds it: {open}");
-    assert_eq!(open["folders"], serde_json::json!([{ "name": "Scans", "count": 2 }]), "the folder its photos left, with their count");
+    let folders: Vec<_> = open["folders"].as_array().into_iter().flatten().map(|f| (f["name"].clone(), f["count"].clone())).collect();
+    assert_eq!(folders, [(serde_json::json!("Scans"), serde_json::json!(2))], "the folder its photos left, with their count: {open}");
     let restored = root.state("restored");
     assert_eq!(restored["trashed"], serde_json::json!([]), "the folder's Restore puts its photos back\n{}", root.said());
     assert_eq!(restored["notice"], "Restore\n2 photos of “Scans” are back in their folder.", "said by its folder, as 2.0.5 told it");
@@ -103,7 +104,7 @@ fn the_projects_lay_on_the_archive_s_frames_their_layout_their_own() {
     let root = Root::new("column-projects");
     common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
     let steps = [
-        "wait 2000", "select 0 1 2", "project new", "wait 600", "project rename Trip", "wait 400", "project fold 0", "wait 400", "state open",
+        "wait 2000", "select 0 1 2", "project new", "wait 600", "project rename Trip", "wait 400", "project tab on", "wait 600", "project fold 0", "wait 400", "state open",
         "context library projects", "context pick 1", "wait 400", "state pairs", "context library projects", "context pick 4", "wait 400", "state folded",
     ];
     common::run(&root, &steps, &[]);
@@ -123,7 +124,7 @@ fn a_project_dragged_onto_another_lands_above_it_a_drop_in_place_writes_nothing_
     common::roll(&root, &["A.tif", "B.tif"]);
     let steps = [
         "wait 2000", "select 0", "project new", "wait 400", "project rename First", "select 1", "project new", "wait 400", "project rename Second",
-        "wait 400", "state before", "drop project-0 project-1", "wait 600", "state moved", "drop project-0 project-1", "wait 600", "state kept",
+        "project tab on", "wait 600", "state before", "drop project-0 project-1", "wait 600", "state moved", "drop project-0 project-1", "wait 600", "state kept",
         "undo", "wait 600", "state undone", "click project-0 0.5 0.5", "wait 300", "stroke enter", "wait 300", "state renaming",
     ];
     common::run(&root, &steps, &[]);

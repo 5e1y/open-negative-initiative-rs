@@ -156,16 +156,13 @@ fn folds(preferences: &oni_engine::preferences::Preferences) -> std::collections
     all.filter(|b| oni_engine::folds::folded(kept(b), oni_params::FOLDED.contains(b))).collect()
 }
 
-/// A folder picked in the system's panel; dismissed, the app ends.
-fn ask_first(cx: &mut App, start: impl FnOnce(&mut App, PathBuf) + 'static) {
+/// A folder picked in the system's panel; dismissed, the window opens on none, its gallery saying how to open one.
+fn ask_first(cx: &mut App, start: impl FnOnce(&mut App, Option<PathBuf>) + 'static) {
     let options = gpui::PathPromptOptions { files: false, directories: true, multiple: false, prompt: Some(oni_i18n::tr("Open").into()) };
     let picked = cx.prompt_for_paths(options);
     cx.spawn(async move |cx| {
         let folder = picked.await.ok().and_then(Result::ok).flatten().and_then(|p| p.into_iter().next());
-        cx.update(|cx| match folder {
-            None => cx.quit(),
-            Some(f) => start(cx, f),
-        });
+        cx.update(|cx| start(cx, folder));
     })
     .detach();
 }
@@ -188,8 +185,8 @@ pub fn run() {
     let background = std::env::var("ONI_BACKGROUND").is_ok_and(|v| v == "1");
     let shown = crate::app::launch::shown(&support, &preferences);
 
-    // The window opens on no photo, its folder read off this thread as any folder opened is.
-    let start = move |cx: &mut App, folder: PathBuf| {
+    // The window opens on no photo, its folder, if any, read off this thread as any folder opened is.
+    let start = move |cx: &mut App, folder: Option<PathBuf>| {
         let paths: Vec<String> = Vec::new();
         let (landed_tx, mut landed_rx) = futures::channel::mpsc::unbounded();
         let renderer = Renderer::start(Folders { support: support.clone(), patches, proof: crate::export::proof(&support) }, landed_tx);
@@ -318,7 +315,9 @@ pub fn run() {
                 studio.brought(brought, cx);
                 studio.load_projects(cx);
                 studio.kit_recount(cx);
-                studio.open_folder(&folder, cx);
+                if let Some(folder) = &folder {
+                    studio.open_folder(folder, cx);
+                }
                 if std::env::var("ONI_STUDIO_EDIT").is_ok_and(|v| v == "1") {
                     studio.gallery.opening = Some(Default::default());
                 }
@@ -356,7 +355,7 @@ pub fn run() {
         })
         .detach();
         match shown {
-            Some(folder) => start(cx, folder),
+            Some(folder) => start(cx, Some(folder)),
             None => ask_first(cx, start),
         }
     });

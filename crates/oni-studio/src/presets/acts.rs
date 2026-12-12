@@ -28,7 +28,8 @@ impl Studio {
     pub fn duplicate_preset_of(&mut self, id: Id, cx: &mut Context<Self>) -> Option<Id> {
         let copy = self.held_preset(id).as_ref().map(Preset::duplicated)?;
         if let Err(e) = presets::save(&copy, &presets::directory(&self.support)) {
-            self.advise(&e.to_string(), "", cx);
+            self.say_in_status(e.to_string(), cx);
+            cx.notify();
             return None;
         }
         self.reload_presets();
@@ -45,7 +46,10 @@ impl Studio {
             let Ok(Ok(Some(path))) = asked.await else { return };
             let written = presets::shareable(&p).and_then(|t| std::fs::write(&path, t).map_err(|e| e.to_string()));
             if let Err(e) = written {
-                let _ = this.update(cx, |s, cx| s.advise(&e, "", cx));
+                let _ = this.update(cx, |s, cx| {
+                    s.say_in_status(e, cx);
+                    cx.notify();
+                });
             }
         })
         .detach();
@@ -55,7 +59,10 @@ impl Studio {
     pub fn copy_preset_code_of(&mut self, id: Id, cx: &mut Context<Self>) {
         match self.held_preset(id).as_ref().map(presets::share_code) {
             Some(Ok(code)) => oni_engine::system::set_text(&code),
-            Some(Err(e)) => self.advise(&e, "", cx),
+            Some(Err(e)) => {
+                self.say_in_status(e, cx);
+                cx.notify();
+            }
             None => {}
         }
     }

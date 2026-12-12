@@ -41,12 +41,14 @@ pub struct Told {
     leaving: Option<Instant>,
     invited: Option<u64>,
     armed: Cell<Option<Instant>>,
+    /// Words said on the status line and what the line stood for as they were said, gone once it stands for another.
+    said: Cell<Option<(String, String)>>,
 }
 
 impl Default for Told {
     fn default() -> Self {
         let armed = Cell::new(None);
-        Told { shown: None, serial: 0, come: Tween::at_rest(0.0), rest: None, hovered: false, leaving: None, invited: None, armed }
+        Told { shown: None, serial: 0, come: Tween::at_rest(0.0), rest: None, hovered: false, leaving: None, invited: None, armed, said: Cell::new(None) }
     }
 }
 
@@ -121,6 +123,21 @@ impl Told {
         self.invited = None;
     }
 
+    /// Short words for the status line in place of its own, standing while the line stands for `beside`, what it stood
+    /// for as they were said: a short confirmation passes quietly, never raising a card.
+    pub fn say(&mut self, words: impl Into<String>, beside: String) {
+        self.said.set(Some((words.into(), beside)));
+    }
+
+    /// The words said, while the status line still stands for `beside`: read beside anything else they lapse, so the
+    /// line coming back to the same words later never brings them back.
+    pub fn said(&self, beside: &str) -> Option<String> {
+        let said = self.said.take().filter(|(_, b)| b == beside);
+        let words = said.as_ref().map(|(w, _)| w.clone());
+        self.said.set(said);
+        words
+    }
+
     /// Whether the invitation stands: over its own notice, for half the notice's stay unread.
     pub fn invited(&self) -> bool {
         self.invited == Some(self.serial) && self.is_some()
@@ -161,8 +178,8 @@ impl Studio {
             let words = div().text_size(px(theme::TITLE_SIZE)).line_height(px(theme::TITLE_LINE)).font_weight(FontWeight::SEMIBOLD);
             words.text_color(c(theme::TEXT)).child(oni_i18n::spoken(&n.title))
         });
-        // The message under its title in the secondary ink; words said alone keep the primary.
-        let message = (!n.message.is_empty()).then(|| crate::ds::note(oni_i18n::spoken(&n.message), false).when(n.title.is_empty(), |d| d.text_color(c(theme::TEXT))));
+        // The message is a note in the secondary ink, under its title or alone.
+        let message = (!n.message.is_empty()).then(|| crate::ds::note(oni_i18n::spoken(&n.message), false));
         let words = div().flex().flex_col().gap(px(theme::SPACE_XXS)).children(title).children(message);
         let dismiss = key_as("notice-dismiss", oni_i18n::tr("Dismiss"), Tone::Keycap, Height::Regular);
         let dismiss = dismiss.on_click(cx.listener(|this, _e, _w, cx| {
@@ -256,6 +273,25 @@ mod tests {
         assert!(!t.tick(again + LINGER - Duration::from_millis(1)), "its own stay, counted from it");
         t.dismiss();
         assert!(!t.is_some() && t.words().is_none(), "dismissed, it counts as gone on its way out");
+    }
+
+    #[test]
+    fn words_said_stand_while_the_line_stands_for_what_they_were_said_beside() {
+        let mut t = Told::default();
+        t.say("The kept edits are saved.", "A.tif\u{1}3".into());
+        assert_eq!(t.said("A.tif\u{1}3").as_deref(), Some("The kept edits are saved."), "they stand beside the picture they were said on");
+        assert_eq!(t.said("A.tif\u{1}4"), None, "twin: the next picture landed takes them away");
+        assert!(!t.is_some() && t.words().is_none(), "and no card is raised for them");
+    }
+
+    #[test]
+    fn words_said_lapse_once_the_line_moves_and_never_come_back_with_its_words() {
+        let mut t = Told::default();
+        t.say("The kept edits are saved.", "40 photos".into());
+        assert_eq!(t.said("40 photos").as_deref(), Some("The kept edits are saved."));
+        assert_eq!(t.said("40 photos").as_deref(), Some("The kept edits are saved."), "twin: read again on a line that never moved, they stand");
+        assert_eq!(t.said("DSC_6432.NEF"), None, "a photo picked: the line stands for it");
+        assert_eq!(t.said("40 photos"), None, "the same words back later bring nothing said before");
     }
 
     #[test]

@@ -1,22 +1,25 @@
 //! The keys: a keycap raised in its socket, which the hand sinks a quarter under the pointer and the whole way pressed;
 //! flat keys and mini keys under the hand's veil; each with its click.
 
+pub mod focus;
 mod hand;
 pub mod light;
 
-pub use hand::{Touch, hold, sense, touch};
+pub use hand::{Touch, hold, sense, struck, touch};
 
 use crate::ds::geom::{self, probe};
 use crate::ds::icons::icon;
 use crate::ds::theme::{self, c, px};
-use gpui::{BoxShadow, Div, FontWeight, Hsla, InteractiveElement, ParentElement, SharedString, Stateful, Styled, div, point, prelude::FluentBuilder};
+use gpui::{
+    BoxShadow, Div, FontWeight, Hsla, InteractiveElement, ParentElement, Role, SharedString, Stateful, StatefulInteractiveElement, Styled, div, point,
+    prelude::FluentBuilder,
+};
 
-/// How a flat key reads: on a flat key's face, its ink the accent while it is on, the accent's face where it goes on,
-/// or bare, its ink lifted under the pointer.
+/// How a flat key reads: on a flat key's face, on the accent's face where it goes on, or bare, its ink lifted under the
+/// pointer; a key lit while what it says holds is `flat`'s.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tone {
     Keycap,
-    On,
     Accent,
     Bare,
 }
@@ -49,7 +52,6 @@ pub fn key_when(id: impl Into<SharedString>, label: impl Into<SharedString>, ton
     };
     let (face, ink) = match tone {
         Tone::Keycap => (Some(theme::FACE), theme::TEXT),
-        Tone::On => (Some(theme::FACE), theme::ACCENT),
         Tone::Accent => (Some(theme::ACCENT), on(theme::ACCENT)),
         Tone::Bare => (None, theme::TEXT_SECONDARY),
     };
@@ -59,15 +61,17 @@ pub fn key_when(id: impl Into<SharedString>, label: impl Into<SharedString>, ton
     let key = key.when_some(face, |d, face| d.bg(c(face))).font_family(theme::FAMILY).text_size(px(words)).font_weight(FontWeight::SEMIBOLD);
     let key = key.text_color(c(ink)).when(bare && enabled, |d| d.hover(|s| s.text_color(c(theme::TEXT))));
     let key = key.children(veil.map(|v| div().absolute().inset_0().rounded(theme::radius_badge()).bg(c(v))));
-    let key = key.child(label.into()).child(probe(id.to_string()));
+    let label: SharedString = label.into();
+    let key = key.role(Role::Button).aria_label(label.clone()).child(label).child(probe(id.to_string()));
     match enabled {
-        true => key.cursor_pointer().child(sense(id, !bare)),
+        true => focus::tabbed(key.cursor_pointer().child(sense(id.clone(), !bare)), &id, theme::radius_badge(), false, !bare),
         false => key.opacity(theme::DISABLED),
     }
 }
 
 /// A keycap, a commit or a mode's key: raised on `face` (the keycap's, the accent's or the awaited step's), its legend
-/// in capitals under its glyph where it has one; out of reach it takes the keycap's face and fades its legend.
+/// in capitals under its glyph where it has one; out of reach it takes the keycap's face and fades its legend. On the
+/// accent in a sheet it is the sheet's commit, holding the keyboard while nothing else does.
 pub fn cap(id: impl Into<SharedString>, glyph: Option<&str>, legend: &str, face: theme::Colour, enabled: bool) -> Stateful<Div> {
     let id = id.into();
     let albedo = if enabled { face } else { theme::KEYCAP };
@@ -85,8 +89,11 @@ pub fn cap(id: impl Into<SharedString>, glyph: Option<&str>, legend: &str, face:
     let face = div().flex().flex_col().items_center().gap(px(theme::SPACE_XXS)).when(!enabled, |d| d.opacity(theme::DISABLED));
     let face = face.children(glyph.map(|g| icon(g, theme::ICON, ink))).children(words);
     let relief = sunk(albedo, height, theme::KEY_RADIUS, (theme::KEY_WALL, theme::KEY_FOOT), press, touch.veil());
-    let key = key.child(relief).child(face).child(probe(id.to_string()));
-    key.when(enabled, |d| d.cursor_pointer().child(sense(id, true)))
+    let key = key.role(Role::Button).when(!legend.is_empty(), |d| d.aria_label(legend.to_string())).child(relief).child(face).child(probe(id.to_string()));
+    match enabled {
+        true => focus::tabbed(key.cursor_pointer().child(sense(id.clone(), true)), &id, px(theme::KEY_RADIUS), albedo == theme::ACCENT, true),
+        false => key,
+    }
 }
 
 /// The words on a key's `face`: white on a hue in both appearances, dark on the awaited orange, the ink on a grey.
@@ -117,8 +124,8 @@ pub fn plate(caps: impl IntoIterator<Item = Stateful<Div>>) -> Div {
 /// A small keycap pressed as a key, a slider's `−` and `+`, `id` naming it.
 pub fn small_key(id: impl Into<SharedString>, w: f32, h: f32, radius: f32) -> Stateful<Div> {
     let id = id.into();
-    let key = small(w, h, radius, touch(&id, true)).id(id.clone()).cursor_pointer();
-    key.child(probe(id.to_string())).child(sense(id, true))
+    let key = small(w, h, radius, touch(&id, true)).id(id.clone()).cursor_pointer().role(Role::Button);
+    key.child(probe(id.to_string())).child(sense(id, true)).child(crate::ds::tip::rises())
 }
 
 fn small(w: f32, h: f32, radius: f32, touch: Touch) -> Div {
@@ -137,10 +144,13 @@ pub fn mini(id: impl Into<SharedString>, glyph: Option<&str>, word: Option<Share
     let key = key.text_size(px(theme::CAPTION_SIZE)).font_weight(FontWeight::SEMIBOLD).whitespace_nowrap();
     let face = div().flex().items_center().when(!enabled, |d| d.opacity(theme::DISABLED));
     let face = face.children(glyph.map(|g| icon(g, 12.0, theme::SELECTED)));
-    let face = face.children(word);
+    let face = face.children(word.clone());
     let veil = touch.veil().map(|v| div().absolute().inset_0().rounded(theme::radius_track()).bg(c(v)));
-    let key = key.children(veil).child(face).child(probe(id.to_string()));
-    key.when(enabled, |d| d.cursor_pointer().child(sense(id, true)))
+    let key = key.role(Role::Button).when_some(word.clone(), |d, w| d.aria_label(w)).children(veil).child(face).child(probe(id.to_string()));
+    match enabled {
+        true => focus::tabbed(key.cursor_pointer().child(sense(id.clone(), true)), &id, theme::radius_track(), false, true),
+        false => key,
+    }
 }
 
 /// What the hand's press lays of a keycap `size` points at `depth`, in whole points: its travel down, and how far the
@@ -211,9 +221,7 @@ mod tests {
     #[test]
     fn a_flat_key_lays_the_flat_face_a_step_under_the_light_panel() {
         let face = |token: theme::Colour| -> Option<gpui::Fill> { Some(theme::on_white(|| c(token)).into()) };
-        for tone in [Tone::Keycap, Tone::On] {
-            assert_eq!(faced(tone), face(theme::FACE), "Slint's flat face, #ececec, a step under the panel's #f5f5f5");
-        }
+        assert_eq!(faced(Tone::Keycap), face(theme::FACE), "Slint's flat face, #ececec, a step under the panel's #f5f5f5");
         assert_eq!(faced(Tone::Bare), None, "a bare key lays no face");
         // Twin: the raised keycap's white, which the flat keys laid before, is another face.
         assert_ne!(faced(Tone::Keycap), face(theme::KEYCAP));

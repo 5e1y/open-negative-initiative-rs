@@ -41,6 +41,13 @@ impl Studio {
         true
     }
 
+    /// Whether files move or photos are rewritten, said so under the gesture `title` the hand asked: a photo opened or
+    /// written meanwhile would be read or written where the move takes it from, or before the rewrite reaches it.
+    pub fn moving_said(&mut self, title: &str) -> bool {
+        self.store.settle_under_way();
+        (self.disk_busy.is_some() || self.store.deferring()) && self.busy_said(title)
+    }
+
     /// Whether a gesture's photos are being written, said so under its own name for a photo asked meanwhile: opened
     /// before the writes reach it, it would show and keep what they replace.
     pub fn writes_said(&mut self) -> bool {

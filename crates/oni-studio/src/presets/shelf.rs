@@ -109,15 +109,15 @@ impl Studio {
     /// The preset on every target as one step; one naming the balance key measures each target after.
     pub fn apply_preset(&mut self, card: usize, cx: &mut Context<Self>) {
         let (Some(preset), targets) = (self.shelf.held.get(card).cloned(), self.preset_targets()) else { return };
-        if targets.is_empty() {
-            return;
+        if targets.is_empty() || self.moving_said(oni_i18n::tr("Something Went Wrong")) {
+            return cx.notify();
         }
         for path in &targets {
             self.journal_named(Kind::Preset, path, &preset.name);
         }
         self.shelf.hovered = None;
         self.store.apply_preset(&preset, &targets, None);
-        self.failure_told("");
+        self.failure_told(oni_i18n::tr("Something Went Wrong"));
         if oni_core::parameters::auto_balances(&preset.parameters) {
             self.balance_each(targets.clone(), cx);
         }
@@ -136,8 +136,11 @@ impl Studio {
     }
 
     /// Each target's Auto White Balance read off this thread on the settings the preset left, counted in the status bar,
-    /// then laid as Neutral.
+    /// then laid as Neutral; none starts over a reading or a rewrite under way, as its landing would take their place.
     fn balance_each(&mut self, targets: Vec<String>, cx: &mut Context<Self>) {
+        if self.editor.reading.is_some() || self.store.deferring() {
+            return;
+        }
         let open = self.editing.then(|| (self.path().to_string(), self.settings().clone()));
         let read = |p: &String| oni_settings::sidecar::read(Path::new(p), oni_decode::decodes_via_mosaic(Path::new(p))).map(|l| l.settings).unwrap_or_default();
         let frames: Vec<(String, PipelineSettings)> = targets.iter().map(|p| (p.clone(), open.clone().filter(|o| o.0 == *p).map_or_else(|| read(p), |o| o.1))).collect();
@@ -157,18 +160,30 @@ impl Studio {
         let _ = std::thread::Builder::new().name("preset balance".into()).spawn(move || drop(tx.send(measure())));
         cx.spawn(async move |this, cx| {
             let outcomes = rx.await;
-            let _ = this.update(cx, |this, cx| {
-                (this.editor.reading, this.loading.balance) = (None, None);
-                // A reading that died lays nothing.
-                let Ok(outcomes) = outcomes else { return cx.notify() };
-                let measure = |path: &str, _: &PipelineSettings| outcomes.get(path).cloned();
-                if let Some(refused) = this.store.auto_balance(&targets, Strategy::Each, Auto::Neutral, &measure) {
-                    this.notice.tell("", refused);
+            let _ = this.update(cx, |this, cx| match outcomes {
+                Ok(outcomes) => this.preset_balanced(targets, outcomes, cx),
+                // A reading that died lays nothing, and frees the key and the bar.
+                Err(_) => {
+                    (this.editor.reading, this.loading.balance) = (None, None);
+                    cx.notify();
                 }
-                this.laid_on(&targets, cx);
             });
         })
         .detach();
+    }
+
+    /// The readings laid once the disk is free, the run held until then: the store refuses a step under another
+    /// gesture's writes.
+    fn preset_balanced(&mut self, targets: Vec<String>, outcomes: HashMap<String, Outcome>, cx: &mut Context<Self>) {
+        if self.disk_busy.is_some() {
+            return self.after_disk(move |this, cx| this.preset_balanced(targets, outcomes, cx), cx);
+        }
+        (self.editor.reading, self.loading.balance) = (None, None);
+        let measure = |path: &str, _: &PipelineSettings| outcomes.get(path).cloned();
+        if let Some(refused) = self.store.auto_balance(&targets, Strategy::Each, Auto::Neutral, &measure) {
+            self.say_in_status(refused, cx);
+        }
+        self.laid_on(&targets, cx);
     }
 
     /// The shelf read back from its folder after a write: the screen is what is on disk; a hover on a card gone left.

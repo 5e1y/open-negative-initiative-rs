@@ -36,6 +36,9 @@ impl Studio {
     }
 
     fn lay_paste_to_roll(&mut self, cx: &mut Context<Self>) {
+        if self.moving_said(tr("Paste to Roll")) {
+            return cx.notify();
+        }
         let mark = self.store.history().undo_mark();
         let begun = self.store.paste_to_roll_begun();
         let laid = self.store.failure.is_none() && self.store.history().undo_mark() != mark;
@@ -92,9 +95,14 @@ impl Studio {
         }
     }
 
-    /// The copy laid on `targets`, the open photo among them rendered and written again, each other's tile drawn again.
+    /// The copy laid on `targets`, the open photo among them rendered and written again, each other's tile drawn again; a
+    /// photo whose original is away left out, said under the gesture's name.
     pub fn lay_paste(&mut self, targets: &[String], cx: &mut Context<Self>) {
+        if self.moving_said(tr("Paste Settings")) {
+            return cx.notify();
+        }
         let changed = self.store.paste_settings(targets);
+        self.failure_told(tr("Paste Settings"));
         self.journal_note(oni_library::journal::Kind::Pasted, None, 0, changed as u32);
         let open = self.editing.then(|| self.path().to_string());
         if open.as_ref().is_some_and(|o| targets.contains(o)) {

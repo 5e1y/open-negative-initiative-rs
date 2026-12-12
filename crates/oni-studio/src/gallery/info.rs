@@ -45,8 +45,6 @@ pub struct Info {
     named: Option<Option<Film>>,
     /// The folder's marker, read off the disk once and kept as the store writes it, never on every frame.
     marker: Option<Option<Film>>,
-    /// The first photo's film type, which names the stock a roll without one of its own takes.
-    mode: Option<ConversionMode>,
 }
 
 /// The film `photos` all name, as their sidecars were last read into `gear`; none where one names none or another.
@@ -106,6 +104,13 @@ impl Studio {
         Some(marked.or_else(|| info.named.clone().flatten()).unwrap_or_else(|| Film::new(&folders::name(&info.folder))))
     }
 
+    /// The film type of the folder's first photo as its sidecar was last read, which names the stock a roll without one
+    /// of its own takes; a Prepare that turns the roll digital moves it.
+    fn info_mode(&self, folder: &str) -> Option<ConversionMode> {
+        let first = self.paths.iter().find(|p| folders::parent(p) == folder).or(self.paths.first())?;
+        self.gallery.gear.get(first).and_then(|e| e.mode)
+    }
+
     /// The film the photos name and the folder's marker read again, as a step or another app may have moved them.
     pub fn info_stale(&mut self) {
         if let Some(info) = self.gallery.sides.info.as_mut() {
@@ -114,13 +119,13 @@ impl Studio {
         self.gallery.sides.project.iter_mut().for_each(crate::gallery::side_column::ProjectInfo::stale);
     }
 
-    /// The fields made for the folder shown, or laid anew on what its roll holds.
+    /// Prepare's choices and the fields made for the roll shown, or laid anew on what its roll holds.
     pub fn lay_info(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.prepare_on_roll(cx);
         let folder = self.folder();
         if self.gallery.sides.info.as_ref().is_none_or(|i| i.folder != folder) {
             let first = Path::new(self.paths.iter().find(|p| folders::parent(p) == folder).unwrap_or(&self.paths[0]));
             let captured = oni_library::relink::stamp(first).and_then(|s| s.captured_at);
-            let mode = oni_settings::sidecar::read(first, oni_decode::decodes_via_mosaic(first)).ok().map(|l| l.settings.mode);
             let mut field = |placeholder: &'static str, writes: Writes, cx: &mut Context<Self>| {
                 let made = cx.new(|cx| Field::new("", SharedString::from(tr(placeholder).to_string()), window, cx));
                 cx.subscribe(&made, move |this, _f, Committed(text), cx| this.info_committed(writes, text, cx)).detach();
@@ -136,7 +141,7 @@ impl Studio {
             }
             self.known_watch(KnownAt::Info(Kind::Camera), &body, window, cx);
             self.known_watch(KnownAt::Info(Kind::Lens), &lens, window, cx);
-            self.gallery.sides.info = Some(Info { folder: folder.clone(), name, body, lens, date, captured, named: None, marker: None, mode });
+            self.gallery.sides.info = Some(Info { folder: folder.clone(), name, body, lens, date, captured, named: None, marker: None });
         }
         let Some((film, _)) = self.roll_shown() else { return };
         let Some(info) = self.gallery.sides.info.as_ref() else { return };
@@ -180,7 +185,7 @@ impl Studio {
     }
 
     /// A field committed: the roll it shows written, one step where it changes it, on the folder's marker, or on every
-    /// photo where they alone name it.
+    /// photo where they alone name it; a refusal said under the field's gesture.
     fn info_committed(&mut self, writes: Writes, text: &str, cx: &mut Context<Self>) {
         let Some((roll, marked)) = self.roll_shown() else { return };
         let Some(info) = self.gallery.sides.info.as_ref() else { return };
@@ -218,15 +223,23 @@ impl Studio {
                 tr("Clear Shot Date")
             }
         };
+        let named = dyes_named(&film, &roll);
         if film != roll && marked {
+            let members = if named.is_some() { self.members(&folder) } else { Vec::new() };
             let marker = Marker { before: folders::roll(&folder), folder, after: Some(film) };
-            self.store.lay_roll(&[], Some(marker), |_| {}, label);
+            self.store.lay_roll(&members, Some(marker), move |s| oni_engine::prepare::dyed(s, named.as_deref()), label);
+            self.failure_told(label);
         } else if film != roll {
             let photos = self.members(&folder);
             for p in &photos {
                 self.gallery.gear.entry(p.clone()).and_modify(|e| e.film = Some(film.clone()));
             }
-            self.store.lay_roll(&photos, None, move |s| s.film = Some(film.clone()), label);
+            let lay = move |s: &mut oni_settings::PipelineSettings| {
+                s.film = Some(film.clone());
+                oni_engine::prepare::dyed(s, named.as_deref());
+            };
+            self.store.lay_roll(&photos, None, lay, label);
+            self.failure_told(label);
             self.info_stale();
         }
         cx.notify();
@@ -245,8 +258,11 @@ impl Studio {
         }.clone())
     }
 
-    /// A field typed and committed by a script.
+    /// A field typed and committed by a script; `stock` the roll's stock picked by its key.
     pub fn type_info(&mut self, which: &str, text: &str, cx: &mut Context<Self>) {
+        if which == "stock" {
+            return self.info_committed(Writes::Stock, text, cx);
+        }
         if let Some(field) = self.info_field(which) {
             field.update(cx, |f, cx| f.typed(text, cx));
         }
@@ -272,13 +288,15 @@ impl Studio {
         // The title field's own inset brings its text onto the column's edge.
         let title = div().px(px(theme::SPACE_MD - theme::SPACE_XS)).py(px(theme::SPACE_SM + theme::SPACE_XS)).child(info.name.clone());
         let column = column.child(title);
-        let sections = [
-            ("Film Stock", "info.stock", self.roll_stock(&film, info.mode, cx).into_any_element()),
+        // A digital roll was shot on no film: it names no stock.
+        let mode = self.info_mode(&info.folder);
+        let stock = (!mode.is_some_and(|m| m.is_digital())).then(|| ("Film Stock", "info.stock", self.roll_stock(&film, mode, cx).into_any_element()));
+        let sections = stock.into_iter().chain([
             (oni_i18n::marked("Shot Date"), "info.date", date.into_any_element()),
             (oni_i18n::marked("Camera Body"), "info.body", self.known_field(KnownAt::Info(Kind::Camera), info.body.clone(), cx)),
             (oni_i18n::marked("Lens"), "info.lens", self.known_field(KnownAt::Info(Kind::Lens), info.lens.clone(), cx)),
-        ];
-        let column = column.children(sections.into_iter().map(|(name, key, body)| self.info_section(name, key, body, cx)));
+        ]);
+        let column = column.children(sections.map(|(name, key, body)| self.info_section(name, key, body, cx)));
         Some(ds::scroller::scrolled_on("info", column).w(px(theme::PANEL_WIDTH)).flex_none().h_full().bg(c(theme::PANEL)).into_any_element())
     }
 
@@ -287,7 +305,8 @@ impl Studio {
         let open = !self.block_folded(key);
         let help = crate::help::notes::mark(format!("help-{key}"), name, Some("archive"));
         let head = ds::section_head(key, tr(name), Some(open)).children(help).on_click(cx.listener(move |this, _e, _w, cx| this.fold(key, cx)));
-        let section = div().flex().flex_col().p(px(theme::SPACE_MD)).border_t_1().border_color(c(theme::SEPARATOR)).child(head);
+        let section = div().relative().flex().flex_col().p(px(theme::SPACE_MD)).border_t_1().border_color(c(theme::SEPARATOR)).child(head);
+        let section = section.child(ds::geom::probe(key));
         section.when(open, |d| d.child(div().pt(px(theme::SPACE_SM)).child(body))).into_any_element()
     }
 
@@ -312,5 +331,30 @@ impl Studio {
         let card = stock_search::hero(kind.map(|k| k.id), kind.as_ref().map(crate::prepare::named).unwrap_or_default(), said, change);
         let offered = if self.listing == Some(ROLL_STOCKS) { crate::prepare::offered(takes) } else { Vec::new() };
         self.stock_rows_under("info-stock", ROLL_STOCKS, Some(card.into_any_element()), offered, current, pick, cx)
+    }
+}
+
+/// The stock whose scanned dyes a roll's frames take as `film` replaces `roll`, as Prepare writes them: one newly picked
+/// that has them; none for the stock kept, a slide's or a black and white one's, which writes no frame.
+fn dyes_named(film: &Film, roll: &Film) -> Option<String> {
+    film.stock.clone().filter(|k| film.stock != roll.stock && oni_settings::dyes::dye_set(k).is_some())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_colour_stock_picked_names_its_dyes_on_the_frames_and_nothing_else_does() {
+        let roll = Film::new("Roll");
+        let portra = Film { stock: Some("kodak-portra".into()), ..roll.clone() };
+        assert_eq!(dyes_named(&portra, &roll).as_deref(), Some("kodak-portra"));
+        let mut s = oni_settings::PipelineSettings::rest(ConversionMode::Negative, true);
+        oni_engine::prepare::dyed(&mut s, dyes_named(&portra, &roll).as_deref());
+        assert_eq!(s.dye_set, oni_settings::DyeSet::of("kodak-portra-400"), "the frame takes Prepare's dyes");
+        // Twins: the stock kept, a slide's and a key no file defines write no dyes.
+        assert_eq!(dyes_named(&portra, &portra), None);
+        assert_eq!(dyes_named(&Film { stock: Some("fujifilm-velvia50".into()), ..roll.clone() }, &roll), None);
+        assert_eq!(dyes_named(&Film { stock: Some("kodak-portra-900".into()), ..roll.clone() }, &roll), None);
     }
 }

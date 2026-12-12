@@ -19,22 +19,22 @@ pub fn differ_text(captures: &[Option<CaptureExposure>]) -> Option<String> {
     if apart == 0 {
         return None;
     }
-    if captures.iter().flatten().all(|c| c.aperture == common.aperture) {
-        return Some(oni_i18n::tr!(
-            "{apart} of {count} frames were digitised with other settings than the roll's {capture}. Their exposure is evened out to it: nothing to do.",
-            apart = apart,
-            count = count,
-            capture = capture,
-        ));
-    }
-    Some(oni_i18n::tr!(
-        "{apart} of {count} frames were digitised with other settings than the roll's {capture}. Their exposure is evened out to it. Shoot the \
-            light panel at {aperture}, as most of the roll; a frame at another aperture may keep slightly uneven corners.",
-        apart = apart,
-        count = count,
-        capture = capture,
-        aperture = common.f_number(),
-    ))
+    // The verb follows the frames apart, which `{n}` counts.
+    let said = match captures.iter().flatten().all(|c| c.aperture == common.aperture) {
+        true => oni_i18n::trn(
+            "{n} of {count} frames was digitised with other settings than the roll's {capture}. Its exposure is evened out to it: nothing to do.",
+            "{n} of {count} frames were digitised with other settings than the roll's {capture}. Their exposure is evened out to it: nothing to do.",
+            apart as u64,
+        ),
+        false => oni_i18n::trn(
+            "{n} of {count} frames was digitised with other settings than the roll's {capture}. Its exposure is evened out to it. Shoot the \
+                light panel at {aperture}, as most of the roll; a frame at another aperture may keep slightly uneven corners.",
+            "{n} of {count} frames were digitised with other settings than the roll's {capture}. Their exposure is evened out to it. Shoot the \
+                light panel at {aperture}, as most of the roll; a frame at another aperture may keep slightly uneven corners.",
+            apart as u64,
+        ),
+    };
+    Some(said.replace("{count}", &count.to_string()).replace("{capture}", &capture).replace("{aperture}", &common.f_number()))
 }
 
 impl Studio {
@@ -97,7 +97,9 @@ mod tests {
     fn the_caution_counts_the_frames_shot_apart_and_names_the_aperture_only_when_it_differs() {
         let shutter = [at(0.02, 5.6), at(0.02, 5.6), at(0.04, 5.6)];
         let said = differ_text(&shutter).unwrap();
-        assert!(said.starts_with("1 of 3 frames") && said.contains("1/50 s, f/5.6, ISO 100") && said.ends_with("nothing to do."), "{said}");
+        assert!(said.starts_with("1 of 3 frames was") && said.contains("1/50 s, f/5.6, ISO 100") && said.ends_with("nothing to do."), "{said}");
+        let two = differ_text(&[at(0.02, 5.6), at(0.02, 5.6), at(0.02, 5.6), at(0.04, 5.6), at(0.08, 5.6)]).unwrap();
+        assert!(two.starts_with("2 of 5 frames were") && !two.contains("{"), "twin: two frames apart take the plural: {two}");
         let aperture = differ_text(&[at(0.02, 5.6), at(0.02, 5.6), at(0.02, 8.0)]).unwrap();
         assert!(aperture.contains("Shoot the light panel at f/5.6"), "{aperture}");
         assert_eq!(differ_text(&[at(0.02, 5.6), None, at(0.02, 5.6)]), None, "twin: a roll shot alike, a frame unread aside, says nothing");

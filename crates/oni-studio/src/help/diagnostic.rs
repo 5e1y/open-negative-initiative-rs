@@ -225,7 +225,7 @@ impl Studio {
             match opened {
                 Ok(handle) => WINDOW.set(Some(handle)),
                 Err(e) => drop(studio.update(cx, |s, cx| {
-                    s.notice.tell("", oni_i18n::tr!("The diagnostic log cannot open: {error}", error = e));
+                    s.say_in_status(oni_i18n::tr!("The diagnostic log cannot open: {error}", error = e), cx);
                     cx.notify();
                 })),
             }
@@ -237,7 +237,7 @@ impl Studio {
     pub fn whats_new_again(&mut self, cx: &mut Context<Self>) {
         let mut prefs = oni_engine::preferences::Preferences::load(&self.support);
         if let Err(e) = prefs.set(oni_engine::welcome::SEEN_KEY, serde_json::Value::Array(Vec::new())) {
-            self.notice.tell("", oni_i18n::tr!("The notes cannot be shown again: {error}", error = e));
+            self.say_in_status(oni_i18n::tr!("The notes cannot be shown again: {error}", error = e), cx);
         }
         self.open_welcome(true, cx);
     }

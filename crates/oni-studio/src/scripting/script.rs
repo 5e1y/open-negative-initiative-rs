@@ -1,5 +1,5 @@
 //! A run scripted by `ONI_STUDIO_STEPS`, for checks and benches: steps split by `;`, run once the window is
-//! open and its folder read. `wait <ms>`, `until <prepared|landing|shown|dust|kit|exported|editing|written|tiles|healed> <ms at most>`, `edit`, `back`, `hundred`,
+//! open and its folder read. `wait <ms>`, `until <prepared|landing|shown|dust|kit|exported|editing|written|tiles|healed|balanced> <ms at most>`, `edit`, `back`, `hundred`,
 //! `walk <n>`, `set <parameter> <value>`, `pick <parameter> <key|none>`, `sweep <parameter> <from> <to> <notches>`, `select <i>…`, `export <file or folder>` (the photo shown or the selection, no
 //! panel), `tab <name>`, `frame <handle 0-8> <dx> <dy>` (the armed frame's handle dragged that many points),
 //! `choose <label>` (Crop's), `arm <id>` (`tools::Armed`), `press <x> <y>` and `stroke <x0> <y0> <x1> <y1>` (gestures
@@ -21,7 +21,7 @@
 //! state shown as a version or forgets the one it stands on, `step <i> [add]` presses the column's i-th edit
 //! from the top and `version <i> [add]`, a version, `add` comparing it with the key chosen before. `info
 //! <name|body|lens|month|day|year> <text>` types the gallery's Info field and commits it, `focus-info <which>`
-//! gives that field the keys, `stroke <key> [n]` presses a key where the keys are, n times, and `live <action>` notes
+//! gives that field the keys, `stroke <key> [n]` presses a key where the keys are, n times, `type <words>` types them there, `hit <key>` presses and lets it go there, and `live <action>` notes
 //! whether that menu item stands live. `slide <id> <points> [alt]` drags a
 //! slider's knob that far, a point at a time, and `scroll-on <id> <along> <points|lines>` scrolls along it once;
 //! `scroll <probe> <points>` turns the wheel once over the element probed so, that many points down (up below 0).
@@ -30,7 +30,8 @@
 //! <as|preset|format|space|hdr|zip|profile|colour-only|papers|maker|install-paper|uninstall-paper> <index>` or
 //! `export-set <size|quality|artist|copyright|preset-name|paper-filter> <text>` sets it, `export-set
 //! <save-preset|rename-preset|remove-preset> 0` saves, renames or removes a preset of the person's, `export-set
-//! load <file>` loads an ICC profile as Load a Profile… does. `wrapped 0` opens WRAPPED, `wrapped <n>` moves it
+//! load <file>` loads an ICC profile as Load a Profile… does, `export-set answer <file, folder or none>` answers the
+//! panel the export's key asked. `wrapped 0` opens WRAPPED, `wrapped <n>` moves it
 //! n scenes, `wrapped-clock <ms>` holds its clock that long after its last move (`run` lets it go).
 //! `click <probe> <x> <y> [n]` clicks the element probed under that name, at fractions of it, the n-th of a run. `welcome`
 //! opens the welcome, its gifts wrapped. `presets` opens Edit Presets…, `preset-name <name>` names the preset
@@ -39,6 +40,7 @@
 //! across the canvas, in fractions of it, through the system's own mouse events, and `viewport` writes the
 //! canvas's viewport to stderr. `hold-on <probe> <x0> <y0> <x1> <y1>` presses and drags as `drag-on` without letting
 //! go, and `let-go` lets the button go where the pointer is.
+//! `tap <i> [shift] [cmd]` presses photo `i`'s tile with those keys held.
 
 use std::path::PathBuf;
 
@@ -56,6 +58,8 @@ pub enum Step {
     Sweep(String, f32, f32, u32),
     Export(PathBuf),
     Select(Vec<usize>),
+    /// A press on photo `i`'s tile as the hand's, held with ⇧ (`shift`) or ⌘ (`cmd`).
+    Tap(usize, gpui::Modifiers),
     Tab(oni_params::Tab),
     Frame(i32, f32, f32),
     Choose(String),
@@ -98,6 +102,10 @@ pub enum Step {
     FocusInfo(String),
     /// A key pressed where the focus lies, that many times in a row.
     Stroke(String, usize),
+    /// Words typed where the focus lies, as an input method commits them.
+    Type(String),
+    /// A key pressed and let go where the focus lies.
+    Hit(String),
     /// Whether a menu item stands live, the focus left where it is.
     Live(String),
     /// A press dragged from one probed element to another and released there.
@@ -201,6 +209,7 @@ fn read(text: &str) -> Option<Step> {
         ["sweep", id, _, _, n] => number(2).zip(number(3)).zip(n.parse().ok()).map(|((a, b), n)| Step::Sweep(id.to_string(), a, b, n)),
         ["export", to] => Some(Step::Export(PathBuf::from(to))),
         ["select", ..] => Some(Step::Select(words[1..].iter().filter_map(|w| w.parse().ok()).collect())),
+        ["tap", i, held @ ..] => i.parse().ok().map(|i| Step::Tap(i, gpui::Modifiers { shift: held.contains(&"shift"), platform: held.contains(&"cmd"), ..Default::default() })),
         ["tab", name] => oni_params::Tab::ALL.into_iter().find(|t| t.name().eq_ignore_ascii_case(name)).map(Step::Tab),
         ["frame", h, _, _] => h.parse().ok().zip(number(2).zip(number(3))).map(|(h, (dx, dy))| Step::Frame(h, dx, dy)),
         ["choose", ..] => Some(Step::Choose(words[1..].join(" "))),
@@ -255,6 +264,8 @@ fn read(text: &str) -> Option<Step> {
         ["hover", name, x, y] => x.parse().ok().zip(y.parse().ok()).map(|at| Step::Hover(name.to_string(), at)),
         ["export-set", name, value @ ..] => Some(Step::ExportSet(name.to_string(), value.join(" "))),
         ["stroke", key] => Some(Step::Stroke(key.to_string(), 1)),
+        ["type", words @ ..] => Some(Step::Type(words.join(" "))),
+        ["hit", key] => Some(Step::Hit(key.to_string())),
         ["stroke", key, n] => n.parse().ok().map(|n| Step::Stroke(key.to_string(), n)),
         ["live", name] => Some(Step::Live(name.to_string())),
         ["curve", tab, x, y] => Some(Step::Curve(tab.parse().ok()?, x.parse().ok()?, y.parse().ok()?)),
