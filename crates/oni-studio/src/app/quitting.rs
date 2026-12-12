@@ -11,7 +11,7 @@ use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 /// How long a gesture on the disk may run past a close before its disk is taken for one that does not answer.
-const UNANSWERED: Duration = Duration::from_secs(2);
+pub(crate) const UNANSWERED: Duration = Duration::from_secs(2);
 
 thread_local! {
     /// A close waits for the gesture on the disk, the window live: `Some(true)` once the hand chose to wait for it.

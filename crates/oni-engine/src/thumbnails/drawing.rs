@@ -69,6 +69,63 @@ pub fn drawn(engine: &Shared, previews: &Arc<Mutex<Previews>>, path: &str, scree
     made(jpeg, super::of_look(&settings), pipeline)
 }
 
+/// What a picture's room asks of its render: the side its whole frame renders at, from its crop's size and its frame's
+/// long side.
+pub type Sizing<'a> = &'a dyn Fn((f64, f64), f64) -> usize;
+
+/// A picture's RGBA bytes on its screen, its width and its height.
+pub type Rgba = (Vec<u8>, usize, usize);
+
+/// The render an export writes of `settings`, whatever the frame's conversion, as RGBA on `screen` at the side `side` asks.
+pub fn pictured(engine: &Shared, previews: &Arc<Mutex<Previews>>, path: &str, settings: &oni_settings::PipelineSettings, side: Sizing, screen: Screen) -> Result<Rgba, String> {
+    let negative = preview(engine, previews, path, settings)?;
+    let at = sized(&negative, settings, side);
+    let linear = engine.lock().map_err(|_| tr("the render engine failed earlier"))?.render(&negative, settings, Some(at))?;
+    Ok(on_screen(&linear, screen))
+}
+
+/// The frame as Prepare shows it on `settings`: its scan healed, evened, flat-fielded and framed, never inverted, as RGBA on
+/// `screen` at the side `side` asks.
+pub fn framed(engine: &Shared, previews: &Arc<Mutex<Previews>>, path: &str, settings: &oni_settings::PipelineSettings, side: Sizing, screen: Screen) -> Result<Rgba, String> {
+    let negative = preview(engine, previews, path, settings)?;
+    let at = sized(&negative, settings, side);
+    let linear = engine.lock().map_err(|_| tr("the render engine failed earlier"))?.framed(&negative, settings, at)?;
+    Ok(on_screen(&linear, screen))
+}
+
+/// A print of the year's story, `side` on its long side, as RGBA on `screen`: a converted photo as its sidecar develops
+/// it, else the scan as its file holds it; none for a file neither reads.
+pub fn print(engine: &Shared, previews: &Arc<Mutex<Previews>>, path: &str, side: usize, screen: Screen) -> Option<Rgba> {
+    let mosaic = oni_decode::decodes_via_mosaic(Path::new(path));
+    let settings = oni_settings::sidecar::read(Path::new(path), mosaic).ok()?.settings;
+    if crate::scans::is_converted(&settings) {
+        return developed(engine, previews, path, &settings, side).ok().map(|(linear, _)| on_screen(&linear, screen));
+    }
+    let scan = crate::scans::stand_in(Path::new(path), side, screen, &settings.geometry);
+    scan.or_else(|| (!mosaic).then(|| render::decode_alone(Path::new(path), Some(side as f64)).ok()).flatten().map(|d| on_screen(&d.linear, screen)))
+}
+
+/// `path`'s preview read as `settings` read it, decoded once for each reading `previews` keeps.
+fn preview(engine: &Shared, previews: &Arc<Mutex<Previews>>, path: &str, settings: &oni_settings::PipelineSettings) -> Result<Arc<render::Negative>, String> {
+    let reading = render::Reading::of(settings);
+    if let Some(n) = previews.lock().expect("previews").get(path, &reading) {
+        return Ok(n);
+    }
+    let n = Arc::new(engine.prepare(render::decode_for(Path::new(path), reading.clone(), render::PREVIEW_SIDE)?)?);
+    previews.lock().expect("previews").insert(path.to_string(), reading, n.clone());
+    Ok(n)
+}
+
+/// The side `side` asks of `negative`'s whole frame for its crop on `settings`.
+fn sized(negative: &render::Negative, settings: &oni_settings::PipelineSettings, side: Sizing) -> usize {
+    let full = negative.full();
+    side(crate::export::cropped_size(full, settings), full.0.max(full.1))
+}
+
+fn on_screen(linear: &render::Linear, screen: Screen) -> Rgba {
+    let (w, h) = (linear.width, linear.height);
+    (render::encoded(linear, &Params::new(screen, w as u32, h as u32, 0), 1), w, h)
+}
 
 #[cfg(test)]
 mod tests {
@@ -108,5 +165,32 @@ mod tests {
             assert!(kept < 1.0, "{kept:.2} levels apart");
             assert!(short > 1.0, "twin: a source a tile long reads {short:.2} levels apart");
         }
+    }
+
+    /// Prepare's picture shows a negative as its scan holds it, its dark half darker, where the render an export writes
+    /// inverts it; twin: that render shows the dark half lighter.
+    #[test]
+    fn a_framed_picture_is_never_inverted_and_the_written_render_is() {
+        use super::{Rgba, framed, pictured};
+        let Ok(device) = Device::open() else { return eprintln!("no adapter: the pictures are not compared") };
+        let dir = std::env::temp_dir().join(format!("oni-framed-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("a folder");
+        let path = dir.join("halves.tif");
+        oni_fixtures::tiff::pixels_tiff(&path, 96, 64, |x, _| if x < 48 { [0.15; 3] } else { [0.6; 3] });
+        let (engine, previews) = (Engine::shared(&device), std::sync::Arc::new(std::sync::Mutex::new(render::Previews::default())));
+        let negative = PipelineSettings::rest(ConversionMode::Negative, false);
+        let side = |_: (f64, f64), long: f64| long as usize;
+        // The green level's mean over the left and the right thirds.
+        let halves = |(rgba, w, h): Rgba| {
+            let green = |x: usize, y: usize| f64::from(rgba[(y * w + x) * 4 + 1]);
+            let mean = |xs: std::ops::Range<usize>| (0..h).flat_map(|y| xs.clone().map(move |x| green(x, y))).sum::<f64>() / (h * xs.len()) as f64;
+            (mean(0..w / 3), mean(w - w / 3..w))
+        };
+        let path = path.to_string_lossy();
+        let (dark, light) = halves(framed(&engine, &previews, &path, &negative, &side, Screen::Srgb).expect("framed"));
+        assert!(dark + 40.0 < light, "the scan's dark half stays dark: {dark:.0} against {light:.0}");
+        let (dark, light) = halves(pictured(&engine, &previews, &path, &negative, &side, Screen::Srgb).expect("rendered"));
+        assert!(dark > light, "the written render inverts the negative: {dark:.0} against {light:.0}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

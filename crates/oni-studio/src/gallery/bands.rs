@@ -24,22 +24,6 @@ pub struct Band {
     pub trail: String,
 }
 
-/// A folder's photos as the gallery lays them, and its rolls when it holds none of its own.
-pub type Listed = (Vec<String>, Option<Bands>);
-
-/// `folder`'s own photos, else every photo of the rolls under it, each roll's together. Reads the disk.
-pub fn listed(folder: &Path) -> Listed {
-    let (mut photos, mut rolls, mut root) = (Vec::new(), Vec::new(), String::new());
-    each_roll(folder, |under, held, band, _| {
-        root = under.to_string();
-        photos.extend(held);
-        rolls.extend(band);
-        true
-    });
-    let bands = (!rolls.is_empty()).then_some(Bands { folder: root, rolls });
-    (photos, bands)
-}
-
 /// `folder`'s own photos, else each roll's under it in the gallery's order with its band and the folder of rolls,
 /// handed to `each` as each is listed until it says stop, with the rolls looked at so far of all. Reads the disk.
 pub fn each_roll(folder: &Path, mut each: impl FnMut(&str, Vec<String>, Option<Band>, (usize, usize)) -> bool) {
@@ -70,9 +54,12 @@ impl Studio {
         self.gallery.sides.bands.as_ref().filter(|_| !self.gallery.trash_open && self.projects.showing.is_none())
     }
 
-    /// The folder the gallery shows: the folder of rolls, else the roll's own.
+    /// The folder the gallery shows: the folder of rolls, the folder that landed no roll, else the roll's own.
     pub fn shown_folder(&self) -> String {
-        self.bands().map_or_else(|| self.paths.first().map(|p| paths::parent(p)).unwrap_or_default(), |b| b.folder.clone())
+        let held = |f: &String| self.projects.showing.is_none() && self.paths.first().is_none_or(|p| paths::holds(f, p));
+        let unreached = self.gallery.unreached.as_ref().filter(|(f, _)| held(f));
+        let landed = || unreached.map(|(f, _)| f.clone()).or_else(|| self.paths.first().map(|p| paths::parent(p)));
+        self.bands().map_or_else(|| landed().unwrap_or_default(), |b| b.folder.clone())
     }
 
     /// The roll a roll's step acts on: the photo shown's among rolls, else the folder's.
@@ -170,8 +157,8 @@ impl Studio {
     }
 
     /// The folder of rolls shown carried where `moved` sends its folders, then read again, the photo shown and those
-    /// `picked` kept, so a roll renamed or made among them keeps its band and no roll's listing stands for the folder.
-    pub fn rolls_followed(&mut self, moved: &dyn Fn(&str) -> Option<String>, picked: BTreeSet<String>, cx: &mut Context<Self>) {
+    /// selected kept, so a roll renamed or made among them keeps its band and no roll's listing stands for the folder.
+    pub fn rolls_followed(&mut self, moved: &dyn Fn(&str) -> Option<String>, cx: &mut Context<Self>) {
         let Some(bands) = self.gallery.sides.bands.as_mut() else { return };
         if let Some(to) = moved(&bands.folder) {
             bands.folder = to;
@@ -181,12 +168,12 @@ impl Studio {
                 (r.title, r.folder) = (paths::name(&to), to);
             }
         }
-        let (root, shown) = (bands.folder.clone(), self.path().to_string());
+        let root = bands.folder.clone();
         let listed: HashSet<&String> = self.paths.iter().collect();
         for gone in self.gallery.tiles.retain(|p| listed.contains(p)) {
             cx.drop_image(gone, None);
         }
-        self.read_folder(Path::new(&root), Some(crate::gallery::reading::Kept { shown, selected: picked }), cx);
+        self.read_folder(Path::new(&root), true, cx);
         cx.notify();
     }
 
@@ -203,6 +190,19 @@ impl Studio {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `folder`'s own photos, else every photo of the rolls under it, each roll's together, and its rolls.
+    fn listed(folder: &Path) -> (Vec<String>, Option<Bands>) {
+        let (mut photos, mut rolls, mut root) = (Vec::new(), Vec::new(), String::new());
+        each_roll(folder, |under, held, band, _| {
+            root = under.to_string();
+            photos.extend(held);
+            rolls.extend(band);
+            true
+        });
+        let bands = (!rolls.is_empty()).then_some(Bands { folder: root, rolls });
+        (photos, bands)
+    }
 
     #[test]
     fn a_folder_of_rolls_lists_each_roll_under_its_heading() {

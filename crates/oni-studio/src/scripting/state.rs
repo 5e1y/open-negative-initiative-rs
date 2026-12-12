@@ -23,6 +23,8 @@ impl Studio {
             "exported" => self.export.running.is_none(),
             "editing" => self.editing,
             "renaming" => self.gallery.sides.nav.as_ref().is_some_and(|n| n.renaming.is_some()),
+            "lead" => self.lead().is_some(),
+            "read" => self.loading.reading.is_none(),
             _ => true,
         }
     }
@@ -86,7 +88,11 @@ impl Studio {
                 "picks": self.kit.picks.len(),
             },
         });
+        (state["kit"]["typed"], state["kit"]["known"]) = (json!([self.kit.collection.bodies, self.kit.collection.lenses]), self.known_state());
         state["settings_page"] = self.settings_sheet.page.into();
+        let (title, key) = self.notice.heading().unzip();
+        (state["notice_title"], state["notice_key"]) = (json!(title.map(|t| oni_i18n::spoken(&t))), json!(key.flatten()));
+        state["folded"] = json!(self.editor.panel.folded.iter().collect::<std::collections::BTreeSet<_>>());
         state["banner"] = self.banner_state();
         (state["preset_deck"], state["preset_saving"]) = (json!(self.shelf.deck), json!(self.shelf.saving.as_ref().map(|s| s.named(cx))));
         state["load_bar"] = json!(self.load_state().map(|(title, count, fraction)| json!({ "title": oni_i18n::spoken(&title), "count": count, "fraction": fraction })));
@@ -145,7 +151,7 @@ impl Studio {
         state["prepare_window"] = json!(self.prepare.placing.map(|p| p.window));
         let floor = &self.prepare.floor;
         let screens = json!({ "name": floor.name, "voted": floor.voted, "negatives": floor.negatives.iter().flatten().count() });
-        state["prepare"] = json!({ "left_out": self.others().len(), "writing": self.prepare.writing, "floor": screens });
+        state["prepare"] = json!({ "left_out": self.others().len(), "writing": self.prepare.writing, "floor": screens, "order": self.prepare.digitised.order.map(|o| o.label()) });
         state["readings"] = json!(oni_engine::measuring::READINGS.load(std::sync::atomic::Ordering::SeqCst));
         state["failure_says"] = json!(self.converting.failure.as_ref().map(|f| (f.title.clone(), f.detail.clone())));
         state["spans"] = json!(self.together_spans());
@@ -156,12 +162,15 @@ impl Studio {
         state["panel"] = json!(oni_params::all().iter().filter(|p| (p.shown)(self.settings(), self.prefs)).map(|p| p.id).collect::<Vec<_>>());
         state["folder"] = json!(self.paths.get(self.index).map(|p| oni_library::paths::parent(p)));
         (state["manual"], state["wrapped"]) = (json!(crate::help::manual::asked()), self.wrapped_state());
-        state["empty"] = json!(self.emptiness().map(|(title, ..)| title));
+        (state["empty"], state["shown_folder"]) = (json!(self.emptiness().map(|(title, ..)| title)), json!(self.shown_folder()));
         (state["starter"], state["tip"]) = (json!(crate::app::starter::standing()), json!(crate::ds::told_last().map(|t| t.to_string())));
         let bounds = |b: gpui::Bounds<gpui::Pixels>| json!([b.origin.x, b.origin.y, b.size.width, b.size.height].map(f32::from));
         state["probes"] = Value::Object(crate::ds::geom::all().into_iter().map(|(n, b)| (n, bounds(b))).collect());
         state["help"] = json!(crate::help::card::open_subject());
         state["prepare_film"] = json!(format!("{:?}", self.prepare.film));
+        (state["menus"], state["claimed"], state["live"]) = (self.menus_state(cx), json!(crate::app::menus::claimed()), json!(crate::app::menus::lived()));
+        state["sharing"] = json!(self.sharing_shown());
+        (state["status"], state["pictures"]) = (json!(self.status_words(cx)), json!(self.renderer.pictures.sizes()));
         if let Ok(text) = serde_json::to_string_pretty(&state) {
             let _ = std::fs::write(to, text);
         }

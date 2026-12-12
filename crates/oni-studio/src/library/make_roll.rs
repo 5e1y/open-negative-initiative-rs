@@ -9,11 +9,11 @@ use oni_library::{folders, paths};
 impl Studio {
     /// The folder made a roll named after it, or a folder again; a refusal said with its cause.
     pub fn make_roll(&mut self, folder: String, make: bool, cx: &mut Context<Self>) {
-        if self.busy_said() {
+        let busy = if make { tr("Make a Roll") } else { tr("Back to a Folder") };
+        if self.busy_said(busy) {
             return cx.notify();
         }
         let film = make.then(|| oni_settings::Film::new(&paths::name(&folder)));
-        let busy = if make { tr("Make a Roll") } else { tr("Back to a Folder") };
         let at = folder.clone();
         self.on_disk((busy.to_string(), vec![folder.clone()]), move || folders::set_roll(film.as_ref(), &at), move |this, set, _cx| match set {
             Err(e) => {

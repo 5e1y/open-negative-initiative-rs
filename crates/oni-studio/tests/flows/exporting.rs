@@ -56,7 +56,9 @@ fn an_export_landing_on_its_originals_takes_a_number_and_leaves_them_whole() {
     let into = format!("export {}", root.scans().display());
     let steps = ["wait 2000", "export-set format 0", "select 0 1", &into, "wait 300", "until exported 30000", "wait 300", "state done"];
     common::run(&root, &steps, &[]);
-    assert_eq!(root.state("done")["notice"], "2 photos exported", "the export's end counts what it wrote");
+    let done = root.state("done");
+    assert_eq!(done["notice"], "Export\n2 photos exported", "the export's end counts what it wrote");
+    assert_eq!(done["notice_key"], "Show in Finder", "its key shows where the files landed");
 
     let after: Vec<Vec<u8>> = frames.iter().map(|f| std::fs::read(f).unwrap()).collect();
     assert!(before == after, "the originals keep every byte");
@@ -158,8 +160,9 @@ fn an_export_makes_a_folder_named_but_missing_and_a_folder_locked_fails_naming_i
     std::fs::set_permissions(&locked, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
 
     assert_eq!(std::fs::read_dir(&made).map(|d| d.count()).unwrap_or_default(), 2, "the folder named is made and both photos written in it\n{}", root.said());
-    let notice = root.state("locked")["notice"].as_str().unwrap_or_default().to_string();
-    assert!(notice.starts_with("A.tif: "), "a folder that cannot be written fails, naming the frame: {notice}");
+    let (locked_state, notice) = (root.state("locked"), root.state("locked")["notice"].as_str().unwrap_or_default().to_string());
+    assert!(notice.starts_with("Export Failed\nA.tif: "), "a folder that cannot be written fails, naming the frame: {notice}");
+    assert!(locked_state["notice_key"].is_null(), "twin: no file written, no Show in Finder");
     assert_eq!(std::fs::read_dir(&locked).unwrap().count(), 0, "twin: nothing lands in it");
 }
 

@@ -66,6 +66,8 @@ pub struct Prepare {
     /// What the measure's screens hold.
     pub floor: crate::prepare::floor::Floor,
     pub exposures: differ::Exposures,
+    /// The stock picked that the roll's film type did not take, the one laid instead and that type: said as it lands.
+    pub fell_back: Option<(String, String, ConversionMode)>,
 }
 
 impl Default for Prepare {
@@ -75,8 +77,8 @@ impl Default for Prepare {
         let (unprepared, marks_read) = (Default::default(), false);
         let (others, laying, floor, exposures) = (None, None, Default::default(), Default::default());
         let (progress, stop, placing, asked, writing) = (None, Arc::default(), None, false, false);
-        let goes_on = false;
-        Prepare { film, stock: None, progress, stop, placing, digitised, asked, drawn, draft_id, written, landed, unprepared, marks_read, others, goes_on, laying, writing, floor, exposures }
+        let (goes_on, fell_back, stock) = (false, None, None);
+        Prepare { film, stock, progress, stop, placing, digitised, asked, drawn, draft_id, written, landed, unprepared, marks_read, others, goes_on, laying, writing, floor, exposures, fell_back }
     }
 }
 
@@ -132,8 +134,9 @@ pub fn unprepared(paths: &[String]) -> BTreeSet<usize> {
 impl Prepare {
     /// The choices let go for other photos; a measure under way is kept, as it lands on the roll it was started on.
     pub fn clear(&mut self) {
+        let fell_back = self.fell_back.take().filter(|_| self.busy());
         let (progress, stop, laying, writing) = (self.progress.take(), self.stop.clone(), self.laying, self.writing);
-        *self = Prepare { progress, stop, laying, writing, floor: std::mem::take(&mut self.floor), ..Default::default() };
+        *self = Prepare { progress, stop, laying, writing, fell_back, floor: std::mem::take(&mut self.floor), ..Default::default() };
     }
 }
 
@@ -212,26 +215,36 @@ impl Studio {
 
     pub fn pick_stock(&mut self, id: &str, cx: &mut Context<Self>) {
         if !self.prepare.busy() {
-            self.prepare.stock = Some(id.to_string());
+            (self.prepare.stock, self.prepare.fell_back) = (Some(id.to_string()), None);
             self.listing = None;
             self.save_draft(cx);
             cx.notify();
         }
     }
 
-    /// A film type pressed: the stock picked kept where that type takes it, else its generic one.
+    /// A film type pressed: the stock picked kept, so a type pressed back finds it; PREPARE ROLL lays its generic one
+    /// where that type does not take it.
     pub fn pick_film(&mut self, film: ConversionMode, cx: &mut Context<Self>) {
         if !self.prepare.busy() {
             self.prepare.film = film;
-            self.prepare.stock = self.prepare.stock.take().filter(|s| prepared_on(s, film) == s);
             self.save_draft(cx);
             cx.notify();
         }
     }
 
+    /// The stock picked that `film` does not take replaced by that type's generic one, the change kept to be said as
+    /// the roll lands, over the window step's second press.
+    fn fall_back(&mut self, film: ConversionMode) {
+        let Some(stock) = self.prepare.stock.clone() else { return };
+        let generic = prepared_on(&stock, film).to_string();
+        if generic != stock {
+            (self.prepare.stock, self.prepare.fell_back) = (Some(generic.clone()), Some((stock, generic, film)));
+        }
+    }
+
     /// PREPARE ROLL: every photo of the folder written digital as one step, or measured on its film off this thread.
     pub fn prepare_roll(&mut self, cx: &mut Context<Self>) {
-        if self.prepare.busy() || self.busy_said() {
+        if self.prepare.busy() || self.busy_said(tr("Prepare the Roll")) {
             return cx.notify();
         }
         self.narrow_to_roll(cx);
@@ -241,6 +254,7 @@ impl Studio {
         }
         let frames = self.roll_frames();
         let film = self.prepare.film;
+        self.fall_back(film);
         if film == ConversionMode::Digital {
             let base = digital_base(self.prepare.stock.as_deref());
             let laid = frames.clone();

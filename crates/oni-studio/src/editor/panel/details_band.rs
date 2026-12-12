@@ -62,11 +62,11 @@ impl Studio {
                 // The photo lies on the screen's own pixels.
                 let laid = size(gpui::px(w as f32 * m as f32 / s), gpui::px(h as f32 * m as f32 / s));
                 let at = point(bounds.center().x - laid.width / 2.0, bounds.center().y - laid.height / 2.0);
-                window.paint_surface(Bounds { origin: at, size: laid }, buffer.0);
+                buffer.paint(window, Bounds { origin: at, size: laid });
             },
         );
         let badge = div().id("loupe-ratio").absolute().top(px(theme::SPACE_SM)).right(px(theme::SPACE_SM)).px(px(theme::SPACE_SM)).h(px(22.0));
-        let badge = badge.flex().items_center().rounded(theme::radius_badge()).bg(c(theme::SOCKET)).text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT));
+        let badge = badge.flex().items_center().rounded(theme::radius_badge()).bg(c(crate::ds::marks::OVERLAY)).text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::WHITE));
         let ratio = oni_params::readout::number(self.editor.panel.details.ratio * 100.0, 0, false, oni_params::Unit::Percent);
         let badge = badge.cursor_pointer().child(ratio).child(crate::ds::geom::probe("loupe-ratio".to_string())).on_click(cx.listener(|this, _e, _w, cx| {
             this.editor.panel.details.ratio = loupe::toggled(this.editor.panel.details.ratio);

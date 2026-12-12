@@ -146,7 +146,7 @@ impl Studio {
         let notch = dust::notch(at);
         let map = self.editor.finder.found.as_ref().map(|(_, f)| &f.reading.map);
         if fresh || map.map(|_| notch) != self.editor.finder.veil.as_ref().map(|(n, _)| *n) {
-            let colour = crate::ds::theme::hex(theme::SCRIM);
+            let colour = crate::ds::theme::hex(theme::SCRIM.now());
             let drawn = map.and_then(|m| {
                 let mask = oni_engine::display::dust_mask(&m.texels, notch, [colour.r, colour.g, colour.b, colour.a]);
                 crate::gallery::picture(mask, m.width as usize, m.height as usize).map(|p| (notch, p))

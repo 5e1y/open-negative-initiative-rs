@@ -195,9 +195,10 @@ mod tests {
     const NAMING: [&str; 7] = ["{name}", "{names}", "{path}", "{folder}", "{disk}", "{file}", "{phones}"];
 
     /// Templates that never reach the log: captions, tooltips and fields set directly, or the app's own files.
-    const NEVER_LOGGED: [&str; 7] = [
+    const NEVER_LOGGED: [&str; 8] = [
         "{disk} not connected",
         "{path} is on “{disk}”, which is not connected.",
+        "{path} is on a disk that is not connected.",
         "ONI is refused access to {path}.",
         "{path} is no longer there: moved, renamed or deleted outside ONI.",
         "{name}: cut short",

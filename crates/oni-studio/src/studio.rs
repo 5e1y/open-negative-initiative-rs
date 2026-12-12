@@ -34,6 +34,8 @@ pub struct Studio {
     /// The gallery's selection, the photo at `index` always in it.
     pub selected: std::collections::BTreeSet<usize>,
     pub popup: Option<crate::app::popup::Popup>,
+    /// The photos a tree row's menu acts on in the editor, the open photo left as it is: the targets while its line runs.
+    pub scope: Option<Vec<String>>,
     /// The gesture moving or renaming files off the interface thread, which every other gesture on the disk waits for.
     pub disk_busy: Option<String>,
     /// What waits for the disk gesture under way to land, each run in turn once it has.
@@ -68,11 +70,13 @@ impl Studio {
     /// A sheet holds the keys while it is open, Escape closing it.
     pub fn sheet_up(&self) -> bool {
         let (settings, export, presets) = (self.settings_sheet.open, self.export.sheet.open, self.shelf.editor.is_some() || self.shelf.saving.is_some());
-        settings || export || presets || self.kit.picking || self.report_open() || self.popup.is_some() || self.ask.is_some() || self.stock_sheet_open()
+        let copying = self.editor.copying.rows.is_some();
+        settings || export || presets || copying || self.kit.picking || self.report_open() || self.popup.is_some() || self.ask.is_some() || self.stock_sheet_open()
     }
 
+    /// The open photo's path; none on a gallery that shows no photo.
     pub fn path(&self) -> &str {
-        &self.paths[self.index]
+        self.paths.get(self.index).map_or("", String::as_str)
     }
 
     pub fn settings(&self) -> &PipelineSettings {
@@ -118,6 +122,7 @@ impl Studio {
 
     /// The open photo's sidecar written once the hand has rested `WRITE_DELAY`, a hand still on a slider putting it off until its release.
     pub fn write_at_rest(&mut self, cx: &mut Context<Self>) {
+        self.note_written();
         self.changes += 1;
         let due = self.changes;
         cx.spawn(async move |this, cx| {
@@ -125,6 +130,7 @@ impl Studio {
             let _ = this.update(cx, |this, cx| {
                 if this.changes == due && this.editor.panel.drag.is_none() {
                     this.flush(cx);
+                    this.redraw_written();
                     this.balance_at_rest();
                 }
             });
@@ -137,7 +143,7 @@ impl Studio {
         let failure = self.store.flush();
         self.journal_settled();
         if let Some(failure) = failure {
-            self.notice.set(Some(reader::said(&failure)));
+            self.notice.tell("", reader::said(&failure));
             cx.notify();
         }
     }
@@ -190,9 +196,11 @@ impl Studio {
                 }
             }
         });
-        self.notice.set(opened.as_ref().err().map(|e| reader::said(&e.to_string())));
-        if opened.is_ok() {
-            self.journal_opened();
+        // The photo left, written as the store let it go, has its tile drawn again.
+        self.redraw_written();
+        match &opened {
+            Ok(_) => self.journal_opened(),
+            Err(e) => self.notice.tell("", reader::said(&e.to_string())),
         }
         self.arm_for_tab();
         self.opening_shown(cx);
@@ -241,7 +249,7 @@ impl Studio {
                     }
                     Some(_) => cx.notify(),
                     None => {
-                        this.notice.set(Some(oni_i18n::tr("Nothing changed.").to_string()));
+                        this.notice.tell("", oni_i18n::tr("Auto found nothing to read on this photo."));
                         cx.notify();
                     }
                 }
@@ -252,11 +260,13 @@ impl Studio {
 
     pub fn key(&mut self, e: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let k = &e.keystroke;
+        // A key the window takes is claimed, so the menu item printing it never acts on it a second time.
+        cx.stop_propagation();
         match (k.key.as_str(), k.modifiers.platform, k.modifiers.shift, self.editing) {
             // A question holds every key, a field behind it included.
             _ if self.ask.is_some() => self.ask_key(k, e.is_held, cx),
             // A field typed in keeps its keys.
-            _ if crate::ds::text_field::typing(window) => {}
+            _ if crate::ds::text_field::typing(window) => cx.propagate(),
             // Save a Preset saves on Return and puts itself away on Escape.
             ("enter", false, _, _) if self.shelf.saving.is_some() => self.confirm_save(window, cx),
             ("escape", false, _, _) if self.shelf.saving.is_some() => self.cancel_save(window, cx),
@@ -302,7 +312,7 @@ impl Studio {
                 self.prepare.asked = false;
                 cx.notify();
             }
-            _ => {}
+            _ => cx.propagate(),
         }
     }
 

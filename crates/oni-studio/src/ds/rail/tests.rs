@@ -8,9 +8,9 @@ fn ink(v: u32) -> Hsla {
 fn the_window_points_light_their_rails_and_knobs_in_white_and_black() {
     let looked = |id: &str| oni_params::get(id).and_then(|p| p.slider()).map(|k| look(k, false));
     let white = looked("lighting.white").unwrap();
-    assert_eq!((white.fill, white.knob), (Fill::Ramp(ink(theme::WHITE)), ink(theme::WHITE)));
+    assert_eq!((white.fill, white.knob), (Fill::Ramp(c(theme::WHITE)), c(theme::WHITE)));
     let black = looked("lighting.black").unwrap();
-    assert_eq!((black.fill, black.knob), (Fill::Ramp(ink(theme::BLACK)), ink(theme::BLACK)));
+    assert_eq!((black.fill, black.knob), (Fill::Ramp(c(theme::BLACK)), c(theme::BLACK)));
     assert_eq!(looked("channels.red-mid").unwrap().fill, Fill::Bipolar(c(theme::CHANNEL_CYAN), c(theme::CHANNEL_RED)));
     // Twin: Exposure lights its rail plainly, on the keycap's knob.
     let plain = looked("lighting.exposure").unwrap();
@@ -19,8 +19,8 @@ fn the_window_points_light_their_rails_and_knobs_in_white_and_black() {
 
 #[test]
 fn a_knob_s_grips_turn_dark_on_a_light_cap() {
-    assert!(lightness(ink(theme::WHITE)) > theme::GRIP_TURN && lightness(ink(theme::KEYCAP)) < theme::GRIP_TURN);
-    assert!((lightness(ink(theme::WHITE)) - 1.0).abs() < 1e-3 && lightness(ink(theme::BLACK)).abs() < 1e-3);
+    assert!(lightness(c(theme::WHITE)) > theme::GRIP_TURN && lightness(c(theme::KEYCAP)) < theme::GRIP_TURN);
+    assert!((lightness(c(theme::WHITE)) - 1.0).abs() < 1e-3 && lightness(c(theme::BLACK)).abs() < 1e-3);
     // The turn lies between two greys a step apart, where OKLab puts the middle of the eye's scale.
     assert!(lightness(ink(0x888888ff)) > theme::GRIP_TURN && lightness(ink(0x777777ff)) < theme::GRIP_TURN);
     // Twin: read in linear light, a light grey's grips would stay white on it.
@@ -31,9 +31,9 @@ fn a_knob_s_grips_turn_dark_on_a_light_cap() {
 #[test]
 fn a_rail_of_hues_is_told_from_a_grey_one() {
     for v in [theme::CHANNEL_RED, theme::CHANNEL_GREEN, theme::CHANNEL_BLUE, theme::CHANNEL_CYAN, theme::CHANNEL_MAGENTA, theme::CHANNEL_YELLOW] {
-        assert!(hued(ink(v)), "{v:08x} is a hue");
+        assert!(hued(c(v)), "{v:?} is a hue");
     }
-    for v in [theme::WHITE, theme::BLACK, 0x808080ff, 0x8c8080ff] {
+    for v in [theme::WHITE.dark, theme::BLACK.dark, 0x808080ff, 0x8c8080ff] {
         assert!(!hued(ink(v)), "{v:08x} is a grey");
     }
     // Twin: any difference between the channels would call a barely warm grey a hue.
@@ -43,7 +43,7 @@ fn a_rail_of_hues_is_told_from_a_grey_one() {
 
 #[test]
 fn a_rail_s_hues_clear_toward_its_middle_in_proportion() {
-    let (black, white) = (ink(theme::BLACK), ink(theme::WHITE));
+    let (black, white) = (c(theme::BLACK), c(theme::WHITE));
     let near: Rgba = mix(black, white, theme::HUE_REACH).into();
     assert!((near.r - theme::HUE_REACH).abs() < 1e-3, "a third in, the low end still leads: {near:?}");
     // Twin: the mix read the other way would put the high end there.

@@ -69,8 +69,9 @@ impl Studio {
     /// The photo `by` places from `from` among those shown, held at either end; none while none is shown.
     pub fn shown_from(&self, from: usize, by: isize) -> Option<usize> {
         let shown = self.shown();
-        let at = shown.iter().position(|&i| i >= from).unwrap_or(shown.len().saturating_sub(1));
-        shown.get((at as isize + by).clamp(0, shown.len() as isize - 1) as usize).copied()
+        let last = shown.len().checked_sub(1)?;
+        let at = shown.iter().position(|&i| i >= from).unwrap_or(last);
+        shown.get((at as isize + by).clamp(0, last as isize) as usize).copied()
     }
 
     /// ⌃L: the next medal, the body and the lens kept.

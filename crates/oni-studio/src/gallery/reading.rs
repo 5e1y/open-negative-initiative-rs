@@ -11,7 +11,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 
 /// What the photos' sidecars mark: those waiting on a Prepare by index, each one's medal, the ONI Trash's, their gear,
-/// an RGB frame's seal, an original out of reach, and the JPEG a RAW is paired with by its extension (`+JPG`).
+/// an RGB frame's seal, an original out of reach or in the cloud, and the JPEG a RAW is paired with (`+JPG`).
 #[derive(Default)]
 pub struct Marks {
     pub unprepared: BTreeSet<usize>,
@@ -20,6 +20,7 @@ pub struct Marks {
     pub gear: HashMap<String, oni_library::Entry>,
     pub seals: HashMap<String, Seal>,
     pub away: HashMap<String, Presence>,
+    pub cloud: BTreeSet<String>,
     pub companions: HashMap<String, String>,
 }
 
@@ -33,11 +34,13 @@ impl Marks {
     }
 }
 
-/// An RGB frame's seal: its three passes beside it, or the first gone by channel (0 red) and name.
+/// An RGB frame's seal: its three passes beside it, or the first gone by channel (0 red) and name; or the format of a
+/// file no reader of ONI takes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Seal {
     Rgb,
     Gone(usize, String),
+    Unsupported(String),
 }
 
 impl Seal {
@@ -70,15 +73,14 @@ pub fn companions(paths: &[String]) -> HashMap<String, String> {
     raws.filter_map(|p| Some((p.clone(), jpegs.get(&stem(Path::new(p)))?.clone()))).collect()
 }
 
-/// What a folder's read sends: a roll's photos and marks under the folder of rolls with the rolls looked at of all, what
-/// the library kept of a folder out of reach, or why a folder there shows no photo.
+/// What a folder's read sends: a roll's photos and marks under the folder of rolls with the rolls looked at of all, or
+/// the state of a folder that holds none and what the library kept of it.
 pub enum Landing {
     Roll { root: String, photos: Vec<String>, band: Option<Band>, marks: Marks, read: (usize, usize) },
     Unreached(crate::gallery::reach::Unreached),
-    Unshown(String),
 }
 
-/// `folder` read and sent a roll at a time while `send` takes it; a folder holding no photo sends why it shows none.
+/// `folder` read and sent a roll at a time while `send` takes it; a folder holding no photo sends its state.
 pub fn read(folder: &Path, mut send: impl FnMut(Landing) -> bool) {
     let mut any = false;
     crate::gallery::bands::each_roll(folder, |root, photos, band, read| {
@@ -91,20 +93,15 @@ pub fn read(folder: &Path, mut send: impl FnMut(Landing) -> bool) {
     }
 }
 
-/// What a folder read again keeps: the photo shown and the selection, by path.
-pub struct Kept {
-    pub shown: String,
-    pub selected: BTreeSet<String>,
-}
-
 impl Studio {
-    /// `folder` read off this thread and laid in the gallery in place of the one shown as its first roll lands; refused
-    /// while a Prepare or an export runs.
+    /// `folder` read off this thread and laid in the gallery in place of the one shown as its first roll lands, the one
+    /// a launch shows from now, there or not; refused while a Prepare or an export runs.
     pub fn open_folder(&mut self, folder: &Path, cx: &mut Context<Self>) {
         if self.prepare.progress.is_some() || self.export.running.is_some() {
             return;
         }
-        self.read_folder(folder, None, cx);
+        let _ = oni_engine::preferences::Preferences::load(&self.support).set(oni_engine::preferences::OPENED_FOLDER, folder.to_string_lossy().into());
+        self.read_folder(folder, false, cx);
     }
 
     /// The folder read under way left unlaid, as the gallery now lists photos another gesture laid.
@@ -112,10 +109,11 @@ impl Studio {
         self.gallery.reading += 1;
     }
 
-    /// `folder` read off this thread, a newer read or `leave_read` ending it; with `kept`, the folder shown read again and
-    /// laid at once as it ends, the view and the open photo kept.
-    pub fn read_folder(&mut self, folder: &Path, kept: Option<Kept>, cx: &mut Context<Self>) {
+    /// `folder` read off this thread, a newer read or `leave_read` ending it; `again`, the folder shown read again and
+    /// laid at once as it ends, the view kept as it stands then.
+    pub fn read_folder(&mut self, folder: &Path, again: bool, cx: &mut Context<Self>) {
         self.leave_read();
+        self.owed_read(&folder.to_string_lossy());
         let (asked, generation) = (folder.to_path_buf(), self.gallery.reading);
         let (tx, mut rx) = futures::channel::mpsc::unbounded();
         let reading = asked.clone();
@@ -131,7 +129,7 @@ impl Studio {
                 if let Landing::Roll { read, .. } = landing {
                     let _ = this.update(cx, |this, cx| this.rolls_read(generation, Some(read), cx));
                 }
-                if kept.is_some() && matches!(landing, Landing::Roll { .. }) {
+                if again {
                     held.push(landing);
                     continue;
                 }
@@ -143,11 +141,11 @@ impl Studio {
             }
             let _ = this.update(cx, |this, cx| {
                 this.rolls_read(generation, None, cx);
-                match kept {
+                match again {
                     _ if this.gallery.reading != generation || !whole => {}
-                    Some(kept) => this.read_again(held, kept, cx),
-                    None if !first => this.folder_read(cx),
-                    None => {}
+                    true => this.read_again(&asked, generation, held, cx),
+                    false if !first => this.folder_read(cx),
+                    false => {}
                 }
             });
         })
@@ -166,7 +164,7 @@ impl Studio {
     }
 
     /// A landing of read `generation`: the first lays the folder in place of the one shown, each roll joins it; whether
-    /// the read goes on, which a newer read or a folder out of reach ends.
+    /// the read goes on, which a newer read or a folder holding no roll ends.
     fn land(&mut self, folder: &Path, generation: u64, landing: Landing, first: bool, cx: &mut Context<Self>) -> bool {
         if self.gallery.reading != generation {
             return false;
@@ -174,18 +172,12 @@ impl Studio {
         match landing {
             Landing::Unreached(kept) => {
                 self.unreached_landed(folder, kept, cx);
-                cx.notify();
-                return false;
-            }
-            Landing::Unshown(said) => {
-                self.notice.set(Some(said));
+                crate::scripting::records::rec("landed", self.paths.len() as u64);
                 cx.notify();
                 return false;
             }
             Landing::Roll { root, photos, band, marks, .. } => {
                 if first {
-                    // A launch opens the folder that last showed photos, never one out of reach.
-                    let _ = oni_engine::preferences::Preferences::load(&self.support).set(oni_engine::preferences::OPENED_FOLDER, folder.to_string_lossy().into());
                     self.lay_folder(band.is_some().then_some(root), cx);
                 }
                 self.join_roll_read(photos, band, marks);
@@ -196,7 +188,8 @@ impl Studio {
         true
     }
 
-    /// The gallery emptied for a folder, the open photo's edits written first, `rolls` its folder of rolls when it is one.
+    /// The gallery emptied for a folder, nothing selected, the open photo's edits written first, `rolls` its folder of
+    /// rolls when it is one.
     pub(super) fn lay_folder(&mut self, rolls: Option<String>, cx: &mut Context<Self>) {
         self.back(cx);
         self.flush(cx);
@@ -206,12 +199,20 @@ impl Studio {
         self.gallery.drawer.forget();
         self.gallery.viewed.clear();
         self.gallery.sides.bands = rolls.map(|folder| Bands { folder, rolls: Vec::new() });
-        (self.projects.showing, self.gallery.unreached) = (None, None);
-        (self.index, self.selected, self.gallery.filter) = (0, BTreeSet::from([0]), Default::default());
+        (self.projects.showing, self.gallery.fresh.refreshing) = (None, None);
+        self.unreached_left();
+        (self.index, self.selected, self.gallery.filter) = (0, BTreeSet::new(), Default::default());
         self.prepare.clear();
         self.roll = None;
         self.marks_emptied();
         self.gallery.scroll = 0.0;
+    }
+
+    /// The folder that landed no roll left: a watch asked on it while it was away was dropped, so it is asked again.
+    fn unreached_left(&mut self) {
+        if self.gallery.unreached.take().is_some() {
+            self.rewatch_anew();
+        }
     }
 
     /// The photos listed, their marks and the ONI Trash's view emptied, for the rolls of a read to join.
@@ -219,7 +220,7 @@ impl Studio {
         self.paths = Vec::new();
         (self.prepare.unprepared, self.prepare.marks_read, self.gallery.trash_open) = (Default::default(), false, false);
         (self.gallery.medals, self.gallery.trashed, self.gallery.gear) = Default::default();
-        (self.gallery.seals, self.gallery.away, self.gallery.companions) = Default::default();
+        (self.gallery.seals, self.gallery.away, self.gallery.cloud, self.gallery.companions) = Default::default();
     }
 
     /// A roll read joins the gallery after those landed, its tiles asked.
@@ -238,16 +239,34 @@ impl Studio {
         self.gallery.gear.extend(marks.gear);
         self.gallery.seals.extend(marks.seals);
         self.gallery.away.extend(marks.away);
+        self.gallery.cloud.extend(marks.cloud);
         self.gallery.companions.extend(marks.companions);
         self.info_stale();
         self.keep_on_shown();
     }
 
-    /// The folder shown read again, its rolls `held` laid at once in place of its photos, the open photo, the scroll, the
-    /// Prepare's choices and what `kept` names left as they were.
-    fn read_again(&mut self, held: Vec<Landing>, kept: Kept, cx: &mut Context<Self>) {
-        let Some(Landing::Roll { root, band, .. }) = held.first() else { return };
-        self.gallery.sides.bands = band.is_some().then(|| Bands { folder: root.clone(), rolls: Vec::new() });
+    /// The folder shown read again, `held` laid at once in place of its photos, the open photo, the selection by path,
+    /// the scroll and the Prepare's choices kept as they stand now; a read the surface left meanwhile, or one that would
+    /// take the open photo from under the editor, stays owed.
+    fn read_again(&mut self, folder: &Path, generation: u64, mut held: Vec<Landing>, cx: &mut Context<Self>) {
+        let spelt = folder.to_string_lossy().into_owned();
+        let open = self.path().to_string();
+        if !self.folder_shown().is_some_and(|f| oni_library::paths::same(&f, &spelt)) {
+            return self.owe_read(spelt, None);
+        }
+        if self.editing && !held.iter().any(|l| matches!(l, Landing::Roll { photos, .. } if photos.contains(&open))) {
+            return self.owe_read(spelt, Some(open));
+        }
+        let before: BTreeSet<String> = self.selected.iter().filter_map(|&i| self.paths.get(i).cloned()).collect();
+        match held.first() {
+            Some(Landing::Roll { root, band, .. }) => self.gallery.sides.bands = band.is_some().then(|| Bands { folder: root.clone(), rolls: Vec::new() }),
+            Some(Landing::Unreached(_)) => {
+                self.land(folder, generation, held.remove(0), true, cx);
+                return self.refresh_said();
+            }
+            None => return,
+        }
+        self.unreached_left();
         self.marks_emptied();
         for landing in held {
             if let Landing::Roll { photos, band, marks, .. } = landing {
@@ -255,13 +274,14 @@ impl Studio {
             }
         }
         let at: HashMap<&str, usize> = self.paths.iter().enumerate().map(|(i, p)| (p.as_str(), i)).collect();
-        self.index = at.get(kept.shown.as_str()).copied().unwrap_or(0);
-        self.selected = kept.selected.iter().filter_map(|p| at.get(p.as_str()).copied()).chain([self.index]).collect();
+        self.index = at.get(open.as_str()).copied().unwrap_or(0);
+        self.selected = before.iter().filter_map(|p| at.get(p.as_str()).copied()).chain([self.index]).collect();
         for gone in self.gallery.tiles.retain(|p| at.contains_key(p.as_str())) {
             cx.drop_image(gone, None);
         }
         self.ask_tree_tiles();
         self.index_shown(cx);
+        self.refresh_said();
         cx.notify();
     }
 
@@ -279,6 +299,7 @@ impl Studio {
         self.ask_tree_tiles();
         self.index_shown(cx);
         self.dng_folder_read(cx);
+        self.open_dropped(cx);
         cx.notify();
     }
 
@@ -298,7 +319,8 @@ impl Studio {
                 }
                 this.unprepared_laid(marks.unprepared);
                 (this.gallery.medals, this.gallery.trashed, this.gallery.gear) = (marks.medals, marks.trashed, marks.gear);
-                (this.gallery.seals, this.gallery.away, this.gallery.companions) = (marks.seals, marks.away, marks.companions);
+                (this.gallery.seals, this.gallery.away, this.gallery.cloud) = (marks.seals, marks.away, marks.cloud);
+                this.gallery.companions = marks.companions;
                 this.info_stale();
                 this.keep_on_shown();
                 if draft {
@@ -344,14 +366,15 @@ mod tests {
         // In the gallery's order, the last roll first.
         assert_eq!(landed[0].1, vec!["C.tif"]);
         assert_eq!(landed[1].1, vec!["A.tif", "B.tif"]);
-        // Twin: a folder holding no photo lands no roll, only why it shows none.
+        // Twin: a folder holding no photo lands no roll, only its state, there and kept of nothing.
         let empty = folder("empty", &[]);
-        let mut rolls = 0;
+        let (mut rolls, mut there) = (0, false);
         read(&empty, |l| {
             rolls += usize::from(matches!(l, Landing::Roll { .. }));
+            there |= matches!(l, Landing::Unreached(u) if u.presence.is_present() && u.rows.is_empty());
             true
         });
-        assert_eq!(rolls, 0);
+        assert!(rolls == 0 && there);
         let _ = std::fs::remove_dir_all(root);
         let _ = std::fs::remove_dir_all(empty);
     }

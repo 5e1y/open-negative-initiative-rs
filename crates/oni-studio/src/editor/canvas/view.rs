@@ -140,16 +140,16 @@ impl Render for CanvasView {
                     let Some((after, before)) = shown else { return };
                     crate::scripting::records::rec("frame", seq.unwrap_or_default());
                     if let Some(ground) = after.ground {
-                        window.paint_quad(fill(on_screen(after.moved(ground, viewport, canvas_px), 0.0), theme::c(theme::SHEET_INKS[0])));
+                        window.paint_quad(fill(on_screen(after.moved(ground, viewport, canvas_px), 0.0), theme::raw(theme::SHEET_INKS[0])));
                     }
                     // The photo walked to comes in from the walk's far side, out of the canvas's ground.
                     let Some((way, gone)) = left.as_ref().map(|(_, w)| *w) else {
                         let laid = on_screen(after.laid(viewport, canvas_px), 0.0);
-                        let Some((before, split)) = before.zip(split) else { return window.paint_surface(laid, after.buffer.0) };
+                        let Some((before, split)) = before.zip(split) else { return after.buffer.paint(window, laid) };
                         return compared(window, bounds, laid, (&before, &after.buffer), split);
                     };
                     let laid = on_screen(after.laid(viewport, canvas_px), way * super::walk::step(s) * (1.0 - gone));
-                    window.paint_surface(laid, after.buffer.0.clone());
+                    after.buffer.paint(window, laid);
                     window.paint_quad(fill(laid, theme::c(theme::CANVAS).opacity((1.0 - gone) as f32)));
                 },
             )
@@ -165,6 +165,6 @@ fn compared(window: &mut Window, bounds: Bounds<Pixels>, laid: Bounds<Pixels>, (
     let cut = bounds.origin.x + bounds.size.width * split;
     let left = Bounds::from_corners(bounds.origin, point(cut, bounds.bottom()));
     let right = Bounds::from_corners(point(cut, bounds.origin.y), bounds.bottom_right());
-    window.with_content_mask(Some(ContentMask { bounds: left }), |w| w.paint_surface(laid, before.0.clone()));
-    window.with_content_mask(Some(ContentMask { bounds: right }), |w| w.paint_surface(laid, after.0.clone()));
+    window.with_content_mask(Some(ContentMask { bounds: left }), |w| before.paint(w, laid));
+    window.with_content_mask(Some(ContentMask { bounds: right }), |w| after.paint(w, laid));
 }

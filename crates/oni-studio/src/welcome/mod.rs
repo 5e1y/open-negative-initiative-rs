@@ -55,15 +55,18 @@ impl Studio {
     fn opening_at_launch(&mut self, cx: &mut Context<Self>) {
         let prefs = Preferences::load(&self.support);
         let shown = prefs.value(oni_engine::year::SHOWN_YEAR_KEY).and_then(serde_json::Value::as_i64).unwrap_or(0);
-        match crate::wrapped::at_launch(welcome_due(prefs.string(WELCOME_KEY)), oni_library::wrapped::today(), shown) {
+        let today = oni_library::wrapped::today();
+        // The year a click would tell is read ahead in its season, as the welcome, which gives it, reads it.
+        match crate::wrapped::at_launch(welcome_due(prefs.string(WELCOME_KEY)), today, shown) {
             Some(crate::wrapped::Opening::Welcome) => self.open_welcome(false, cx),
             Some(crate::wrapped::Opening::Wrapped) => self.show_wrapped(cx),
+            None if oni_engine::year::season(today).is_some() => self.ready_wrapped(cx),
             None => {}
         }
     }
 
     /// The welcome on its first gift still wrapped, those opened on an earlier showing left open; from the menu, every
-    /// gift wrapped again.
+    /// gift wrapped again. The year its last gift tells is read ahead.
     pub fn open_welcome(&mut self, again: bool, cx: &mut Context<Self>) {
         let mut prefs = Preferences::load(&self.support);
         if again {
@@ -110,6 +113,7 @@ impl Studio {
             }
         })
         .detach();
+        self.ready_wrapped(cx);
         cx.notify();
     }
 

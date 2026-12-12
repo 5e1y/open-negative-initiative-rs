@@ -1,8 +1,9 @@
-//! The design system's tokens as GPUI reads them, named in the dark appearance's values and laid in the light one's
-//! where the interface is light, each subject in a module of its own.
+//! The design system's tokens as GPUI reads them, each colour name with its dark and its light value, each subject in
+//! a module of its own.
 
 use gpui::{Hsla, Pixels, Rgba};
 
+pub mod brand;
 mod canvas;
 mod dust;
 mod keys;
@@ -65,62 +66,76 @@ pub const fn hex(v: u32) -> Rgba {
     Rgba { r: byte(v, 24), g: byte(v, 16), b: byte(v, 8), a: byte(v, 0) }
 }
 
-pub fn c(v: u32) -> Hsla {
-    hex(if crate::app::appearance::light() { lit(v) } else { v }).into()
+/// A colour name: its `#rrggbbaa` in the dark appearance and in the light one, the same in both for what keeps its
+/// look whatever the interface's (a guide over a photo, an instrument's glass).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Colour {
+    pub dark: u32,
+    pub light: u32,
 }
 
-/// The instruments' glass (the histogram), dark in both appearances: its inks are light.
-pub fn glass() -> Hsla {
-    hex(CANVAS).into()
-}
-
-/// The veil a sheet lays over the window, lighter on the light ground; the photo's own dim stays `SCRIM`.
-pub fn sheet_scrim() -> Hsla {
-    hex(if crate::app::appearance::light() { 0x00000047 } else { SCRIM }).into()
-}
-
-/// A dark token's light counterpart; the glass, the veils and the inks on a photo keep theirs.
-fn lit(v: u32) -> u32 {
-    match v {
-        CANVAS => 0xebebebff,
-        PANEL => 0xf5f5f5ff,
-        TIP => 0xfffffff5,
-        KEYCAP => 0xffffffff,
-        TILE => 0xe0e0e0ff,
-        SEPARATOR => 0x00000014,
-        TRACK => 0x0000001f,
-        TEXT | SELECTED => 0x1b1b1bff,
-        TEXT_SECONDARY => 0x000000a8,
-        TEXT_TERTIARY => 0x00000091,
-        LCD_INK => 0x34c759ff,
-        ACCENT => 0x007affff,
-        SELECTION => 0x007aff59,
-        WARNING => 0xff9500ff,
-        HAND => 0x0000000d,
-        FLAT => 0x00000008,
-        SHEET => 0xc7690eff,
-        CROP => 0x17937cff,
-        DUST => 0x8e6fdfff,
-        COMPARE => 0xd15791ff,
-        PRESSED => 0x0000001f,
-        ON_FACE => 0xd9d9d9ff,
-        PILL => 0xfafafaff,
-        SOCKET => 0x0000002e,
-        RAIL => 0x0000002e,
-        RAIL_LIT => 0x00000052,
-        DESTRUCTIVE => 0xff3b30ff,
-        CHANNEL_RED => 0xff3b30ff,
-        CHANNEL_GREEN => 0x34c759ff,
-        CHANNEL_CYAN => 0x32ade6ff,
-        CHANNEL_YELLOW => 0xffcc00ff,
-        NOTCH_INK => 0x00000054,
-        v => v,
+impl Colour {
+    pub const fn new(dark: u32, light: u32) -> Colour {
+        Colour { dark, light }
     }
+
+    /// A colour that keeps its value in both appearances.
+    pub const fn fixed(v: u32) -> Colour {
+        Colour { dark: v, light: v }
+    }
+
+    /// Its value in the appearance laid now.
+    pub fn now(self) -> u32 {
+        pick((self.dark, self.light))
+    }
+}
+
+/// A colour name as GPUI lays it, in the appearance laid now.
+pub fn c(v: Colour) -> Hsla {
+    hex(v.now()).into()
+}
+
+/// A colour some data holds, a print's ink, a preset's tint or a band's hue, laid as it is in both appearances.
+pub fn raw(v: u32) -> Hsla {
+    hex(v).into()
+}
+
+/// The dark appearance's value or the light one's, as the interface is laid now or as `on_black` holds it.
+pub fn pick<T>((dark, light): (T, T)) -> T {
+    if HELD.get().unwrap_or_else(crate::app::appearance::light) { light } else { dark }
+}
+
+thread_local! {
+    /// The appearance a part of the window is built in whatever the interface's, light when true.
+    static HELD: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
+}
+
+/// What `build` lays, in the dark appearance whatever the interface's: a brand screen's black stage, its keys lit
+/// as the dark ground lights them.
+pub fn on_black<R>(build: impl FnOnce() -> R) -> R {
+    held(false, build)
+}
+
+/// What `build` lays in the light appearance, for a check.
+#[cfg(test)]
+pub fn on_white<R>(build: impl FnOnce() -> R) -> R {
+    held(true, build)
+}
+
+fn held<R>(light: bool, build: impl FnOnce() -> R) -> R {
+    struct Restore(Option<bool>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            HELD.set(self.0);
+        }
+    }
+    let _restore = Restore(HELD.replace(Some(light)));
+    build()
 }
 
 /// The canvas's grey in sRGB codes, the display kernel's ground under a clear texel.
 pub fn canvas_codes() -> [u8; 3] {
-    let v = if crate::app::appearance::light() { lit(CANVAS) } else { CANVAS };
+    let v = CANVAS.now();
     [(v >> 24) as u8, (v >> 16) as u8, (v >> 8) as u8]
 }
 
@@ -150,21 +165,7 @@ pub fn fonts() -> Vec<std::borrow::Cow<'static, [u8]>> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn every_surface_and_ink_turns_light() {
-        let surfaces = [HAND, FLAT, PRESSED, ON_FACE, PILL, SOCKET, RAIL, RAIL_LIT, DESTRUCTIVE, SHEET, CROP, DUST, COMPARE, TIP];
-        for t in [CANVAS, PANEL, KEYCAP, TILE, SEPARATOR, TRACK, TEXT, TEXT_SECONDARY, TEXT_TERTIARY, SELECTED, ACCENT, SELECTION, WARNING].into_iter().chain(surfaces) {
-            assert_ne!(lit(t), t, "{t:08x} keeps its dark value in the light appearance");
-        }
-        // The twin: what lies over a photo keeps its value.
-        for t in [SCRIM, FRAME, GUIDE, CONTRAST_EDGE, BRUSH_FILL] {
-            assert_eq!(lit(t), t, "{t:08x} lies over a photo and keeps its value");
-        }
-    }
-}
+mod table;
 
 #[cfg(test)]
 mod whole_points {

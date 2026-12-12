@@ -2,7 +2,7 @@
 //! (name, colour, description, white balance and the rows it carries), Delete and the keys that keep it along the foot.
 
 use crate::ds::text_field::Field;
-use crate::ds::{self, Height, Tone, key_as};
+use crate::ds::{self, Height, Told, Tone, key_when};
 use crate::presets::shelf::tinted;
 use crate::studio::Studio;
 use crate::ds::theme::{self, c};
@@ -19,7 +19,6 @@ impl Studio {
         if self.shelf.saving.is_some() {
             return self.save_view(window, cx);
         }
-        self.shelf.editor.as_ref()?;
         self.lay_presets_fields(window, cx);
         let editor = self.shelf.editor.as_ref()?;
         let rows = self.shelf.held.iter().enumerate().map(|(i, p)| {
@@ -46,7 +45,10 @@ impl Studio {
         let list = div().p(px(theme::SPACE_SM)).flex().flex_col().gap(px(2.0)).children(rows);
         let list = ds::scroller::scrolled_on("presets-list", list).w(px(260.0)).flex_none().h_full();
         let form = match (self.picked_preset(), editor.fields.clone()) {
-            (Some(p), Some((name, note))) => ds::scrolled("preset-fields", self.preset_form(p, name, Some(note), cx).p(px(theme::SPACE_MD))).flex_1().h_full().into_any_element(),
+            // Its least width the card's room, not its longest note's line.
+            (Some(p), Some((name, note))) => {
+                ds::scrolled("preset-fields", self.preset_form(p, name, Some(note), cx).p(px(theme::SPACE_MD))).flex_1().min_w_0().h_full().into_any_element()
+            }
             _ => div()
                 .flex_1()
                 .flex()
@@ -59,32 +61,28 @@ impl Studio {
                 .into_any_element(),
         };
         let shown = self.picked_preset().is_some();
-        let foot = if editor.asking {
-            let name = self.picked_preset().map(|p| p.name.clone()).unwrap_or_default();
-            let question = oni_i18n::tr!("Delete the Preset \u{201c}{name}\u{201d}?", name = name);
-            let said = tr("Its file goes to the Trash, where it can be put back. Photos it was applied to keep their settings.");
-            div()
-                .flex()
-                .items_center()
-                .gap(px(theme::SPACE_SM))
-                .child(div().flex_1().flex().flex_col().child(div().font_weight(FontWeight::SEMIBOLD).child(question)).child(ds::caption(said.to_string())))
-                .child(key_as("preset-cancel", tr("Cancel"), Tone::Keycap, Height::Regular).on_click(cx.listener(|this, _e, _w, cx| this.ask_delete_preset(false, cx))))
-                .child(key_as("preset-delete-now", tr("Delete"), Tone::Lit, Height::Regular).on_click(cx.listener(|this, _e, _w, cx| this.delete_preset(cx))))
-        } else {
-            let act = |id: &'static str, label: &'static str, f: fn(&mut Studio, &mut Context<Studio>)| {
-                key_as(id, tr(label), Tone::Keycap, Height::Regular).when(!shown, |k| k.opacity(0.4)).when(shown, |k| k.on_click(cx.listener(move |this, _e, _w, cx| f(this, cx))))
-            };
-            div()
-                .flex()
-                .items_center()
-                .gap(px(theme::SPACE_SM))
-                .child(act("preset-delete", "Delete", |s, cx| s.ask_delete_preset(true, cx)))
-                .child(div().flex_1())
-                .child(act("preset-duplicate", oni_i18n::marked("Duplicate"), Studio::duplicate_preset))
-                .child(act("preset-share", oni_i18n::marked("Share…"), Studio::share_preset))
-                .child(act("preset-code", oni_i18n::marked("Copy Preset Code"), Studio::copy_preset_code))
-                .child(key_as("preset-done", tr("Done"), Tone::Lit, Height::Regular).on_click(cx.listener(|this, _e, _w, cx| this.close_presets_editor(cx))))
+        let act = |id: &'static str, label: &'static str, f: fn(&mut Studio, &mut Context<Studio>)| {
+            let key = key_when(id, tr(label), Tone::Keycap, Height::Regular, shown);
+            key.when(shown, |k| k.on_click(cx.listener(move |this, _e, _w, cx| f(this, cx))))
         };
+        // Delete, a keycap whose word shows its danger in red while the hand reaches it.
+        let reached = {
+            let t = ds::keycap::touch("preset-delete", shown);
+            t.over || t.held
+        };
+        let delete = ds::cap("preset-delete", None, tr("Delete"), theme::PANEL, shown).when(reached, |k| k.text_color(c(theme::DESTRUCTIVE)));
+        let delete = delete.when(shown, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.ask_delete_preset(cx))));
+        let code = act("preset-code", oni_i18n::marked("Copy Preset Code"), Studio::copy_preset_code);
+        let foot = div()
+            .flex()
+            .items_center()
+            .gap(px(theme::SPACE_SM))
+            .child(delete)
+            .child(div().flex_1())
+            .child(act("preset-duplicate", oni_i18n::marked("Duplicate"), Studio::duplicate_preset))
+            .child(act("preset-share", oni_i18n::marked("Share…"), Studio::share_preset))
+            .child(code.told(tr("Copies the preset as one line of text, to paste in a message.")))
+            .child(ds::cap("preset-done", None, tr("Done"), theme::ACCENT, true).on_click(cx.listener(|this, _e, _w, cx| this.close_presets_editor(cx))));
         let body = div().flex().flex_1().min_h_0().child(list).child(div().w(px(1.0)).h_full().bg(c(theme::SEPARATOR))).child(form);
         let card = div()
             .id("presets-card")
@@ -100,7 +98,8 @@ impl Studio {
             .on_mouse_down(gpui::MouseButton::Left, |_e, _w, cx| cx.stop_propagation())
             .child(body)
             .child(div().h(px(1.0)).bg(c(theme::SEPARATOR)))
-            .child(foot.p(px(theme::SPACE_MD)));
+            .child(foot.p(px(theme::SPACE_MD)))
+            .child(ds::geom::probe("presets-card"));
         let veil = crate::ds::veil("presets-veil", card);
         let veil = veil.on_mouse_down(gpui::MouseButton::Left, cx.listener(|this, _e, _w, cx| this.close_presets_editor(cx)));
         Some(veil.into_any_element())
@@ -119,7 +118,7 @@ impl Studio {
                 .rounded_full()
                 .bg(face)
                 .border_2()
-                .border_color(c(if p.tint == t { theme::SELECTED } else { 0x00000000 }))
+                .border_color(if p.tint == t { c(theme::SELECTED) } else { gpui::transparent_black() })
                 .cursor_pointer()
                 .relative()
                 .child(crate::ds::geom::probe(&format!("tint-{i}")))

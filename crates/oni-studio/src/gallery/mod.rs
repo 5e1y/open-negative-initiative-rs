@@ -58,18 +58,31 @@ pub struct Gallery {
     pub viewed: Vec<String>,
     /// The folder read under way, a newer one leaving an older one's landings unlaid.
     pub reading: u64,
-    /// Each RGB frame's seal, each original out of reach, each RAW's paired JPEG, as the photos' marks were last read.
+    /// Each RGB frame's seal, each original out of reach or in the cloud, each RAW's paired JPEG, as the photos' marks
+    /// were last read.
     pub seals: std::collections::HashMap<String, reading::Seal>,
     pub away: std::collections::HashMap<String, oni_library::presence::Presence>,
+    pub cloud: std::collections::BTreeSet<String>,
     pub companions: std::collections::HashMap<String, String>,
-    /// The folder opened out of reach and its state as read, its kept thumbnails under the banner that says so.
+    /// The folder opened that landed no roll and its state as read: one there holding no photo, or one out of reach, its
+    /// kept thumbnails under the banner that says so.
     pub unreached: Option<(String, oni_library::presence::Presence)>,
+    /// Where that folder seems to be now, and the identities the library's folders were last read with.
+    pub leads: crate::library::leads::Leads,
+    /// The watches on the folder shown and the library's folders, and whether the folder shown is owed a read.
+    pub fresh: crate::library::watching::Fresh,
+    /// The photo a drop named, opened in the editor once its folder's read lands, and the files the Finder carries over
+    /// the window, opened where they are let go.
+    pub opening: Option<crate::library::opening::Opening>,
+    pub carried: Option<gpui::ExternalPaths>,
     /// The library's field for a folder's name while a band's heading holds it.
     pub band_field: Option<gpui::EntityId>,
     /// The tile the grid's keys stand on, ringed, since the last arrow; a press puts it down.
     pub cursor: Option<usize>,
     /// The medals a hand just gave or took off, landing or leaving on their tiles.
     pub struck: std::collections::HashMap<String, striking::Struck>,
+    /// The history's revision last read, and the photos its steps wrote since, their tiles drawn again at rest.
+    pub written: (u64, BTreeSet<String>),
 }
 
 impl Gallery {
@@ -96,11 +109,17 @@ impl Gallery {
             reading: 0,
             seals: Default::default(),
             away: Default::default(),
+            cloud: Default::default(),
             companions: Default::default(),
             unreached: None,
+            leads: Default::default(),
+            fresh: Default::default(),
+            opening: None,
+            carried: None,
             band_field: None,
             cursor: None,
             struck: Default::default(),
+            written: Default::default(),
         }
     }
 }
@@ -171,11 +190,12 @@ impl Studio {
 
     /// The selected photo opened in the editor.
     pub fn edit(&mut self, cx: &mut Context<Self>) {
-        if self.editing {
+        // A gallery showing no photo, empty or its folder still being read, has none to open.
+        if self.editing || self.paths.get(self.index).is_none() {
             return;
         }
         if self.waits_on_prepare(self.index) {
-            self.notice.set(Some(oni_i18n::tr("To edit this photograph, prepare the roll first").to_string()));
+            self.notice.tell(oni_i18n::tr("Prepare the Roll"), oni_i18n::tr("To edit this photograph, prepare the roll first"));
             return cx.notify();
         }
         if self.writes_said() {
@@ -201,8 +221,27 @@ impl Studio {
         self.editor.panel.drag = None;
         self.listing = None;
         self.gallery.aim = Some(self.index);
+        self.redraw_written();
         self.gallery.drawer.ask_first(self.path());
         cx.notify();
+    }
+
+    /// The photos the history's newest steps wrote, read as each lands, an undo's and a redo's included.
+    pub fn note_written(&mut self) {
+        let history = self.store.history();
+        if history.revision() == self.gallery.written.0 {
+            return;
+        }
+        self.gallery.written.1.extend(history.undo_paths().into_iter().chain(history.redo_paths()));
+        self.gallery.written.0 = history.revision();
+    }
+
+    /// Each photo a step wrote has its tile drawn again ahead of the folder's, so no tile keeps a look its photo left.
+    pub fn redraw_written(&mut self) {
+        self.note_written();
+        for path in std::mem::take(&mut self.gallery.written.1) {
+            self.gallery.drawer.ask_first(&path);
+        }
     }
 
     /// Every tile let go of, in GPUI's atlas too, which keeps a picture until told.

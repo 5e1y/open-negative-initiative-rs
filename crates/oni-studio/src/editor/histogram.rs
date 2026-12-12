@@ -21,6 +21,8 @@ pub struct HistogramView {
     scale: f32,
     /// Its own glass under it, or none where an editor's screen lays one.
     glass: bool,
+    /// Whether it was traced for the light appearance's ground, where its luminance is drawn black.
+    light: bool,
     /// One trace at most runs; `stale` asks one more once it lands.
     tracing: bool,
     stale: bool,
@@ -30,7 +32,7 @@ impl HistogramView {
     /// A plot of `width` by `height` points, every channel alike.
     pub fn new(width: f32, height: f32) -> HistogramView {
         let tracer = Arc::new(Mutex::new(Tracer::default()));
-        HistogramView { counted: None, traced: None, tracer, size: (width, height), focus: None, scale: 2.0, tracing: false, stale: false, glass: true }
+        HistogramView { counted: None, traced: None, tracer, size: (width, height), focus: None, scale: 2.0, tracing: false, stale: false, glass: true, light: false }
     }
 
     /// A plot for an editor's screen, whose glass and quarter lines lie under it.
@@ -60,7 +62,7 @@ impl HistogramView {
         }
         let Some(h) = self.counted.clone() else { return };
         (self.tracing, self.stale) = (true, false);
-        let (tracer, focus, size) = (self.tracer.clone(), self.focus, PlotSize::of(self.size.0, self.size.1, self.scale));
+        let (tracer, focus, size) = (self.tracer.clone(), self.focus, PlotSize::of(self.size.0, self.size.1, self.scale).on_light(self.light));
         let traced = cx.background_executor().spawn(async move { trace(&mut tracer.lock().expect("tracer"), &h, focus, size) });
         cx.spawn(async move |view, cx| {
             let plot = traced.await;
@@ -82,11 +84,16 @@ impl HistogramView {
 /// An editor's screen `w` by `h` recessed in the panel: its quarter lines engraved on its glass where `grid`, then
 /// `over` (its histogram, its drawing), the hollow's shade under its rim and its dark edge, its lower lip lit.
 pub fn screen(w: f32, h: f32, grid: bool, over: impl IntoIterator<Item = gpui::AnyElement>) -> Div {
+    screen_on(theme::READOUT, w, h, grid, over)
+}
+
+/// `screen` on `glass`: an instrument's own, dark in both appearances, where its inks stay light.
+pub fn screen_on(glass: theme::Colour, w: f32, h: f32, grid: bool, over: impl IntoIterator<Item = gpui::AnyElement>) -> Div {
     let lip = BoxShadow { color: c(theme::WELL_LIP.0), offset: point(px(0.0), px(1.0)), blur_radius: px(0.0), spread_radius: px(0.0), inset: false };
     let shade = BoxShadow { color: c(theme::TABS_SHADE), offset: point(px(0.0), px(theme::TABS_DROP)), blur_radius: px(theme::TABS_REACH), spread_radius: px(0.0), inset: true };
     let hollow = div().absolute().inset_0().rounded(theme::radius_track()).border_1().border_color(c(theme::WELL_EDGE)).shadow(vec![shade]);
     let quarters = grid.then(|| plot::overlay(plot::quarters(f64::from(w), f64::from(h), c(theme::PLOT_GRID)), Vec::new()));
-    let glass = div().absolute().inset_0().rounded(theme::radius_track()).overflow_hidden().bg(theme::glass()).children(quarters).children(over).child(hollow);
+    let glass = div().absolute().inset_0().rounded(theme::radius_track()).overflow_hidden().bg(c(glass)).children(quarters).children(over).child(hollow);
     div().relative().w(px(w)).h(px(h)).flex_none().rounded(theme::radius_track()).shadow(vec![lip]).child(glass)
 }
 
@@ -103,11 +110,12 @@ fn trace(tracer: &mut Tracer, h: &Histogram, focus: Option<usize>, size: PlotSiz
 impl Render for HistogramView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let (width, height) = self.size;
-        if window.scale_factor() != self.scale {
-            self.scale = window.scale_factor();
+        let light = theme::pick((false, true));
+        if window.scale_factor() != self.scale || light != self.light {
+            (self.scale, self.light) = (window.scale_factor(), light);
             self.retrace(cx);
         }
-        let glass = div().w(px(width)).h(px(height)).flex_none().when(self.glass, |d| d.bg(theme::glass())).overflow_hidden();
+        let glass = div().w(px(width)).h(px(height)).flex_none().when(self.glass, |d| d.bg(c(theme::READOUT))).overflow_hidden();
         match &self.traced {
             Some(plot) => glass.child(img(plot.clone()).w(px(width)).h(px(height))),
             None => glass,

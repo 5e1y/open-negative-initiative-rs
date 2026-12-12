@@ -105,8 +105,7 @@ impl Studio {
     pub fn kit_disconnect(&mut self, cx: &mut Context<Self>) {
         self.kit_forget(true);
         self.kit.kept = Kept::default();
-        self.kit.clear_search();
-        (self.kit.picking, self.kit.field) = (false, None);
+        self.kit_close_search(cx);
         self.kit.note.clear();
         let _ = std::fs::remove_file(Kept::file_path(&self.support));
         cx.notify();

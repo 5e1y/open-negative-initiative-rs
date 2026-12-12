@@ -9,7 +9,7 @@ mod line;
 
 use gpui::{
     App, Bounds, ClipboardItem, Context, CursorStyle, EntityInputHandler, FocusHandle, Focusable, KeyBinding, MouseButton,
-    MouseDownEvent, Pixels, Render, ShapedLine, SharedString, UTF16Selection, Window, actions, div, point, prelude::*,
+    MouseDownEvent, MouseMoveEvent, Pixels, Render, ShapedLine, SharedString, UTF16Selection, Window, actions, div, point, prelude::*,
 };
 use crate::ds::theme::px;
 use std::ops::Range;
@@ -52,6 +52,12 @@ pub fn typing(window: &Window) -> bool {
     window.context_stack().iter().any(|c| c.contains("Field"))
 }
 
+/// `typing` read while a frame is laid out, a field under `root` alone: a window not yet drawn holds no node to look
+/// the focus up in, and reading one there panics.
+pub fn typing_under(root: &FocusHandle, window: &Window, cx: &App) -> bool {
+    !root.is_focused(window) && root.contains_focused(window, cx) && typing(window)
+}
+
 pub struct Field {
     pub(crate) focus: FocusHandle,
     pub(crate) text: String,
@@ -70,9 +76,13 @@ pub struct Field {
     pub(crate) scroll: Pixels,
     pub(crate) line_height: Pixels,
     pub(crate) look: lines::Look,
+    /// The mark its words call for before them, the text starting a gap after it.
+    pub lead: Option<lines::Lead>,
+    /// The characters the text holds at most: what a hand types or pastes past it is cut.
+    limit: Option<usize>,
+    /// A text read, selected and copied, never edited: laid whole, its holder scrolling it.
+    pub(crate) read_only: bool,
 }
-
-
 
 impl Field {
     pub fn new(text: &str, placeholder: SharedString, window: &mut Window, cx: &mut Context<Self>) -> Field {
@@ -82,12 +92,25 @@ impl Field {
         let (wrapped, scroll, line_height) = (Vec::new(), px(0.0), px(0.0));
         let (selected, reversed, marked, line, bounds) = (at..at, false, None, None, None);
         let steps = Default::default();
-        Field { focus, text: text.into(), held: text.into(), placeholder, selected, reversed, marked, steps, line, bounds, rows: 1, wrapped, scroll, line_height, look: lines::Look::Box }
+        let (limit, read_only) = (None, false);
+        let look = lines::Look::Box;
+        let (held, rows, lead) = (text.into(), 1, None);
+        Field { focus, text: text.into(), held, placeholder, selected, reversed, marked, steps, line, bounds, rows, wrapped, scroll, line_height, look, lead, limit, read_only }
     }
 
     /// A field of `rows` rows, its text wrapped.
     pub fn lines(text: &str, placeholder: SharedString, rows: usize, window: &mut Window, cx: &mut Context<Self>) -> Field {
         Field { rows: rows.max(2), ..Field::new(text, placeholder, window, cx) }
+    }
+
+    /// A text to read, select and copy, never edited, laid whole in the type of what holds it.
+    pub fn to_read(text: &str, placeholder: SharedString, window: &mut Window, cx: &mut Context<Self>) -> Field {
+        Field { read_only: true, look: lines::Look::Read, ..Field::lines(text, placeholder, 2, window, cx) }
+    }
+
+    /// The field holding `chars` characters at most.
+    pub fn limited(self, chars: usize) -> Field {
+        Field { limit: Some(chars), ..self }
     }
 
     pub fn text(&self) -> &str {
@@ -106,9 +129,18 @@ impl Field {
 
     /// The whole text replaced and committed, as a script types it.
     pub fn typed(&mut self, text: &str, cx: &mut Context<Self>) {
-        self.text = text.into();
-        cx.emit(Edited(self.text.clone()));
+        self.replace(0..self.text.len(), text, cx);
         self.commit(cx);
+    }
+
+    /// A read text laid anew as it grows, focused or not, its selection kept on the same characters once `shed`
+    /// bytes have left its front; none past the old text's length.
+    pub fn follow(&mut self, text: String, shed: usize, cx: &mut Context<Self>) {
+        let at = |i: usize| floor(&text, i.saturating_sub(shed));
+        let (start, end) = (at(self.selected.start), at(self.selected.end));
+        (self.selected, self.held) = (start..end, text.clone());
+        self.text = text;
+        cx.notify();
     }
 
     fn commit(&mut self, cx: &mut Context<Self>) {
@@ -155,6 +187,10 @@ impl Field {
     }
 
     fn replace(&mut self, range: Range<usize>, new: &str, cx: &mut Context<Self>) {
+        if self.read_only {
+            return;
+        }
+        let new = fitted(&self.text, &range, new, self.limit);
         self.steps.record(&self.text, &self.selected, &range, new);
         self.text.replace_range(range.clone(), new);
         self.move_to(range.start + new.len(), cx);
@@ -207,6 +243,18 @@ impl Field {
     }
 }
 
+/// `new` cut to the characters `limit` leaves once `range` of `text` is gone.
+fn fitted<'a>(text: &str, range: &Range<usize>, new: &'a str, limit: Option<usize>) -> &'a str {
+    let Some(limit) = limit else { return new };
+    let room = limit.saturating_sub(text.chars().count() - text[range.clone()].chars().count());
+    new.char_indices().nth(room).map_or(new, |(i, _)| &new[..i])
+}
+
+/// The character boundary at or before `at` in `text`.
+fn floor(text: &str, at: usize) -> usize {
+    (0..=at.min(text.len())).rev().find(|&i| text.is_char_boundary(i)).unwrap_or(0)
+}
+
 impl Focusable for Field {
     fn focus_handle(&self, _: &App) -> FocusHandle {
         self.focus.clone()
@@ -240,6 +288,10 @@ impl EntityInputHandler for Field {
 
     fn replace_and_mark_text_in_range(&mut self, r: Option<Range<usize>>, new: &str, picked: Option<Range<usize>>, _: &mut Window, cx: &mut Context<Self>) {
         let range = r.map(|r| self.bytes_of(&r)).or(self.marked.clone()).unwrap_or(self.selected.clone());
+        if self.read_only {
+            return;
+        }
+        let new = fitted(&self.text, &range, new, self.limit);
         self.text.replace_range(range.clone(), new);
         self.marked = (!new.is_empty()).then(|| range.start..range.start + new.len());
         let start = self.utf16_at(range.start);
@@ -324,11 +376,22 @@ impl Render for Field {
                 cx.emit(Reverted);
             }))
             .on_mouse_down(MouseButton::Left, cx.listener(Field::down))
+            .on_mouse_move(cx.listener(|this, e: &MouseMoveEvent, window, cx| {
+                // A press dragged across the text selects what it passes.
+                if e.pressed_button == Some(MouseButton::Left) && this.focus.is_focused(window) && let Some(at) = this.index_for(e.position) {
+                    this.select_to(at, cx);
+                }
+            }))
             .w_full()
             .map(|d| lines::dressed(d, self.look, focused, self.rows))
+            .children(self.lead.as_ref().and_then(|lead| lead(&self.text, cx)))
+            .gap(px(crate::ds::theme::SPACE_XS))
             .map(|d| match self.rows {
                 1 => d.child(line::Line { field: cx.entity() }),
                 _ => d.child(lines::Lines { field: cx.entity() }),
             })
     }
 }
+
+#[cfg(test)]
+mod tests;

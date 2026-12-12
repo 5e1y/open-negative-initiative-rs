@@ -4,9 +4,9 @@
 use crate::ds::text_field::Field;
 use crate::ds::theme::{self, c};
 use gpui::{
-    App, Bounds, ContentMask, Element, ElementId, ElementInputHandler, Entity, GlobalElementId, LayoutId, PaintQuad,
-    Pixels, Point, Style, TextAlign, TextRun, TextStyle, UnderlineStyle, WrappedLine, Window, fill, point, relative,
-    size,
+    App, AvailableSpace, Bounds, ContentMask, Element, ElementId, ElementInputHandler, Entity, GlobalElementId, LayoutId,
+    PaintQuad, Pixels, Point, SharedString, Size, Style, TextAlign, TextRun, TextStyle, UnderlineStyle, WrappedLine,
+    Window, fill, point, relative, size,
 };
 use crate::ds::theme::px;
 
@@ -36,6 +36,10 @@ impl Field {
     /// The text's index nearest a point of the window.
     pub(crate) fn index_for(&self, at: Point<Pixels>) -> Option<usize> {
         let b = self.bounds?;
+        // An empty field lays its placeholder, whose indices are not the text's.
+        if self.text.is_empty() {
+            return Some(0);
+        }
         match self.rows {
             1 => Some(self.line.as_ref()?.closest_index_for_x(at.x - b.left())),
             _ => Some(index_at(&self.wrapped, point(at.x - b.left(), at.y - b.top() + self.scroll), self.line_height)),
@@ -93,10 +97,23 @@ impl Element for Lines {
     }
 
     fn request_layout(&mut self, _: Option<&GlobalElementId>, _: Option<&gpui::InspectorElementId>, window: &mut Window, cx: &mut App) -> (LayoutId, ()) {
+        let field = self.field.read(cx);
         let mut style = Style::default();
         style.size.width = relative(1.).into();
-        style.size.height = (window.line_height() * self.field.read(cx).rows as f32).into();
-        (window.request_layout(style, [], cx), ())
+        if !field.read_only {
+            style.size.height = (window.line_height() * field.rows as f32).into();
+            return (window.request_layout(style, [], cx), ());
+        }
+        // A read text is as tall as its rows wrapped at the width it is given.
+        let (text_style, lh) = (window.text_style(), window.line_height());
+        let (shown, runs) = field.shown(&text_style);
+        let (shown, size_of) = (SharedString::from(shown), text_style.font_size.to_pixels(window.rem_size()));
+        let measured = move |known: Size<Option<Pixels>>, given: Size<AvailableSpace>, window: &mut Window, _: &mut App| {
+            let width = known.width.or(match given.width { AvailableSpace::Definite(w) => Some(w), _ => None });
+            let lines = window.text_system().shape_text(shown.clone(), size_of, &runs, width, None).unwrap_or_default();
+            size(width.unwrap_or_default(), lines.iter().fold(px(0.0), |tall, l| tall + l.size(lh).height))
+        };
+        (window.request_measured_layout(style, measured), ())
     }
 
     fn prepaint(&mut self, _: Option<&GlobalElementId>, _: Option<&gpui::InspectorElementId>, b: Bounds<Pixels>, _: &mut (), window: &mut Window, cx: &mut App) -> Laid {
@@ -121,7 +138,8 @@ impl Element for Lines {
         }
         let o = point(b.left(), b.top() - scroll);
         let marks = if field.selected.is_empty() {
-            vec![fill(Bounds::new(o + caret, size(px(2.0), lh)), c(theme::ACCENT))]
+            // A read text shows no caret, only what is selected.
+            (!field.read_only).then(|| fill(Bounds::new(o + caret, size(px(2.0), lh)), c(theme::ACCENT))).into_iter().collect()
         } else {
             let (s, e, ink) = (at(field.selected.start), at(field.selected.end), c(theme::SELECTION));
             let band = |from: Point<Pixels>, to: Point<Pixels>| fill(Bounds::from_corners(o + from, o + to), ink);
@@ -161,15 +179,24 @@ pub enum Look {
     /// A well whose owner lays a menu's chevron at its right end, its text kept clear of it.
     Menu,
     Bare,
+    /// A text read in place, unframed, in the face and size of what holds it.
+    Read,
 }
+
+/// What a field lays before its words, asked of them at each frame: The Lens DB's disc on a name it gives.
+pub type Lead = std::rc::Rc<dyn Fn(&str, &App) -> Option<gpui::AnyElement>>;
 
 /// The field's frame for its look, its edge lit by the focus.
 pub fn dressed(d: gpui::Div, look: Look, focused: bool, rows: usize) -> gpui::Div {
     use gpui::{FontWeight, Styled, prelude::FluentBuilder, px, transparent_black};
     let edge = if focused { c(theme::ACCENT) } else { transparent_black() };
-    let d = if rows > 1 { d.py(px(theme::SPACE_XS)) } else { d.h(px(26.0)) };
-    let d = d.flex().items_center().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT)).border_1();
+    let framed = |d: gpui::Div| {
+        let d = if rows > 1 { d.py(px(theme::SPACE_XS)) } else { d.h(px(26.0)) };
+        d.flex().items_center().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT)).border_1()
+    };
+    let d = if look == Look::Read { d } else { framed(d) };
     match look {
+        Look::Read => d,
         Look::Box => d.px(px(theme::SPACE_SM)).rounded(theme::radius_badge()).bg(c(theme::KEYCAP)).border_color(c(if focused { theme::ACCENT } else { theme::SEPARATOR })),
         Look::Well | Look::Menu => {
             let d = d.h(px(theme::WELL)).px(px(theme::SPACE_MD)).rounded(theme::radius_card()).bg(c(theme::CANVAS)).border_color(edge);

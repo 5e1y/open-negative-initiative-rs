@@ -45,7 +45,7 @@ impl Studio {
     }
 
     fn ask_new_roll_of(&mut self, ordered: Vec<String>, window: &mut Window, cx: &mut Context<Self>) {
-        if self.busy_said() {
+        if self.busy_said(tr("New Roll")) {
             return cx.notify();
         }
         let parent = match roll_folder::one_folder(&ordered) {
@@ -82,14 +82,16 @@ impl Studio {
         }
     }
 
-    /// The confirmed roll: the open photo left, its folder made and each frame moved whole off this thread; refused while
-    /// a photo it moves keeps settings no disk took, which would stay behind.
+    /// The confirmed roll: the open photo left if it moves, its folder made and each frame moved whole off this thread;
+    /// refused while a photo it moves keeps settings no disk took, which would stay behind.
     pub fn lay_new_roll(&mut self, plan: Plan, cx: &mut Context<Self>) {
-        if self.busy_said() {
+        if self.busy_said(tr("New Roll")) {
             return cx.notify();
         }
-        self.back(cx);
         let moving: Vec<Move> = plan.units.iter().flat_map(|u| u.moves.iter().cloned()).collect();
+        if !self.editing || moving.iter().any(|m| paths::holds(&m.from, self.path())) {
+            self.back(cx);
+        }
         if let Some(said) = self.unsaved_among(&moving) {
             return self.say(said, cx);
         }
@@ -153,7 +155,7 @@ impl Studio {
     }
 
     /// The gallery after a move: the folder the photo shown, or the first listed photo the disk moved, went to, the
-    /// selection kept on the photos that moved with it.
+    /// selection kept on the photos that moved with it; the editor's photo left where it is keeps its folder shown.
     pub fn follow(&mut self, moves: &[Move], cx: &mut Context<Self>) {
         // The store first: the open frame's next write and the edits kept unsaved go to the new paths.
         self.store.follow(moves);
@@ -163,6 +165,8 @@ impl Studio {
         let moved = |p: &str| moves.iter().find(|m| paths::holds(&m.from, p)).map(|m| paths::moved(p, &m.from, &m.to));
         let went: Vec<(usize, String)> = self.paths.iter().enumerate().filter_map(|(i, p)| Some((i, moved(p)?))).collect();
         let Some((_, lead)) = went.iter().find(|(i, _)| *i == self.index).or(went.first()).cloned() else { return };
+        let stays = self.editing && moved(self.path()).is_none();
+        let lead = if stays { self.path().to_string() } else { lead };
         self.leave_read();
         // A project shown stays shown, its photos where they went, as a folder of rolls does until it is read again; a
         // folder is listed again, never left empty.
@@ -183,7 +187,7 @@ impl Studio {
             (self.gallery.filter, self.roll) = (Default::default(), None);
         }
         if rolls {
-            return self.rolls_followed(&moved, picked, cx);
+            return self.rolls_followed(&moved, cx);
         }
         let paths = &self.paths;
         for gone in self.gallery.tiles.retain(|p| paths.contains(p)) {
@@ -199,16 +203,6 @@ impl Studio {
     fn say(&mut self, said: String, cx: &mut Context<Self>) {
         self.told_in(tr("New Roll"), said, None);
         cx.notify();
-    }
-
-    /// The notice of a gesture on the disk, titled with it, its Show in Finder key on `folder` where what it moved, or
-    /// could not, lies.
-    pub fn told_in(&mut self, title: &str, said: String, folder: Option<String>) {
-        self.notice.tell(title, said);
-        if let Some(folder) = folder {
-            let word = oni_engine::platform::reveal(oni_engine::platform::Platform::THIS);
-            self.notice.act(word, move |_, _| oni_engine::system::reveal(Path::new(&folder)));
-        }
     }
 }
 

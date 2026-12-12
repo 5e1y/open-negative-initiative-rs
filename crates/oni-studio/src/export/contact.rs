@@ -1,7 +1,7 @@
 //! The contact sheet the export writes, fitted to the export's card: its black ground, each frame's picture at its place
 //! with its number in amber under it as a film's edge print, and the logo's band under a full row.
 
-use crate::ds::theme::{self, c, px};
+use crate::ds::theme::{self, px};
 use crate::studio::Studio;
 use gpui::{Div, FontWeight, ObjectFit, RenderImage, Stateful, div, img, prelude::*};
 use oni_engine::contact::sheet::{Sheet, laid};
@@ -54,13 +54,13 @@ impl Studio {
         let (size, band) = (NUMBER as f64 * k, MARGIN as f64 * k);
         let number = |(x, y, n): (f64, f64, usize)| {
             let label = div().absolute().left(at(x0 + x * k)).top(at(y0 + y * k)).h(at(band)).flex().items_center().text_size(at(size));
-            label.font_weight(FontWeight(theme::SHEET_NUMBER_WEIGHT)).text_color(c(ink)).child(n.to_string())
+            label.font_weight(FontWeight(theme::SHEET_NUMBER_WEIGHT)).text_color(theme::raw(ink)).child(n.to_string())
         };
         let numbers = under(&self.export.sheet.line.numbers, &sheet.pictures).into_iter().map(number);
         let logo = sheet.band.zip(self.export.sheet.logo.clone()).map(|((bx, by, bw, bh), (_, logo))| {
             img(logo).absolute().left(at(x0 + bx * k)).top(at(y0 + by * k)).w(at(bw * k)).h(at(bh * k))
         });
-        let paper = div().absolute().left(at(x0)).top(at(y0)).w(at(sheet.size.0 * k)).h(at(sheet.size.1 * k)).bg(c(ground));
+        let paper = div().absolute().left(at(x0)).top(at(y0)).w(at(sheet.size.0 * k)).h(at(sheet.size.1 * k)).bg(theme::raw(ground));
         div().id("export-sheet-preview").absolute().inset_0().child(paper).children(sheet.pictures.iter().enumerate().map(tile)).children(numbers).children(logo)
     }
 }

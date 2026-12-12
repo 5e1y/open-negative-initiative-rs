@@ -40,6 +40,9 @@ pub struct StockSearch {
     pub(super) sheet: Option<super::stock_sheet::Sheet>,
     /// The menu's opening, which its panel fades in under once.
     serial: u64,
+    /// Whether its list was laid yet, which then shows the line in use, and the line an arrow lit, shown at the next lay.
+    opened: Cell<bool>,
+    reach: Cell<Option<Option<&'static str>>>,
 }
 
 static OPENINGS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
@@ -85,7 +88,8 @@ impl Studio {
         });
         let serial = OPENINGS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let (first, laid, current) = (Cell::new(None), RefCell::default(), Cell::new(None));
-        let search = StockSearch { list, field, words: String::new(), first, picks, lit: None, laid, current, baked: false, sheet: None, serial };
+        let (opened, reach) = (Cell::new(false), Cell::new(None));
+        let search = StockSearch { list, field, words: String::new(), first, picks, lit: None, laid, current, baked: false, sheet: None, serial, opened, reach };
         (self.listing, self.editor.panel.stock_search) = (Some(list), Some(search));
         cx.notify();
     }
@@ -202,12 +206,13 @@ impl Studio {
         }
     }
 
-    /// An arrow: the line after or before the one lit, held at the ends, from the one in use when none is lit.
+    /// An arrow: the line after or before the one lit, held at the ends, from the one in use when none is lit, brought into view.
     fn stock_step(&mut self, by: isize, cx: &mut Context<Self>) {
         let Some(s) = self.editor.panel.stock_search.as_ref() else { return };
         let laid = s.laid.borrow().clone();
         let from = s.lit.or(s.current.get()).and_then(|k| laid.iter().position(|l| *l == k));
         if let Some(at) = crate::ds::menu::stepped(from, by, laid.len()) {
+            s.reach.set(Some(laid[at]));
             self.light(Some(laid[at]), cx);
         }
     }

@@ -14,7 +14,7 @@ fn notice(root: &Root, n: &str) -> String {
 }
 
 #[test]
-fn a_path_not_found_is_said_whole_and_an_empty_folder_otherwise() {
+fn a_path_not_found_shows_its_banner_and_an_empty_folder_its_empty_gallery() {
     let root = Root::new("told-path");
     common::roll(&root, &["A.tif"]);
     let (gone, empty) = (root.scans().parent().unwrap().join("Gone"), root.scans().parent().unwrap().join("Empty"));
@@ -22,9 +22,13 @@ fn a_path_not_found_is_said_whole_and_an_empty_folder_otherwise() {
     let (to_gone, to_empty) = (format!("folder {}", gone.display()), format!("folder {}", empty.display()));
     common::run(&root, &["wait 2000", &to_gone, "wait 300", "state gone", &to_empty, "wait 300", "state empty"], &[]);
 
-    assert_eq!(notice(&root, "gone"), format!("Not found: {}", gone.display()), "the path refused is said as it is, its marks gone");
-    assert_eq!(notice(&root, "empty"), "No Photo Recognised", "twin: a folder there, holding no photo, says so instead");
-    assert!(root.state("gone")["photos"].as_array().is_some_and(|p| p.len() == 1), "the folder open stays open");
+    let gone_state = root.state("gone");
+    assert_eq!(gone_state["banner"]["title"], "Folder Not Found", "{gone_state}\n{}", root.said());
+    assert!(gone_state["banner"]["message"].as_str().is_some_and(|m| m.starts_with("“Gone” is no longer in")), "its name said as it is, its marks gone");
+    assert_eq!(gone_state["photos"], serde_json::json!([]), "the gallery shows what is left of it: nothing");
+    let empty_state = root.state("empty");
+    assert_eq!(empty_state["empty"], "No Photos", "twin: a folder there, holding no photo, shows it in the grid");
+    assert!(empty_state["banner"].is_null() && notice(&root, "empty").is_empty(), "{empty_state}");
 }
 
 #[test]
@@ -38,7 +42,7 @@ fn a_folder_s_name_holding_a_slash_is_refused_and_says_why() {
     steps.extend(["stroke enter", "wait 1200", "state named"].map(String::from));
     common::run(&root, &steps.iter().map(String::as_str).collect::<Vec<_>>(), &[]);
 
-    assert_eq!(notice(&root, "slash"), "A folder's name cannot hold “/”, which separates folders.");
+    assert_eq!(notice(&root, "slash"), "Rename\nA folder's name cannot hold “/”, which separates folders.");
     let parent = root.scans().parent().unwrap().to_path_buf();
     assert!(!parent.join("12").exists(), "no folder is made of the name's first half");
     assert!(parent.join("Juin").join("A.tif").exists(), "twin: a plain name renames the folder: {}", root.said());
@@ -53,7 +57,7 @@ fn a_new_folder_inside_a_folder_that_cannot_be_written_to_is_said() {
     common::run(&root, &["wait 2000", "context folder Scans", "context pick 3", "wait 1200", "state refused"], &[]);
     std::fs::set_permissions(&scans, std::fs::Permissions::from_mode(0o755)).unwrap();
 
-    assert_eq!(notice(&root, "refused"), "The folder could not be made inside “Scans”: it cannot be written to.");
+    assert_eq!(notice(&root, "refused"), "New Folder\nThe folder could not be made inside “Scans”: it cannot be written to.");
     assert!(!scans.join("New Folder").exists(), "nothing is made");
     common::run(&root, &["wait 2000", "context folder Scans", "context pick 3", "wait 1200", "keys escape", "wait 400", "state made"], &[]);
     assert!(scans.join("New Folder").is_dir(), "twin: the folder writable, it is made");
@@ -75,8 +79,11 @@ fn paste_to_roll_on_a_read_only_photo_says_why_and_a_paste_laid_counts_its_photo
     common::run(&root, &steps.iter().map(String::as_str).collect::<Vec<_>>(), &[]);
 
     assert_eq!(root.state("c")["editing"], true, "the read-only photo opens");
-    assert_eq!(notice(&root, "refused"), "Nothing was changed: the open photo is read-only.", "the refusal says why");
-    assert!(notice(&root, "pasted").starts_with("Settings pasted on"), "twin: a photo taking edits lays it and counts: {}", notice(&root, "pasted"));
+    assert_eq!(notice(&root, "refused"), "Paste to Roll\nNothing was changed: the open photo is read-only.", "the refusal says why");
+    assert!(root.state("refused")["notice_key"].is_null(), "nothing laid, nothing to undo");
+    let pasted = notice(&root, "pasted");
+    assert!(pasted.starts_with("Paste to Roll\nSettings pasted on"), "twin: a photo taking edits lays it and counts: {pasted}");
+    assert_eq!(root.state("pasted")["notice_key"], "Undo", "with the Undo that walks it back");
     assert_eq!(common::kept(&frames[1], "lighting.exposure"), 0.5, "B takes the paste laid from A");
 }
 
@@ -88,7 +95,7 @@ fn escape_closes_a_notice_before_the_view_under_it() {
     let steps: Vec<&str> = steps.into_iter().chain(["state said", "keys escape", "wait 300", "state closed", "keys escape", "wait 500", "state left"]).collect();
     common::run(&root, &steps, &[]);
 
-    assert!(notice(&root, "said").starts_with("Settings pasted on"), "the paste says what it did: {}", notice(&root, "said"));
+    assert!(notice(&root, "said").starts_with("Paste to Roll\nSettings pasted on"), "the paste says what it did: {}", notice(&root, "said"));
     let closed = root.state("closed");
     assert!(closed["notice"].is_null() && closed["editing"] == true, "Escape closes the notice, the editor kept: {closed}");
     assert_eq!(root.state("left")["editing"], false, "twin: with no notice, Escape leaves the editor");
@@ -138,8 +145,9 @@ fn the_files_a_sweep_left_are_said_once_at_its_end() {
     })
     .unwrap();
     common::run(&root, &["wait 3000", "state left"], &[]);
-    let sheet = &root.state("left")["migration"]["sheet"];
-    assert_eq!(sheet, "1 photo keeps its earlier settings file", "the file left is said at the sweep's end\n{}", root.said());
+    let left = root.state("left");
+    assert_eq!(left["notice_title"], "1 photo keeps its earlier settings file", "the file left is said at the sweep's end\n{}", root.said());
+    assert!(left["migration"]["sheet"].is_null(), "in a notice, no sheet over the window");
     assert!(ledger::read(&root.support()).unwrap().left[&away].said, "twin: written said, so it is said only once");
 }
 

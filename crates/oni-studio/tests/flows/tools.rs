@@ -352,7 +352,8 @@ fn the_crop_pasted_on_the_roll_carries_the_framing_alone_one_step() {
     common::run(&root, &steps, &[]);
 
     let pasted = root.state("pasted");
-    assert_eq!(pasted["notice"], "Crop pasted on 2 photos of the roll.", "the notice counts the photos it reached");
+    assert_eq!(pasted["notice"], "Paste to Roll\nCrop pasted on 2 photos of the roll.", "the notice counts the photos it reached");
+    assert_eq!(pasted["notice_key"], "Undo", "its key walks the paste back");
     assert!(common::sidecar(&frames[0]).geometry.mirrored, "twin: the open photo keeps its own framing");
     for f in &frames[1..] {
         assert!(!common::sidecar(f).geometry.mirrored, "{}: one undo takes the paste off every photo", f.display());

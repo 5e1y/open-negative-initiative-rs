@@ -33,24 +33,25 @@ fn the_canvas_s_menu_is_the_open_photo_s_without_edit() {
     assert_eq!(root.state("trashed")["trashed"], serde_json::json!(["A.tif"]), "its lines act on the photo shown\n{}", root.said());
 }
 
-/// In the editor, a row's menu on a photo other than the open one opens it first, so each line acts on the photo it was
-/// asked on: Reset lays that photo at rest and leaves the one open before untouched.
+/// In the editor, a row's menu on a photo other than the open one acts on that photo alone, the open one left open:
+/// Reset lays the row's photo at rest and leaves the open one untouched.
 #[test]
 fn a_row_s_menu_in_the_editor_acts_on_its_own_photo() {
     let root = Root::new("row-menu-editor");
     let photos = common::roll(&root, &["A.tif", "B.tif"]);
     let steps = [
         "wait 2000", "select 0", "edit", "until shown 20000", "set lighting.exposure 0.5", "walk 1", "until shown 20000", "set lighting.exposure 0.5",
-        "walk -1", "until shown 20000", "context tile 1", "state menu", "context pick 7", "wait 1500", "state reset",
+        "walk -1", "until shown 20000", "context tile 1", "state menu", "context pick 8", "wait 1500", "state reset",
     ];
     common::run(&root, &steps, &[]);
     let menu = root.state("menu");
-    assert_eq!((&menu["editing"], &menu["photo"]), (&true.into(), &"B.tif".into()), "the row's photo opened\n{}", root.said());
+    assert_eq!((&menu["editing"], &menu["photo"]), (&true.into(), &"A.tif".into()), "the open photo stays open\n{}", root.said());
     let lines: Vec<&str> = menu["popup"].as_array().unwrap().iter().filter_map(|l| l.as_str()).collect();
-    assert_eq!(lines.get(7).copied(), Some("Reset Settings"), "{lines:?}");
+    assert_eq!((lines.first().copied(), lines.get(8).copied()), (Some("Edit"), Some("Reset Settings")), "{lines:?}");
     assert_eq!(common::kept(&photos[1], "lighting.exposure"), 0.0, "the photo asked on is reset\n{}", root.said());
-    // Twin: the photo open before keeps its edit.
+    // Twin: the open photo keeps its edit, in the editor and on its sidecar.
     assert_eq!(common::kept(&photos[0], "lighting.exposure"), 0.5, "{}", root.said());
+    assert_eq!(root.state("reset")["values"]["lighting.exposure"], 0.5);
 }
 
 /// In the editor, a row's menu counts the photos its lines act on: a selection left from photos edited together before
@@ -61,7 +62,7 @@ fn a_row_s_menu_in_the_editor_counts_what_it_acts_on() {
     common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
     let steps = [
         "wait 2000", "select 0", "keys shift-right", "edit", "until shown 20000", "walk 2", "until shown 20000", "state walked", "context tile 0",
-        "state menu", "context pick 8", "wait 1500", "state trashed",
+        "state menu", "context pick 9", "wait 1500", "state trashed",
     ];
     common::run(&root, &steps, &[]);
     assert_eq!(root.state("walked")["selected"], serde_json::json!([0, 1]), "the selection left from the photos together\n{}", root.said());
@@ -203,6 +204,7 @@ fn a_folder_renamed_in_its_case_alone_takes_it_and_a_rename_waits_for_a_move_und
     assert_eq!(cased["library"], serde_json::json!(["scans"]), "the library's row takes the new case");
     let busy = root.state("busy")["notice"].as_str().unwrap_or_default().to_string();
     assert!(busy.contains("still under way"), "a rename asked while the move runs waits, said so: {busy}");
+    assert_eq!(root.state("busy")["notice_title"], "Rename", "under the name of the gesture asked, as 2.0.5 told it");
     assert!(parent.join("Portra").join("B.tif").exists(), "twin: the move landed, the same rename goes through: {}", root.said());
     let names: Vec<String> = std::fs::read_dir(&parent).unwrap().flatten().filter(|e| e.path().is_dir()).map(|e| e.file_name().to_string_lossy().into_owned()).collect();
     assert!(!names.iter().any(|n| n == "Scans" || n == "scans"), "the folder renamed, no other left: {names:?}");

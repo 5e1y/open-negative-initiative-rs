@@ -15,6 +15,10 @@ pub(crate) struct Target {
     pub(crate) texture: wgpu::Texture,
 }
 
+/// A target's sides are whole steps of this many pixels, a render written in its corner: a pan, a zoom or a resize
+/// that moves the render's size within a step lays it on the targets already made.
+const STEP: u32 = 256;
+
 /// Three targets of one size: one shown, one perhaps still read by a frame in flight, one written.
 #[derive(Default)]
 pub(super) struct Ring {
@@ -24,17 +28,24 @@ pub(super) struct Ring {
 }
 
 impl Ring {
+    /// The next target for a render of `size`, its buffer saying the corner the render writes.
     pub(super) fn next(&mut self, device: &wgpu::Device, size: (u32, u32)) -> Result<(Buffer, wgpu::Texture), String> {
-        if self.size != size || self.targets.is_empty() {
+        let whole = stepped(size);
+        if self.size != whole || self.targets.is_empty() {
             // SAFETY: the device is wgpu's Metal device, alive as long as `device`.
             let raw = unsafe { device.as_hal::<wgpu::hal::api::Metal>() }.ok_or("a Metal device")?.raw_device().clone();
-            self.targets = (0..3).map(|_| target(device, &raw, size)).collect::<Result<_, _>>()?;
-            self.size = size;
+            self.targets = (0..3).map(|_| target(device, &raw, whole)).collect::<Result<_, _>>()?;
+            self.size = whole;
         }
         let t = &self.targets[self.next];
         self.next = (self.next + 1) % self.targets.len();
-        Ok((t.buffer.clone(), t.texture.clone()))
+        Ok((Buffer(t.buffer.0.clone(), size), t.texture.clone()))
     }
+}
+
+/// A render's size rounded up to whole steps on each side.
+fn stepped((w, h): (u32, u32)) -> (u32, u32) {
+    (w.max(1).div_ceil(STEP) * STEP, h.max(1).div_ceil(STEP) * STEP)
 }
 
 /// An IOSurface-backed BGRA pixel buffer and the wgpu texture the display kernel writes into the same memory.
@@ -84,6 +95,21 @@ pub(crate) fn target(device: &wgpu::Device, raw: &Retained<ProtocolObject<dyn MT
     };
     // SAFETY: the hal texture matches the descriptor and starts uninitialised.
     let texture = unsafe { device.create_texture_from_hal::<wgpu::hal::api::Metal>(hal, &desc, wgpu::TextureUses::UNINITIALIZED) };
-    Ok(Target { buffer: Buffer(buffer), texture })
+    Ok(Target { buffer: Buffer(buffer, (w, h)), texture })
 }
 
+
+#[cfg(test)]
+mod tests {
+    use super::stepped;
+
+    #[test]
+    fn a_target_is_laid_in_whole_steps_and_a_size_within_one_keeps_it() {
+        assert_eq!(stepped((1, 1)), (256, 256));
+        assert_eq!(stepped((256, 257)), (256, 512));
+        assert_eq!(stepped((1700, 1100)), (1792, 1280));
+        // A pan or a resize within a step keeps the targets; twin: one past it lays new ones.
+        assert_eq!(stepped((1600, 1050)), stepped((1700, 1100)));
+        assert_ne!(stepped((1792, 1100)), stepped((1793, 1100)));
+    }
+}

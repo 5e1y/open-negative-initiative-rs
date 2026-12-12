@@ -23,7 +23,8 @@ pub fn marked(paths: &[String]) -> crate::gallery::reading::Marks {
     let mut m = crate::gallery::reading::Marks::default();
     let mut rolls: HashMap<String, Option<oni_settings::Film>> = HashMap::new();
     for p in paths {
-        let read = oni_settings::sidecar::read(Path::new(p), oni_decode::decodes_via_mosaic(Path::new(p)));
+        let branch = oni_decode::route(Path::new(p));
+        let read = oni_settings::sidecar::read(Path::new(p), branch == oni_decode::Branch::Mosaic);
         let folder = Path::new(p).parent().map(|f| f.to_string_lossy().into_owned()).unwrap_or_default();
         let roll = rolls.entry(folder.clone()).or_insert_with(|| oni_library::folders::roll(&folder));
         let mut entry = oni_library::Entry::new(p, oni_settings::Date::now(), p);
@@ -40,6 +41,12 @@ pub fn marked(paths: &[String]) -> crate::gallery::reading::Marks {
                 m.away.insert(p.clone(), oni_library::presence::of(p, &oni_library::navigator::Computer::system()));
             }
             Err(_) => {}
+        }
+        // A file the cloud keeps away is never read for its format, which would download it whole.
+        if std::fs::metadata(p).is_ok_and(|meta| oni_library::relink::in_cloud(&meta)) {
+            m.cloud.insert(p.clone());
+        } else if let Some(format) = oni_decode::unsupported_on(Path::new(p), branch).filter(|_| !m.seals.contains_key(p)) {
+            m.seals.insert(p.clone(), crate::gallery::reading::Seal::Unsupported(format));
         }
         m.medals.insert(p.clone(), entry.label);
         if entry.trashed_at.is_some() {
@@ -149,9 +156,7 @@ impl Studio {
 
     fn lay_medal_on(&mut self, targets: Vec<String>, medal: Medal, cx: &mut Context<Self>) {
         let written = self.store.lay_medal(&targets, medal);
-        if let Some(failure) = self.store.failure.take() {
-            self.notice.set(Some(failure));
-        }
+        self.failure_told(oni_i18n::tr("Something Went Wrong"));
         for path in written {
             self.journal_note(Kind::Medal, Some(&path), medal_detail(medal), 0);
             let worn = self.gallery.medals.insert(path.clone(), medal).unwrap_or_default();
@@ -175,9 +180,7 @@ impl Studio {
         if self.walk_handed(cx) {
             return;
         }
-        if let Some(failure) = self.store.failure.take() {
-            self.notice.set(Some(failure));
-        }
+        self.failure_told(if undo { oni_i18n::tr("Undo") } else { oni_i18n::tr("Redo") });
         let history = self.store.history();
         let touched = if undo { history.redo_paths() } else { history.undo_paths() };
         // The open photo's step lies in memory until written, and the listing and the tiles read the disk.

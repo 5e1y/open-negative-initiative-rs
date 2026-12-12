@@ -4,15 +4,17 @@
 use crate::ds::{self, Told};
 use crate::ds::text_field::{Committed, Field};
 use crate::ds::text_field::lines::Look;
-use crate::ds::icons::icon;
+use crate::kit::known::KnownAt;
 use crate::studio::Studio;
 use crate::ds::theme::{self, c};
 use gpui::{AnyElement, Context, Entity, SharedString, Window, div, prelude::*};
 use crate::ds::theme::px;
 use oni_i18n::tr;
+use oni_library::collection::Gear;
 use oni_library::folders;
 use oni_library::history::Marker;
 use oni_settings::{ConversionMode, Date, Film};
+use oni_tldb::Kind;
 use std::path::Path;
 
 /// What a field of the column writes on the roll.
@@ -132,6 +134,8 @@ impl Studio {
             for (f, l) in [(&body, Look::Menu), (&lens, Look::Menu), (&date[0], Look::Bare), (&date[1], Look::Bare), (&date[2], Look::Bare)] {
                 look(f, l, cx);
             }
+            self.known_watch(KnownAt::Info(Kind::Camera), &body, window, cx);
+            self.known_watch(KnownAt::Info(Kind::Lens), &lens, window, cx);
             self.gallery.sides.info = Some(Info { folder: folder.clone(), name, body, lens, date, captured, named: None, marker: None, mode });
         }
         let Some((film, _)) = self.roll_shown() else { return };
@@ -191,10 +195,12 @@ impl Studio {
                 tr("Rename Roll")
             }
             Writes::Body => {
+                self.kit_note(Gear::Body, &wanted);
                 film.camera_body = (!wanted.is_empty()).then_some(wanted);
                 tr("Set Camera Body")
             }
             Writes::Lens => {
+                self.kit_note(Gear::Lens, &wanted);
                 film.lens = (!wanted.is_empty()).then_some(wanted);
                 tr("Set Lens")
             }
@@ -262,8 +268,6 @@ impl Studio {
         });
         let row = div().flex().items_center().gap(px(theme::SPACE_SM)).child(date).children(clear);
         let date = div().flex().flex_col().gap(px(theme::SPACE_SM)).child(row).when(first, |d| d.child(note));
-        let chevron = || div().absolute().right(px(theme::SPACE_MD)).top(px(10.0)).child(icon("chevron-down", theme::CHEVRON, theme::TEXT_TERTIARY));
-        let well = |f: &Entity<Field>| div().relative().child(f.clone()).child(chevron());
         let column = div().flex().flex_col();
         // The title field's own inset brings its text onto the column's edge.
         let title = div().px(px(theme::SPACE_MD - theme::SPACE_XS)).py(px(theme::SPACE_SM + theme::SPACE_XS)).child(info.name.clone());
@@ -271,8 +275,8 @@ impl Studio {
         let sections = [
             ("Film Stock", "info.stock", self.roll_stock(&film, info.mode, cx).into_any_element()),
             (oni_i18n::marked("Shot Date"), "info.date", date.into_any_element()),
-            (oni_i18n::marked("Camera Body"), "info.body", well(&info.body).into_any_element()),
-            (oni_i18n::marked("Lens"), "info.lens", well(&info.lens).into_any_element()),
+            (oni_i18n::marked("Camera Body"), "info.body", self.known_field(KnownAt::Info(Kind::Camera), info.body.clone(), cx)),
+            (oni_i18n::marked("Lens"), "info.lens", self.known_field(KnownAt::Info(Kind::Lens), info.lens.clone(), cx)),
         ];
         let column = column.children(sections.into_iter().map(|(name, key, body)| self.info_section(name, key, body, cx)));
         Some(ds::scroller::scrolled_on("info", column).w(px(theme::PANEL_WIDTH)).flex_none().h_full().bg(c(theme::PANEL)).into_any_element())

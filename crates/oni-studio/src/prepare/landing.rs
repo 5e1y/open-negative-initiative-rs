@@ -11,6 +11,7 @@ use oni_core::store::roll::Beside;
 use oni_i18n::{tr, trn};
 use oni_library::history::Marker;
 use oni_library::paths;
+use oni_settings::ConversionMode;
 use std::collections::BTreeSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
@@ -48,7 +49,8 @@ impl Studio {
                 let Some(mut written) = ended.written.filter(|w| !w.is_empty()) else {
                     self.measure_ended(cx);
                     if !ended.stopped {
-                        self.notice.set(Some(tr("No frame of this roll could be measured: the files could not be read, or the measuring window holds nothing to balance.").to_string()));
+                        let said = tr("No frame of this roll could be measured: the files could not be read, or the measuring window holds nothing to balance.");
+                        self.ask(crate::app::asking::Ask::advice(tr("Something Went Wrong"), said), |_, _, _| {}, cx);
                     }
                     return cx.notify();
                 };
@@ -91,7 +93,7 @@ impl Studio {
         let laid = lay(&mut self.store);
         self.store.defer_rewrites(false);
         let Ok(count) = laid else {
-            self.busy_said();
+            self.busy_said(tr("Prepare the Roll"));
             return self.measure_ended(cx);
         };
         let Some(deferred) = self.store.parked() else { return landed(self, count, cx) };
@@ -135,7 +137,7 @@ impl Studio {
         if self.roll_folder() == roll.folder {
             return self.roll_landed(cx);
         }
-        self.notice.set(self.store.failure.take().map(|f| crate::editor::reader::said(&f)));
+        self.failure_told(tr("Prepare the Roll"));
         self.unprepared_read();
         cx.notify();
     }
@@ -144,7 +146,7 @@ impl Studio {
     /// may ask for every frame together instead, led by the photo shown when it was prepared.
     pub(super) fn roll_landed(&mut self, cx: &mut Context<Self>) {
         self.drop_draft(cx);
-        self.notice.set(self.store.failure.take().map(|f| crate::editor::reader::said(&f)));
+        self.failure_told(tr("Prepare the Roll"));
         self.unprepared_read();
         (self.prepare.asked, self.prepare.others) = (false, None);
         self.paths.iter().for_each(|p| self.gallery.drawer.ask_first(p));
@@ -156,6 +158,23 @@ impl Studio {
         self.selected = if whole { prepared } else { BTreeSet::from([self.index]) };
         self.edit(cx);
         self.prepare.landed = (!whole && self.paths.len() > 1).then(|| self.path().to_string());
+        self.tell_fell_back();
+    }
+
+    /// A stock its film type did not take, told with the one laid instead once the roll lands, the key opening the Roll
+    /// tab on the blocks naming the roll's type and stock.
+    fn tell_fell_back(&mut self) {
+        let Some((from, to, film)) = self.prepare.fell_back.take() else { return };
+        let name = |id: &str| oni_i18n::named(&oni_settings::film::film_stock(Some(id)).map_or(id.to_string(), |k| super::named(&k)));
+        let (from, to) = (name(&from), name(&to));
+        let said = match film {
+            ConversionMode::Negative => oni_i18n::tr!("{from} isn't a colour negative: the roll uses {to}.", from = from, to = to),
+            ConversionMode::Positive => oni_i18n::tr!("{from} isn't a slide film: the roll uses {to}.", from = from, to = to),
+            ConversionMode::Monochrome => oni_i18n::tr!("{from} isn't a black and white film: the roll uses {to}.", from = from, to = to),
+            ConversionMode::Digital => oni_i18n::tr!("{from} has no film for digital photos: the roll uses {to}.", from = from, to = to),
+        };
+        self.notice.tell(tr("Film Stock"), said);
+        self.notice.act(tr("Open Roll Settings"), |this, _w, cx| this.open_roll_settings(cx));
     }
 }
 

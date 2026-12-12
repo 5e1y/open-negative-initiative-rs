@@ -193,7 +193,7 @@ fn tone() -> Vec<Param> {
     let vignette = effect("vignette", "the corners darkened by its stops, falling off from the centre");
     let chrome = effect("saturation_curve", "the saturation curve's sauce, neutral at 0 up to the double curve");
     vec![
-        choice("tone.paper", "Paper", TONE, Stage::Paper, paper, papers),
+        choice("tone.paper", oni_i18n::marked("Paper"), TONE, Stage::Paper, paper, papers),
         slider("tone.compression", oni_i18n::marked("Colour compression"), TONE, Stage::Finish, compression, Slider::on(Knob::ColourCompression, Print::COMPRESSION_RANGE, Readout::Decimal)).rest(Rest::Paper),
         slider("tone.black-lift", oni_i18n::marked("Black lift"), TONE, Stage::Ends, ends, Slider::on(Knob::BlackLift, Print::BLACK_LIFT_RANGE, Readout::FinePercent)),
         slider("tone.white-lift", oni_i18n::marked("White lift"), TONE, Stage::Ends, ends, Slider::on(Knob::WhiteLift, Print::WHITE_LIFT_RANGE, Readout::Percent)),

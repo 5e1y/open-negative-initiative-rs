@@ -46,3 +46,30 @@ fn a_first_read_of_a_long_log_starts_near_its_end_on_a_whole_line() {
     assert_eq!(100 - start % 100, 76);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn the_bytes_a_growing_log_sheds_keep_a_selection_on_its_characters() {
+    use std::io::Write;
+    let dir = std::env::temp_dir().join(format!("oni-console-shed-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let log = dir.join("oni.log");
+    let mut file = File::create(&log).unwrap();
+    for i in 0..LINES {
+        writeln!(file, "line {i}").unwrap();
+    }
+    let mut tail = Tail::default();
+    assert!(tail.follow(&log));
+    assert_eq!(tail.shed(), 0, "a log under the ceiling sheds nothing");
+    let before = tail.text();
+    writeln!(file, "é one\né two").unwrap();
+    assert!(tail.follow(&log));
+    let (after, shed) = (tail.text(), tail.shed());
+    assert_eq!(shed, "line 0\nline 1\n".len());
+    assert!(after.starts_with(&before[shed..]), "what was at `shed` and after is the new text's front");
+    assert!(!after.starts_with(&before[shed - 1..]), "twin: one byte less points a selection at the wrong character");
+    std::fs::write(&log, "fresh\n").unwrap();
+    assert!(tail.follow(&log));
+    assert_eq!(tail.shed(), usize::MAX, "a log started again keeps no selection");
+    let _ = std::fs::remove_dir_all(&dir);
+}

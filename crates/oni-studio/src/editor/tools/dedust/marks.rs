@@ -31,7 +31,7 @@ pub(crate) fn copied_from(stroke: &[Point], offset: (f64, f64)) -> Vec<Point> {
 fn ring(left: f64, top: f64, wide: f64, tall: f64) -> Div {
     let side = wide.min(tall);
     let at = |v: f64| px(v.round() as f32);
-    div().absolute().left(at(left + (wide - side) / 2.0)).top(at(top + (tall - side) / 2.0)).size(at(side)).rounded_full().border_1().border_color(c(theme::WARNING))
+    div().absolute().left(at(left + (wide - side) / 2.0)).top(at(top + (tall - side) / 2.0)).size(at(side)).rounded_full().border_1().border_color(c(theme::SHARPEN))
 }
 
 impl Studio {
@@ -71,7 +71,7 @@ impl Studio {
         let (stroke, source) = (framed(&k.stroke), framed(&copied_from(&k.stroke, copied.offset)));
         let (Some(from), Some(to), Some([l, t, bw, bh])) = (centre(&stroke), centre(&source), bounds(&source, k.radius, full)) else { return Vec::new() };
         let on = |(fx, fy): (f64, f64)| ((x + fx * w) / backing, (y + fy * h) / backing);
-        let line = Stroke { dash: Some(theme::SOURCE_DASH), ..Stroke::new(vec![on(from), on(to)], c(theme::WARNING), theme::GUIDE_LINE) };
+        let line = Stroke { dash: Some(theme::SOURCE_DASH), ..Stroke::new(vec![on(from), on(to)], c(theme::SHARPEN), theme::GUIDE_LINE) };
         let ring = ring((x + l * w) / backing, (y + t * h) / backing, bw * w / backing, bh * h / backing);
         vec![ring.into_any_element(), plot::overlay(vec![line], Vec::new()).into_any_element()]
     }

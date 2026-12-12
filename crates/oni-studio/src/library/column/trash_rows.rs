@@ -111,7 +111,7 @@ impl Studio {
     /// A folder's photos in the trash back in it, at once, as its row's key says.
     pub(crate) fn restore_trash_folder(&mut self, folder: &str, cx: &mut Context<Self>) {
         let photos = trash_folders(&self.trash_held(), &self.projects.trashed).into_iter().find(|(f, _)| f == folder).map(|(_, p)| p);
-        self.restore_paths(photos.unwrap_or_default(), cx);
+        self.restore_paths(folder.to_string(), photos.unwrap_or_default(), cx);
     }
 
     /// The trash's row's menu, Open then Restore All…, or a folder's, the trash opened, its photos restored or shown.

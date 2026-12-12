@@ -18,7 +18,8 @@ impl Studio {
     /// Why the gallery shows nothing, as a title, the words under it and the key to the next step; none while it
     /// shows photos.
     pub fn emptiness(&self) -> Option<(String, String, Option<Next>)> {
-        if !self.shown().is_empty() {
+        // A folder out of reach says why under its banner; one being read has said nothing yet.
+        if !self.shown().is_empty() || self.away_shown().is_some() || self.loading.reading.is_some() {
             return None;
         }
         let f = &self.gallery.filter;

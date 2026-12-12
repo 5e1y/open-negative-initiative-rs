@@ -1,5 +1,5 @@
 //! A run scripted by `ONI_STUDIO_STEPS`, for checks and benches: steps split by `;`, run once the window is
-//! open. `wait <ms>`, `until <prepared|landing|shown|dust|kit|exported|editing|written|tiles|healed> <ms at most>`, `edit`, `back`, `hundred`,
+//! open and its folder read. `wait <ms>`, `until <prepared|landing|shown|dust|kit|exported|editing|written|tiles|healed> <ms at most>`, `edit`, `back`, `hundred`,
 //! `walk <n>`, `set <parameter> <value>`, `pick <parameter> <key|none>`, `sweep <parameter> <from> <to> <notches>`, `select <i>…`, `export <file or folder>` (the photo shown or the selection, no
 //! panel), `tab <name>`, `frame <handle 0-8> <dx> <dy>` (the armed frame's handle dragged that many points),
 //! `choose <label>` (Crop's), `arm <id>` (`tools::Armed`), `press <x> <y>` and `stroke <x0> <y0> <x1> <y1>` (gestures
@@ -21,20 +21,24 @@
 //! state shown as a version or forgets the one it stands on, `step <i> [add]` presses the column's i-th edit
 //! from the top and `version <i> [add]`, a version, `add` comparing it with the key chosen before. `info
 //! <name|body|lens|month|day|year> <text>` types the gallery's Info field and commits it, `focus-info <which>`
-//! gives that field the keys and `stroke <key>` presses a key where the keys are. `slide <id> <points> [alt]` drags a
-//! slider's knob that far, a point at a time, and `scroll-on <id> <along> <points|lines>` scrolls along it once.
+//! gives that field the keys, `stroke <key> [n]` presses a key where the keys are, n times, and `live <action>` notes
+//! whether that menu item stands live. `slide <id> <points> [alt]` drags a
+//! slider's knob that far, a point at a time, and `scroll-on <id> <along> <points|lines>` scrolls along it once;
+//! `scroll <probe> <points>` turns the wheel once over the element probed so, that many points down (up below 0).
 //! `export-sheet` opens or
 //! closes the export's sheet and `export-set
 //! <as|preset|format|space|hdr|zip|profile|colour-only|papers|maker|install-paper|uninstall-paper> <index>` or
 //! `export-set <size|quality|artist|copyright|preset-name|paper-filter> <text>` sets it, `export-set
 //! <save-preset|rename-preset|remove-preset> 0` saves, renames or removes a preset of the person's, `export-set
 //! load <file>` loads an ICC profile as Load a Profile… does. `wrapped 0` opens WRAPPED, `wrapped <n>` moves it
-//! n scenes. `click <probe> <x> <y> [n]` clicks the element probed under that name, at fractions of it, the n-th of a run. `welcome`
+//! n scenes, `wrapped-clock <ms>` holds its clock that long after its last move (`run` lets it go).
+//! `click <probe> <x> <y> [n]` clicks the element probed under that name, at fractions of it, the n-th of a run. `welcome`
 //! opens the welcome, its gifts wrapped. `presets` opens Edit Presets…, `preset-name <name>` names the preset
 //! saved or picked, `log` shows the Diagnostic Log. `nav <folder name>` presses the library column's row of that name
 //! (`library` its heading) and `nav-fold <folder name>` its chevron. `mouse <x> <y> <x2> <y2>` drags a press
 //! across the canvas, in fractions of it, through the system's own mouse events, and `viewport` writes the
-//! canvas's viewport to stderr.
+//! canvas's viewport to stderr. `hold-on <probe> <x0> <y0> <x1> <y1>` presses and drags as `drag-on` without letting
+//! go, and `let-go` lets the button go where the pointer is.
 
 use std::path::PathBuf;
 
@@ -80,6 +84,7 @@ pub enum Step {
     Info(String, String),
     Slide(String, f32, bool),
     ScrollOn(String, f32, bool),
+    Scroll(String, f32),
     /// A number typed over a slider's value, as a click on its figure opens it.
     Value(String, String),
     /// A Per-Channel Levels handle of a channel laid at a share of its track, or at its rest.
@@ -91,7 +96,10 @@ pub enum Step {
     /// A Colour Mixer band's hue, saturation or luminance laid at a share of its slider.
     Mixer(usize, usize, f32),
     FocusInfo(String),
-    Stroke(String),
+    /// A key pressed where the focus lies, that many times in a row.
+    Stroke(String, usize),
+    /// Whether a menu item stands live, the focus left where it is.
+    Live(String),
     /// A press dragged from one probed element to another and released there.
     Drop(String, String),
     /// A menu asked by a right click: `tile <i>`, `folder <name>`, or `pick <n>`.
@@ -99,6 +107,8 @@ pub enum Step {
     ExportSheet,
     /// WRAPPED opened at 0, else moved that many scenes.
     Wrapped(isize),
+    /// WRAPPED's clock held that many milliseconds after its last move, or let run.
+    WrappedClock(Option<u64>),
     Welcome,
     /// Every photo of the ONI Trash restored, unasked.
     RestoreAll,
@@ -111,6 +121,9 @@ pub enum Step {
     Click(String, (f32, f32), usize),
     /// A press on the element probed as the name, dragged between two fractions of its size.
     DragOn(String, (f32, f32), (f32, f32)),
+    /// The same press dragged, held there until a `LetGo`.
+    HoldOn(String, (f32, f32), (f32, f32)),
+    LetGo,
     /// The pointer resting on the element probed as its name, at fractions of its size.
     Hover(String, (f32, f32)),
     Nav(String, bool),
@@ -139,6 +152,8 @@ pub enum Step {
     /// The Kit on The Lens DB (`Studio::kit_step`).
     Kit(String, String),
     Folder(String),
+    /// `finder <path>…`: files dropped from the Finder on the window.
+    Finder(Vec<PathBuf>),
     PhotoFlat(String),
     Detect,
     RemoveFound,
@@ -219,6 +234,8 @@ fn read(text: &str) -> Option<Step> {
         ["nav-fold", name @ ..] => Some(Step::Nav(name.join(" "), true)),
         ["export-sheet"] => Some(Step::ExportSheet),
         ["wrapped", by] => by.parse().ok().map(Step::Wrapped),
+        ["wrapped-clock", "run"] => Some(Step::WrappedClock(None)),
+        ["wrapped-clock", ms] => ms.parse().ok().map(|ms| Step::WrappedClock(Some(ms))),
         ["welcome"] => Some(Step::Welcome),
         ["starter"] => Some(Step::Starter),
         ["presets"] => Some(Step::Presets),
@@ -228,11 +245,18 @@ fn read(text: &str) -> Option<Step> {
             let n: Option<Vec<f32>> = words[2..].iter().map(|w| w.parse().ok()).collect();
             n.map(|n| Step::DragOn(name.to_string(), (n[0], n[1]), (n[2], n[3])))
         }
+        ["hold-on", name, ..] if words.len() == 6 => {
+            let n: Option<Vec<f32>> = words[2..].iter().map(|w| w.parse().ok()).collect();
+            n.map(|n| Step::HoldOn(name.to_string(), (n[0], n[1]), (n[2], n[3])))
+        }
+        ["let-go"] => Some(Step::LetGo),
         ["click", name, x, y] => x.parse().ok().zip(y.parse().ok()).map(|at| Step::Click(name.to_string(), at, 1)),
         ["click", name, x, y, n] => x.parse().ok().zip(y.parse().ok()).zip(n.parse().ok()).map(|(at, n)| Step::Click(name.to_string(), at, n)),
         ["hover", name, x, y] => x.parse().ok().zip(y.parse().ok()).map(|at| Step::Hover(name.to_string(), at)),
         ["export-set", name, value @ ..] => Some(Step::ExportSet(name.to_string(), value.join(" "))),
-        ["stroke", key] => Some(Step::Stroke(key.to_string())),
+        ["stroke", key] => Some(Step::Stroke(key.to_string(), 1)),
+        ["stroke", key, n] => n.parse().ok().map(|n| Step::Stroke(key.to_string(), n)),
+        ["live", name] => Some(Step::Live(name.to_string())),
         ["curve", tab, x, y] => Some(Step::Curve(tab.parse().ok()?, x.parse().ok()?, y.parse().ok()?)),
         ["saturation", index, y] => Some(Step::Saturation(index.parse().ok()?, y.parse().ok()?)),
         ["mixer", band, field, at] => Some(Step::Mixer(band.parse().ok()?, field.parse().ok()?, at.parse().ok()?)),
@@ -240,6 +264,7 @@ fn read(text: &str) -> Option<Step> {
         ["value", id, text @ ..] => Some(Step::Value(id.to_string(), text.join(" "))),
         ["info", which, text @ ..] => Some(Step::Info(which.to_string(), text.join(" "))),
         ["slide", id, by, alt @ ..] => by.parse().ok().map(|by| Step::Slide(id.to_string(), by, alt == ["alt"])),
+        ["scroll", name, by] => by.parse().ok().map(|by| Step::Scroll(name.to_string(), by)),
         ["scroll-on", id, along, how] => along.parse().ok().map(|a| Step::ScrollOn(id.to_string(), a, *how == "points")),
         ["pin"] => Some(Step::Pin),
         ["step", i, rest @ ..] => Some(Step::EditKey(i.parse().ok()?, rest == ["add"])),
@@ -260,6 +285,7 @@ fn read(text: &str) -> Option<Step> {
         ["state", file] => Some(Step::State(PathBuf::from(file))),
         ["kit", verb, arg @ ..] => Some(Step::Kit(verb.to_string(), arg.join(" "))),
         ["folder", path] => Some(Step::Folder(path.to_string())),
+        ["finder", ..] => Some(Step::Finder(words[1..].iter().map(PathBuf::from).collect())),
         ["remove-found"] => Some(Step::RemoveFound),
         ["sensitivity", at] => at.parse().ok().map(Step::Sense),
         ["flat", what] => Some(Step::Flat(what.to_string())),

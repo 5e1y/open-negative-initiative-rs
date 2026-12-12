@@ -1,15 +1,15 @@
 //! The welcome over the whole window: the stage's picture, the screens one under the other,
 //! each gift's words right of its film, the message last, the rail, the keys' band and the overture over them all.
 
-use crate::ds::{Height, Tone, key_as};
+use crate::ds::cap;
 use crate::studio::Studio;
-use crate::ds::theme::{FAMILY, radius_card};
+use crate::ds::theme::{self, CANVAS, FAMILY, SELECTED, TEXT_SECONDARY, brand, c, radius_card};
 use crate::welcome::OVERTURE_END;
 use crate::wrapped::view::DISPLAY;
 use gpui::{
     AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ObjectFit, ParentElement, Pixels, ScrollEvent,
     Size, StatefulInteractiveElement, Styled, StyledImage, div, img, linear_color_stop, linear_gradient,
-    prelude::FluentBuilder, rgb, rgba,
+    prelude::FluentBuilder,
 };
 use crate::ds::theme::px;
 use oni_engine::welcome::screens::{MESSAGE, gift_of, slot};
@@ -32,6 +32,8 @@ const WINDOW_SHAPE: f32 = 0.625;
 const FOOT_ABOVE: f32 = 0.07;
 const FOOT_INTO: f32 = 0.02;
 const FOOT_DARK: f32 = 0.92;
+/// The rail's marks: their width, the page's mark and the others' heights.
+const RAIL: (f32, f32, f32) = (3.0, 18.0, 8.0);
 /// The overture's 1.6 ground and face, a scene's constants, and its beats in seconds (`OvertureStyle`).
 const GROUND_1_6: u32 = 0x282828;
 const OLD_FACE: &str = "ONI 1.6 Mark";
@@ -55,16 +57,21 @@ fn beat(t: f32, from: f32, length: f32) -> f32 {
 
 /// A line of the stage's words: the body, a lead, or a hook.
 fn says(text: impl Into<gpui::SharedString>, size: f32, hook: bool) -> gpui::Div {
-    let ink = if hook { 0xffffffff } else { 0xffffffb8 };
-    div().font_family(FAMILY).text_size(px(size.round())).text_color(rgba(ink)).when(hook, |d| d.font_weight(FontWeight::SEMIBOLD)).child(text.into())
+    let ink = if hook { SELECTED } else { brand::INK_SOFT };
+    div().font_family(FAMILY).text_size(px(size.round())).text_color(c(ink)).when(hook, |d| d.font_weight(FontWeight::SEMIBOLD)).child(text.into())
 }
 
 fn headline(text: impl Into<gpui::SharedString>, size: f32) -> gpui::Div {
-    div().font_family(DISPLAY).font_weight(FontWeight::BLACK).text_size(px(size.round())).line_height(px((size * 1.05).round())).text_color(rgb(0xffffff)).child(text.into())
+    div().font_family(DISPLAY).font_weight(FontWeight::BLACK).text_size(px(size.round())).line_height(px((size * 1.05).round())).text_color(c(SELECTED)).child(text.into())
 }
 
 impl Studio {
+    /// The welcome on its black stage, in the dark appearance's colours whatever the interface's, as its films are.
     pub fn welcome_view(&mut self, room: Size<Pixels>, cx: &mut Context<Self>) -> Option<AnyElement> {
+        theme::on_black(|| self.welcome_laid(room, cx))
+    }
+
+    fn welcome_laid(&mut self, room: Size<Pixels>, cx: &mut Context<Self>) -> Option<AnyElement> {
         let (width, height) = (f32::from(room.width), f32::from(room.height));
         let column = WORDS_WIDTH.min(width * WORDS_SHARE);
         let title = HEADLINE.min(column / HEADLINE_MEASURE);
@@ -100,7 +107,7 @@ impl Studio {
             ),
             (tr("Your Wrapped tells your year in photos: your rolls, your favourite films and frames, the time you spent editing them."), String::new()),
         ];
-        let mut sheet = div().id("welcome").absolute().inset_0().occlude().bg(rgb(0x000000)).overflow_hidden();
+        let mut sheet = div().id("welcome").absolute().inset_0().occlude().bg(c(brand::GROUND)).overflow_hidden();
         // The gift on the stage: its take's frame while it plays, its still while it is wrapped, as tall as the window.
         let shown = w.stage.clone().filter(|_| w.play.filmed.is_some()).or_else(|| w.still.and_then(|i| w.stills.get(i).cloned().flatten()));
         if let Some(picture) = shown {
@@ -109,7 +116,7 @@ impl Studio {
             let x = w.play.middle * width - across / 2.0;
             sheet = sheet.child(img(picture).absolute().left(px(x.round())).top(px(offset.round())).w(px(across.round())).h(px(height.round())).object_fit(ObjectFit::Fill));
         }
-        let dark = |a: f32| gpui::hsla(0.0, 0.0, 0.0, a * FOOT_DARK);
+        let dark = |a: f32| brand::faded(brand::GROUND, a * FOOT_DARK);
         let fade = linear_gradient(180.0, linear_color_stop(dark(0.0), 0.0), linear_color_stop(dark(1.0), 1.0));
         sheet = sheet
             .child(div().absolute().left_0().right_0().top(px((offset + height - FOOT - FOOT_ABOVE * height).round())).h(px(((FOOT_ABOVE + FOOT_INTO) * height).round())).bg(fade))
@@ -135,17 +142,17 @@ impl Studio {
             let film = welcome.demo.iter().chain(welcome.demo_from.iter()).find(|(g, _)| *g == i).map(|(_, p)| p.clone());
             let frame_h = demo * WINDOW_SHAPE;
             let frame = div().absolute().left(px(left.round())).w(px(demo.round())).h(px(frame_h.round())).top(px(((height - frame_h) / 2.0 + (1.0 - told) * RISE).round())).opacity(told);
-            let frame = frame.rounded(radius_card()).bg(rgb(0x0d0d0d)).border_1().border_color(rgba(0xffffff1f)).overflow_hidden();
+            let frame = frame.rounded(radius_card()).bg(c(CANVAS)).border_1().border_color(c(brand::FRAME_EDGE)).overflow_hidden();
             let frame = frame.children(film.map(|f| img(f).size_full().object_fit(ObjectFit::Cover)));
             let (lead, text) = leads[i].clone();
             let mut said_here = block((1.0 - told) * RISE).gap(px(16.0)).opacity(told);
             said_here = said_here
-                .child(div().text_size(px(13.0)).font_family(FAMILY).font_weight(FontWeight::MEDIUM).text_color(rgba(0xffffff8c)).child(tags[i]))
+                .child(div().text_size(px(theme::LABEL_SIZE)).font_family(FAMILY).font_weight(FontWeight::MEDIUM).text_color(c(TEXT_SECONDARY)).child(tags[i]))
                 .child(headline(titles[i], title))
                 .child(says(lead, 17.0, false))
                 .when(!text.is_empty(), |d| d.child(says(text, 15.0, false)));
             if p == 4 {
-                let open = key_as("open-wrapped", tr("Open My Wrapped"), Tone::Keycap, Height::Large).on_click(cx.listener(|this, _e, _w, cx| {
+                let open = cap("open-wrapped", None, tr("Open My Wrapped"), theme::KEYCAP, true).on_click(cx.listener(|this, _e, _w, cx| {
                     if let Some(w) = this.welcome.as_mut() {
                         w.play.wrapped = true;
                     }
@@ -163,8 +170,8 @@ impl Studio {
             let letter_w = LETTER_WIDTH.min(width - 2.0 * EDGE);
             let mut letter = div().absolute().left(px(((width - letter_w) / 2.0).round())).w(px(letter_w.round())).top(px((FOOT + (1.0 - turn) * RISE).round())).h(px((height - 2.0 * FOOT).round()));
             letter = letter.flex().flex_col().justify_center().items_center().gap(px(24.0)).opacity(turn).text_center();
-            let link = |id: &'static str, label: String, url: &'static str| {
-                key_as(id, label, Tone::Keycap, Height::Large).on_click(cx.listener(move |this, _e, _w, _cx| {
+            let link = |id: &'static str, label: &str, url: &'static str| {
+                cap(id, None, label, theme::KEYCAP, true).on_click(cx.listener(move |this, _e, _w, _cx| {
                     if this.welcome.as_ref().is_some_and(|_| told_all) {
                         oni_engine::system::open_url(url);
                     }
@@ -182,17 +189,18 @@ impl Studio {
                     div()
                         .flex()
                         .gap(px(8.0))
-                        .child(link("instagram", tr("Follow ONI on Instagram").to_string(), INSTAGRAM))
-                        .child(link("kofi", tr("Support ONI on Ko-fi").to_string(), DONATE))
-                        .child(link("contest", tr("Enter the Contest").to_string(), CONTEST)),
+                        .child(link("instagram", tr("Follow ONI on Instagram"), INSTAGRAM))
+                        .child(link("kofi", tr("Support ONI on Ko-fi"), DONATE))
+                        .child(link("contest", tr("Enter the Contest"), CONTEST)),
                 );
             sheet = sheet.child(screen.child(announce).when(turn > 0.0, |s| s.child(letter)));
         }
         if !last {
             let count = if KIT_GIFT { 4 } else { 3 };
             let at = slot(page) as usize;
-            let marks = (0..count).map(|s| div().w(px(3.0)).h(px(if s == at { 18.0 } else { 8.0 })).rounded_full().bg(rgba(if s == at { 0xffffffff } else { 0xffffff73 })));
-            sheet = sheet.child(div().absolute().right(px(24.0)).top_0().bottom_0().flex().flex_col().justify_center().gap(px(4.0)).children(marks));
+            let marks = (0..count).map(|s| div().w(px(RAIL.0)).h(px(if s == at { RAIL.1 } else { RAIL.2 })).rounded_full().bg(c(if s == at { SELECTED } else { brand::INK_FAINT })));
+            let rail = div().absolute().right(px(theme::SPACE_LG)).top_0().bottom_0().flex().flex_col().justify_center().gap(px(theme::SPACE_XS));
+            sheet = sheet.child(rail.children(marks));
         }
         let commit = if last && !said {
             tr("Continue")
@@ -205,11 +213,11 @@ impl Studio {
         } else {
             tr("Next Gift")
         };
-        let mut foot = div().absolute().left(px(24.0)).right(px(24.0)).bottom(px(24.0)).flex().items_center();
+        let mut foot = div().absolute().left(px(theme::SPACE_LG)).right(px(theme::SPACE_LG)).bottom(px(theme::SPACE_LG)).flex().items_center();
         if slot(page) > 0.0 {
-            foot = foot.child(key_as("welcome-back", tr("Back"), Tone::Keycap, Height::Large).on_click(cx.listener(|this, _e, _w, cx| this.welcome_go(-1, false, cx))));
+            foot = foot.child(cap("welcome-back", None, tr("Back"), theme::KEYCAP, true).on_click(cx.listener(|this, _e, _w, cx| this.welcome_go(-1, false, cx))));
         }
-        let on = key_as("welcome-on", commit.to_string(), Tone::Accent, Height::Large);
+        let on = cap("welcome-on", None, commit, theme::ACCENT, true);
         foot = foot.child(div().flex_1()).child(on.on_click(cx.listener(|this, _e, _w, cx| this.welcome_on(cx))));
         sheet = sheet.child(foot);
         if let Some(t) = overture {
@@ -241,7 +249,7 @@ impl Studio {
         let roller = div().relative().w(px((MARK * 1.9).round())).h(px(line.round())).overflow_hidden()
             .child(figures("1.6", -roll * line, 1.0 - roll))
             .child(figures("2.0", (1.0 - roll) * line, roll));
-        let mark = div().flex().gap(px((MARK * 0.3).round())).text_size(px(MARK)).line_height(px(line.round())).text_color(rgb(0xffffff)).opacity(come);
+        let mark = div().flex().gap(px((MARK * 0.3).round())).text_size(px(MARK)).line_height(px(line.round())).text_color(c(SELECTED)).opacity(come);
         let mark = mark.child(face(div().child(oni_i18n::marked("ONI")))).child(roller);
         let veil = div().id("overture").absolute().left_0().right_0().top(px((-gone * height).round())).h(px(height.round())).bg(ground).flex().items_center().justify_center();
         veil.on_click(cx.listener(|this, _e, _w, cx| this.welcome_key("escape", cx))).child(mark)

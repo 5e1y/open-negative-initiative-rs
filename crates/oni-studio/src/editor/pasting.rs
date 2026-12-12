@@ -44,7 +44,7 @@ impl Studio {
             RollPaste::Off(deferred) => deferred,
             RollPaste::Laid => return self.pasted_on_roll(alone, cx),
             RollPaste::Refused => {
-                self.notice.set(Some(tr(self.store.no_hand_why()).to_string()));
+                self.notice.tell(tr("Paste to Roll"), tr(self.store.no_hand_why()));
                 return cx.notify();
             }
         };
@@ -58,41 +58,50 @@ impl Studio {
         self.on_disk((tr("Paste to Roll").to_string(), photos), move || deferred.run(), landed, cx);
     }
 
-    /// A paste on the roll landed, the photos it rewrote counted once any failure is said.
+    /// A paste on the roll landed, the photos it rewrote counted unless it failed, its failure said instead.
     fn pasted_on_roll(&mut self, rewritten: usize, cx: &mut Context<Self>) {
+        let failed = self.store.failure.is_some();
         self.pasted(cx);
-        if rewritten > 0 && self.notice.is_none() {
-            self.notice.set(Some(trn("Settings pasted on one photo.", "Settings pasted on {n} photos of the roll.", rewritten as u64).to_string()));
+        if rewritten > 0 && !failed {
+            self.told_step(tr("Paste to Roll"), trn("Settings pasted on one photo.", "Settings pasted on {n} photos of the roll.", rewritten as u64).to_string());
         }
     }
 
     /// A paste landed: the open photo rendered and written at rest, each photo its step reached drawn again.
     pub(crate) fn pasted(&mut self, cx: &mut Context<Self>) {
-        self.notice.set(self.store.failure.take().map(|f| crate::editor::reader::said(&f)));
-        self.store.history().undo_paths().iter().for_each(|p| self.gallery.drawer.ask(p));
+        self.landed(cx);
         self.offer();
         self.write_at_rest(cx);
+    }
+
+    /// A step on photos besides the open one landed: its refusal said, each photo it reached drawn again.
+    pub(crate) fn landed(&mut self, cx: &mut Context<Self>) {
+        self.failure_told(tr("Something Went Wrong"));
+        self.store.history().undo_paths().iter().for_each(|p| self.gallery.drawer.ask(p));
         cx.notify();
     }
 
-    /// The photos a paste reaches: the open one, or the gallery's selection.
+    /// The photos a gesture reaches: a tree row's menu's, else the open one, or the gallery's selection.
     pub fn targets(&self) -> Vec<String> {
+        if let Some(scope) = &self.scope {
+            return scope.clone();
+        }
         match self.editing {
             true => vec![self.path().to_string()],
             false => self.selected.iter().map(|&i| self.paths[i].clone()).collect(),
         }
     }
 
-    /// The copy laid on `targets`, the open photo rendered again and each tile in the gallery drawn again.
+    /// The copy laid on `targets`, the open photo among them rendered and written again, each other's tile drawn again.
     pub fn lay_paste(&mut self, targets: &[String], cx: &mut Context<Self>) {
         let changed = self.store.paste_settings(targets);
         self.journal_note(oni_library::journal::Kind::Pasted, None, 0, changed as u32);
-        if self.editing {
+        let open = self.editing.then(|| self.path().to_string());
+        if open.as_ref().is_some_and(|o| targets.contains(o)) {
             self.offer();
             self.write_at_rest(cx);
-        } else {
-            targets.iter().for_each(|t| self.gallery.drawer.ask_first(t));
         }
+        targets.iter().filter(|t| open.as_ref() != Some(*t)).for_each(|t| self.gallery.drawer.ask_first(t));
         cx.notify();
     }
 }

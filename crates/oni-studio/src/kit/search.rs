@@ -111,9 +111,13 @@ impl Studio {
         cx.notify();
     }
 
-    fn kit_close_search(&mut self, cx: &mut Context<Self>) {
+    /// The sheet closed, its search forgotten, the keys handed back to the known field that opened it.
+    pub(super) fn kit_close_search(&mut self, cx: &mut Context<Self>) {
         self.kit.clear_search();
         (self.kit.picking, self.kit.field) = (false, None);
+        if let Some(at) = self.kit.searched_from.take() {
+            self.known_return(at, cx);
+        }
         cx.notify();
     }
 
@@ -203,7 +207,7 @@ impl Studio {
         let kinds = crate::app::settings::segments("kit-kinds", &kinds, on, |s, i, cx| s.kit_filter(i, cx), cx);
         let mut card = ds::sheet().id("kit-card").child(head);
         if !kit.linked() {
-            let connect = ds::key_as("kit-sheet-connect", tr("Connect The Lens DB"), Tone::Lit, Height::Regular).on_click(cx.listener(|s, _e, _w, cx| s.kit_connect(false, cx)));
+            let connect = ds::key_as("kit-sheet-connect", tr("Connect The Lens DB"), Tone::Accent, Height::Regular).on_click(cx.listener(|s, _e, _w, cx| s.kit_connect(false, cx)));
             card = card.child(ds::caption(tr("Connect The Lens DB at the right to search its bodies and lenses and add them to your Kit."))).child(div().child(connect));
         } else {
             card = card.child(field).child(kinds);
@@ -224,7 +228,7 @@ impl Studio {
         let note = (!kit.note.is_empty()).then(|| ds::note(kit.note.clone(), true));
         let cancel = ds::key("kit-cancel", tr("Cancel")).on_click(cx.listener(|s, _e, _w, cx| s.kit_close_search(cx)));
         let done = if kit.sending { tr("Saving to The Lens DB…") } else { tr("Done") };
-        let done = ds::key_as("kit-done", done, Tone::Lit, Height::Regular).on_click(cx.listener(|s, _e, _w, cx| s.kit_done(cx)));
+        let done = ds::cap("kit-done", None, done, theme::ACCENT, true).on_click(cx.listener(|s, _e, _w, cx| s.kit_done(cx)));
         let foot = div().flex().justify_end().gap(px(theme::SPACE_SM)).child(cancel).child(done);
         let card = card.children(note).child(foot).on_mouse_down(gpui::MouseButton::Left, |_e, _w, cx| cx.stop_propagation());
         Some(crate::ds::veil("kit-veil", card).into_any_element())

@@ -7,6 +7,7 @@ use oni_library::navigator::{Navigation, is_heading};
 use std::collections::HashMap;
 use oni_library::paths;
 use oni_library::places::{Places, VERSION};
+use oni_library::roots::Roots;
 use std::path::Path;
 
 /// The library's walk, its folders, and the rows laid from them.
@@ -58,7 +59,11 @@ pub struct Sides {
 impl Studio {
     /// Both columns laid on the folder the gallery shows.
     pub fn lay_columns(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.lay_info(window, cx);
+        // A gallery showing no photo has no roll to describe.
+        match self.paths.is_empty() {
+            true => self.gallery.sides.info = None,
+            false => self.lay_info(window, cx),
+        }
         self.lay_project_info(window, cx);
         self.lay_nav(cx);
         self.lay_archive(cx);
@@ -69,10 +74,17 @@ impl Studio {
     /// folders they unfold read.
     fn lay_nav(&mut self, cx: &mut Context<Self>) {
         let (support, due, folder) = (self.support.clone(), self.gallery.sides.places_due, self.shown_folder());
+        let away = self.gallery.unreached.as_ref().is_some_and(|(_, p)| !p.is_present());
+        let mut making = None;
         let nav = self.gallery.sides.nav.get_or_insert_with(|| {
             let read = Places::load(&support);
             let kept = read.is_some() && !due;
-            let library = read.unwrap_or(Places { version: VERSION, places: Vec::new() });
+            // No library stands: the favourites shown until the one made from them lands.
+            let library = match read {
+                Some(read) => read,
+                None if due => Places { version: VERSION, places: Vec::new() },
+                None => making.insert(Places::favourites(&support).unwrap_or_else(|| Places::seeded(&Roots::load(&support)))).clone(),
+            };
             let model = crate::library::tree::remembered(&oni_engine::preferences::Preferences::load(&support));
             let remembered = Some(model.remembered());
             let (layouts, height) = crate::library::column::stored(&support);
@@ -86,8 +98,8 @@ impl Studio {
         if revealed {
             // Another folder opens with every one of its folders unfolded.
             nav.folded.clear();
-            if nav.library.admit(&folder) && nav.kept {
-                let _ = nav.library.save(&support);
+            if !away && nav.library.admit(&folder) && nav.kept && let Err(e) = nav.library.save(&support) {
+                self.notice.tell(oni_i18n::tr("Something Went Wrong"), oni_i18n::tr!("The library cannot be saved: {error}", error = e));
             }
             nav.model.reveal(&folder, &nav.library.by_name());
             nav.shown = folder;
@@ -120,6 +132,9 @@ impl Studio {
                 });
             })
             .detach();
+        }
+        if let Some(favourites) = making {
+            self.make_library(favourites, cx);
         }
     }
 
@@ -181,19 +196,31 @@ impl Studio {
         rows.iter().map(|(p, _)| p).find(|p| !is_heading(p) && paths::name(p) == name).cloned()
     }
 
-    /// A library's own folder taken off it, its files left as they are.
+    /// A library's own folder taken off it, its files left as they are, said with the Undo that puts it back as it was.
     pub fn unlist(&mut self, path: &str, cx: &mut Context<Self>) {
-        let support = self.support.clone();
-        let Some(nav) = self.gallery.sides.nav.as_mut() else { return };
-        if nav.library.remove(path).is_none() {
-            return;
+        let Some(place) = self.gallery.sides.nav.as_mut().and_then(|nav| nav.library.remove(path)) else { return };
+        if !self.library_saved() {
+            return cx.notify();
         }
-        let failed = if nav.kept { nav.library.save(&support).err() } else { None };
-        self.notice.set(Some(match failed {
-            Some(e) => oni_i18n::tr!("The library cannot be saved: {error}", error = e),
-            None => oni_i18n::tr!("“{name}” is no longer in the library. No file was touched.", name = paths::name(path)),
-        }));
+        let said = oni_i18n::tr!("“{name}” is no longer in the library. No file was touched.", name = oni_i18n::named(&paths::name(path)));
+        self.notice.tell(oni_i18n::tr("Removed from the Library"), said);
+        self.notice.act(oni_i18n::tr("Undo"), move |this, _w, cx| {
+            let back = this.gallery.sides.nav.as_mut().is_some_and(|nav| nav.library.put_back(place.clone()));
+            if back {
+                this.library_saved();
+            }
+            cx.notify();
+        });
         cx.notify();
+    }
+
+    /// The library written where this run keeps it, a refusal told; whether nothing was refused.
+    pub(crate) fn library_saved(&mut self) -> bool {
+        let support = self.support.clone();
+        let Some(nav) = self.gallery.sides.nav.as_ref().filter(|nav| nav.kept) else { return true };
+        let Err(e) = nav.library.save(&support) else { return true };
+        self.notice.tell(oni_i18n::tr("Something Went Wrong"), oni_i18n::tr!("The library cannot be saved: {error}", error = e));
+        false
     }
 
     /// A folder renamed on the disk: the library, its rows and the folder shown follow it; the library written where it

@@ -36,7 +36,7 @@ impl AssetSource for Icons {
 }
 
 /// The icon `name`, `size` points square, drawn in `colour`.
-pub fn icon(name: &str, size: f32, colour: u32) -> Svg {
+pub fn icon(name: &str, size: f32, colour: theme::Colour) -> Svg {
     svg().path(format!("icons/{name}.svg")).size(px(size)).flex_none().text_color(theme::c(colour))
 }
 

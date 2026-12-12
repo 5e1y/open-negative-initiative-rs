@@ -89,17 +89,23 @@ impl Studio {
     }
 }
 
-/// The starter over the window while it stands.
+/// The starter over the window while it stands, in the dark appearance's colours whatever the interface's.
 pub fn view() -> Option<AnyElement> {
     let at = SHOWN.get().filter(|_| standing())?;
+    Some(theme::on_black(|| laid(at)))
+}
+
+fn laid(at: Instant) -> AnyElement {
     let version = env!("CARGO_PKG_VERSION");
     let (_, bytes, credit) = PICTURES[picture(version)];
     let photo = PICTURE.with(|p| p.borrow_mut().get_or_insert_with(|| Arc::new(Image::from_bytes(ImageFormat::Jpeg, bytes.to_vec()))).clone());
     let line = |words: String| div().text_size(px(theme::SPLASH_LINE)).text_color(c(theme::SELECTED)).child(words);
     let logo = svg().path("icons/oni-logo.svg").w(px(theme::SPLASH_LOGO.0)).h(px(theme::SPLASH_LOGO.1)).text_color(c(theme::SELECTED));
-    let named = div().flex().flex_col().gap(px(theme::SPACE_SM)).child(logo).child(line(oni_i18n::tr!("V{version} Loading", version = version)));
+    let version = line(oni_i18n::tr!("V{version} Loading", version = version)).pl(px(theme::SPACE_XS));
+    let named = div().flex().flex_col().gap(px(theme::SPACE_SM + theme::SPACE_XS)).child(logo).child(version);
     let credited = div().flex().flex_col().items_end().gap(px(theme::SPACE_XXS)).child(line(tr("Photo").to_string())).child(line(credit.trim().to_string()));
-    let caption = div().absolute().left(px(theme::SPACE_LG)).right(px(theme::SPACE_LG)).bottom(px(theme::SPACE_LG)).flex().justify_between().items_end();
+    let caption = div().absolute().left(px(theme::SPACE_LG + theme::SPACE_XS)).right(px(theme::SPACE_LG + theme::SPACE_SM)).bottom(px(theme::SPACE_LG + theme::SPACE_XS));
+    let caption = caption.flex().justify_between().items_end();
     let picture = div().relative().flex_1().overflow_hidden().bg(c(theme::CANVAS));
     let picture = picture.child(img(photo).absolute().inset_0().size_full().object_fit(ObjectFit::Cover)).child(caption.child(named).child(credited));
     let stage = match COMPILED.finished() {
@@ -111,13 +117,14 @@ pub fn view() -> Option<AnyElement> {
     };
     let done = TOOK.get().map(|took| oni_i18n::tr!("{step} {seconds}", step = tr(KERNELS), seconds = seconds(*took)));
     let head = div().flex().gap(px(theme::SPACE_SM)).text_size(px(theme::LABEL_SIZE));
-    let head = head.child(div().flex_1().font_weight(FontWeight::MEDIUM).text_color(c(theme::TEXT)).child(stage)).child(div().text_color(c(theme::TEXT_SECONDARY)).child(seconds(at.elapsed())));
+    let stage = div().flex_1().font_weight(FontWeight::MEDIUM).text_color(c(theme::TEXT)).child(stage);
+    let head = head.child(stage).child(div().text_color(c(theme::TEXT_SECONDARY)).child(seconds(at.elapsed())));
     let fraction = fraction(COMPILED.done(), Kernels::total(), at.elapsed(), HELD);
     let band = div().h(px(theme::SPLASH_BAND)).flex_none().px(px(theme::SPACE_MD)).flex().flex_col().justify_center().gap(px(theme::SPACE_SM));
-    let band = band.child(head).child(crate::ds::progress(fraction));
-    let band = band.child(div().h(px(theme::CAPTION_SIZE + 4.0)).text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_TERTIARY)).children(done));
+    let band = band.child(head).child(crate::ds::progress_of("starter", fraction));
+    let band = band.child(div().h(px(theme::CAPTION_SIZE + theme::SPACE_XS)).text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_TERTIARY)).children(done));
     let starter = div().id("starter").absolute().inset_0().occlude().flex().flex_col().bg(c(theme::PANEL)).child(picture).child(band);
-    Some(starter.child(crate::ds::geom::probe("starter")).into_any_element())
+    starter.child(crate::ds::geom::probe("starter")).into_any_element()
 }
 
 #[cfg(test)]

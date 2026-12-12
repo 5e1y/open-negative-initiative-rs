@@ -91,7 +91,7 @@ impl Studio {
         let list = div().flex().flex_col().gap(px(theme::SPACE_SM)).children(none).children(rows.collect::<Vec<_>>());
         let list = ds::scroller::scrolled_on("stock-cards", list).flex_1().min_h_0();
         let field = search.field.clone().map(|f| div().child(f));
-        let done = ds::key_as("stock-sheet-done", tr("Done"), Tone::Lit, Height::Regular).on_click(cx.listener(|this, _e, _w, cx| this.close_stocks(cx)));
+        let done = ds::cap("stock-sheet-done", None, tr("Done"), theme::ACCENT, true).on_click(cx.listener(|this, _e, _w, cx| this.close_stocks(cx)));
         let foot = div().flex().justify_end().child(done);
         let card = ds::sheet().id("stock-sheet").w(px(theme::STOCK_SHEET.0)).h(px(theme::STOCK_SHEET.1)).max_w_full();
         let card = card.child(head).children(field).child(brands).child(list).child(foot).on_mouse_down(gpui::MouseButton::Left, |_e, _w, cx| cx.stop_propagation());

@@ -17,6 +17,17 @@ impl Studio {
         !self.store.together().is_empty()
     }
 
+    /// The status line's words while frames are edited together: how many, the open one included.
+    pub fn together_words(&self) -> Option<String> {
+        self.together().then(|| oni_i18n::tr!("{count} frames together", count = self.store.together().len() + 1))
+    }
+
+    /// The frames together whose source the canvas decoded, and how many there are, while some still decode.
+    pub fn together_loading(&self) -> Option<(usize, usize)> {
+        let (done, all) = *self.renderer.together.lock().ok()?;
+        (self.together() && done < all).then_some((done, all))
+    }
+
     /// Each slider's span over the frames together, from the open frame's value; none where every frame reads it.
     pub fn together_spans(&self) -> HashMap<&'static str, (f32, f32)> {
         if !self.together() {

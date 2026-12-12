@@ -76,6 +76,8 @@ fn the_trash_folds_onto_its_folders_and_restores_one_from_its_menu() {
     assert_eq!(open["folders"], serde_json::json!([{ "name": "Scans", "count": 2 }]), "the folder its photos left, with their count");
     let restored = root.state("restored");
     assert_eq!(restored["trashed"], serde_json::json!([]), "the folder's Restore puts its photos back\n{}", root.said());
+    assert_eq!(restored["notice"], "Restore\n2 photos of “Scans” are back in their folder.", "said by its folder, as 2.0.5 told it");
+    assert_eq!(restored["notice_key"], "Undo", "with the Undo that sends them back");
     assert!(frames.iter().all(|f| common::loaded(f).trashed_at.is_none()), "no sidecar keeps a mark");
 }
 

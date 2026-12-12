@@ -22,30 +22,29 @@ impl Studio {
     }
 
     /// A photo's menu on the photos the gestures reach, `i` made one of them first: selected alone outside the gallery's
-    /// selection, opened in the editor as its row's click opens it; Edit offered from the gallery.
+    /// selection; in the editor, a tree row's photo alone, the open one left as it is; Edit offered from the gallery and
+    /// on a row whose photo is not the open one.
     pub(super) fn cell_menu(&mut self, i: usize, at: Point<Pixels>, edit: bool, cx: &mut Context<Self>) {
-        if self.editing && i != self.index {
-            self.walk_to(i, cx);
-            if !self.editing || self.index != i {
-                return;
-            }
-        } else if !self.editing && !self.selected.contains(&i) {
+        let Some(photo) = self.paths.get(i).cloned() else { return };
+        let scope = (self.editing && i != self.index).then(|| vec![photo]);
+        if !self.editing && !self.selected.contains(&i) {
             self.selected = [i].into();
             self.index = i;
         }
-        let edit = edit && !self.editing;
-        let n = self.targets().len();
+        let edit = edit && (!self.editing || scope.is_some());
+        let reached = scope.clone().unwrap_or_else(|| self.targets());
+        let n = reached.len();
         let counted = |one: &'static str, many: String| SharedString::from(if n > 1 { many } else { tr(one).to_string() });
         let reveal = if n > 1 { platform::reveal_photos(Platform::THIS, n) } else { platform::reveal(Platform::THIS).to_string() };
         if self.gallery.trash_open {
             let restore = counted("Restore", oni_i18n::tr!("Restore {count} Photos", count = n));
             let entries = vec![Entry::new(restore, Act::Restore), Entry::new(reveal, Act::Reveal).ruled(true)];
-            self.popup = Some(Popup::new(Spot::At(at), entries, cx));
+            self.popup = Some(Popup { scope, ..Popup::new(Spot::At(at), entries, cx) });
             return cx.notify();
         }
         let mut entries = Vec::new();
         // The photos whose original is out of reach counted first; a verb with none in reach is shown out of reach.
-        let away = self.selected.iter().filter(|&&s| self.paths.get(s).is_some_and(|p| self.gallery.away.contains_key(p))).count();
+        let away = reached.iter().filter(|p| self.gallery.away.contains_key(*p)).count();
         let any = away < n;
         if away > 0 {
             entries.push(Entry::new(oni_i18n::trn("{n} photo missing", "{n} photos missing", away as u64), Act::Heading));
@@ -81,15 +80,31 @@ impl Studio {
             Some(keys) => e.chord(keys),
             None => e,
         });
-        self.popup = Some(Popup::new(Spot::At(at), entries.collect(), cx));
+        self.popup = Some(Popup { scope, ..Popup::new(Spot::At(at), entries.collect(), cx) });
         cx.notify();
+    }
+
+    /// Reset Settings on a tree row's photos, the open photo left as it is: each back to its rests and what its
+    /// automations keep, as the gallery resets its selection.
+    pub(super) fn reset_scope(&mut self) {
+        let targets = self.targets();
+        self.store.reset_frames_read(&targets, oni_engine::measuring::kept, oni_engine::measuring::white::kept);
+        targets.iter().for_each(|t| self.gallery.drawer.ask_first(t));
+    }
+
+    /// Edit on a menu's photo: a tree row's opened in the open one's place, else the gallery's photo opened.
+    pub(super) fn edit_scope(&mut self, cx: &mut Context<Self>) {
+        match self.scope.take().and_then(|s| s.first().and_then(|p| self.paths.iter().position(|q| q == p))) {
+            Some(i) => self.walk_to(i, cx),
+            None => self.edit(cx),
+        }
     }
 
     /// The selection's photos out of their roll's group, one step.
     pub fn ungroup(&mut self, cx: &mut Context<Self>) {
         let targets = self.targets();
         if self.store.apply_film(&targets, None, tr("Ungroup")) > 0 {
-            self.pasted(cx);
+            if self.scope.is_some() { self.landed(cx) } else { self.pasted(cx) }
         }
     }
 

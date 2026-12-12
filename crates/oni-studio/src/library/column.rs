@@ -126,11 +126,9 @@ impl Studio {
     /// A photo's tile in a list: its picture three by two, ringed while open, its number and name under it.
     pub(crate) fn tile_cell(&self, id: SharedString, path: &str, width: f32, open: bool, number: usize) -> Stateful<Div> {
         let picture = div().relative().w(px(width)).h(px((width * 2.0 / 3.0).round())).rounded(theme::radius_card()).bg(c(theme::TILE));
-        // An image paints its own corners, inside the open photo's ring: a clip rounds none.
-        let inner = theme::radius_card() - px(if open { 2.0 } else { 0.0 });
-        let picture = picture.children(self.gallery.tiles.get(path).map(|t| img(t.clone()).size_full().rounded(inner).object_fit(ObjectFit::Contain)));
+        let picture = picture.children(self.gallery.tiles.get(path).map(|t| img(t.clone()).size_full().rounded(theme::radius_card()).object_fit(ObjectFit::Contain)));
         let picture = picture.child(self.tile_watch(path));
-        let picture = picture.when(open, |d| d.border_2().border_color(c(theme::SELECTED)));
+        let picture = picture.when(open, |d| d.child(ds::marks::selected()));
         let full = studio::name_of(path).to_string();
         let stem = full.rsplit_once('.').map_or(full.as_str(), |(s, _)| s).to_string();
         let name = div().min_w_0().overflow_hidden().text_ellipsis().text_color(c(if open { theme::TEXT } else { theme::TEXT_SECONDARY })).child(stem);

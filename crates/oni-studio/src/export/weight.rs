@@ -17,15 +17,16 @@ impl Studio {
     /// The first photo weighed again once it, its edit or the export's settings moved; a contact sheet is not weighed.
     pub(crate) fn weigh_export(&mut self, cx: &mut Context<Self>) {
         let Some(engine) = self.renderer.engine.get().cloned() else { return };
-        let Some(path) = self.targets().first().cloned().filter(|_| !self.on_contact_sheet()) else { return };
+        let Some(path) = self.export_targets().first().cloned().filter(|_| !self.on_contact_sheet()) else { return };
         let export = self.export_kept();
-        let edit = if self.editing { serde_json::to_string(self.settings()).unwrap_or_default() } else { String::new() };
+        let open = self.editing && path == self.path();
+        let edit = if open { serde_json::to_string(self.settings()).unwrap_or_default() } else { String::new() };
         let key = format!("{path}\n{edit}\n{}", export.raw_value());
         if key == self.export.sheet.weight.asked {
             return;
         }
         self.export.sheet.weight = Weight { asked: key.clone(), weighed: None };
-        let settings = match self.editing {
+        let settings = match open {
             true => self.settings().clone(),
             false => oni_settings::sidecar::read(Path::new(&path), oni_decode::decodes_via_mosaic(Path::new(&path))).map(|l| l.settings).unwrap_or_default(),
         };

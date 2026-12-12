@@ -229,6 +229,7 @@ impl Studio {
         if e.keystroke.key == "space" {
             self.hold_space(false, cx);
         }
+        self.wrapped_key_up(&e.keystroke.key, cx);
     }
 
     fn space_pans(&self) -> bool {

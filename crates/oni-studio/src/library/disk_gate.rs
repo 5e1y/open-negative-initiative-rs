@@ -34,17 +34,18 @@ impl Studio {
             .or_else(|| self.export.running.is_some().then(|| tr("Export").to_string()))
     }
 
-    /// Whether a gesture on the disk runs, said so for the hand asking another.
-    pub fn busy_said(&mut self) -> bool {
+    /// Whether a gesture on the disk runs, said so under the name of the gesture `title` the hand asked.
+    pub fn busy_said(&mut self, title: &str) -> bool {
         let Some(running) = self.disk_gesture() else { return false };
-        self.notice.set(Some(oni_i18n::tr!("“{gesture}” is still under way: try again once it is done.", gesture = running)));
+        self.notice.tell(title, oni_i18n::tr!("“{gesture}” is still under way: try again once it is done.", gesture = running));
         true
     }
 
-    /// Whether a gesture's photos are being written, said so for a photo asked meanwhile: opened before the writes reach
-    /// it, it would show and keep what they replace.
+    /// Whether a gesture's photos are being written, said so under its own name for a photo asked meanwhile: opened
+    /// before the writes reach it, it would show and keep what they replace.
     pub fn writes_said(&mut self) -> bool {
-        self.store.deferring() && self.busy_said()
+        let running = self.disk_gesture().filter(|_| self.store.deferring());
+        running.is_some_and(|running| self.busy_said(&running))
     }
 
     /// `then` once no gesture runs on the disk, at once while none does: a step the store refuses under another's writes.

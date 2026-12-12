@@ -6,7 +6,7 @@ use crate::ds::motion::{self, Tween};
 use crate::ds::theme::{self, c, px};
 use crate::ds::{Height, Tone, key_as};
 use crate::studio::Studio;
-use gpui::{AnyElement, App, Context, FontWeight, IntoElement, SharedString, Window, div, prelude::*};
+use gpui::{AnyElement, Context, FontWeight, IntoElement, SharedString, Window, div, prelude::*};
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
@@ -14,11 +14,14 @@ use std::time::{Duration, Instant};
 /// How long a notice stays unread, long enough to read two lines twice.
 pub const LINGER: Duration = Duration::from_secs(8);
 
+/// What a notice's key does to the studio.
+type Act = Rc<dyn Fn(&mut Studio, &mut Window, &mut Context<Studio>)>;
+
 /// A notice's one key beside Dismiss, as Show in Finder or Undo: its words and what it does.
 #[derive(Clone)]
 pub struct Action {
     pub label: SharedString,
-    pub act: Rc<dyn Fn(&mut Window, &mut App)>,
+    pub act: Act,
 }
 
 struct Notice {
@@ -48,14 +51,6 @@ impl Default for Told {
 }
 
 impl Told {
-    /// Words said alone, or none, which takes the notice away at once.
-    pub fn set(&mut self, words: Option<String>) {
-        match words {
-            Some(w) => self.tell("", w),
-            None => (self.shown, self.leaving) = (None, None),
-        }
-    }
-
     /// A notice: its title over its message, either of which may be empty, in place of the one shown, which keeps its
     /// place; none shown, it slides in.
     pub fn tell(&mut self, title: impl Into<String>, message: impl Into<String>) {
@@ -69,7 +64,7 @@ impl Told {
     }
 
     /// The key that acts on what the notice shown names.
-    pub fn act(&mut self, label: impl Into<SharedString>, act: impl Fn(&mut Window, &mut App) + 'static) {
+    pub fn act(&mut self, label: impl Into<SharedString>, act: impl Fn(&mut Studio, &mut Window, &mut Context<Studio>) + 'static) {
         if let Some(n) = &mut self.shown {
             n.action = Some(Action { label: label.into(), act: Rc::new(act) });
         }
@@ -80,14 +75,21 @@ impl Told {
         self.shown.is_some() && self.leaving.is_none()
     }
 
-    pub fn is_none(&self) -> bool {
-        !self.is_some()
-    }
-
     /// The words standing, its title before its message, as a check reads them.
     pub fn words(&self) -> Option<String> {
         let n = self.shown.as_ref().filter(|_| self.leaving.is_none())?;
         Some([n.title.as_str(), n.message.as_str()].into_iter().filter(|w| !w.is_empty()).collect::<Vec<_>>().join("\n"))
+    }
+
+    /// The title standing and its key's words, as a check reads them.
+    pub fn heading(&self) -> Option<(String, Option<String>)> {
+        let n = self.shown.as_ref().filter(|_| self.leaving.is_none())?;
+        Some((n.title.clone(), n.action.as_ref().map(|a| a.label.to_string())))
+    }
+
+    /// Which notice stands, so one told for a passing state is taken back alone once it passes.
+    pub fn serial(&self) -> Option<u64> {
+        self.is_some().then_some(self.serial)
     }
 
     /// The notice sent on its way out, as Dismiss and Escape do.
@@ -170,7 +172,7 @@ impl Studio {
         let action = n.action.clone().map(|a| {
             let key = key_as("notice-action", a.label.clone(), Tone::Accent, Height::Regular);
             key.on_click(cx.listener(move |this, _e, w, cx| {
-                (a.act)(w, cx);
+                (a.act)(this, w, cx);
                 this.notice.dismiss();
                 cx.notify();
             }))
@@ -227,7 +229,7 @@ mod tests {
     fn a_notice_unread_leaves_after_its_stay_and_is_gone_once_slid_out() {
         let (mut t, came) = told();
         assert!(!t.tick(came + LINGER - Duration::from_millis(1)) && t.is_some(), "it stays its whole time");
-        assert!(t.tick(came + LINGER) && t.is_none() && t.shown.is_some(), "then it slides out, still laid");
+        assert!(t.tick(came + LINGER) && !t.is_some() && t.shown.is_some(), "then it slides out, still laid");
         assert!(t.tick(came + LINGER + motion::OVERLAY_OUT.get()) && t.shown.is_none(), "and is gone once out");
         // The twin: a notice the hand rests on would still stand past its stay.
         let (mut kept, came) = told();
@@ -242,7 +244,7 @@ mod tests {
         t.hover(false);
         let left = t.rest.unwrap();
         assert!(!t.tick(left + LINGER - Duration::from_millis(1)) && t.is_some(), "a fresh stay from the moment the hand left");
-        assert!(t.tick(left + LINGER) && t.is_none(), "twin: and it ends that stay");
+        assert!(t.tick(left + LINGER) && !t.is_some(), "twin: and it ends that stay");
     }
 
     #[test]
@@ -253,7 +255,7 @@ mod tests {
         assert!(again >= came && t.words().as_deref() == Some("ONI Trash Is Empty"), "the new words stand alone");
         assert!(!t.tick(again + LINGER - Duration::from_millis(1)), "its own stay, counted from it");
         t.dismiss();
-        assert!(t.is_none() && t.words().is_none(), "dismissed, it counts as gone on its way out");
+        assert!(!t.is_some() && t.words().is_none(), "dismissed, it counts as gone on its way out");
     }
 
     #[test]
@@ -262,7 +264,7 @@ mod tests {
         t.invite();
         assert!(t.invited());
         assert!(t.tick(came + LINGER / 2) && !t.invited() && t.is_some(), "the invitation goes first");
-        assert!(t.tick(came + LINGER) && t.is_none(), "twin: the notice keeps its own stay");
+        assert!(t.tick(came + LINGER) && !t.is_some(), "twin: the notice keeps its own stay");
     }
 
     #[test]

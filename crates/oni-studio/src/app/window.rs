@@ -38,10 +38,12 @@ fn unsync_layer(window: &Window) {
 impl Render for Studio {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         crate::scripting::records::rec("build", 0);
+        crate::ds::geom::frame();
         crate::help::notes::follow(self);
         self.lay_chrome(window);
         self.lay_menus(cx);
         self.lay_columns(window, cx);
+        self.lay_files(cx);
         self.lay_floating();
         self.lay_panel();
         self.lay_export(window, cx);
@@ -54,13 +56,15 @@ impl Render for Studio {
             (false, true) => self.editor_screen(cx).into_any_element(),
             (false, false) => self.gallery_screen(window, cx).into_any_element(),
         };
-        let root = self.menu_actions(div(), cx);
+        let root = self.menu_actions(div(), window, cx);
         root.size_full()
             .flex()
             .flex_col()
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Studio::key))
             .on_key_up(cx.listener(Studio::key_up))
+            .on_drag_move(cx.listener(Studio::finder_carried))
+            .child(self.finder_drops(cx))
             .font_family(SharedString::from(theme::FAMILY))
             .text_size(px(theme::BODY_SIZE))
             .text_color(c(theme::TEXT))
@@ -152,25 +156,15 @@ fn folds(preferences: &oni_engine::preferences::Preferences) -> std::collections
     all.filter(|b| oni_engine::folds::folded(kept(b), oni_params::FOLDED.contains(b))).collect()
 }
 
-/// The folder a launch shows: the one it is handed, else the one opened last, while either lists a photo.
-fn opened(preferences: &oni_engine::preferences::Preferences) -> Option<(PathBuf, crate::gallery::bands::Listed)> {
-    let named = std::env::args_os().nth(1).map(PathBuf::from);
-    let last = preferences.string(oni_engine::preferences::OPENED_FOLDER).map(PathBuf::from);
-    named.into_iter().chain(last).map(|f| (f.clone(), crate::gallery::bands::listed(&f))).find(|(_, p)| !p.0.is_empty())
-}
-
-/// A folder picked in the system's panel, asked again while the one picked holds no photo; dismissed, the app ends.
-fn ask_first(cx: &mut App, start: impl FnOnce(&mut App, PathBuf, crate::gallery::bands::Listed) + 'static) {
+/// A folder picked in the system's panel; dismissed, the app ends.
+fn ask_first(cx: &mut App, start: impl FnOnce(&mut App, PathBuf) + 'static) {
     let options = gpui::PathPromptOptions { files: false, directories: true, multiple: false, prompt: Some(oni_i18n::tr("Open").into()) };
     let picked = cx.prompt_for_paths(options);
     cx.spawn(async move |cx| {
         let folder = picked.await.ok().and_then(Result::ok).flatten().and_then(|p| p.into_iter().next());
         cx.update(|cx| match folder {
             None => cx.quit(),
-            Some(f) => match crate::gallery::bands::listed(&f) {
-                p if p.0.is_empty() => ask_first(cx, start),
-                p => start(cx, f, p),
-            },
+            Some(f) => start(cx, f),
         });
     })
     .detach();
@@ -192,18 +186,16 @@ pub fn run() {
     let prefs = oni_params::Prefs { enlarger: preferences.filtration_cmy(), base_radius, brush, undeclared: None, proofing_paper: false };
     let folded = folds(&preferences);
     let background = std::env::var("ONI_BACKGROUND").is_ok_and(|v| v == "1");
-    let shown = opened(&preferences);
+    let shown = crate::app::launch::shown(&support, &preferences);
 
-    let start = move |cx: &mut App, folder: PathBuf, (paths, bands): crate::gallery::bands::Listed| {
-        let _ = oni_engine::preferences::Preferences::load(&support).set(oni_engine::preferences::OPENED_FOLDER, folder.to_string_lossy().into());
+    // The window opens on no photo, its folder read off this thread as any folder opened is.
+    let start = move |cx: &mut App, folder: PathBuf| {
+        let paths: Vec<String> = Vec::new();
         let (landed_tx, mut landed_rx) = futures::channel::mpsc::unbounded();
         let renderer = Renderer::start(Folders { support: support.clone(), patches, proof: crate::export::proof(&support) }, landed_tx);
         let (tiles_tx, mut tiles_rx) = futures::channel::mpsc::unbounded();
         let drawer = Drawer::start(renderer.engine.clone(), support.clone(), tiles_tx);
         let sheet = crate::editor::tools::sheet::Sheet::default();
-        for p in &paths {
-            drawer.ask(p);
-        }
         let stock_files = crate::app::stock_files::Watch::start(&support);
         // A launch a person makes opens on the starter's size and grows to the app's as the starter gives way.
         let small = std::env::var_os("ONI_STUDIO_STEPS").is_none();
@@ -268,7 +260,7 @@ pub fn run() {
                 window.focus(&focus, cx);
                 let store = EditorStore::new(Archive::new(paths.clone(), oni_decode::decodes_via_mosaic));
                 let shelf = crate::presets::shelf::Shelf::load(&support);
-                let gallery = crate::gallery::Gallery::new(drawer, bands, oni_engine::gallery::kept_columns(&preferences));
+                let gallery = crate::gallery::Gallery::new(drawer, None, oni_engine::gallery::kept_columns(&preferences));
                 let mut studio = Studio {
                     store,
                     paths,
@@ -292,6 +284,7 @@ pub fn run() {
                     support: support.clone(),
                     selected: std::collections::BTreeSet::new(),
                     popup: None,
+                    scope: None,
                     disk_busy: None,
                     after_disk: Vec::new(),
                     shelf,
@@ -320,14 +313,14 @@ pub fn run() {
                 studio.welcome_at_launch(cx);
                 crate::app::clicks::load(&preferences);
                 studio.lay_appearance(&preferences, window, cx);
+                studio.watch_returns(window, cx);
                 studio.start_updates(window, cx);
                 studio.brought(brought, cx);
                 studio.load_projects(cx);
-                studio.dng_folder_read(cx);
-                studio.read_marks(true, cx);
                 studio.kit_recount(cx);
+                studio.open_folder(&folder, cx);
                 if std::env::var("ONI_STUDIO_EDIT").is_ok_and(|v| v == "1") {
-                    studio.edit(cx);
+                    studio.gallery.opening = Some(Default::default());
                 }
                 studio
             })
@@ -363,7 +356,7 @@ pub fn run() {
         })
         .detach();
         match shown {
-            Some((folder, paths)) => start(cx, folder, paths),
+            Some(folder) => start(cx, folder),
             None => ask_first(cx, start),
         }
     });

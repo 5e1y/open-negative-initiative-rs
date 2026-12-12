@@ -1,5 +1,5 @@
 //! A menu and the picker that drops one: the raised surface its lines lie on, each line with its check or glyph, its
-//! words, its note and its chord, lit under the hand or the arrows; and the field or pill a picker shows.
+//! words, its note and its chord, lit under the hand or the arrows; and the field, pill or chip a picker shows.
 
 use crate::ds::geom::probe;
 use crate::ds::icons::icon;
@@ -84,7 +84,7 @@ pub fn divider() -> Div {
 /// round it, a lit line under its top, and the shadow it casts.
 pub fn surface(id: impl Into<SharedString>) -> Stateful<Div> {
     let fill = theme::KEYCAP;
-    let ground = linear_gradient(180., linear_color_stop(mixed(fill, 1.0, theme::RAISE_SHEEN), 0.), linear_color_stop(mixed(fill, 0.0, theme::RAISE_SHADE), 1.));
+    let ground = linear_gradient(180., linear_color_stop(mixed(fill, 1.0, theme::pick(theme::RAISE_SHEEN)), 0.), linear_color_stop(mixed(fill, 0.0, theme::RAISE_SHADE), 1.));
     let cast = BoxShadow { color: c(theme::RAISE_SHADOW), offset: point(px(0.0), px(theme::RAISE_DROP)), blur_radius: px(theme::RAISE_BLUR), spread_radius: px(0.0), inset: false };
     let lit = div().absolute().top(px(1.0)).left(px(theme::SPACE_XS)).right(px(theme::SPACE_XS)).h(px(1.0)).bg(c(theme::RAISE_LIGHT));
     let panel = div().id(ElementId::Name(id.into())).relative().flex().flex_col().p(px(theme::SPACE_XS)).rounded(theme::radius_badge());
@@ -133,36 +133,79 @@ pub fn stepped(lit: Option<usize>, by: isize, count: usize) -> Option<usize> {
     })
 }
 
-/// How a picker shows: a field set in a column as a text field is, or a pill on the canvas's ground.
+/// How a picker shows: a field set in a column as a text field is, a pill on the canvas's ground, or a chip among the
+/// mini keys of a band, in their flat face.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Face {
     Field,
     Pill,
+    Chip,
+}
+
+/// A face's height, padding across and gap between its words and its chevron.
+fn shape(face: Face) -> (f32, f32, f32) {
+    match face {
+        Face::Field => (theme::WELL, theme::SPACE_MD, theme::SPACE_SM),
+        Face::Pill => (theme::MINI_KEY, theme::SPACE_SM, theme::SPACE_SM),
+        Face::Chip => (theme::MINI_KEY, theme::SPACE_SM, theme::SPACE_XS),
+    }
+}
+
+/// A face's ground before the hand: a chip bare at rest, its flat key's face once its menu drops.
+fn ground(face: Face, open: bool) -> Option<theme::Colour> {
+    match face {
+        Face::Field => Some(theme::CANVAS),
+        Face::Pill => Some(if open { theme::HAND } else { theme::CANVAS }),
+        Face::Chip => open.then_some(theme::KEYCAP),
+    }
+}
+
+/// Whether the hand's veil lies over a face rather than standing in for its ground, as a pill's does.
+fn veiled(face: Face) -> bool {
+    face != Face::Pill
 }
 
 /// A picker naming `value`, its chevron at its end while it `drops` a menu, its face lit while `open`; probed as `id`,
 /// so its menu drops under it at its width.
 pub fn picker(id: impl Into<SharedString>, face: Face, value: impl Into<SharedString>, drops: bool, open: bool, enabled: bool) -> Stateful<Div> {
-    let id = id.into();
-    let (height, corner, pad, gap) = match face {
-        Face::Field => (theme::WELL, theme::radius_card(), theme::SPACE_MD, theme::SPACE_SM),
-        Face::Pill => (theme::MINI_KEY, theme::radius_badge(), theme::SPACE_SM, theme::SPACE_SM),
+    faced(id.into(), face, value.into(), None, drops, open, enabled)
+}
+
+/// A chip naming `value`, its `note` after a middle dot in the secondary ink, which gives way first when its room is short.
+pub fn chip(id: impl Into<SharedString>, value: impl Into<SharedString>, note: impl Into<SharedString>, open: bool, enabled: bool) -> Stateful<Div> {
+    faced(id.into(), Face::Chip, value.into(), Some(note.into()), true, open, enabled)
+}
+
+fn faced(id: SharedString, face: Face, value: SharedString, note: Option<SharedString>, drops: bool, open: bool, enabled: bool) -> Stateful<Div> {
+    let (height, pad, gap) = shape(face);
+    let corner = match face {
+        Face::Field => theme::radius_card(),
+        Face::Pill => theme::radius_badge(),
+        Face::Chip => theme::radius_track(),
     };
     let field = div().id(ElementId::Name(id.clone())).relative().h(px(height)).px(px(pad)).flex().items_center().gap(px(gap)).rounded(corner);
     let field = field.text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT)).when(!enabled, |d| d.opacity(theme::DISABLED));
-    let field = match face {
-        Face::Field => field.bg(c(theme::CANVAS)),
-        Face::Pill => field.bg(c(if open { theme::HAND } else { theme::CANVAS })),
+    let field = field.when_some(ground(face, open), |d, g| d.bg(c(g)));
+    let field = if veiled(face) {
+        // The hand's veil lies over the face it lifts, as a mini key's does: a field's ground, a chip's flat key's face.
+        let group = SharedString::from(format!("{id}-face"));
+        let veil = div().id(ElementId::Name(group.clone())).absolute().inset_0().rounded(corner);
+        let veil = veil.group_hover(group.clone(), |s| s.bg(c(theme::HAND))).group_active(group.clone(), |s| s.bg(c(theme::PRESSED)));
+        let lifted = face == Face::Chip;
+        field.group(group).when(enabled, |d| d.cursor_pointer().when(lifted, |d| d.hover(|s| s.bg(c(theme::KEYCAP)))).child(veil))
+    } else {
+        field.when(enabled, |d| d.cursor_pointer().hover(|s| s.bg(c(theme::HAND))).active(|s| s.bg(c(theme::PRESSED))))
     };
-    let field = field.when(enabled, |d| d.cursor_pointer().hover(|s| s.bg(c(theme::HAND))).active(|s| s.bg(c(theme::PRESSED))));
-    let words = div().flex_1().min_w_0().whitespace_nowrap().overflow_hidden().text_ellipsis().child(value.into());
+    let elided = || div().min_w_0().whitespace_nowrap().overflow_hidden().text_ellipsis();
+    let words = elided().when(note.is_none(), |d| d.flex_1()).child(value);
+    let gloss = note.map(|n| [div().flex_none().text_color(c(theme::TEXT_SECONDARY)).child("·"), elided().flex_1().text_color(c(theme::TEXT_SECONDARY)).child(n)]);
     let chevron = (face != Face::Pill || drops).then(|| icon("chevron-down", theme::MENU_CHEVRON, theme::TEXT_SECONDARY));
-    field.child(words).children(chevron).child(probe(id.to_string()))
+    field.child(words).children(gloss.into_iter().flatten()).children(chevron).child(probe(id.to_string()))
 }
 
 /// `fill` moved `share` of the way toward white (1) or black (0), its alpha kept.
-fn mixed(fill: u32, toward: f32, share: f32) -> Hsla {
-    let a = theme::hex(fill);
+fn mixed(fill: theme::Colour, toward: f32, share: f32) -> Hsla {
+    let a = theme::hex(fill.now());
     let m = |v: f32| v + (toward - v) * share;
     gpui::Rgba { r: m(a.r), g: m(a.g), b: m(a.b), a: a.a }.into()
 }
@@ -193,6 +236,29 @@ mod tests {
         let left = Bounds::new(point(gpui::px(0.0), gpui::px(40.0)), size(gpui::px(100.0), gpui::px(120.0)));
         assert!(!heading((150.0, 60.0), (160.0, 64.0), left, true));
         assert!(heading((150.0, 60.0), (140.0, 64.0), left, true));
+    }
+
+    #[test]
+    fn a_chip_is_a_mini_keys_height_bare_at_rest_and_faced_while_its_menu_drops() {
+        assert_eq!(shape(Face::Chip), (theme::MINI_KEY, theme::SPACE_SM, theme::SPACE_XS));
+        assert_eq!(ground(Face::Chip, false), None, "bare at rest, the band showing through");
+        assert_eq!(ground(Face::Chip, true), Some(theme::KEYCAP), "a flat key's face while dropped");
+        // Twin: a pill keeps the canvas's ground at rest, so a chip drawn as one would not be bare.
+        assert_eq!(ground(Face::Pill, false), Some(theme::CANVAS));
+        assert_ne!(shape(Face::Chip), shape(Face::Pill));
+    }
+
+    #[test]
+    fn a_fields_face_shows_the_hands_veil_over_it_in_either_appearance() {
+        let grey = |v: u32| theme::hex(v).r * 255.0;
+        let over = |veil: u32, under: f32| under + (grey(veil) - under) * theme::hex(veil).a;
+        assert!(veiled(Face::Field) && veiled(Face::Chip) && !veiled(Face::Pill));
+        for (rest, hand) in [(theme::CANVAS.dark, theme::HAND.dark), (theme::CANVAS.light, theme::HAND.light)] {
+            let shown = over(hand, grey(rest)) - grey(rest);
+            assert!(shown.abs() >= 5.0, "the hand on a field shows: {shown} on {rest:08x}");
+        }
+        // Twin: the veil standing in for the field's ground, over the light panel, lies under a level off its rest.
+        assert!((over(theme::HAND.light, grey(theme::PANEL.light)) - grey(theme::CANVAS.light)).abs() < 1.0);
     }
 
     #[test]

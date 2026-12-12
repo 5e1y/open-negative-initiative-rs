@@ -130,8 +130,7 @@ impl Studio {
                         match installed.first() {
                             Some(first) => {
                                 this.export.sheet.papers.installed.insert(link.clone());
-                                let one = oni_i18n::marked("Installed {n} profile — the export now uses “{name}”.");
-                                let said = trn(one, "Installed {n} profiles — the export now uses “{name}”.", installed.len() as u64);
+                                let said = trn("Installed {n} profile — the export now uses “{name}”.", "Installed {n} profiles — the export now uses “{name}”.", installed.len() as u64);
                                 this.choose_profile(first.clone(), cx);
                                 this.relist_profiles(cx);
                                 said.replace("{name}", &first.name)
@@ -221,7 +220,7 @@ impl Studio {
         let rows = ds::scroller::scrolled_on("paper-rows", rows).flex_1().min_h_0();
         let filter = (direct(source) && !p.offered.is_empty()).then(|| p.filter.clone()).flatten();
         let body = body.children(filter).child(rows).children(p.message.clone().map(note));
-        let done = key("papers-done".into(), tr("Done").into()).bg(c(theme::ACCENT)).on_click(cx.listener(|this, _e, _w, cx| {
+        let done = ds::cap("papers-done", None, tr("Done"), theme::ACCENT, true).on_click(cx.listener(|this, _e, _w, cx| {
             this.export.sheet.papers.shown = false;
             cx.notify();
         }));

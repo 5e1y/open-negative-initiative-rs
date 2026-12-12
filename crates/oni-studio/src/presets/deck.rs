@@ -89,7 +89,7 @@ impl Studio {
         }
         let words = hint(self.shelf.held.len(), self.preset_targets().len());
         let badge = div().px(px(theme::PRESET_HINT_PAD)).py(px(theme::SPACE_XS)).rounded(theme::radius_badge()).bg(c(theme::PRESET_HINT));
-        let badge = badge.text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::SELECTED)).whitespace_nowrap().child(words);
+        let badge = badge.text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::WHITE)).whitespace_nowrap().child(words);
         let hinted = div().absolute().left_0().right_0().bottom(px(ZONE)).flex().justify_center().child(badge);
         // The wheel is the deck's while it stands open, or the canvas under it would take it.
         let zone = zone.occlude().on_scroll(|_e, _w, cx| cx.stop_propagation());

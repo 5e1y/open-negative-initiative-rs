@@ -2,8 +2,8 @@
 //! negative and its three channels morphing into the next's, the roll summed so far with its ends; dark until one lands.
 
 use crate::ds::geom;
-use crate::ds::theme::{self, px};
-use crate::editor::histogram::screen;
+use crate::ds::theme::{self, c, px};
+use crate::editor::histogram::screen_on;
 use crate::prepare::trace::Drawn;
 use crate::studio::Studio;
 use gpui::{AnyElement, Bounds, Context, Div, FontWeight, Hsla, IntoElement, ObjectFit, PathBuilder, Pixels, Point, Window, canvas, div, img, point, prelude::*};
@@ -46,11 +46,11 @@ pub fn frame_line(progress: Option<(usize, usize)>) -> String {
 /// A line on the glass in the phosphor's ink.
 fn crt_line(text: impl Into<gpui::SharedString>) -> Div {
     let line = div().font_family(theme::FAMILY).text_size(px(theme::CRT_LABEL_SIZE)).font_weight(FontWeight::MEDIUM);
-    line.line_height(px(theme::CRT_LABEL_SIZE)).text_color(theme::hex(theme::LCD_INK)).whitespace_nowrap().child(text.into())
+    line.line_height(px(theme::CRT_LABEL_SIZE)).text_color(c(theme::LCD_INK)).whitespace_nowrap().child(text.into())
 }
 
 fn ink(alpha: f32) -> Hsla {
-    let mut ink: Hsla = theme::hex(theme::LCD_INK).into();
+    let mut ink = c(theme::LCD_INK);
     ink.a *= alpha;
     ink
 }
@@ -61,7 +61,7 @@ fn scanlines() -> impl IntoElement {
         let rows = (f32::from(b.size.height) / theme::SCANLINE_PITCH) as usize;
         for i in 0..rows {
             let at = point(b.origin.x, b.origin.y + gpui::px(i as f32 * theme::SCANLINE_PITCH));
-            window.paint_quad(gpui::fill(Bounds::new(at, gpui::size(b.size.width, gpui::px(1.0))), theme::hex(theme::SCANLINE)));
+            window.paint_quad(gpui::fill(Bounds::new(at, gpui::size(b.size.width, gpui::px(1.0))), c(theme::SCANLINE)));
         }
     })
     .absolute()
@@ -110,7 +110,7 @@ fn phosphor(curve: Option<Drawn>, channel: usize, echoes: Vec<(Drawn, f32)>, end
         let band = |x0: f32, x1: f32, colour: Hsla, window: &mut Window| {
             window.paint_quad(gpui::fill(Bounds::new(at(x0, 0.0), gpui::size(gpui::px((x1 - x0).max(0.0)), b.size.height)), colour));
         };
-        let mut dim: Hsla = theme::glass();
+        let mut dim = c(theme::SCREEN);
         dim.a = theme::CRT_CLIPPED;
         band(0.0, black, dim, window);
         band(white, w, dim, window);
@@ -127,7 +127,7 @@ fn phosphor(curve: Option<Drawn>, channel: usize, echoes: Vec<(Drawn, f32)>, end
 /// A screen of the bank, `w` by `h`, its content laid in from its edge, its scanlines over all.
 fn crt(w: f32, h: f32, content: impl IntoElement) -> Div {
     let inside = div().absolute().inset_0().p(px(theme::CRT_GAP)).child(content);
-    screen(w, h, false, [inside.into_any_element(), scanlines().into_any_element()])
+    screen_on(theme::SCREEN, w, h, false, [inside.into_any_element(), scanlines().into_any_element()])
 }
 
 impl Studio {

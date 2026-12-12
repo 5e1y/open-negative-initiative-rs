@@ -5,6 +5,7 @@ use crate::studio::Studio;
 use crate::ds::theme::{self, c, px};
 use crate::editor::clipboard;
 use crate::ds;
+use gpui::prelude::FluentBuilder as _;
 use gpui::{AnyElement, Context, FontWeight, InteractiveElement, IntoElement, MouseButton, ParentElement, StatefulInteractiveElement, Styled, div};
 use oni_core::preset_parameters as carries;
 use oni_engine::preferences::{COPY_CARRIES, Preferences};
@@ -16,6 +17,8 @@ use std::collections::BTreeSet;
 #[derive(Default)]
 pub struct Copying {
     pub rows: Option<BTreeSet<String>>,
+    /// The photo the sheet copies, taken as it opens; none for the open one.
+    pub from: Option<String>,
     /// The sheet's "Don't ask again this session", which its commit takes.
     pub ticked: bool,
     pub at_once: bool,
@@ -23,11 +26,16 @@ pub struct Copying {
 }
 
 impl Studio {
-    /// The photo a copy reads: the open one, else the one photo the gallery selects; none with no single photo.
+    /// The photo a copy reads: the sheet's while it stands, else a tree row's menu's, else the open one, else the one
+    /// photo the gallery selects; none with no single photo.
     fn copy_source(&self) -> Option<Option<String>> {
-        match (self.editing, self.selected.len()) {
-            (true, _) => Some(None),
-            (false, 1) => Some(Some(self.path().to_string())),
+        if self.editor.copying.rows.is_some() {
+            return Some(self.editor.copying.from.clone());
+        }
+        match (self.scope.as_ref().and_then(|s| s.first()), self.editing, self.selected.len()) {
+            (Some(row), _, _) => Some(Some(row.clone())),
+            (None, true, _) => Some(None),
+            (None, false, 1) => Some(Some(self.path().to_string())),
             _ => None,
         }
     }
@@ -43,15 +51,13 @@ impl Studio {
 
     /// ⌘C: the sheet on the boxes the last copy carried, or the copy at once once told not to ask again.
     pub fn copy_settings(&mut self, cx: &mut Context<Self>) {
-        if self.copy_source().is_none() {
-            return;
-        }
+        let Some(from) = self.copy_source() else { return };
         let rows = self.remembered_carries();
         if self.editor.copying.at_once {
             return self.copy_now(&rows, cx);
         }
-        self.editor.copying.rows = Some(rows);
-        self.editor.copying.ticked = false;
+        let copying = &mut self.editor.copying;
+        (copying.rows, copying.from, copying.ticked) = (Some(rows), from, false);
         cx.notify();
     }
 
@@ -61,7 +67,7 @@ impl Studio {
         let _ = Preferences::load(&self.support).set(COPY_CARRIES, rows.iter().cloned().collect::<Vec<_>>().into());
         self.store.copy_settings(from.as_deref(), rows);
         match (self.store.failure.take(), self.store.board.settings.clone()) {
-            (Some(message), _) => self.notice.set(Some(message)),
+            (Some(message), _) => self.notice.tell(oni_i18n::tr("Copy Settings"), message),
             (None, Some(text)) => self.editor.copying.count = clipboard::write(&text),
             (None, None) => {}
         }
@@ -88,16 +94,17 @@ impl Studio {
         cx.notify();
     }
 
-    fn close_copy(&mut self, cx: &mut Context<Self>) {
-        self.editor.copying.rows = None;
+    pub(crate) fn close_copy(&mut self, cx: &mut Context<Self>) {
+        (self.editor.copying.rows, self.editor.copying.from) = (None, None);
         cx.notify();
     }
 
     /// The sheet's commit: nothing while no box is ticked; its "Don't ask again" kept till quit.
     fn copy_confirmed(&mut self, cx: &mut Context<Self>) {
-        let Some(rows) = self.editor.copying.rows.take().filter(|r| !r.is_empty()) else { return };
+        let Some(rows) = self.editor.copying.rows.clone().filter(|r| !r.is_empty()) else { return };
         self.editor.copying.at_once = self.editor.copying.ticked;
         self.copy_now(&rows, cx);
+        self.close_copy(cx);
     }
 
     /// The sheet: its title, the boxes a copy offers, "Don't ask again this session", then Cancel and Copy.
@@ -112,7 +119,8 @@ impl Studio {
             cx.notify();
         }));
         let cancel = ds::cap("copy-cancel", None, tr("Cancel"), theme::KEYCAP, true).on_click(cx.listener(|this, _e, _w, cx| this.close_copy(cx)));
-        let commit = ds::cap("copy-commit", None, tr("Copy"), theme::ACCENT, !rows.is_empty()).on_click(cx.listener(|this, _e, _w, cx| this.copy_confirmed(cx)));
+        let commit = ds::cap("copy-commit", None, tr("Copy"), theme::ACCENT, !rows.is_empty());
+        let commit = commit.when(!rows.is_empty(), |k| k.on_click(cx.listener(|this, _e, _w, cx| this.copy_confirmed(cx))));
         let foot = div().flex().justify_end().gap(px(theme::SPACE_SM)).pt(px(theme::SPACE_SM)).child(cancel).child(commit);
         let help = ds::caption(tr(carries::COPY_CARRIES_HELP)).text_color(c(theme::TEXT_TERTIARY));
         let card = ds::sheet().id("copy-card").on_mouse_down(MouseButton::Left, |_e, _w, cx| cx.stop_propagation());

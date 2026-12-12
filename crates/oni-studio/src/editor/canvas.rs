@@ -14,12 +14,15 @@ use std::sync::{Arc, Condvar, Mutex};
 mod behind;
 mod loupe;
 mod marks;
+pub(crate) mod pictures;
 mod rest;
 mod sheet;
 mod target;
 mod view;
 pub mod walk;
 pub use loupe::Band;
+pub use pictures::{Pictures, scale_probe};
+pub(crate) use pictures::scale as picture_scale;
 pub use sheet::{Contact, Together};
 #[cfg(test)]
 pub(crate) use target::target;
@@ -29,9 +32,21 @@ pub use behind::{Copied, Patched};
 use behind::{Behind, Whole, whole_of};
 use target::Ring;
 
-/// A CoreVideo buffer handed between the render thread and the interface; CoreVideo's retains are thread-safe.
+/// A CoreVideo buffer handed between the render thread and the interface, and the corner of it a render wrote, in pixels;
+/// CoreVideo's retains are thread-safe.
 #[derive(Clone)]
-pub struct Buffer(pub CFRetained<CVPixelBuffer>);
+pub struct Buffer(pub CFRetained<CVPixelBuffer>, pub (u32, u32));
+
+impl Buffer {
+    /// The render painted on `bounds`: the whole buffer laid at its scale from their corner, the rest masked off.
+    pub fn paint(&self, window: &mut gpui::Window, bounds: gpui::Bounds<gpui::Pixels>) {
+        let whole = (objc2_core_video::CVPixelBufferGetWidth(&self.0), objc2_core_video::CVPixelBufferGetHeight(&self.0));
+        let (w, h) = (self.1.0.max(1) as f32, self.1.1.max(1) as f32);
+        let laid = gpui::size(bounds.size.width * (whole.0 as f32 / w), bounds.size.height * (whole.1 as f32 / h));
+        let surface = self.0.clone();
+        window.with_content_mask(Some(gpui::ContentMask { bounds }), |w| w.paint_surface(gpui::Bounds { origin: bounds.origin, size: laid }, surface));
+    }
+}
 
 // SAFETY: a CVPixelBuffer is reference counted atomically and read-only once encoded.
 unsafe impl Send for Buffer {}
@@ -110,6 +125,10 @@ pub struct Renderer {
     pub proof: oni_engine::proof::Wanted,
     /// Each patch made behind the renders, by its correction.
     pub patched: Patched,
+    /// The frames together whose sources are decoded, and how many there are.
+    pub together: Arc<Mutex<(usize, usize)>>,
+    /// Photos rendered at the size their room shows them, beside the canvas.
+    pub pictures: Pictures,
 }
 
 impl Renderer {
@@ -117,11 +136,12 @@ impl Renderer {
     pub fn start(folders: Folders, landed: futures::channel::mpsc::UnboundedSender<Result<Landed, (String, String)>>) -> Renderer {
         let (slot, engine, proof) = (Arc::new(Slot::default()), Arc::new(std::sync::OnceLock::new()), folders.proof.clone());
         let (thread_slot, made, patched) = (slot.clone(), engine.clone(), Patched::default());
-        let kept = patched.clone();
+        let (kept, together) = (patched.clone(), Arc::new(Mutex::new((0, 0))));
+        let loaded = together.clone();
         std::thread::Builder::new()
             .name("canvas".into())
             .spawn(move || {
-                let mut gpu = match Gpu::open(folders, kept) {
+                let mut gpu = match Gpu::open(folders, kept, loaded) {
                     Ok(gpu) => {
                         let _ = made.set(gpu.engine.clone());
                         gpu
@@ -134,7 +154,8 @@ impl Renderer {
                 gpu.serve(&thread_slot, &landed);
             })
             .expect("canvas thread");
-        Renderer { slot, seq: Arc::default(), engine, proof, patched }
+        let pictures = Pictures::on(engine.clone());
+        Renderer { slot, seq: Arc::default(), engine, proof, patched, together, pictures }
     }
 
     /// Offers a job, replacing any still waiting.
@@ -182,7 +203,7 @@ struct Gpu {
 }
 
 impl Gpu {
-    fn open(folders: Folders, patched: Patched) -> Result<Gpu, String> {
+    fn open(folders: Folders, patched: Patched, together: Arc<Mutex<(usize, usize)>>) -> Result<Gpu, String> {
         let device = Device::open()?;
         let engine = Engine::shared(&device);
         {
@@ -197,8 +218,8 @@ impl Gpu {
         std::thread::Builder::new().name("prewarm".into()).spawn(move || crate::app::starter::compile(|k| warm.prewarm_counted(k))).map_err(|e| e.to_string())?;
         let display = display::Gpu::writing(&device.device, wgpu::TextureFormat::Bgra8Unorm);
         let (whole, behind) = (Arc::default(), Behind::keeping(patched));
-        let (ring, befores, loupes) = (Ring::default(), Ring::default(), Ring::default());
-        Ok(Gpu { device, engine, display, open: Vec::new(), whole, patches: folders.patches, behind, ring, befores, loupes, counted: None, rest: Default::default(), sheet: Default::default() })
+        let (ring, befores, loupes, sheet) = (Ring::default(), Ring::default(), Ring::default(), sheet::Sources::counting(together));
+        Ok(Gpu { device, engine, display, open: Vec::new(), whole, patches: folders.patches, behind, ring, befores, loupes, counted: None, rest: Default::default(), sheet })
     }
 
     /// The photo decoded and laid on the GPU once, kept while the jobs name it under the same reading.

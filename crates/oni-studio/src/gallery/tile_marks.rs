@@ -1,5 +1,6 @@
-//! A tile's marks over its picture: its medal or, under the hand, its medal keys; an RGB frame's seal or its JPEG's
-//! tag; an original out of reach faded under its state's disc, and where it was said under the hand.
+//! A tile's marks over its picture: its medal or, under the hand, its medal keys; an RGB frame's seal, a format no reader
+//! takes or its JPEG's tag; an original out of reach faded under its state's disc, and where it was or that the cloud
+//! keeps it said under the hand.
 
 use crate::ds::marks::{self, Metal};
 use crate::ds::Told;
@@ -25,6 +26,7 @@ pub fn seal_words(seal: &Seal) -> (String, Metal, Option<String>) {
         Seal::Gone(0, pass) => (tr("R missing").to_string(), Metal::Red, Some(oni_i18n::tr!("Its red pass “{pass}” is missing beside it.", pass = pass))),
         Seal::Gone(1, pass) => (tr("G missing").to_string(), Metal::Red, Some(oni_i18n::tr!("Its green pass “{pass}” is missing beside it.", pass = pass))),
         Seal::Gone(_, pass) => (tr("B missing").to_string(), Metal::Red, Some(oni_i18n::tr!("Its blue pass “{pass}” is missing beside it.", pass = pass))),
+        Seal::Unsupported(format) => (format.clone(), Metal::Red, Some(oni_i18n::tr!("Format not supported ({format})", format = format))),
     }
 }
 
@@ -47,6 +49,10 @@ impl Studio {
         let Some(path) = self.paths.get(i) else { return Vec::new() };
         let away = self.gallery.away.get(path).copied();
         let mut out = Vec::new();
+        if away.is_none() && self.gallery.cloud.contains(path) {
+            let cloud = div().id(SharedString::from(format!("tile-{i}-cloud"))).absolute().inset_0();
+            out.push(cloud.told(tr("In the cloud: opening it downloads it")).into_any_element());
+        }
         if let Some(badge) = self.tile_badge(path, group.clone()) {
             out.push(badge.into_any_element());
         }
@@ -91,5 +97,7 @@ mod tests {
         assert!(note.is_some_and(|n| n.contains("green") && n.contains("B.tif")));
         // Twin: the red pass is not told as green.
         assert_ne!(seal_words(&Seal::Gone(0, "B.tif".into())).0, "G missing");
+        let (words, metal, note) = seal_words(&Seal::Unsupported("AVIF".into()));
+        assert_eq!((words.as_str(), metal, note.as_deref()), ("AVIF", Metal::Red, Some("Format not supported (AVIF)")));
     }
 }

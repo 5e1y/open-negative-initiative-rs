@@ -105,7 +105,7 @@ msgstr "{count} fotos. Se te pedirá una carpeta; cada archivo recibe el nombre 
 msgid "{refused} left out: Custom takes RGB printer and paper profiles. CMYK profiles are not supported, and sRGB, Display P3, Adobe RGB and ProPhoto have their own tabs."
 msgstr "{refused} omitidos: Perfil admite perfiles RGB de impresora y de papel. Los perfiles CMYK no son compatibles, y sRGB, Display P3, Adobe RGB y ProPhoto tienen sus propias pestañas."
 
-#: crates/oni-engine/src/export.rs
+#: crates/oni-engine/src/export.rs crates/oni-studio/src/export/mod.rs
 msgid "Stopped after {n} file was written."
 msgid_plural "Stopped after {n} files were written."
 msgstr[0] "Detenido tras escribir {n} archivo."
@@ -177,15 +177,15 @@ msgstr "Ninguna seleccionada"
 msgid "Missing mask"
 msgstr "Falta la máscara"
 
-#: crates/oni-engine/src/medals.rs crates/oni-studio/src/app/menus.rs crates/oni-studio/src/gallery/filter.rs
+#: crates/oni-engine/src/medals.rs crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/gallery/filter.rs
 msgid "Bronze"
 msgstr "Bronce"
 
-#: crates/oni-engine/src/medals.rs crates/oni-studio/src/app/menus.rs crates/oni-studio/src/gallery/filter.rs
+#: crates/oni-engine/src/medals.rs crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/gallery/filter.rs
 msgid "Silver"
 msgstr "Plata"
 
-#: crates/oni-engine/src/medals.rs crates/oni-studio/src/app/menus.rs crates/oni-studio/src/gallery/filter.rs
+#: crates/oni-engine/src/medals.rs crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/gallery/filter.rs
 msgid "Gold"
 msgstr "Oro"
 
@@ -441,7 +441,7 @@ msgstr "La actualización no está firmada correctamente y no se ha podido valid
 msgid "the download ended before the file did"
 msgstr "la descarga terminó antes que el archivo"
 
-#: crates/oni-core/src/preset_parameters.rs crates/oni-engine/src/wrapped/words.rs crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/chrome.rs crates/oni-studio/src/app/menus.rs crates/oni-studio/src/app/settings.rs
+#: crates/oni-core/src/preset_parameters.rs crates/oni-engine/src/wrapped/words.rs crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/chrome.rs crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/app/settings.rs
 msgid "Settings"
 msgstr "Ajustes"
 
@@ -760,6 +760,10 @@ msgid "Frames rescued"
 msgstr "Fotogramas rescatados"
 
 #: crates/oni-engine/src/wrapped.rs
+msgid "read off {count} of your photos"
+msgstr "leídos en {count} de tus fotos"
+
+#: crates/oni-engine/src/wrapped.rs
 msgid "The colours of your year"
 msgstr "Los colores de tu año"
 
@@ -811,7 +815,7 @@ msgstr "Tu sello personal"
 msgid "Frames"
 msgstr "Fotogramas"
 
-#: crates/oni-engine/src/wrapped.rs crates/oni-studio/src/app/menus.rs
+#: crates/oni-engine/src/wrapped.rs crates/oni-studio/src/app/menus/bar.rs
 msgid "Rolls"
 msgstr "Rollos"
 
@@ -972,10 +976,6 @@ msgstr[0] "mota de polvo corregida"
 msgstr[1] "motas de polvo corregidas"
 
 #: crates/oni-engine/src/wrapped.rs
-msgid "read off {count} of your photos"
-msgstr "leídos en {count} de tus fotos"
-
-#: crates/oni-engine/src/wrapped.rs
 msgid "{count} day at the desk"
 msgid_plural "{count} days at the desk"
 msgstr[0] "{count} día en el cuarto oscuro"
@@ -993,7 +993,7 @@ msgid_plural "{count} photos"
 msgstr[0] "{count} foto"
 msgstr[1] "{count} fotos"
 
-#: crates/oni-engine/src/wrapped.rs
+#: crates/oni-engine/src/wrapped.rs crates/oni-studio/src/editor/tools/sheet.rs
 msgid "{count} frames together"
 msgstr "{count} fotogramas juntos"
 
@@ -1029,7 +1029,7 @@ msgstr "Perfil del escaneo"
 msgid "Flat-Field"
 msgstr "Flat-field"
 
-#: crates/oni-core/src/preset_parameters.rs crates/oni-studio/src/prepare/column.rs
+#: crates/oni-core/src/preset_parameters.rs crates/oni-studio/src/prepare/column.rs crates/oni-studio/src/prepare/landing.rs
 msgid "Film Stock"
 msgstr "Emulsión"
 
@@ -1125,7 +1125,7 @@ msgstr "Un preajuste nunca lleva el recorte, el enderezado, la rotación ni el t
 msgid "A copy never carries the roll's settings, the crop, straightening, rotation or the film type."
 msgstr "Una copia nunca lleva los ajustes del rollo, el recorte, el enderezado, la rotación ni el tipo de película."
 
-#: crates/oni-core/src/store/oni_trash.rs crates/oni-studio/src/app/menus.rs
+#: crates/oni-core/src/store/oni_trash.rs crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/gallery/trash.rs
 msgid "Move to ONI Trash"
 msgid_plural "Move {n} Photos to ONI Trash"
 msgstr[0] "Mover a la Papelera de ONI"
@@ -1297,7 +1297,7 @@ msgstr "Vídeos"
 msgid "It holds no photos. Nothing else is affected."
 msgstr "No contiene fotos. No se ve afectado nada más."
 
-#: crates/oni-library/src/project.rs crates/oni-studio/src/app/menus.rs crates/oni-studio/src/projects/mod.rs crates/oni-studio/src/projects/tree.rs
+#: crates/oni-library/src/project.rs crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/projects/mod.rs crates/oni-studio/src/projects/tree.rs
 msgid "Delete Project"
 msgstr "Eliminar proyecto"
 
@@ -1847,13 +1847,17 @@ msgstr "Punto negro"
 msgid "Secret Sauce"
 msgstr "Salsa secreta"
 
-#: crates/oni-params/src/registry/colour.rs crates/oni-studio/src/app/menus.rs crates/oni-studio/src/welcome/view.rs
+#: crates/oni-params/src/registry/colour.rs crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/welcome/view.rs crates/oni-studio/src/wrapped/frame.rs
 msgid "ONI"
 msgstr "ONI"
 
 #: crates/oni-params/src/registry/colour.rs
 msgid "ONI Flat"
 msgstr "ONI Flat"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Paper"
+msgstr "Papel"
 
 #: crates/oni-params/src/registry/colour.rs
 msgid "Colour compression"
@@ -2055,7 +2059,7 @@ msgstr "Lineal"
 msgid "Display P3"
 msgstr "Display P3"
 
-#: crates/oni-studio/src/app/asking.rs crates/oni-studio/src/app/reporting.rs crates/oni-studio/src/editor/copy_sheet.rs crates/oni-studio/src/editor/panel/mod.rs crates/oni-studio/src/export/presets.rs crates/oni-studio/src/export/screen.rs crates/oni-studio/src/kit/search.rs crates/oni-studio/src/kit/view.rs crates/oni-studio/src/library/converting.rs crates/oni-studio/src/prepare/panel.rs crates/oni-studio/src/presets/save.rs crates/oni-studio/src/presets/view.rs
+#: crates/oni-studio/src/app/asking.rs crates/oni-studio/src/app/reporting.rs crates/oni-studio/src/editor/copy_sheet.rs crates/oni-studio/src/editor/panel/mod.rs crates/oni-studio/src/export/presets.rs crates/oni-studio/src/export/screen.rs crates/oni-studio/src/kit/search.rs crates/oni-studio/src/kit/view.rs crates/oni-studio/src/library/converting.rs crates/oni-studio/src/prepare/panel.rs crates/oni-studio/src/presets/save.rs
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -2071,7 +2075,7 @@ msgstr "Atrás"
 msgid "Gallery (Esc)"
 msgstr "Galería (Esc)"
 
-#: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/chrome.rs crates/oni-studio/src/app/menus.rs crates/oni-studio/src/app/popup/menus.rs
+#: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/chrome.rs crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/app/popup/menus.rs
 msgid "Edit"
 msgstr "Edición"
 
@@ -2079,11 +2083,11 @@ msgstr "Edición"
 msgid "Editor (Return)"
 msgstr "Editor (Intro)"
 
-#: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/chrome.rs crates/oni-studio/src/app/menus.rs crates/oni-studio/src/library/new_roll.rs
+#: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/chrome.rs crates/oni-studio/src/app/menus.rs crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/app/told.rs crates/oni-studio/src/gallery/medals.rs crates/oni-studio/src/library/navigator.rs crates/oni-studio/src/library/new_roll.rs
 msgid "Undo"
 msgstr "Deshacer"
 
-#: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/chrome.rs crates/oni-studio/src/app/menus.rs crates/oni-studio/src/library/new_roll.rs
+#: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/chrome.rs crates/oni-studio/src/app/menus.rs crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/gallery/medals.rs crates/oni-studio/src/library/new_roll.rs
 msgid "Redo"
 msgstr "Rehacer"
 
@@ -2095,7 +2099,7 @@ msgstr "Pegar ajustes en {} fotos ({})"
 msgid "Paste settings ({})"
 msgstr "Pegar ajustes ({})"
 
-#: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/menus.rs crates/oni-studio/src/editor/pasting.rs
+#: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/editor/pasting.rs crates/oni-studio/src/editor/tools/crop/board.rs
 msgid "Paste to Roll"
 msgstr "Pegar en el rollo"
 
@@ -2167,11 +2171,11 @@ msgstr "Salir de Eliminar polvo"
 msgid "Compare"
 msgstr "Comparar"
 
-#: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/menus/bar.rs
 msgid "Close Comparison"
 msgstr "Cerrar comparación"
 
-#: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/menus/bar.rs
 msgid "Compare Before/After"
 msgstr "Comparar antes/después"
 
@@ -2215,15 +2219,15 @@ msgstr "Informar de un error / Enviar comentarios"
 msgid "Export"
 msgstr "Exportar"
 
-#: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/menus/bar.rs
 msgid "Undo {action}"
 msgstr "Deshacer {action}"
 
-#: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/menus/bar.rs
 msgid "Redo {action}"
 msgstr "Rehacer {action}"
 
-#: crates/oni-studio/src/app/bar.rs
+#: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/menus/bar.rs
 msgid "Paste to {count} Photos of the Roll"
 msgstr "Pegar en las {count} fotos del rollo"
 
@@ -2307,7 +2311,7 @@ msgstr "Fotograma {number} de {count}"
 msgid "{zoom} · preview"
 msgstr "{zoom} · vista previa"
 
-#: crates/oni-studio/src/app/card.rs crates/oni-studio/src/gallery/side_column.rs crates/oni-studio/src/gallery/tile_drag.rs crates/oni-studio/src/kit/view.rs
+#: crates/oni-studio/src/app/card.rs crates/oni-studio/src/gallery/side_column.rs crates/oni-studio/src/gallery/tile_drag.rs crates/oni-studio/src/kit/known.rs crates/oni-studio/src/kit/view.rs
 msgid "{n} photo"
 msgid_plural "{n} photos"
 msgstr[0] "{n} foto"
@@ -2318,6 +2322,12 @@ msgid "{n} selected"
 msgid_plural "{n} selected"
 msgstr[0] "{n} seleccionada"
 msgstr[1] "{n} seleccionadas"
+
+#: crates/oni-studio/src/app/card.rs
+msgid "{n} original missing"
+msgid_plural "{n} originals missing"
+msgstr[0] "{n} original no encontrado"
+msgstr[1] "{n} originales no encontrados"
 
 #: crates/oni-studio/src/app/instance.rs
 msgid "Open Negative Initiative is already open"
@@ -2338,6 +2348,10 @@ msgstr "Balance de blancos automático"
 #: crates/oni-studio/src/app/load_bar.rs
 msgid "Creating thumbnails"
 msgstr "Creando miniaturas"
+
+#: crates/oni-studio/src/app/load_bar.rs
+msgid "Opening the frames together"
+msgstr "Abriendo los fotogramas juntos"
 
 #: crates/oni-studio/src/app/load_bar.rs
 msgid "Loading the photo"
@@ -2371,315 +2385,331 @@ msgstr "{done} de {total}"
 msgid "Bringing settings up to date: {done} of {total} folders"
 msgstr "Actualizando los ajustes: {done} de {total} carpetas"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Filter: All Photos"
 msgstr "Filtro: Todas las fotos"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Zoom Out"
 msgstr "Alejar"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Zoom In"
 msgstr "Acercar"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Smaller Thumbnails"
 msgstr "Miniaturas más pequeñas"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Larger Thumbnails"
 msgstr "Miniaturas más grandes"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Show the Panel"
 msgstr "Mostrar el panel"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Hide the Panel"
 msgstr "Ocultar el panel"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Show the Library"
 msgstr "Mostrar la fototeca"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Hide the Library"
 msgstr "Ocultar la fototeca"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Done Correcting"
 msgstr "Terminar corrección"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Remove Dust & Scratches"
 msgstr "Eliminar polvo y arañazos"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Unmirror"
 msgstr "Quitar reflejo"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Mirror Horizontally"
 msgstr "Reflejar horizontalmente"
 
-#: crates/oni-studio/src/app/menus.rs crates/oni-studio/src/editor/panel/prepared_roll.rs
+#: crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/editor/panel/prepared_roll.rs
 msgid "Move into a New Roll…"
 msgstr "Mover a un rollo nuevo…"
 
-#: crates/oni-studio/src/app/menus.rs crates/oni-studio/src/editor/pasting.rs
+#: crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/editor/pasting.rs
 msgid "Paste Settings"
 msgstr "Pegar ajustes"
 
-#: crates/oni-studio/src/app/menus.rs crates/oni-studio/src/app/popup/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/app/popup/menus.rs
 msgid "Ungroup"
 msgstr "Desagrupar"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "New Project from This Photo"
 msgstr "Nuevo proyecto con esta foto"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Export…"
 msgstr "Exportar…"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Gallery"
 msgstr "Galería"
 
-#: crates/oni-studio/src/app/menus.rs crates/oni-studio/src/app/settings.rs
+#: crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/app/settings.rs
 msgid "Editor"
 msgstr "Editor"
 
-#: crates/oni-studio/src/app/menus.rs crates/oni-studio/src/library/column/trash_rows.rs
+#: crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/gallery/trash.rs crates/oni-studio/src/library/column/trash_rows.rs
 msgid "Restore"
 msgstr "Restaurar"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Hide the History"
 msgstr "Ocultar el historial"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Show the History"
 msgstr "Mostrar el historial"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Hide What This Screen Cannot Show"
 msgstr "Ocultar lo que esta pantalla no puede mostrar"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Show What This Screen Cannot Show"
 msgstr "Mostrar lo que esta pantalla no puede mostrar"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Close the ONI Trash"
 msgstr "Cerrar la Papelera de ONI"
 
-#: crates/oni-studio/src/app/menus.rs crates/oni-studio/src/library/column/trash_rows.rs
+#: crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/library/column/trash_rows.rs
 msgid "Open the ONI Trash"
 msgstr "Abrir la Papelera de ONI"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Unmute Key Clicks"
 msgstr "Activar clics de las teclas"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Mute Key Clicks"
 msgstr "Silenciar clics de las teclas"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
+msgid "About ONI"
+msgstr "Acerca de ONI"
+
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Settings…"
 msgstr "Ajustes…"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
+msgid "Services"
+msgstr "Servicios"
+
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Hide ONI"
 msgstr "Ocultar ONI"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
+msgid "Hide Others"
+msgstr "Ocultar otros"
+
+#: crates/oni-studio/src/app/menus/bar.rs
+msgid "Show All"
+msgstr "Mostrar todo"
+
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Quit ONI"
 msgstr "Salir de ONI"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "File"
 msgstr "Archivo"
 
-#: crates/oni-studio/src/app/menus.rs crates/oni-studio/src/gallery/empty.rs
+#: crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/gallery/empty.rs
 msgid "Open Folder…"
 msgstr "Abrir carpeta…"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/library/folder.rs
 msgid "Refresh"
 msgstr "Actualizar"
 
-#: crates/oni-studio/src/app/menus.rs crates/oni-studio/src/library/column/head.rs
+#: crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/library/column/head.rs
 msgid "Show the Selected Photo"
 msgstr "Mostrar la foto seleccionada"
 
-#: crates/oni-studio/src/app/menus.rs crates/oni-studio/src/app/popup/menus.rs crates/oni-studio/src/projects/mod.rs
+#: crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/app/popup/menus.rs crates/oni-studio/src/projects/mod.rs
 msgid "Add to Project"
 msgstr "Añadir al proyecto"
 
-#: crates/oni-studio/src/app/menus.rs crates/oni-studio/src/app/popup/menus.rs crates/oni-studio/src/projects/mod.rs
+#: crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/app/popup/menus.rs crates/oni-studio/src/projects/mod.rs
 msgid "Remove from Project"
 msgstr "Quitar del proyecto"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Select All"
 msgstr "Seleccionar todo"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Reset Settings"
 msgstr "Restablecer ajustes"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "View"
 msgstr "Visualización"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Zoom to Fit"
 msgstr "Ajustar al lienzo"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Crop and Straighten"
 msgstr "Recortar y enderezar"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Bigger Brush"
 msgstr "Pincel más grande"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Smaller Brush"
 msgstr "Pincel más pequeño"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Labels"
 msgstr "Etiquetas"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "None"
 msgstr "Ninguna"
 
-#: crates/oni-studio/src/app/menus.rs crates/oni-studio/src/editor/panel/prepared_roll.rs
+#: crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/editor/panel/prepared_roll.rs
 msgid "Prepare the Roll…"
 msgstr "Preparar el rollo…"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Reset the Roll…"
 msgstr "Restablecer el rollo…"
 
-#: crates/oni-studio/src/app/menus.rs crates/oni-studio/src/app/popup/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/app/popup/menus.rs
 msgid "Copy Settings…"
 msgstr "Copiar ajustes…"
 
-#: crates/oni-studio/src/app/menus.rs crates/oni-studio/src/app/popup/menus.rs crates/oni-studio/src/export/presets.rs
+#: crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/app/popup/menus.rs crates/oni-studio/src/export/presets.rs
 msgid "Save as Preset…"
 msgstr "Guardar como preajuste…"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Edit Presets…"
 msgstr "Editar preajustes…"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Import Presets…"
 msgstr "Importar preajustes…"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Paste Preset Code"
 msgstr "Pegar código de preajuste"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Show Presets Folder"
 msgstr "Mostrar carpeta de preajustes"
 
-#: crates/oni-studio/src/app/menus.rs crates/oni-studio/src/app/settings.rs
+#: crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/app/settings.rs
 msgid "Help"
 msgstr "Ayuda"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Check for Updates…"
 msgstr "Buscar actualizaciones…"
 
-#: crates/oni-studio/src/app/menus.rs crates/oni-studio/src/help/manual.rs
+#: crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/help/manual.rs
 msgid "ONI Manual"
 msgstr "Manual de ONI"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Show Diagnostic Log"
 msgstr "Mostrar el registro de diagnóstico"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "What's New in ONI {}"
 msgstr "Novedades de ONI {}"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Show What's New Again"
 msgstr "Volver a mostrar las novedades"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Report a Bug / Give Feedback…"
 msgstr "Informar de un error / Enviar comentarios…"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Show My Year on Film"
 msgstr "Mostrar mi año en película"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "No Presets"
 msgstr "Sin preajustes"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Delete a Preset"
 msgstr "Eliminar un preajuste"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Apply"
 msgstr "Aplicar"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Filter: {medal}"
 msgstr "Filtro: {medal}"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Move {count} Photos into a New Roll…"
 msgstr "Mover {count} fotos a un rollo nuevo…"
 
-#: crates/oni-studio/src/app/menus.rs crates/oni-studio/src/app/popup/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/app/popup/menus.rs
 msgid "Paste Settings to {count} Photos"
 msgstr "Pegar ajustes en {count} fotos"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Ungroup {count} Photos"
 msgstr "Desagrupar {count} fotos"
 
-#: crates/oni-studio/src/app/menus.rs crates/oni-studio/src/app/popup/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/app/popup/menus.rs
 msgid "New Project from {count} Photos"
 msgstr "Nuevo proyecto con {count} fotos"
 
-#: crates/oni-studio/src/app/menus.rs crates/oni-studio/src/app/popup/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/app/popup/menus.rs
 msgid "Move {count} Photos to ONI Trash"
 msgstr "Mover {count} fotos a la Papelera de ONI"
 
-#: crates/oni-studio/src/app/menus.rs crates/oni-studio/src/app/popup/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/app/popup/menus.rs
 msgid "Restore {count} Photos"
 msgstr "Restaurar {count} fotos"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Apply to “{name}”"
 msgstr "Aplicar a “{name}”"
 
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Apply to {count} Photos"
 msgstr "Aplicar a {count} fotos"
 
-#: crates/oni-studio/src/app/menus.rs crates/oni-studio/src/library/disk_gate.rs
-msgid "“{gesture}” is still under way: try again once it is done."
-msgstr "«{gesture}» sigue en curso: inténtalo de nuevo cuando termine."
-
-#: crates/oni-studio/src/app/menus.rs
+#: crates/oni-studio/src/app/menus/bar.rs
 msgid "Export Photo…"
 msgid_plural "Export {n} Photos…"
 msgstr[0] "Exportar foto…"
 msgstr[1] "Exportar {n} fotos…"
+
+#: crates/oni-studio/src/app/menus.rs crates/oni-studio/src/library/disk_gate.rs
+msgid "“{gesture}” is still under way: try again once it is done."
+msgstr "«{gesture}» sigue en curso: inténtalo de nuevo cuando termine."
 
 #: crates/oni-studio/src/app/migrating.rs
 msgid "Your Edits, Brought Up to Date"
@@ -2739,7 +2769,7 @@ msgstr[1] "{n} cuyo original no se pudo leer para colocar sus trazos de polvo o 
 msgid "Show the Parent Folder"
 msgstr "Mostrar la carpeta superior"
 
-#: crates/oni-studio/src/app/popup/menus.rs crates/oni-studio/src/app/window.rs crates/oni-studio/src/library/column/trash_rows.rs crates/oni-studio/src/library/folder.rs
+#: crates/oni-studio/src/app/popup/menus.rs crates/oni-studio/src/app/window.rs crates/oni-studio/src/library/column/trash_rows.rs crates/oni-studio/src/library/folder.rs crates/oni-studio/src/library/opening.rs
 msgid "Open"
 msgstr "Abrir"
 
@@ -2767,7 +2797,7 @@ msgstr "Nueva carpeta dentro"
 msgid "Remove from Library…"
 msgstr "Quitar de la biblioteca…"
 
-#: crates/oni-studio/src/app/popup/menus.rs crates/oni-studio/src/library/locate.rs
+#: crates/oni-studio/src/app/popup/menus.rs crates/oni-studio/src/gallery/reach.rs crates/oni-studio/src/library/locate.rs
 msgid "Remove from Library"
 msgstr "Quitar de la biblioteca"
 
@@ -2839,7 +2869,7 @@ msgstr "Informar de un error o enviar comentarios"
 msgid "Thank You"
 msgstr "Gracias"
 
-#: crates/oni-studio/src/app/reporting.rs crates/oni-studio/src/app/settings.rs crates/oni-studio/src/editor/panel/mod.rs crates/oni-studio/src/editor/panel/stock_sheet.rs crates/oni-studio/src/export/mod.rs crates/oni-studio/src/export/papers.rs crates/oni-studio/src/kit/search.rs crates/oni-studio/src/presets/view.rs
+#: crates/oni-studio/src/app/reporting.rs crates/oni-studio/src/app/settings.rs crates/oni-studio/src/editor/panel/mod.rs crates/oni-studio/src/editor/panel/stock_sheet.rs crates/oni-studio/src/export/papers.rs crates/oni-studio/src/kit/search.rs crates/oni-studio/src/presets/view.rs
 msgid "Done"
 msgstr "OK"
 
@@ -3098,6 +3128,38 @@ msgstr "Compilando los núcleos de imagen"
 msgid "Ready"
 msgstr "Listo"
 
+#: crates/oni-studio/src/app/stock_files.rs
+msgid "Stock files"
+msgstr "Archivos de emulsiones"
+
+#: crates/oni-studio/src/app/told.rs
+msgid "The disk is not answering. The settings are kept in memory and will be written as soon as it answers."
+msgstr "El disco no responde. Los ajustes se conservan en memoria y se escribirán en cuanto responda."
+
+#: crates/oni-studio/src/app/told.rs
+msgid "Saving the settings"
+msgstr "Guardando los ajustes"
+
+#: crates/oni-studio/src/app/told.rs
+msgid "The disk “{disk}” is not answering. The settings are kept in memory and will be written as soon as it answers."
+msgstr "El disco “{disk}” no responde. Los ajustes se conservan en memoria y se escribirán en cuanto responda."
+
+#: crates/oni-studio/src/app/told.rs
+msgid "“{name}” is no longer here: the nearest folder still there is shown."
+msgstr "«{name}» ya no está aquí: se muestra la carpeta más cercana que sigue ahí."
+
+#: crates/oni-studio/src/app/told.rs
+msgid "“{name}” cannot be shown: its disk “{volume}” is not connected."
+msgstr "No se puede mostrar «{name}»: su disco «{volume}» no está conectado."
+
+#: crates/oni-studio/src/app/told.rs
+msgid "“{name}” cannot be shown: ONI has no access to it."
+msgstr "No se puede mostrar «{name}»: ONI no tiene acceso."
+
+#: crates/oni-studio/src/app/told.rs
+msgid "“{name}” cannot be shown: {cause}."
+msgstr "No se puede mostrar «{name}»: {cause}."
+
 #: crates/oni-studio/src/app/unsaved.rs
 msgid "ONI keeps them while it runs and writes them as soon as the disk is back. Retry once the problem is fixed, or discard them."
 msgstr "ONI los conserva mientras está abierto y los escribe en cuanto vuelve el disco. Reintenta cuando el problema esté resuelto, o descártalos."
@@ -3164,7 +3226,7 @@ msgstr "¿Una copia interrumpida? Cópialo de nuevo desde su origen."
 msgid "ONI cannot read “{name}”. Convert it to TIFF or JPEG to edit it."
 msgstr "ONI no puede leer “{name}”. Conviértelo a TIFF o JPEG para editarlo."
 
-#: crates/oni-studio/src/editor/absent.rs
+#: crates/oni-studio/src/editor/absent.rs crates/oni-studio/src/gallery/tile_marks.rs
 msgid "Format not supported ({format})"
 msgstr "Formato no compatible ({format})"
 
@@ -3265,16 +3327,16 @@ msgid "Pick the film base for more accurate blacks across your roll"
 msgstr "Elige la base de la película para unos negros más precisos en todo tu rollo"
 
 #: crates/oni-studio/src/editor/film_base/mod.rs
+msgid "Pick the Film Base"
+msgstr "Elegir la base de la película"
+
+#: crates/oni-studio/src/editor/film_base/mod.rs
 msgid "Nothing could be read there: click inside the photo, on bare film."
 msgstr "No se pudo leer nada ahí: haz clic dentro de la foto, sobre película sin imagen."
 
 #: crates/oni-studio/src/editor/film_base/mod.rs
 msgid "Film Base"
 msgstr "Base de la película"
-
-#: crates/oni-studio/src/editor/film_base/mod.rs
-msgid "Pick the Film Base"
-msgstr "Elegir la base de la película"
 
 #: crates/oni-studio/src/editor/film_base/mod.rs
 msgid "Skip the Film Base"
@@ -3411,6 +3473,10 @@ msgstr "{} −: más bajo"
 #: crates/oni-studio/src/editor/panel/mod.rs
 msgid "{} +: higher"
 msgstr "{} +: más alto"
+
+#: crates/oni-studio/src/editor/panel/prepared_roll.rs crates/oni-studio/src/editor/pasting.rs crates/oni-studio/src/gallery/medals.rs crates/oni-studio/src/library/leads.rs crates/oni-studio/src/library/locate.rs crates/oni-studio/src/library/navigator.rs crates/oni-studio/src/library/rename.rs crates/oni-studio/src/prepare/landing.rs crates/oni-studio/src/projects/mod.rs
+msgid "Something Went Wrong"
+msgstr "Algo ha fallado"
 
 #: crates/oni-studio/src/editor/panel/prepared_roll.rs
 msgid "This photo was never prepared with its roll, so these settings act on it alone."
@@ -3687,6 +3753,10 @@ msgid "No good match was found nearby — this patch is a plain shifted tile, no
 msgstr "No se encontró ninguna buena coincidencia cerca: este parche es un simple mosaico desplazado, no una coincidencia estructural real."
 
 #: crates/oni-studio/src/export/column.rs
+msgid "could not be rendered"
+msgstr "no se pudo mostrar"
+
+#: crates/oni-studio/src/export/column.rs
 msgid "Show the EXIF"
 msgstr "Mostrar los EXIF"
 
@@ -3846,7 +3916,9 @@ msgstr "{source} se ha movido a la Papelera."
 
 #: crates/oni-studio/src/export/papers.rs
 msgid "Installed {n} profile — the export now uses “{name}”."
-msgstr "Se ha instalado {n} perfil: la exportación usa ahora “{name}”."
+msgid_plural "Installed {n} profiles — the export now uses “{name}”."
+msgstr[0] "Se ha instalado {n} perfil: la exportación usa ahora “{name}”."
+msgstr[1] "Se han instalado {n} perfiles: la exportación usa ahora “{name}”."
 
 #: crates/oni-studio/src/export/papers.rs
 msgid "Download Here"
@@ -4080,7 +4152,7 @@ msgstr "Crea un proyecto aquí y añádele fotos desde la pestaña Archivo: Aña
 msgid "No Photos in a Project"
 msgstr "Ninguna foto en un proyecto"
 
-#: crates/oni-studio/src/gallery/empty.rs crates/oni-studio/src/gallery/trash.rs
+#: crates/oni-studio/src/gallery/empty.rs
 msgid "ONI Trash Is Empty"
 msgstr "La Papelera de ONI está vacía"
 
@@ -4172,17 +4244,21 @@ msgstr "Fecha de toma"
 msgid "Camera Body"
 msgstr "Cuerpo de cámara"
 
+#: crates/oni-studio/src/gallery/mod.rs crates/oni-studio/src/library/disk_gate.rs crates/oni-studio/src/prepare/column.rs crates/oni-studio/src/prepare/draft.rs crates/oni-studio/src/prepare/landing.rs crates/oni-studio/src/prepare/mod.rs
+msgid "Prepare the Roll"
+msgstr "Preparar el rollo"
+
 #: crates/oni-studio/src/gallery/mod.rs
 msgid "To edit this photograph, prepare the roll first"
 msgstr "Para editar esta fotografía, prepara primero el rollo"
 
-#: crates/oni-studio/src/gallery/reach.rs crates/oni-studio/src/library/locate.rs
-msgid "No Photo Recognised"
-msgstr "Ninguna foto reconocida"
-
 #: crates/oni-studio/src/gallery/reach.rs
 msgid "These are the last thumbnails ONI kept; nothing has been changed."
 msgstr "Son las últimas miniaturas que ONI guardó; no se ha cambiado nada."
+
+#: crates/oni-studio/src/gallery/reach.rs
+msgid "Nothing has been changed."
+msgstr "No se ha cambiado nada."
 
 #: crates/oni-studio/src/gallery/reach.rs
 msgid "Disk Not Connected"
@@ -4197,20 +4273,8 @@ msgid "Folder Not Found"
 msgstr "Carpeta no encontrada"
 
 #: crates/oni-studio/src/gallery/reach.rs
-msgid "“{name}” cannot be shown: its disk “{volume}” is not connected."
-msgstr "No se puede mostrar «{name}»: su disco «{volume}» no está conectado."
-
-#: crates/oni-studio/src/gallery/reach.rs crates/oni-studio/src/library/tree.rs
-msgid "{path} is on a disk that is not connected."
-msgstr "{path} está en un disco que no está conectado."
-
-#: crates/oni-studio/src/gallery/reach.rs
-msgid "“{name}” cannot be shown: ONI has no access to it."
-msgstr "No se puede mostrar «{name}»: ONI no tiene acceso."
-
-#: crates/oni-studio/src/gallery/reach.rs crates/oni-studio/src/library/opening.rs
-msgid "Not found: {path}"
-msgstr "No encontrado: {path}"
+msgid "Follow"
+msgstr "Seguir"
 
 #: crates/oni-studio/src/gallery/reach.rs
 msgid "{disk} Not Connected"
@@ -4291,6 +4355,10 @@ msgid "B missing"
 msgstr "Falta B"
 
 #: crates/oni-studio/src/gallery/tile_marks.rs
+msgid "In the cloud: opening it downloads it"
+msgstr "En la nube: al abrirla se descarga"
+
+#: crates/oni-studio/src/gallery/tile_marks.rs
 msgid "Original on “{disk}”, which is not connected: {path}"
 msgstr "Original en «{disk}», que no está conectado: {path}"
 
@@ -4330,6 +4398,12 @@ msgid_plural "{n} photos moved to the ONI Trash."
 msgstr[0] "Una foto movida a la Papelera de ONI."
 msgstr[1] "{n} fotos movidas a la Papelera de ONI."
 
+#: crates/oni-studio/src/gallery/trash.rs
+msgid "One photo of “{folder}” is back in its folder."
+msgid_plural "{n} photos of “{folder}” are back in their folder."
+msgstr[0] "Una foto de «{folder}» volvió a su carpeta."
+msgstr[1] "{n} fotos de «{folder}» volvieron a su carpeta."
+
 #: crates/oni-studio/src/help/card.rs
 msgid "Learn more"
 msgstr "Más información"
@@ -4339,12 +4413,12 @@ msgid "No block recorded"
 msgstr "Ningún bloque registrado"
 
 #: crates/oni-studio/src/help/diagnostic.rs
-msgid "Nothing recorded yet."
-msgstr "Aún no hay nada registrado."
-
-#: crates/oni-studio/src/help/diagnostic.rs
 msgid "Keep this open, reproduce the fault, then Copy. If the app has to be forced to quit, the file above still holds everything."
 msgstr "Deja esto abierto, reproduce el fallo y pulsa Copiar. Si hay que forzar la salida de la app, el archivo de arriba lo conserva todo."
+
+#: crates/oni-studio/src/help/diagnostic.rs
+msgid "Nothing recorded yet."
+msgstr "Aún no hay nada registrado."
 
 #: crates/oni-studio/src/help/diagnostic.rs
 msgid "The diagnostic log cannot open: {error}"
@@ -4541,8 +4615,8 @@ msgid "Select a shot of the empty light panel in the gallery, then Use This Fram
 msgstr "Selecciona en la galería una toma del panel de luz vacío y luego Usar este fotograma como flat-field. Sin ella, una luz desigual oscurece o tiñe las esquinas de cada fotograma."
 
 #: crates/oni-studio/src/help/notes.rs
-msgid "The order each frame's three files were shot in, through red, green and blue. A wrong order swaps the whole roll's colours."
-msgstr "El orden en que se tomaron los tres archivos de cada fotograma, a través del rojo, el verde y el azul. Un orden equivocado intercambia los colores de todo el rollo."
+msgid "The first frame's three files, each under the colour it is read as. A wrong order swaps the colours: drag a band to move it, for the whole roll."
+msgstr "Los tres archivos del primer fotograma, cada uno bajo el color como el que se lee. Un orden equivocado intercambia los colores: arrastra una banda para moverla, para todo el rollo."
 
 #: crates/oni-studio/src/kit/account.rs
 msgid "ONI cannot listen for The Lens DB's answer on this computer."
@@ -4555,6 +4629,38 @@ msgstr "ONI no fue autorizado en The Lens DB."
 #: crates/oni-studio/src/kit/account.rs
 msgid "The sign-in waited 15 minutes and stopped: connect again when you are ready."
 msgstr "El inicio de sesión esperó 15 minutos y se detuvo: conéctate de nuevo cuando estés listo."
+
+#: crates/oni-studio/src/kit/known.rs
+msgid "Pick From Your Kit"
+msgstr "Elegir de tu kit"
+
+#: crates/oni-studio/src/kit/known.rs
+msgid "Every film speed, or type your own"
+msgstr "Todas las sensibilidades, o escribe la tuya"
+
+#: crates/oni-studio/src/kit/known.rs crates/oni-studio/src/kit/view.rs
+msgid "Default"
+msgstr "Predeterminado"
+
+#: crates/oni-studio/src/kit/known.rs crates/oni-studio/src/kit/view.rs
+msgid "No body yet"
+msgstr "Aún no hay cuerpos"
+
+#: crates/oni-studio/src/kit/known.rs
+msgid "A body typed here joins your kit"
+msgstr "Un cuerpo escrito aquí se suma a tu kit"
+
+#: crates/oni-studio/src/kit/known.rs crates/oni-studio/src/kit/view.rs
+msgid "No lens yet"
+msgstr "Aún no hay objetivos"
+
+#: crates/oni-studio/src/kit/known.rs
+msgid "A lens typed here joins your kit"
+msgstr "Un objetivo escrito aquí se suma a tu kit"
+
+#: crates/oni-studio/src/kit/known.rs
+msgid "Search on The Lens DB"
+msgstr "Buscar en The Lens DB"
 
 #: crates/oni-studio/src/kit/mod.rs
 msgid "The Lens DB signed ONI out: the Kit last read is still offered in the EXIF."
@@ -4667,14 +4773,6 @@ msgid "Search Gear"
 msgstr "Buscar equipo"
 
 #: crates/oni-studio/src/kit/view.rs
-msgid "No body yet"
-msgstr "Aún no hay cuerpos"
-
-#: crates/oni-studio/src/kit/view.rs
-msgid "No lens yet"
-msgstr "Aún no hay objetivos"
-
-#: crates/oni-studio/src/kit/view.rs
 msgid "Remove Default"
 msgstr "Quitar predeterminado"
 
@@ -4689,10 +4787,6 @@ msgstr "Quitar de Mi Kit"
 #: crates/oni-studio/src/kit/view.rs
 msgid "More for {}"
 msgstr "Más para {}"
-
-#: crates/oni-studio/src/kit/view.rs
-msgid "Default"
-msgstr "Predeterminado"
 
 #: crates/oni-studio/src/kit/view.rs
 msgid "Waiting for your browser to finish signing in."
@@ -4918,10 +5012,6 @@ msgid_plural "{n} NEF files could not be moved to the Trash."
 msgstr[0] "Un archivo NEF no pudo ir a la Papelera."
 msgstr[1] "{n} archivos NEF no pudieron ir a la Papelera."
 
-#: crates/oni-studio/src/library/disk_gate.rs crates/oni-studio/src/prepare/column.rs crates/oni-studio/src/prepare/landing.rs
-msgid "Prepare the Roll"
-msgstr "Preparar el rollo"
-
 #: crates/oni-studio/src/library/disk_gate.rs
 msgid "It could not start: nothing was changed."
 msgstr "No pudo empezar: no se ha cambiado nada."
@@ -4930,15 +5020,65 @@ msgstr "No pudo empezar: no se ha cambiado nada."
 msgid "It stopped halfway: read the folder again to see where each file is."
 msgstr "Se detuvo a medias: vuelve a leer la carpeta para ver dónde está cada archivo."
 
+#: crates/oni-studio/src/library/folder.rs
+msgid "The folders were read again."
+msgstr "Se han vuelto a leer las carpetas."
+
+#: crates/oni-studio/src/library/folder.rs
+msgid "Nothing changed."
+msgstr "No ha cambiado nada."
+
+#: crates/oni-studio/src/library/folder.rs
+msgid "{n} photo added."
+msgid_plural "{n} photos added."
+msgstr[0] "{n} foto añadida."
+msgstr[1] "{n} fotos añadidas."
+
+#: crates/oni-studio/src/library/folder.rs
+msgid "{n} photo no longer in the folder."
+msgid_plural "{n} photos no longer in the folder."
+msgstr[0] "{n} foto ya no está en la carpeta."
+msgstr[1] "{n} fotos ya no están en la carpeta."
+
+#: crates/oni-studio/src/library/folder.rs
+msgid "{n} photo cannot be found."
+msgid_plural "{n} photos cannot be found."
+msgstr[0] "{n} foto no se encuentra."
+msgstr[1] "{n} fotos no se encuentran."
+
+#: crates/oni-studio/src/library/leads.rs
+msgid "“{from}” seems to have become “{to}”."
+msgstr "«{from}» parece haberse convertido en «{to}»."
+
+#: crates/oni-studio/src/library/leads.rs
+msgid "It seems to have become “{place}”."
+msgstr "Parece haberse convertido en «{place}»."
+
+#: crates/oni-studio/src/library/leads.rs
+msgid "It seems to be in “{place}” now."
+msgstr "Parece estar ahora en «{place}»."
+
+#: crates/oni-studio/src/library/leads.rs crates/oni-studio/src/library/locate.rs crates/oni-studio/src/library/navigator.rs
+msgid "The library cannot be saved: {error}"
+msgstr "No se puede guardar la biblioteca: {error}"
+
 #: crates/oni-studio/src/library/locate.rs
 msgid "Locate"
 msgstr "Localizar"
 
 #: crates/oni-studio/src/library/locate.rs
+msgid "Located"
+msgstr "Localizada"
+
+#: crates/oni-studio/src/library/locate.rs
+msgid "No Photo Recognised"
+msgstr "Ninguna foto reconocida"
+
+#: crates/oni-studio/src/library/locate.rs
 msgid "Follow Anyway"
 msgstr "Seguir de todos modos"
 
-#: crates/oni-studio/src/library/locate.rs
+#: crates/oni-studio/src/library/locate.rs crates/oni-studio/src/projects/mod.rs
 msgid "The library index cannot be opened"
 msgstr "No se puede abrir el índice de la fototeca"
 
@@ -4974,10 +5114,6 @@ msgstr "«{name}» está fuera de alcance, no ha desaparecido: ONI la conserva h
 msgid "The library index could not be changed: {error}"
 msgstr "No se ha podido modificar el índice de la biblioteca: {error}"
 
-#: crates/oni-studio/src/library/locate.rs crates/oni-studio/src/library/navigator.rs
-msgid "The library cannot be saved: {error}"
-msgstr "No se puede guardar la biblioteca: {error}"
-
 #: crates/oni-studio/src/library/locate.rs
 msgid "ONI forgets the photo it knows in “{folder}”. No file is touched: if the folder comes back, its photo returns with its settings."
 msgid_plural "ONI forgets the {n} photos it knows in “{folder}”. No file is touched: if the folder comes back, its photos return with their settings."
@@ -5005,8 +5141,16 @@ msgid "The roll could not be made a folder again: {cause}."
 msgstr "El rollo no se pudo volver a convertir en carpeta: {cause}."
 
 #: crates/oni-studio/src/library/navigator.rs
+msgid "Removed from the Library"
+msgstr "Quitada de la biblioteca"
+
+#: crates/oni-studio/src/library/navigator.rs
 msgid "“{name}” is no longer in the library. No file was touched."
 msgstr "«{name}» ya no está en la biblioteca. No se ha tocado ningún archivo."
+
+#: crates/oni-studio/src/library/new_roll.rs
+msgid "New Roll"
+msgstr "Nuevo rollo"
 
 #: crates/oni-studio/src/library/new_roll.rs
 msgid "Nothing could move: every name is taken in the roll's folder."
@@ -5015,10 +5159,6 @@ msgstr "No se pudo mover nada: todos los nombres ya están ocupados en la carpet
 #: crates/oni-studio/src/library/new_roll.rs
 msgid "Moving the photos into the roll"
 msgstr "Moviendo las fotos al rollo"
-
-#: crates/oni-studio/src/library/new_roll.rs
-msgid "New Roll"
-msgstr "Nuevo rollo"
 
 #: crates/oni-studio/src/library/new_roll.rs
 msgid "Putting the photos back"
@@ -5061,6 +5201,14 @@ msgstr[0] "Mover la foto"
 msgstr[1] "Mover {n} fotos"
 
 #: crates/oni-studio/src/library/opening.rs
+msgid "Not Opened"
+msgstr "No se abrió nada"
+
+#: crates/oni-studio/src/library/opening.rs
+msgid "Go back to the gallery to open these files."
+msgstr "Vuelve a la galería para abrir estos archivos."
+
+#: crates/oni-studio/src/library/opening.rs
 msgid "ONI reads every folder on it, which takes long on a full disk. A folder of scans inside it opens at once: pick one under it."
 msgstr "ONI lee cada una de sus carpetas, lo que tarda en un disco lleno. Una carpeta de escaneos dentro se abre al instante: elige una debajo."
 
@@ -5073,12 +5221,30 @@ msgid "Not opened: ONI has no access to {path}"
 msgstr "No se abrió: ONI no tiene acceso a {path}"
 
 #: crates/oni-studio/src/library/opening.rs
+msgid "Not found: {path}"
+msgstr "No encontrado: {path}"
+
+#: crates/oni-studio/src/library/opening.rs
+msgid "Not opened: {folder} is a whole disk or the home folder. Open the folder of scans inside it."
+msgstr "No se abrió: {folder} es un disco entero o la carpeta de inicio. Abre la carpeta de escaneos que contiene."
+
+#: crates/oni-studio/src/library/opening.rs
 msgid "Not opened: “{name}” is another app's library, which keeps its photos inside. ONI changes nothing in it."
 msgstr "No se abrió: «{name}» es la biblioteca de otra app, que guarda sus fotos dentro. ONI no cambia nada en ella."
 
 #: crates/oni-studio/src/library/opening.rs
 msgid "Show Every Photo on “{name}”?"
 msgstr "¿Mostrar todas las fotos de «{name}»?"
+
+#: crates/oni-studio/src/library/opening.rs
+msgid "One item from another folder was left out: ONI opens one folder at a time."
+msgid_plural "{n} items from other folders were left out: ONI opens one folder at a time."
+msgstr[0] "Un elemento de otra carpeta se dejó fuera: ONI abre una carpeta cada vez."
+msgstr[1] "{n} elementos de otras carpetas se dejaron fuera: ONI abre una carpeta cada vez."
+
+#: crates/oni-studio/src/library/rename.rs
+msgid "New Folder"
+msgstr "Nueva carpeta"
 
 #: crates/oni-studio/src/library/rename.rs
 msgid "The folder could not be made inside “{folder}”: {cause}."
@@ -5107,6 +5273,10 @@ msgstr "{disk} no conectado"
 #: crates/oni-studio/src/library/tree.rs
 msgid "{path} is on “{disk}”, which is not connected."
 msgstr "{path} está en «{disk}», que no está conectado."
+
+#: crates/oni-studio/src/library/tree.rs
+msgid "{path} is on a disk that is not connected."
+msgstr "{path} está en un disco que no está conectado."
 
 #: crates/oni-studio/src/library/tree.rs
 msgid "ONI is refused access to {path}."
@@ -5183,6 +5353,26 @@ msgstr "No se pudo medir ningún fotograma de este rollo: no se pudieron leer lo
 #: crates/oni-studio/src/prepare/landing.rs crates/oni-studio/src/prepare/panel.rs
 msgid "Writing the roll"
 msgstr "Escribiendo el rollo"
+
+#: crates/oni-studio/src/prepare/landing.rs
+msgid "Open Roll Settings"
+msgstr "Abrir los ajustes del rollo"
+
+#: crates/oni-studio/src/prepare/landing.rs
+msgid "{from} isn't a colour negative: the roll uses {to}."
+msgstr "{from} no es un negativo en color: el rollo usa {to}."
+
+#: crates/oni-studio/src/prepare/landing.rs
+msgid "{from} isn't a slide film: the roll uses {to}."
+msgstr "{from} no es una película de diapositivas: el rollo usa {to}."
+
+#: crates/oni-studio/src/prepare/landing.rs
+msgid "{from} isn't a black and white film: the roll uses {to}."
+msgstr "{from} no es una película en blanco y negro: el rollo usa {to}."
+
+#: crates/oni-studio/src/prepare/landing.rs
+msgid "{from} has no film for digital photos: the roll uses {to}."
+msgstr "{from} no tiene película para fotos digitales: el rollo usa {to}."
 
 #: crates/oni-studio/src/prepare/landing.rs
 msgid "{names} could not be read and was left as it was."
@@ -5278,11 +5468,11 @@ msgstr "Revisa la agrupación"
 msgid "The settings it stored are replaced. Its name, colour, description and the rows it carries stay as they are."
 msgstr "Los ajustes que guardaba se reemplazan. Su nombre, color, descripción y las filas que incluye se mantienen."
 
-#: crates/oni-studio/src/presets/acts.rs crates/oni-studio/src/presets/view.rs
+#: crates/oni-studio/src/presets/acts.rs crates/oni-studio/src/presets/editor.rs
 msgid "Its file goes to the Trash, where it can be put back. Photos it was applied to keep their settings."
 msgstr "Su archivo va a la Papelera, desde donde se puede recuperar. Las fotos a las que se aplicó conservan sus ajustes."
 
-#: crates/oni-studio/src/presets/acts.rs crates/oni-studio/src/presets/view.rs
+#: crates/oni-studio/src/presets/acts.rs crates/oni-studio/src/presets/editor.rs crates/oni-studio/src/presets/view.rs
 msgid "Delete"
 msgstr "Eliminar"
 
@@ -5290,7 +5480,7 @@ msgstr "Eliminar"
 msgid "Replace “{name}” with This Photo’s Settings?"
 msgstr "¿Reemplazar “{name}” con los ajustes de esta foto?"
 
-#: crates/oni-studio/src/presets/acts.rs crates/oni-studio/src/presets/view.rs
+#: crates/oni-studio/src/presets/acts.rs crates/oni-studio/src/presets/editor.rs
 msgid "Delete the Preset “{name}”?"
 msgstr "¿Eliminar el preajuste “{name}”?"
 
@@ -5389,6 +5579,10 @@ msgid "Save a photo's settings to create your first preset."
 msgstr "Guarda los ajustes de una foto para crear tu primer preajuste."
 
 #: crates/oni-studio/src/presets/view.rs
+msgid "Copies the preset as one line of text, to paste in a message."
+msgstr "Copia el preajuste como una línea de texto para pegarla en un mensaje."
+
+#: crates/oni-studio/src/presets/view.rs
 msgid "Carries"
 msgstr "Incluye"
 
@@ -5399,6 +5593,10 @@ msgstr "Compartir…"
 #: crates/oni-studio/src/projects/drops.rs crates/oni-studio/src/projects/mod.rs
 msgid "Move"
 msgstr "Mover"
+
+#: crates/oni-studio/src/projects/mod.rs
+msgid "Favourites and Projects"
+msgstr "Favoritos y proyectos"
 
 #: crates/oni-studio/src/projects/mod.rs
 msgid "The projects could not be saved: {error}"
@@ -5445,8 +5643,8 @@ msgid "No Projects"
 msgstr "Sin proyectos"
 
 #: crates/oni-studio/src/studio.rs
-msgid "Nothing changed."
-msgstr "No ha cambiado nada."
+msgid "Auto found nothing to read on this photo."
+msgstr "Auto no encontró nada que leer en esta foto."
 
 #: crates/oni-studio/src/welcome/view.rs
 msgid "Most tools for negatives are paid and keep to themselves a know-how digital nearly made us lose. Tell your friends about ONI before they spend hundreds on presets or software."
@@ -5583,6 +5781,10 @@ msgid "Developing your year"
 msgstr "Tu año se está revelando"
 
 #: crates/oni-studio/src/wrapped/view.rs
+msgid "Close"
+msgstr "Cerrar"
+
+#: crates/oni-studio/src/wrapped/view.rs
 msgid "Play"
 msgstr "Reproducir"
 
@@ -5609,10 +5811,6 @@ msgstr "Anterior"
 #: crates/oni-studio/src/wrapped/view.rs
 msgid "Next"
 msgstr "Siguiente"
-
-#: crates/oni-studio/src/wrapped/view.rs
-msgid "Close"
-msgstr "Cerrar"
 
 #: crates/oni-studio/src/wrapped/view.rs
 msgid "Your year, ready to share"

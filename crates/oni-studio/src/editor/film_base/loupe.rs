@@ -41,7 +41,7 @@ impl Studio {
             |_, _, _| (),
             move |bounds, (), window, _| {
                 let at = point(bounds.origin.x + px(ox as f32), bounds.origin.y + px(oy as f32));
-                window.paint_surface(Bounds { origin: at, size: size(px(mw as f32), px(mh as f32)) }, buffer.0);
+                buffer.paint(window, Bounds { origin: at, size: size(px(mw as f32), px(mh as f32)) });
             },
         )
         .absolute()

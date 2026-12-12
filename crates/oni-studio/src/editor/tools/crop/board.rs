@@ -53,10 +53,11 @@ impl Studio {
         }
         let size = self.scan(cx).filter(|_| self.editing);
         let rewritten = self.store.paste_framing(&targets, size);
-        // Its count is said once the paste has said any failure, which it would otherwise replace.
+        // Its count is said unless the paste failed, whose failure it would otherwise replace.
+        let failed = self.store.failure.is_some();
         self.pasted(cx);
-        if roll && rewritten > 0 && self.notice.is_none() {
-            self.notice.set(Some(trn("Crop pasted on one photo.", "Crop pasted on {n} photos of the roll.", rewritten as u64).to_string()));
+        if roll && rewritten > 0 && !failed {
+            self.told_step(oni_i18n::tr("Paste to Roll"), trn("Crop pasted on one photo.", "Crop pasted on {n} photos of the roll.", rewritten as u64).to_string());
         }
         if !self.editing {
             targets.iter().for_each(|t| self.gallery.drawer.ask_first(t));

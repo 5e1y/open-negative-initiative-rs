@@ -66,7 +66,7 @@ impl Studio {
         let x = (width * split).round();
         let held = matches!(self.editor.hold, Some(Hold::Split));
         let line = |held: bool| {
-            let (thick, ink) = if held { (2.0 * theme::GUIDE_LINE, theme::SELECTED) } else { (theme::GUIDE_LINE, theme::GUIDE) };
+            let (thick, ink) = if held { (2.0 * theme::GUIDE_LINE, theme::WHITE) } else { (theme::GUIDE_LINE, theme::GUIDE) };
             div().absolute().top_0().h_full().left(px(((theme::SPLIT_GRAB - thick) / 2.0).round())).w(px(thick)).bg(c(ink))
         };
         let name = |text: String, shift: f32| {
@@ -75,7 +75,7 @@ impl Studio {
         };
         let knob = div().absolute().left(px(theme::SPLIT_GRAB / 2.0)).top(px(((height - theme::SLIDER_HEIGHT) / 2.0).round()));
         let band = div().id("split").group("split").absolute().top_0().h_full().left(px(x - theme::SPLIT_GRAB / 2.0)).w(px(theme::SPLIT_GRAB));
-        let band = band.cursor(CursorStyle::ResizeLeftRight).child(line(held).group_hover("split", |s| s.w(px(2.0 * theme::GUIDE_LINE)).bg(c(theme::SELECTED))));
+        let band = band.cursor(CursorStyle::ResizeLeftRight).child(line(held).group_hover("split", |s| s.w(px(2.0 * theme::GUIDE_LINE)).bg(c(theme::WHITE))));
         let band = band.child(knob.child(crate::ds::rail::handle("split", c(theme::KEYCAP), held)));
         Some(band.child(name(tr("Before").to_string(), -theme::SPLIT_LABEL_INSET)).child(name(tr("After").to_string(), theme::SPLIT_LABEL_INSET)).into_any_element())
     }

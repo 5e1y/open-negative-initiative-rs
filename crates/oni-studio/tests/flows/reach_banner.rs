@@ -1,5 +1,5 @@
 //! A folder opened out of reach: the banner over the thumbnails the library kept of it, saying why, with the keys that
-//! act on it; a folder there has none, and one the library kept no photo of is said in a notice.
+//! act on it; a folder there has none, and one the library kept no photo of shows the banner over an empty gallery.
 
 use crate::common::{self, Root};
 use serde_json::json;
@@ -21,13 +21,13 @@ fn listed_at(root: &Root, at: &Path) -> PathBuf {
 }
 
 #[test]
-fn a_folder_gone_shows_its_kept_thumbnails_under_a_banner_and_forgetting_it_goes_back() {
+fn a_folder_gone_shows_its_kept_thumbnails_under_a_banner_and_forgetting_it_stays_on_it() {
     let root = Root::new("reach-gone");
     let other = listed_at(&root, &root.scans().parent().unwrap().join("Other"));
     std::fs::rename(&other, other.with_file_name("Moved")).unwrap();
     let (into, back) = (format!("folder {}", other.display()), format!("folder {}", root.scans().display()));
     let steps = [
-        "wait 2000", &into, "wait 1500", "state gone", &back, "wait 1200", "state here", &into, "wait 1500", "click reach-forget 0.5 0.5",
+        "wait 2000", &into, "until lead 5000", "state gone", &back, "wait 1200", "state here", &into, "wait 1500", "click reach-forget 0.5 0.5",
         "wait 1000", "state asked", "click ask-key-0 0.5 0.5", "wait 2000", "state forgotten",
     ];
     common::run(&root, &steps, &[]);
@@ -35,15 +35,21 @@ fn a_folder_gone_shows_its_kept_thumbnails_under_a_banner_and_forgetting_it_goes
     let banner = &gone["banner"];
     assert_eq!(banner["title"], "Folder Not Found", "{gone}\n{}", root.said());
     assert!(banner["message"].as_str().is_some_and(|m| m.starts_with("“Other” is no longer in")), "{banner}");
-    assert_eq!(banner["keys"], json!(["Locate", "Forget"]), "Locate…, then Remove from Library…");
+    assert_eq!(banner["keys"], json!(["Follow", "Locate", "Forget"]), "Follow where it went, then Locate…, then Remove from Library…");
+    assert!(banner["message"].as_str().is_some_and(|m| m.ends_with("It seems to have become “Moved”.")), "its lead said: {banner}");
     assert_eq!(gone["shown_photos"], json!(["C.tif"]), "the photo the library kept of it");
     assert_eq!(banner["tiles"], 1, "its kept thumbnail shown");
     assert!(gone["notice"].is_null(), "the banner says it, no notice: {}", gone["notice"]);
+    assert_eq!(gone["status"], "C.tif · 1 original missing", "the status line names the one selected and counts the originals out of reach");
     assert!(root.state("here")["banner"].is_null(), "twin: a folder there has none");
+    let here = root.state("here")["status"].as_str().unwrap_or_default().to_string();
+    assert!(!here.is_empty() && !here.contains("missing"), "twin: every original there, none counted missing: {here}");
     assert_eq!(root.state("asked")["ask"]["title"], "Remove “Other” from the Library?", "its key asks as the folder's menu does");
     let forgotten = root.state("forgotten");
-    assert_eq!(forgotten["shown_photos"], json!(["A.tif"]), "the folder that last showed photos again: {forgotten}\n{}", root.said());
-    assert!(forgotten["banner"].is_null() && !forgotten["library"].as_array().is_some_and(|l| l.contains(&json!("Other"))), "{forgotten}");
+    assert_eq!(forgotten["shown_photos"], json!([]), "it stays shown, nothing kept of it: {forgotten}\n{}", root.said());
+    assert_eq!(forgotten["shown_folder"], json!(other.to_string_lossy()), "never the folder shown before it");
+    assert_eq!(forgotten["banner"]["keys"], json!(["Locate"]), "twin of the banner before: nothing left to remove: {forgotten}");
+    assert!(!forgotten["library"].as_array().is_some_and(|l| l.contains(&json!("Other"))), "{forgotten}");
     assert!(other.with_file_name("Moved").join("C.tif").exists(), "no file touched");
 }
 
@@ -65,7 +71,7 @@ fn a_folder_refused_shows_its_banner_without_keys() {
 }
 
 #[test]
-fn a_folder_out_of_reach_the_library_kept_no_photo_of_is_said_and_the_folder_shown_stays() {
+fn a_folder_out_of_reach_the_library_kept_no_photo_of_shows_its_banner_over_an_empty_gallery() {
     let root = Root::new("reach-unknown");
     common::roll(&root, &["A.tif"]);
     let ghost = root.scans().parent().unwrap().join("Ghost");
@@ -74,10 +80,24 @@ fn a_folder_out_of_reach_the_library_kept_no_photo_of_is_said_and_the_folder_sho
     oni_library::places::Places { version: oni_library::places::VERSION, places: vec![place] }.save(&root.support()).unwrap();
     let unknown = root.scans().parent().unwrap().join("Unknown");
     let (ghost, unknown) = (format!("folder {}", ghost.display()), format!("folder {}", unknown.display()));
-    common::run(&root, &["wait 2000", &unknown, "wait 800", "state unknown", &ghost, "wait 1200", "state ghost"], &[]);
+    // The format's sheet the library file brings on a first launch put away first, as it would cover the banner's keys.
+    let steps = [
+        "wait 2000", "click migration-commit 0.5 0.5", "wait 300", &unknown, "wait 800", "state unknown", &ghost, "wait 1200", "state ghost",
+        "click reach-unlist 0.5 0.5", "wait 800", "state unlisted",
+    ];
+    common::run(&root, &steps, &[]);
     for n in ["unknown", "ghost"] {
         let state = root.state(n);
-        assert!(state["banner"].is_null() && state["notice"].as_str().is_some_and(|s| s.starts_with("Not found:")), "{n}: {state}\n{}", root.said());
-        assert_eq!(state["shown_photos"], json!(["A.tif"]), "{n}: the folder shown stays");
+        assert_eq!(state["banner"]["title"], "Folder Not Found", "{n}: {state}\n{}", root.said());
+        let said = state["banner"]["message"].as_str().unwrap_or_default();
+        assert!(said.ends_with("Its settings travel with its files.") && !said.contains("thumbnails"), "{n}: no thumbnail promised: {said}");
+        assert_eq!(state["shown_photos"], json!([]), "{n}: what is left of it, nothing");
+        assert!(state["notice"].is_null() && state["empty"].is_null(), "{n}: the banner says it alone: {state}");
     }
+    assert_eq!(root.state("unknown")["banner"]["keys"], json!(["Locate"]), "a folder the library never listed");
+    assert_eq!(root.state("ghost")["banner"]["keys"], json!(["Locate", "Unlist"]), "twin: one it lists is offered Remove from Library");
+    let unlisted = root.state("unlisted");
+    assert_eq!(unlisted["banner"]["keys"], json!(["Locate"]), "taken off the library: {unlisted}\n{}", root.said());
+    let kept = oni_library::places::Places::load(&root.support()).map(|l| l.places.into_iter().map(|p| p.path).collect::<Vec<_>>());
+    assert!(kept.is_some_and(|k| !k.iter().any(|p| p.ends_with("Ghost"))), "the library file no longer lists it");
 }

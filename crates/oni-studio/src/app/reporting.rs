@@ -24,7 +24,7 @@ pub struct Report {
 
 impl Studio {
     pub fn open_report(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let field = cx.new(|cx| Field::lines("", SharedString::from(tr("Report a Bug or Give Feedback")), 6, window, cx));
+        let field = cx.new(|cx| Field::lines("", SharedString::from(tr("Report a Bug or Give Feedback")), 6, window, cx).limited(report::MESSAGE_LIMIT));
         window.focus(&field.focus_handle(cx), cx);
         // The field's edits followed while it lives, so Send takes a press as soon as a word is typed.
         cx.subscribe(&field, |_, _, _: &Edited, cx| cx.notify()).detach();
@@ -45,7 +45,7 @@ impl Studio {
 
     fn send_report(&mut self, cx: &mut Context<Self>) {
         let Some(field) = &self.report.message else { return };
-        let message: String = field.read(cx).text().chars().take(report::MESSAGE_LIMIT).collect();
+        let message = field.read(cx).text().to_string();
         if message.trim().is_empty() || self.report.sending {
             return;
         }
@@ -96,7 +96,7 @@ impl Studio {
         let mut card = ds::sheet().w(px(theme::NOTICE_WIDTH)).id("report-card").child(ds::title(title));
         let commit_word = if r.sent { tr("Done") } else if r.sending { tr("Sending…") } else { tr("Send") };
         let can = r.sent || (!r.sending && !field.read(cx).text().is_empty());
-        let commit = ds::key_as("report-send", commit_word, Tone::Accent, Height::Regular).when(!can, |k| k.opacity(theme::DISABLED));
+        let commit = ds::key_when("report-send", commit_word, Tone::Accent, Height::Regular, can);
         let commit = commit.when(can, |k| k.on_click(cx.listener(|this, _e, _w, cx| if this.report.sent { this.close_report(cx) } else { this.send_report(cx) })));
         let mut foot = div().flex().items_center().gap(px(theme::SPACE_SM));
         if r.sent {

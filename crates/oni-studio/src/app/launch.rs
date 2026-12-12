@@ -3,7 +3,8 @@
 
 use crate::app::instance::{self, Held, Instance};
 use oni_engine::migration::{self, Brought};
-use std::path::PathBuf;
+use oni_engine::preferences::{OPENED_FOLDER, Preferences};
+use std::path::{Path, PathBuf};
 
 /// A folder the environment names, else the app's own; named back in the environment, so every engine call reading
 /// `system::support` or `system::caches` reaches the same one.
@@ -42,6 +43,15 @@ pub fn folders() -> Option<(PathBuf, PathBuf, Option<Instance>, Brought)> {
         migration::facts::sweep(&swept, &oni_library::index::LibraryIndex::default_path(&oni_engine::system::caches()));
     });
     Some((support, caches, instance, brought))
+}
+
+/// The folder a launch shows, read later off the interface thread: the one it is handed, else the one opened last while
+/// the library holds it or keeps no file; one away or gone shows under its banner, keeping its place.
+pub fn shown(support: &Path, preferences: &Preferences) -> Option<PathBuf> {
+    let named = std::env::args_os().nth(1).map(PathBuf::from);
+    let library = oni_library::places::Places::load(support);
+    let held = |f: &&str| library.as_ref().is_none_or(|l| l.holding(f).is_some());
+    named.or_else(|| preferences.string(OPENED_FOLDER).filter(held).map(PathBuf::from))
 }
 
 /// A scripted run shows no icon in the Dock: the flows launch a dozen at once behind the person's work.

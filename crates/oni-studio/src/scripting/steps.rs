@@ -1,5 +1,7 @@
 //! The steps `script` reads, run in turn on the window's studio and canvas.
 
+mod pointer;
+
 use crate::editor::canvas::CanvasView;
 use crate::scripting::shot;
 use crate::studio::Studio;
@@ -17,9 +19,38 @@ fn drawn(cx: &mut AsyncApp) {
     });
 }
 
+/// Files dropped from the Finder at the window's middle: entered, then let go, as the system tells a drop.
+fn dropped_in(paths: Vec<std::path::PathBuf>, cx: &mut AsyncApp) {
+    cx.update(|cx| {
+        let Some(w) = cx.windows().first().copied() else { return };
+        let _ = w.update(cx, |_, window, cx| {
+            let position = gpui::point(window.viewport_size().width / 2.0, window.viewport_size().height / 2.0);
+            let paths = gpui::ExternalPaths(paths.into_iter().collect());
+            for e in [gpui::FileDropEvent::Entered { position, paths }, gpui::FileDropEvent::Submit { position }] {
+                window.dispatch_event(gpui::PlatformInput::FileDrop(e), cx);
+            }
+        });
+    });
+}
+
+/// The wheel turned once over the middle of the element probed as `name`, its content moved `by` points down.
+fn scrolled(name: &str, by: f32, cx: &mut AsyncApp) {
+    let Some(b) = crate::ds::geom::get(name) else { return };
+    let delta = gpui::ScrollDelta::Pixels(gpui::point(gpui::px(0.0), gpui::px(-by)));
+    let e = gpui::PlatformInput::Scroll(gpui::ScrollEvent { position: b.center(), delta, ..Default::default() });
+    cx.update(|cx| {
+        let Some(w) = cx.windows().first().copied() else { return };
+        let _ = w.update(cx, |_, window, cx| window.dispatch_event(e, cx));
+    });
+}
+
 /// The steps run in turn on the window's studio and canvas.
 pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<CanvasView>, cx: &mut AsyncApp) {
     let pause = |ms: u64, cx: &mut AsyncApp| cx.background_executor().timer(Duration::from_millis(ms));
+    // The steps act on what the launch's folder read lands, as a hand acts on the photos it sees.
+    while !studio.update(cx, |s, cx| s.reached("read", cx)).unwrap_or(true) {
+        pause(20, cx).await;
+    }
     for (i, step) in steps.into_iter().enumerate() {
         drawn(cx);
         crate::scripting::records::rec("step", i as u64);
@@ -131,6 +162,8 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             Step::Mouse(from, to) => crate::app::menus::drag(from, to, cx),
             Step::Click(name, at, n) => crate::app::menus::click_on(&name, at, n, cx),
             Step::DragOn(name, from, to) => crate::app::menus::drag_on(&name, from, to, cx),
+            Step::HoldOn(name, from, to) => pointer::held(&name, from, to, cx),
+            Step::LetGo => pointer::let_go(cx),
             Step::Hover(name, at) => crate::app::menus::hover_on(&name, at, cx),
             Step::Viewport => drop(studio.update(cx, |s, _| eprintln!("viewport {:?}", s.editor.viewport))),
             Step::Size(w, h) => cx.update(|cx| {
@@ -142,16 +175,19 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             Step::ExportSheet => drop(studio.update(cx, |s, cx| s.toggle_export_sheet(cx))),
             Step::Wrapped(0) => drop(studio.update(cx, |s, cx| s.show_wrapped(cx))),
             Step::Wrapped(by) => drop(studio.update(cx, |s, cx| s.wrapped_step(by, cx))),
+            Step::WrappedClock(ms) => drop(studio.update(cx, |s, cx| s.wrapped_clock(ms.map(Duration::from_millis), cx))),
             Step::Welcome => drop(studio.update(cx, |s, cx| s.open_welcome(true, cx))),
             Step::Starter => drop(studio.update(cx, |s, cx| s.show_starter(|_, _| {}, cx))),
             Step::Presets => drop(studio.update(cx, |s, cx| s.open_presets_editor(cx))),
             Step::Log => drop(studio.update(cx, |s, cx| s.show_log(cx))),
             Step::PresetName(name) => drop(studio.update(cx, |s, cx| s.type_preset_name(&name, cx))),
             Step::ExportSet(name, value) => drop(studio.update(cx, |s, cx| s.export_setting(&name, &value, cx))),
-            Step::Stroke(key) => crate::app::menus::stroke(&key, None, cx),
+            Step::Stroke(key, n) => crate::app::menus::strokes(&key, n, cx),
+            Step::Live(name) => crate::app::menus::live(&name, cx),
             Step::Info(which, text) => drop(studio.update(cx, |s, cx| s.type_info(&which, &text, cx))),
             Step::Slide(id, by, alt) => crate::editor::panel::sliding::slide(&id, by, alt, cx).await,
             Step::ScrollOn(id, along, precise) => crate::editor::panel::sliding::scroll_on(&id, along, precise, cx),
+            Step::Scroll(name, by) => scrolled(&name, by, cx),
             Step::Pin => drop(studio.update(cx, |s, cx| s.keep_version(cx))),
             Step::VersionKey(i, add) => drop(studio.update(cx, |s, cx| s.version_chosen(i, add, cx))),
             Step::EditKey(i, add) => drop(studio.update(cx, |s, cx| s.step_key(i, add, cx))),
@@ -191,6 +227,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                 let _ = w.update(cx, |_, window, cx| studio.update(cx, |s, cx| s.context_step(&what, &arg, window, cx)));
             }),
             Step::Folder(path) => drop(studio.update(cx, |s, cx| s.open_folder(std::path::Path::new(&path), cx))),
+            Step::Finder(paths) => dropped_in(paths, cx),
             Step::Unlay(i) => drop(studio.update(cx, |s, cx| s.unlay(i, cx))),
             Step::Filter => {
                 let _ = studio.update(cx, |s, cx| s.cycle_filter(cx));
@@ -288,17 +325,19 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                     let _ = tx.send(());
                 });
                 // gpui presents a window others hide only when AppKit displays its layer, which a resize asks for.
-                cx.update(|cx| {
-                    if let Some(w) = cx.windows().first().copied() {
-                        let _ = w.update(cx, |_, window, _| {
-                            let size = window.viewport_size();
-                            window.resize(gpui::size(size.width, size.height + gpui::px(1.0)));
-                            window.resize(size);
-                        });
-                    }
+                let kept = cx.update(|cx| {
+                    let w = cx.windows().first().copied()?;
+                    let resized = w.update(cx, |_, window, cx| {
+                        let (size, kept) = (window.viewport_size(), pointer::kept(&studio, window, cx));
+                        window.resize(gpui::size(size.width, size.height + gpui::px(1.0)));
+                        window.resize(size);
+                        kept
+                    });
+                    resized.ok().flatten()
                 });
                 let _ = studio.update(cx, |_, cx| cx.notify());
                 let _ = rx.await;
+                drop(kept);
             }
             Step::Close(false) => drop(studio.update(cx, |s, cx| s.close_asks(cx))),
             Step::Close(true) => drop(studio.update(cx, |s, cx| s.close_cancelled(cx))),

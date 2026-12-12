@@ -1,7 +1,6 @@
 //! The centre's card, the gallery's grid or the editor's photo on the canvas's grey, and the status line under it: the
 //! medals that rate what it shows, then what it says of it, or the load under way. The editor's card carries its band of keys.
 
-use crate::ds::icons::icon;
 use crate::ds::{self, Told, mini};
 use crate::studio::Studio;
 use crate::ds::theme::{self, c};
@@ -25,7 +24,7 @@ fn hint(space: &oni_colour::Space) -> &'static str {
 }
 
 /// Small words of the status line.
-fn small(words: impl Into<SharedString>, ink: u32) -> Div {
+fn small(words: impl Into<SharedString>, ink: theme::Colour) -> Div {
     div().text_size(px(theme::CAPTION_SIZE)).text_color(c(ink)).whitespace_nowrap().child(words.into())
 }
 
@@ -66,8 +65,11 @@ impl Studio {
         alone.then(|| tr("Select All ({}) to edit the whole roll").replacen("{}", &chord, 1))
     }
 
-    /// The open photo's name, place and size; in the gallery the photos shown or the count selected.
-    fn status_words(&self, cx: &Context<Self>) -> String {
+    /// The open photo's name, place and size; in the gallery the photos shown, the one selected or the count selected.
+    pub(crate) fn status_words(&self, cx: &Context<Self>) -> String {
+        if let Some(words) = self.together_words().filter(|_| self.editing) {
+            return words;
+        }
         if self.editing {
             let stem = std::path::Path::new(self.path()).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
             let (number, count) = self.place(self.index);
@@ -80,9 +82,19 @@ impl Studio {
             }
             return words;
         }
-        match self.selected.len() {
-            0 => trn("{n} photo", "{n} photos", self.shown().len() as u64),
-            n => trn("{n} selected", "{n} selected", n as u64),
+        let shown = self.shown();
+        let one = self.selected.first().and_then(|&i| self.paths.get(i)).filter(|_| self.selected.len() == 1 && !self.gallery.trash_open);
+        let words = match (self.selected.len(), one) {
+            (0, _) => trn("{n} photo", "{n} photos", shown.len() as u64),
+            // One photo picked is named, as the editor names the open one.
+            (_, Some(path)) => oni_library::paths::name(path),
+            (n, None) => trn("{n} selected", "{n} selected", n as u64),
+        };
+        let away = shown.iter().filter(|&&i| self.paths.get(i).is_some_and(|p| self.gallery.away.contains_key(p))).count();
+        match away {
+            0 => words,
+            _ if self.gallery.trash_open => words,
+            n => format!("{words} · {}", trn("{n} original missing", "{n} originals missing", n as u64)),
         }
     }
 
@@ -115,7 +127,9 @@ impl Studio {
         let told = |words: &str, chord: String| words.replacen("{}", &chord, 1);
         let library_tip = if self.editor.library_hidden { tr("Show the Library ({})") } else { tr("Hide the Library ({})") };
         let panel_tip = if self.editor.panel.hidden { tr("Show the Panel ({})") } else { tr("Hide the Panel ({})") };
-        let library = mini("library-toggle", Some("menu-left"), None, true).told(told(library_tip, format!("{}[", keys.option_command))).on_click(cx.listener(|this, _e, _w, cx| {
+        // Over the photo's ground a mini key keeps the keycap's face, which the flat one's light grey would lose.
+        let mini = |id: &'static str, glyph: &'static str, enabled: bool| mini(id, Some(glyph), None, enabled).bg(c(theme::KEYCAP));
+        let library = mini("library-toggle", "menu-left", true).told(told(library_tip, format!("{}[", keys.option_command))).on_click(cx.listener(|this, _e, _w, cx| {
             this.editor.library_hidden = !this.editor.library_hidden;
             cx.notify();
         }));
@@ -125,23 +139,54 @@ impl Studio {
         let zoom = if enlarged { oni_i18n::tr!("{zoom} · preview", zoom = zoom) } else { zoom };
         let zoom = div().id("zoom-readout").child(small(zoom, theme::TEXT));
         let zoom = zoom.when(enlarged, |d| d.told(tr("Enlarged from its preview: the grain and sharpness are not the file’s own")));
-        let out = mini("zoom-out", Some("minus"), None, can_out).told(told(tr("Zoom Out ({})"), format!("{}−", keys.command)));
+        let out = mini("zoom-out", "minus", can_out).told(told(tr("Zoom Out ({})"), format!("{}−", keys.command)));
         let out = out.when(can_out, |d| d.on_click(cx.listener(|this, _e, _w, cx| this.zoom_step(-1, cx))));
-        let into = mini("zoom-in", Some("plus"), None, can_in).told(told(tr("Zoom In ({})"), format!("{}+", keys.command)));
+        let into = mini("zoom-in", "plus", can_in).told(told(tr("Zoom In ({})"), format!("{}+", keys.command)));
         let into = into.when(can_in, |d| d.on_click(cx.listener(|this, _e, _w, cx| this.zoom_step(1, cx))));
-        let panel = mini("panel-toggle", Some("menu-right"), None, true).told(told(panel_tip, format!("{}]", keys.option_command))).on_click(cx.listener(|this, _e, _w, cx| {
+        let panel = mini("panel-toggle", "menu-right", true).told(told(panel_tip, format!("{}]", keys.option_command))).on_click(cx.listener(|this, _e, _w, cx| {
             this.editor.panel.hidden = !this.editor.panel.hidden;
             cx.notify();
         }));
-        let right = div().flex().items_center().gap(px(theme::SPACE_SM)).child(zoom).child(out).child(into);
+        let right = div().relative().flex().items_center().gap(px(theme::SPACE_SM)).child(zoom).child(out).child(into).child(ds::geom::probe(ZOOM));
         let chip = self.renderer.proof.lock().ok().map(|p| p.space.clone()).map(|space| {
-            let chip = div().id("profile-chip").flex().items_center().gap(px(theme::SPACE_XS)).cursor_pointer().child(small(space.title(), theme::TEXT).text_size(px(theme::LABEL_SIZE)));
-            let chip = chip.child(small(format!("· {}", hint(&space)), theme::TEXT_SECONDARY).text_size(px(theme::LABEL_SIZE))).child(icon("chevron-down", 10.0, theme::TEXT_SECONDARY));
-            let chip = chip.relative().child(crate::ds::geom::probe(crate::export::profiles::CHIP)).told(tr("Colour space, shared by the canvas and the export"));
+            let open = self.export.sheet.chooser.is_some();
+            let chip = ds::menu::chip(crate::export::profiles::CHIP, space.title(), hint(&space), open, true);
+            let laid = |name: &str| ds::geom::get(name).map(|b| (f32::from(b.left()), f32::from(b.right())));
+            let room = chip_room(laid(BAND), laid("library-toggle"), laid(ZOOM));
+            let chip = chip.when_some(room, |d, room| d.max_w(px(room)));
+            let chip = chip.told(tr("Colour space, shared by the canvas and the export"));
             let chip = chip.on_click(cx.listener(|this, _e, window, cx| this.toggle_space_chip(window, cx)));
             div().absolute().inset_0().flex().items_center().justify_center().child(chip)
         });
         let band = band.children(chip).children(self.space_chooser(cx)).child(library).child(div().flex_1()).child(right);
-        band.child(div().w(px(theme::SPACE_MD))).child(panel)
+        band.child(div().w(px(theme::SPACE_MD))).child(panel).child(ds::geom::probe(BAND))
+    }
+}
+
+/// The canvas's band and its zoom keys, as the colour-space chip reads where they were laid.
+const BAND: &str = "canvas-band";
+const ZOOM: &str = "canvas-zoom";
+
+/// The colour-space chip's widest, centred on the band between the library's key and the zoom's readout, a gap off each,
+/// narrowed alike on both sides where one leaves less room; none until all three were laid.
+fn chip_room(band: Option<(f32, f32)>, library: Option<(f32, f32)>, zoom: Option<(f32, f32)>) -> Option<f32> {
+    let (((left, right), (_, start)), (end, _)) = band.zip(library).zip(zoom)?;
+    let middle = (left + right) / 2.0;
+    let half = (middle - start - theme::SPACE_SM).min(end - theme::SPACE_SM - middle);
+    Some((2.0 * half).max(0.0).floor())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::chip_room;
+
+    #[test]
+    fn the_chip_narrows_alike_on_both_sides_to_the_nearer_key() {
+        // A band 0 to 600, its library key ending at 40 and the zoom starting at 420: the zoom is nearer the middle.
+        assert_eq!(chip_room(Some((0.0, 600.0)), Some((8.0, 40.0)), Some((420.0, 560.0))), Some(224.0));
+        // Twin: the zoom further out, the library key is the nearer and gives the room.
+        assert_eq!(chip_room(Some((0.0, 600.0)), Some((8.0, 40.0)), Some((580.0, 590.0))), Some(504.0));
+        assert_eq!(chip_room(Some((0.0, 100.0)), Some((8.0, 60.0)), Some((70.0, 90.0))), Some(0.0), "no room is none, never less");
+        assert_eq!(chip_room(None, Some((8.0, 40.0)), Some((420.0, 560.0))), None, "the band not laid yet caps nothing");
     }
 }

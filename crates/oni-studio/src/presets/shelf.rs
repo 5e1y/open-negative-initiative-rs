@@ -36,10 +36,10 @@ impl Shelf {
 }
 
 /// A card's face and ink: its tint, and the ink its tint reads in.
-pub fn tinted(tint: Tint) -> (u32, u32) {
+pub fn tinted(tint: Tint) -> (theme::Colour, theme::Colour) {
     let byte = |v: f64| (v.clamp(0.0, 1.0) * 255.0).round() as u32;
     let [r, g, b] = tint.components().map(byte);
-    ((r << 24) | (g << 16) | (b << 8) | 0xff, if tint.wants_dark_ink() { theme::MEDAL_INK } else { theme::SELECTED })
+    (theme::Colour::fixed((r << 24) | (g << 16) | (b << 8) | 0xff), if tint.wants_dark_ink() { theme::MEDAL_INK } else { theme::WHITE })
 }
 
 impl Studio {
@@ -117,9 +117,7 @@ impl Studio {
         }
         self.shelf.hovered = None;
         self.store.apply_preset(&preset, &targets, None);
-        if let Some(failure) = self.store.failure.take() {
-            self.notice.set(Some(failure));
-        }
+        self.failure_told("");
         if oni_core::parameters::auto_balances(&preset.parameters) {
             self.balance_each(targets.clone(), cx);
         }
@@ -165,7 +163,7 @@ impl Studio {
                 let Ok(outcomes) = outcomes else { return cx.notify() };
                 let measure = |path: &str, _: &PipelineSettings| outcomes.get(path).cloned();
                 if let Some(refused) = this.store.auto_balance(&targets, Strategy::Each, Auto::Neutral, &measure) {
-                    this.notice.set(Some(refused));
+                    this.notice.tell("", refused);
                 }
                 this.laid_on(&targets, cx);
             });

@@ -36,6 +36,9 @@ fn a_film_under_the_hand_shows_on_the_photo_unwritten_and_only_a_pick_of_another
     let menu = |n: &str| root.state(n)["stock_menu"].clone();
     let (opened, dropped, lit) = (menu("opened"), menu("dropped"), menu("lit"));
     assert_eq!((opened["own_film"].as_str(), opened["list"].clone()), (Some(neutral), Value::Null), "a new digital photo stands on the neutral film");
+    let canister = number(&root.state("opened")["probes"]["stock-canister"][3]);
+    assert_eq!(canister, 32.0, "the film's canister at a kit piece's side, leaving its name the card's room");
+    assert_ne!(canister, 64.0, "twin: the canister drawn large would cut the film's name short");
     assert_eq!(dropped["list"], "film.stock", "Change drops the films");
     assert!(number(&menu("sought")["laid"]) >= 1.0 && number(&menu("sought")["laid"]) < number(&dropped["laid"]), "the words leave fewer films");
     assert_eq!((lit["lit"].as_str(), lit["shown_film"].as_str()), (Some(portra), Some(portra)), "the film under the hand is what renders");

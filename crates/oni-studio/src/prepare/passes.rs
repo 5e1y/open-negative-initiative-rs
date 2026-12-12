@@ -1,6 +1,8 @@
 //! Prepare's RGB Passes: the roll's files grouped by threes in their pass order from
 //! an offset, each triplet's lead the frame measured, its passes joined to it as the roll lands and kept off the gallery.
 
+pub(crate) mod reorder;
+
 use crate::ds;
 use crate::ds::theme::{self, c, px};
 use crate::studio::Studio;
@@ -62,10 +64,11 @@ impl Studio {
     /// The first triplet's files read alone off this thread; the order their light fits is laid while the hand moved none.
     pub fn read_pass_order(&mut self, cx: &mut Context<Self>) {
         self.read_captures(cx);
-        let Some(first) = self.grouping().and_then(|g| g.frames.into_iter().next()) else { return };
-        let folder = oni_library::paths::parent(&first.lead);
         let asked = self.pass_order();
-        let files: Vec<String> = asked.channels().iter().map(|c| oni_library::paths::join(&folder, first.passes.name(*c))).collect();
+        let files = match self.grouping() {
+            Some(g) if !g.frames.is_empty() => first_files(&g, asked),
+            _ => return,
+        };
         let (tx, rx) = futures::channel::oneshot::channel();
         let read = move || files.iter().map(|f| oni_engine::passes::shares(f)).collect::<Option<Vec<_>>>();
         let _ = std::thread::Builder::new().name("passes".into()).spawn(move || drop(tx.send(read())));
@@ -109,19 +112,9 @@ impl Studio {
     pub fn passes_section(&self, cx: &Context<Self>) -> Vec<AnyElement> {
         let Some(g) = self.grouping() else { return Vec::new() };
         let held = self.pass_order();
-        let orders = PassOrder::ALL.into_iter().map(|order| {
-            let id = SharedString::from(format!("pass-order-{}", order.label()));
-            ds::segment(id, order.label(), order == held).flex_1().on_click(cx.listener(move |this, _e, _w, cx| {
-                if !this.prepare.busy() {
-                    this.prepare.digitised.order = Some(order);
-                    this.save_draft(cx);
-                    cx.notify();
-                }
-            }))
-        });
         let help = crate::help::notes::mark("help-pass-order", "Pass order", None);
         let title = div().flex().items_center().gap(px(theme::SPACE_SM)).font_weight(gpui::FontWeight::SEMIBOLD).child(tr("Pass order")).children(help);
-        let order = div().flex().flex_col().gap(px(theme::SPACE_XS)).child(title).child(ds::segmented().children(orders));
+        let order = div().flex().flex_col().gap(px(theme::SPACE_XS)).child(title).child(self.pass_reorder(&first_files(&g, held), held, cx));
         let free = !self.prepare.busy();
         let shift = ds::flat("pass-shift", None, tr("Shift by One File"), false, free).when(free, |k| {
             k.on_click(cx.listener(|this, _e, _w, cx| {
@@ -136,6 +129,13 @@ impl Studio {
         let caution = (!remark.is_empty()).then(|| caution(tr("Check the grouping"), remark).into_any_element());
         [order.into_any_element(), grouping.into_any_element()].into_iter().chain(caution).collect()
     }
+}
+
+/// The first triplet's files in capture order, each the band `order` reads it as.
+fn first_files(g: &Grouping, order: PassOrder) -> Vec<String> {
+    let Some(first) = g.frames.first() else { return Vec::new() };
+    let folder = oni_library::paths::parent(&first.lead);
+    order.channels().iter().map(|c| oni_library::paths::join(&folder, first.passes.name(*c))).collect()
 }
 
 /// What a step asks to check: the warning's triangle beside its title, the reason under it.

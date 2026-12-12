@@ -74,7 +74,7 @@ fn tab(id: SharedString, on: bool, enabled: bool) -> Stateful<Div> {
     let item = match (on, enabled) {
         (_, false) => item.opacity(theme::DISABLED),
         (true, true) => item.cursor_pointer(),
-        (false, true) => item.cursor_pointer().opacity(theme::IDLE).hover(|s| s.opacity(1.0)).on_click(|_e, _w, _cx| crate::app::clicks::press()),
+        (false, true) => item.cursor_pointer().opacity(theme::pick(theme::IDLE)).hover(|s| s.opacity(1.0)).on_click(|_e, _w, _cx| crate::app::clicks::press()),
     };
     item.child(seat(id.clone(), on)).child(geom::probe(id.to_string()))
 }
@@ -150,7 +150,7 @@ fn paint_pill(b: Bounds<Pixels>, window: &mut Window) {
     let corners = Corners::all(radius);
     let cast = BoxShadow { color: c(theme::RAISE_SHADOW), offset: point(px(0.0), px(theme::RAISE_DROP)), blur_radius: px(theme::RAISE_BLUR), spread_radius: px(0.0), inset: false };
     window.paint_drop_shadows(b, corners, &[cast]);
-    let (sheen, shade) = (mixed(theme::PILL, 1.0, theme::RAISE_SHEEN), mixed(theme::PILL, 0.0, theme::RAISE_SHADE));
+    let (sheen, shade) = (mixed(theme::PILL, 1.0, theme::pick(theme::RAISE_SHEEN)), mixed(theme::PILL, 0.0, theme::RAISE_SHADE));
     let face: Background = linear_gradient(180.0, linear_color_stop(sheen, 0.0), linear_color_stop(shade, 1.0));
     window.paint_quad(quad(b, corners, face, px(1.0), c(theme::RAISE_EDGE), BorderStyle::Solid));
     let end = px((f32::from(radius) * theme::RAISE_LIGHT_END).round());
@@ -159,7 +159,7 @@ fn paint_pill(b: Bounds<Pixels>, window: &mut Window) {
 }
 
 /// `fill` moved `share` of the way toward white (1) or black (0), its alpha kept.
-pub fn mixed(fill: u32, toward: f32, share: f32) -> Hsla {
+pub fn mixed(fill: theme::Colour, toward: f32, share: f32) -> Hsla {
     let a: gpui::Rgba = c(fill).into();
     let m = |v: f32| v + (toward - v) * share;
     gpui::Rgba { r: m(a.r), g: m(a.g), b: m(a.b), a: a.a }.into()

@@ -50,7 +50,7 @@ impl Studio {
                 }
                 Err(e) => {
                     let (folder, cause) = (paths::name(&inside), refusal::cause(&e));
-                    this.notice.set(Some(oni_i18n::tr!("The folder could not be made inside “{folder}”: {cause}.", folder = folder, cause = cause)));
+                    this.notice.tell(tr("New Folder"), oni_i18n::tr!("The folder could not be made inside “{folder}”: {cause}.", folder = folder, cause = cause));
                     cx.notify();
                 }
             });
@@ -64,16 +64,16 @@ impl Studio {
         let open = self.gallery.sides.nav.as_mut().and_then(|n| n.renaming.take()).map(|(p, _)| p);
         cx.notify();
         let name = typed.trim();
-        if open.as_deref() != Some(from) || name.is_empty() || name == paths::name(from) || self.busy_said() {
+        if open.as_deref() != Some(from) || name.is_empty() || name == paths::name(from) || self.busy_said(tr("Rename")) {
             return;
         }
         // A separator would move the folder rather than name it, a leading dot would hide it.
         if let Some(why) = oni_library::names::refused(name, Platform::THIS) {
-            self.notice.set(Some(why));
+            self.notice.tell(tr("Rename"), why);
             return;
         }
         if let Some(e) = self.store.flush() {
-            self.notice.set(Some(oni_i18n::tr!("The folder was not renamed, as the open photo's settings could not be saved: {error}", error = e)));
+            self.notice.tell(tr("Rename"), oni_i18n::tr!("The folder was not renamed, as the open photo's settings could not be saved: {error}", error = e));
             return;
         }
         if self.paths.iter().any(|p| paths::holds(from, p)) {
@@ -100,8 +100,9 @@ impl Studio {
             Err(e) => this.told_in(tr("Rename"), refusal::rename_refused(&e, Platform::THIS), None),
             Ok(()) => {
                 let moves = [Move { from: old.clone(), to: new.clone() }];
-                let followed = this.nav_followed(&old, &new);
-                this.notice.set(followed);
+                if let Some(failed) = this.nav_followed(&old, &new) {
+                    this.notice.tell(tr("Something Went Wrong"), failed);
+                }
                 // A move made outside the history: its steps follow, so an undo reaches the files where they are.
                 this.store.follow_history(&moves);
                 this.store.forget_measured();

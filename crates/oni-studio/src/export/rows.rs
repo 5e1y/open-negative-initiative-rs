@@ -64,7 +64,7 @@ impl Studio {
             None => purposes()[4].to_string(),
         };
         let edited = self.export.sheet.edited_in.as_ref().map(|edited_in| {
-            let (title, batch) = (edited_in.title(), self.targets().len() > 1);
+            let (title, batch) = (edited_in.title(), self.export_targets().len() > 1);
             match (edited_in == space, batch) {
                 (true, false) => oni_i18n::tr!("This photo was edited in {edited}, the space the export writes.", edited = title),
                 (true, true) => oni_i18n::tr!("These photos were edited in {edited}, the space the export writes.", edited = title),

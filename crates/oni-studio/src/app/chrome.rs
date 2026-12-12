@@ -211,8 +211,9 @@ impl Chrome {
 
 impl Studio {
     /// The chrome laid as a frame begins: the bar's words measured again in a new language, the window grown once the
-    /// starter gives way, the frames asked while the export travels, and Paste All's reach on the open photo's roll.
+    /// starter gives way, the frames asked while the export travels, and Paste All's reach on the copy the system's board holds.
     pub fn lay_chrome(&mut self, window: &mut Window) {
+        self.board_in();
         crate::app::mode_rings::forget();
         if self.chrome.fit.language != Some(oni_i18n::current()) {
             self.chrome.fit = Fit::read(window, Studio::wrapped_title());

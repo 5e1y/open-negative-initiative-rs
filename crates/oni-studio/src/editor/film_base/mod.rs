@@ -159,7 +159,7 @@ impl Studio {
                         this.lay_roll(&reference, outcome, step, cx);
                     }
                     Some(_) => {}
-                    None => this.notice.set(Some(reader::said(tr("Nothing could be read there: click inside the photo, on bare film.")))),
+                    None => this.notice.tell(tr("Pick the Film Base"), reader::said(tr("Nothing could be read there: click inside the photo, on bare film."))),
                 }
                 cx.notify();
             });

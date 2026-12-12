@@ -61,7 +61,7 @@ impl Studio {
         self.projects.due = brought.projects_due;
         self.gallery.sides.places_due = brought.places_due;
         if let Some(notice) = brought.notice {
-            self.notice.set(Some(tr(notice).to_string()));
+            self.notice.tell(tr("Favourites and Projects"), tr(notice));
         }
         self.migrate(brought.tell, cx);
         self.watch_volumes(cx);
@@ -97,8 +97,9 @@ impl Studio {
             Some(index.all())
         });
         cx.spawn(async move |this, cx| {
-            let Some(rows) = read.await else { return };
+            let rows = read.await;
             let _ = this.update(cx, |this, cx| {
+                let Some(rows) = rows else { return this.notice.tell(tr("Something Went Wrong"), tr("The library index cannot be opened")) };
                 this.projects.trashed = oni_library::index::trashed(&rows).into_iter().map(|e| e.path).collect();
                 this.projects.rows = rows;
                 cx.notify();
@@ -116,7 +117,7 @@ impl Studio {
         }
         self.projects.file.projects = carried;
         if let Err(e) = project::save(&self.support, &self.projects.file) {
-            self.notice.set(Some(oni_i18n::tr!("The projects could not be saved: {error}", error = e)));
+            self.notice.tell(tr("Something Went Wrong"), oni_i18n::tr!("The projects could not be saved: {error}", error = e));
         }
     }
 
@@ -150,7 +151,7 @@ impl Studio {
             return false;
         }
         let refused = if self.projects.due { tr(oni_engine::migration::NOT_BROUGHT).to_string() } else { oni_library::state::left_newer().to_string() };
-        self.notice.set(Some(refused));
+        self.notice.tell(tr("Something Went Wrong"), refused);
         cx.notify();
         true
     }
@@ -158,7 +159,7 @@ impl Studio {
     /// The projects' file written, a refusal said.
     pub(crate) fn projects_saved(&mut self) {
         if let Err(e) = project::save(&self.support, &self.projects.file) {
-            self.notice.set(Some(oni_i18n::tr!("The projects could not be saved: {error}", error = e)));
+            self.notice.tell(tr("Something Went Wrong"), oni_i18n::tr!("The projects could not be saved: {error}", error = e));
         }
     }
 
@@ -194,7 +195,7 @@ impl Studio {
         self.projects.open = stands(&self.projects.open, &self.projects.file.projects);
         self.projects.showing = stands(&self.projects.showing, &self.projects.file.projects);
         if let Err(e) = project::save(&self.support, &self.projects.file) {
-            self.notice.set(Some(oni_i18n::tr!("The projects could not be saved: {error}", error = e)));
+            self.notice.tell(tr("Something Went Wrong"), oni_i18n::tr!("The projects could not be saved: {error}", error = e));
         }
         self.relist();
         cx.notify();
@@ -224,7 +225,7 @@ impl Studio {
         self.projects.open = Some(id);
         let listed = self.project_paths(id);
         if listed.is_empty() {
-            self.notice.set(Some(tr("No Photos in a Project").to_string()));
+            self.notice.tell(tr("No Photos in a Project"), "");
             return cx.notify();
         }
         self.back(cx);
@@ -284,7 +285,11 @@ impl Studio {
                 trn("One was already in it.", "{n} were already in it.", already as u64)
             ),
         };
-        self.notice.set(Some(said.replace("{project}", &project)));
+        let said = said.replace("{project}", &project);
+        match joined.added {
+            0 => self.notice.tell(tr("Add to Project"), said),
+            _ => self.told_step(tr("Add to Project"), said),
+        }
     }
 
     /// Remove from Project: the photos picked leave the project the column picks, said with where one still shows.
@@ -302,7 +307,7 @@ impl Studio {
             cx,
         );
         if !said.is_empty() {
-            self.notice.set(Some(said));
+            self.told_step(tr("Remove from Project"), said);
         }
     }
 

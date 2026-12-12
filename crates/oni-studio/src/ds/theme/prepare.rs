@@ -1,5 +1,7 @@
 //! Prepare the Roll's tokens: the stock's card, the window step's card, and the measure's screens.
 
+use super::Colour;
+
 /// A stock's canister on its card, square.
 pub const STOCK_CANISTER: f32 = 32.0;
 /// The most frames the window step's rail ticks one by one.
@@ -14,7 +16,7 @@ pub const ROLL_SHARE: f32 = 0.5;
 /// A line on the glass, and its scanlines: black at 35 % every 3 points.
 pub const CRT_LABEL_SIZE: f32 = 12.0;
 pub const SCANLINE_PITCH: f32 = 3.0;
-pub const SCANLINE: u32 = 0x00000059;
+pub const SCANLINE: Colour = Colour::fixed(0x00000059);
 /// A histogram in phosphor: the area under its edge, the frames before fading from this, the roll's ends and what lies
 /// past them dimmed; its edge's core and its far and near halos, width and strength.
 pub const CRT_AREA: f32 = 0.14;

@@ -62,6 +62,9 @@ impl Studio {
         if self.stock_sheet_open() {
             self.close_stocks(cx);
         }
+        if self.editor.copying.rows.is_some() {
+            self.close_copy(cx);
+        }
         cx.notify();
     }
 
@@ -233,6 +236,11 @@ impl Studio {
 
     fn remember(&mut self, key: &str, value: Value) {
         let _ = self.preferences().set(key, value);
+    }
+
+    /// The Sharing switch as the sheet shows it, read from the preferences it holds; none while it is closed.
+    pub fn sharing_shown(&self) -> Option<bool> {
+        self.settings_sheet.prefs.as_ref().map(Preferences::export_invite)
     }
 
     /// The preferences Settings holds, read from the disk when it holds none: every choice it shows is written through

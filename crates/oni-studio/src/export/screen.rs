@@ -69,7 +69,8 @@ impl Studio {
     /// The first photo's pixels once framed, the full frame a size typed caps: the open photo's as the canvas holds it,
     /// else the first line's as read.
     pub(crate) fn export_full(&self, cx: &Context<Self>) -> Option<(f64, f64)> {
-        if self.editing { self.export_kept_size(cx) } else { self.first_size() }
+        let open = self.editing && self.export_targets().first().is_some_and(|p| p == self.path());
+        if open { self.export_kept_size(cx) } else { self.first_size() }
     }
 
     /// The open photo's pixels once framed.
@@ -80,7 +81,7 @@ impl Studio {
 
     /// The file's name under the title, or what a batch or a contact sheet asks next.
     fn export_subtitle(&self) -> String {
-        let targets = self.targets();
+        let targets = self.export_targets();
         match targets.len() {
             n if n > 1 && self.on_contact_sheet() => oni_i18n::tr!("{count} photos on one contact sheet. You will be asked for its name.", count = n),
             n if n > 1 => oni_i18n::tr!("{count} photos. You will be asked for a folder; each file takes the name under its preview.", count = n),
@@ -120,7 +121,7 @@ impl Studio {
         let pixels = (SharedString::from(tr("Pixels")), SharedString::from(pixels.unwrap_or_else(|| "—".into())));
         let bits = (SharedString::from(tr("Bit depth")), SharedString::from(oni_engine::export::bits(s.format())));
         let exif = ds::caption(tr("EXIF as set beside each photo; nothing of the scanner unless left there"));
-        let count = self.targets().len();
+        let count = self.export_targets().len();
         let weight = (!self.on_contact_sheet()).then(|| {
             let label = if count > 1 { tr("Estimated total size") } else { tr("Estimated size") };
             (SharedString::from(label), SharedString::from(oni_engine::export::weight(self.export.sheet.weight.weighed, count)))

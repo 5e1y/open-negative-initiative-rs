@@ -128,7 +128,7 @@ impl Studio {
             let Ok(Some(cause)) = heard.await else { return };
             let said = oni_i18n::trn("One frame's preparation could not be saved: {cause}", "{n} frames' preparation could not be saved: {cause}", n);
             let _ = this.update(cx, |this, cx| {
-                this.notice.set(Some(said.replace("{cause}", &crate::editor::reader::said(&cause))));
+                this.notice.tell(oni_i18n::tr("Prepare the Roll"), said.replace("{cause}", &crate::editor::reader::said(&cause)));
                 cx.notify();
             });
         })

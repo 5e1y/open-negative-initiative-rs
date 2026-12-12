@@ -18,9 +18,10 @@ fn near(a: f64, b: f64) -> bool {
 #[test]
 fn a_notice_rests_at_its_view_s_bottom_right_and_leaves_after_its_stay() {
     let root = Root::new("notice-life");
-    common::roll(&root, &["A.tif"]);
-    let gone = format!("folder {}", root.scans().parent().unwrap().join("Gone").display());
-    common::run(&root, &["wait 2000", &gone, "wait 600", "state come", "wait 4000", "state half", "wait 4500", "state left"], &[]);
+    // A photo of a roll never prepared: Edit says to prepare it first, in a notice.
+    std::fs::create_dir_all(root.scans()).unwrap();
+    oni_fixtures::tiff::linear_tiff(&root.scans().join("A.tif"), 96, 64, 0.8);
+    common::run(&root, &["wait 2000", "edit", "wait 600", "state come", "wait 4000", "state half", "wait 4500", "state left"], &[]);
 
     let come = root.state("come");
     assert!(come["notice"].is_string(), "the notice stands: {}", root.said());

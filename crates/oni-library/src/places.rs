@@ -7,6 +7,12 @@ use crate::state::{self, Read};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
+mod identity;
+mod import;
+
+pub use identity::{Identify, Lead, place, system};
+pub use import::{imported, listable};
+
 /// Moved at every change of the file's shape; a newer one is shown and never written.
 pub const VERSION: i64 = 1;
 
@@ -130,12 +136,34 @@ impl Places {
         true
     }
 
+    /// A folder the import found: kept only where it neither lies under a folder of the library nor holds
+    /// one, so no folder a person keeps is folded under another; whether it was kept.
+    pub fn admit_beside(&mut self, path: &str) -> bool {
+        if self.holding(path).is_some() || self.places.iter().any(|p| holds(path, &p.path)) {
+            return false;
+        }
+        self.places.push(Place::at(&paths::normal(path)));
+        true
+    }
+
     /// A library's folder taken off the list, its own spelling first, else the one a case-only rename
     /// outside ONI left behind; nothing on the disk moves. The place as it was known, for an Undo.
     pub fn remove(&mut self, path: &str) -> Option<Place> {
         let spelt = paths::normal(path).into_owned();
         let at = self.places.iter().position(|p| p.path == spelt).or_else(|| self.places.iter().position(|p| same(&p.path, path)))?;
         Some(self.places.remove(at))
+    }
+
+    /// A place `remove` gave back put on the list again, its disk and identity with it, as an Undo lays it; false when
+    /// the list holds it already, under itself or a folder above.
+    pub fn put_back(&mut self, place: Place) -> bool {
+        if !self.admit(&place.path) {
+            return false;
+        }
+        if let Some(last) = self.places.last_mut() {
+            *last = place;
+        }
+        true
     }
 
     /// The folders by their names as the Finder sorts them, as the navigator lists them.
@@ -173,3 +201,5 @@ impl Places {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod identity_tests;

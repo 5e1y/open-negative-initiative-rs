@@ -98,7 +98,7 @@ impl Studio {
         let laid = self.store.lay_balance(targets, strategy, auto, found);
         self.store.defer_rewrites(false);
         if let Ok(Some(failure)) = &laid {
-            self.notice.set(Some(crate::editor::reader::said(failure)));
+            self.notice.tell("", crate::editor::reader::said(failure));
         }
         self.parked_off(targets.to_vec(), cx);
     }

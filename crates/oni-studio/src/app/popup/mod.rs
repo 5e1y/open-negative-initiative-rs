@@ -137,6 +137,8 @@ pub struct Popup {
     pub(crate) serial: u64,
     /// The keys it holds while open.
     pub(crate) focus: FocusHandle,
+    /// The photos a tree row's menu acts on in the editor, whose photo it leaves open.
+    pub(crate) scope: Option<Vec<String>>,
 }
 
 static OPENINGS: AtomicU64 = AtomicU64::new(0);
@@ -144,7 +146,7 @@ static OPENINGS: AtomicU64 = AtomicU64::new(0);
 impl Popup {
     pub(crate) fn new(spot: Spot, entries: Vec<Entry>, cx: &App) -> Popup {
         let serial = OPENINGS.fetch_add(1, Ordering::Relaxed);
-        Popup { spot, entries, lit: None, open: None, sub_lit: None, aim: None, last: None, rest: 0, serial, focus: cx.focus_handle() }
+        Popup { spot, entries, lit: None, open: None, sub_lit: None, aim: None, last: None, rest: 0, serial, focus: cx.focus_handle(), scope: None }
     }
 
     pub fn labels(&self) -> Vec<String> {
@@ -163,10 +165,20 @@ impl Studio {
         self.popup.as_ref().is_some_and(|p| matches!(&p.spot, Spot::Under(f) if f == field))
     }
 
-    pub fn close_popup(&mut self, cx: &mut Context<Self>) {
-        if self.popup.take().is_some() {
+    pub fn close_popup(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.take_popup(window, cx).is_some() {
             cx.notify();
         }
+    }
+
+    /// The menu taken down, the keys it held handed back to the window's root before any line acts, so a field the
+    /// line opens takes them after; a press that put them elsewhere first keeps them there.
+    fn take_popup(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<Popup> {
+        let p = self.popup.take()?;
+        if p.focus.is_focused(window) {
+            window.focus(&self.focus, cx);
+        }
+        Some(p)
     }
 
     /// The line `n` chosen, the menu closed first; an opener shows its submenu instead.
@@ -178,8 +190,9 @@ impl Studio {
         if entry.line.opens {
             return self.popup_open_sub(n, cx);
         }
-        let Some(act) = self.popup.take().and_then(|p| p.entries.into_iter().nth(n)).map(|e| e.act) else { return };
-        self.popup_act(act, window, cx);
+        let Some(p) = self.take_popup(window, cx) else { return };
+        let Some(act) = p.entries.into_iter().nth(n).map(|e| e.act) else { return };
+        self.popup_act_on(p.scope, act, window, cx);
     }
 
     /// The submenu's line `j` chosen, the menu closed first.
@@ -187,20 +200,28 @@ impl Studio {
         let reachable = self.popup.as_ref().and_then(|p| p.sub()).and_then(|s| s.get(j)).is_some_and(|e| !e.line.off);
         let open = self.popup.as_ref().and_then(|p| p.open);
         let (true, Some(o)) = (reachable, open) else { return };
-        let Some(act) = self.popup.take().and_then(|p| p.entries.into_iter().nth(o)).and_then(|e| e.sub.into_iter().nth(j)).map(|e| e.act) else { return };
+        let Some(p) = self.take_popup(window, cx) else { return };
+        let Some(act) = p.entries.into_iter().nth(o).and_then(|e| e.sub.into_iter().nth(j)).map(|e| e.act) else { return };
+        self.popup_act_on(p.scope, act, window, cx);
+    }
+
+    /// `act` on a menu's scope, held as the targets while it runs alone: a sheet it opens keeps what it reads itself.
+    fn popup_act_on(&mut self, scope: Option<Vec<String>>, act: Act, window: &mut Window, cx: &mut Context<Self>) {
+        self.scope = scope;
         self.popup_act(act, window, cx);
+        self.scope = None;
     }
 
     fn popup_act(&mut self, act: Act, window: &mut Window, cx: &mut Context<Self>) {
         match act {
-            Act::Edit => self.edit(cx),
+            Act::Edit => self.edit_scope(cx),
             Act::Reveal => oni_engine::system::reveal_all(&self.targets().iter().map(PathBuf::from).collect::<Vec<_>>()),
             Act::Copy => self.copy_settings(cx),
             Act::Paste => self.paste_settings(window, cx),
             Act::Trash => self.move_to_trash(cx),
             Act::Restore => self.restore(cx),
             Act::Open(folder) => self.open_folder(Path::new(&folder), cx),
-            Act::RevealFolder(folder) => oni_engine::system::reveal(Path::new(&folder)),
+            Act::RevealFolder(folder) => self.reveal_folder(folder, cx),
             Act::Unlist(folder) => self.unlist(&folder, cx),
             Act::Roll(folder, make) => self.make_roll(folder, make, cx),
             Act::Locate(folder) => self.ask_locate(folder, window, cx),
@@ -217,7 +238,9 @@ impl Studio {
             Act::AddTo | Act::Heading => {}
             Act::AddToProject(i) => self.add_to_project(i, cx),
             Act::RemoveFromProject => self.remove_from_project(cx),
+            // The sheet keeps the photos it opened on: a tree row's is written as its sidecar keeps it, the open one left open.
             Act::Export => self.toggle_export_sheet(cx),
+            Act::Reset if self.scope.is_some() => self.reset_scope(),
             Act::Reset => self.reset_targets(cx),
             Act::Filter(pick) => self.filter_pick(pick, cx),
             Act::Mask(line) => self.mask_chosen(line, cx),

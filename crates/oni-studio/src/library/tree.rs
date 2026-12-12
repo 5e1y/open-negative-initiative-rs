@@ -98,9 +98,12 @@ impl Studio {
         nav.remembered = Some(now);
     }
 
-    /// The disks mounted as read: the rows on them answer again, the folders the disk refused are listed anew, and a
-    /// folder shown away on a disk come back is read.
+    /// The disks mounted as read: the rows on them answer again, the folders the disk refused are listed anew, the
+    /// watches made again, as one on a disk away was dropped, and a folder shown away on a disk come back is read.
     pub fn volumes_read(&mut self, volumes: Vec<String>, cx: &mut Context<Self>) {
+        if self.gallery.sides.mounted.as_ref().is_some_and(|m| *m != volumes) {
+            self.rewatch_anew();
+        }
         self.gallery.sides.mounted = Some(volumes);
         if let Some(nav) = self.gallery.sides.nav.as_mut() {
             nav.model.retry();

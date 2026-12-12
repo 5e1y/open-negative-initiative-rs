@@ -55,20 +55,26 @@ impl Studio {
     /// The photos the index holds under `from` looked for at their places under `to` off this thread: the folder follows
     /// once one is recognised there, else a question asks first.
     pub fn check_place(&mut self, from: String, to: String, window: &mut Window, cx: &mut Context<Self>) {
+        self.check_moved(from, to, false, window, cx);
+    }
+
+    /// `check_place`, `volume` when `from` is a disk's root mounted again under another name, which may stand there; a
+    /// check asked again before it answers leaves the earlier one unheard, so a place is followed once.
+    pub(crate) fn check_moved(&mut self, from: String, to: String, volume: bool, window: &mut Window, cx: &mut Context<Self>) {
         if paths::holds(&from, &to) {
-            self.notice.set(Some(oni_i18n::tr!("“{name}” cannot stand in for itself.", name = oni_i18n::named(&paths::name(&from)))));
+            self.notice.tell(tr("Locate"), oni_i18n::tr!("“{name}” cannot stand in for itself.", name = oni_i18n::named(&paths::name(&from))));
             return cx.notify();
         }
-        let (at, there) = (from.clone(), to.clone());
+        let (at, there, turn) = (from.clone(), to.clone(), self.gallery.leads.check());
         let checked = cx.background_executor().spawn(async move {
             let rows: Vec<(String, String)> = index().map(|i| i.under(&at)).unwrap_or_default().into_iter().map(|e| (e.path, e.fingerprint)).collect();
             // A folder back meanwhile stays where it is.
-            let back = rows.iter().any(|(p, _)| Path::new(p).exists()) || Path::new(&at).exists();
+            let back = rows.iter().any(|(p, _)| Path::new(p).exists()) || (!volume && Path::new(&at).exists());
             (!back).then(|| relink::recognised(&rows, &at, &there))
         });
         cx.spawn_in(window, async move |this, cx| {
             let recognised = checked.await;
-            let _ = this.update(cx, |this, cx| this.place_checked(from, to, recognised, cx));
+            let _ = this.update(cx, |this, cx| this.gallery.leads.latest(turn).then(|| this.place_checked(from, to, recognised, cx)));
         })
         .detach();
     }
@@ -76,12 +82,12 @@ impl Studio {
     fn place_checked(&mut self, from: String, to: String, recognised: Option<Recognised>, cx: &mut Context<Self>) {
         let (gone, place) = (oni_i18n::named(&paths::name(&from)), oni_i18n::named(&paths::name(&to)));
         let Some(recognised) = recognised else {
-            self.notice.set(Some(oni_i18n::tr!("“{name}” is there again: it stays where it is.", name = gone)));
+            self.notice.tell(tr("Locate"), oni_i18n::tr!("“{name}” is there again: it stays where it is.", name = gone));
             return cx.notify();
         };
         if recognised.found > 0 {
             let said = trn("{n} photo of {total} recognised in “{place}”: “{gone}” follows it.", "{n} photos of {total} recognised in “{place}”: “{gone}” follows it.", recognised.found as u64);
-            self.notice.set(Some(said.replace("{total}", &recognised.total.to_string()).replace("{place}", &place).replace("{gone}", &gone)));
+            self.notice.tell(tr("Located"), said.replace("{total}", &recognised.total.to_string()).replace("{place}", &place).replace("{gone}", &gone));
             return self.follow_located(from, to, recognised, cx);
         }
         let message = match recognised.total {
@@ -109,11 +115,12 @@ impl Studio {
                 let kept = recognised.other.iter().map(|p| Move { from: p.clone(), to: p.clone() });
                 let moves: Vec<Move> = kept.chain([Move { from: from.clone(), to: to.clone() }]).collect();
                 if let Some(failed) = this.nav_followed(&from, &to) {
-                    this.notice.set(Some(failed));
+                    this.notice.tell(tr("Something Went Wrong"), failed);
                 }
                 this.store.follow_history(&moves);
                 this.store.forget_measured();
                 this.follow(&moves, cx);
+                this.shown_followed(&from, &to, cx);
                 cx.notify();
             });
         })
@@ -155,7 +162,7 @@ impl Studio {
             let forgot = forgot.await;
             let _ = this.update(cx, |this, cx| {
                 match forgot {
-                    Err(why) => this.notice.set(Some(why)),
+                    Err(why) => this.notice.tell(tr("Remove from Library"), why),
                     Ok(()) => {
                         this.forgotten(&folder);
                         this.unreached_forgotten(&folder, cx);
@@ -174,7 +181,9 @@ impl Studio {
         let failed = (nav.library.forget(folder) > 0 && nav.kept).then(|| nav.library.save(&support).err()).flatten();
         nav.model.unfolded.retain(|p| !paths::holds(folder, p));
         nav.facts.retain(|p, _| !paths::holds(folder, p));
-        self.notice.set(failed.map(|e| oni_i18n::tr!("The library cannot be saved: {error}", error = e)));
+        if let Some(e) = failed {
+            self.notice.tell(tr("Something Went Wrong"), oni_i18n::tr!("The library cannot be saved: {error}", error = e));
+        }
         self.remember_folds();
     }
 }

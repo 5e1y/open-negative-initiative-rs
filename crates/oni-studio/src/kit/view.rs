@@ -29,7 +29,7 @@ impl Studio {
         } else if !kit.linked() {
             column = column.child(pitch(cx));
         } else {
-            let search = ds::key_as("kit-search", tr("Search Gear"), Tone::Lit, Height::Regular).on_click(cx.listener(|s, _e, w, cx| s.kit_open_search(0, w, cx)));
+            let search = ds::cap("kit-search", None, tr("Search Gear"), theme::KEYCAP, true).on_click(cx.listener(|s, _e, w, cx| s.kit_open_search(0, w, cx)));
             let account = kit.kept.account.clone().unwrap_or_default();
             column = column.when(!account.is_empty(), |d| d.child(ds::caption(account))).child(div().child(search));
         }
@@ -104,41 +104,47 @@ impl Studio {
 /// name in capitals, as tall as a note's line; a press opens its site.
 fn tldb_mark(cx: &Context<Studio>) -> impl IntoElement {
     let size = theme::NOTE_LINE;
-    let aperture = gpui::img(gpui::ImageSource::Image(aperture())).size(px(size)).flex_none();
+    let aperture = gpui::img(gpui::ImageSource::Image(aperture(theme::TEXT))).size(px(size)).flex_none();
     let name = div().text_size(px(theme::LABEL_SIZE)).font_weight(FontWeight::BOLD).text_color(c(theme::TEXT)).child(tr("THE LENS DB"));
     let mark = div().id("tldb-mark").flex().items_center().gap(px((size / 3.0).round())).cursor_pointer();
     let mark = mark.child(ds::caption(tr("Catalogue provided by"))).child(aperture).child(name);
     mark.on_click(cx.listener(|s, _e, _w, _cx| s.kit_page(|service| service.page(&service.site))))
 }
 
-/// The aperture in the theme's inks as the appearance lays them, the disc in the text's and the blades in the panel's,
-/// drawn again only when the appearance changes them.
-fn aperture() -> Arc<gpui::Image> {
-    let code = |token: u32| {
+/// The aperture in the theme's inks as the appearance lays them, the disc in `ink` and the blades in the panel's,
+/// drawn once for each ink and appearance.
+fn aperture(ink: theme::Colour) -> Arc<gpui::Image> {
+    let code = |token: theme::Colour| {
         let v = gpui::Rgba::from(c(token));
         let byte = |x: f32| (x * 255.0).round() as u8;
         (format!("#{:02x}{:02x}{:02x}", byte(v.r), byte(v.g), byte(v.b)), v.a)
     };
-    let ((ink, alpha), (ground, _)) = (code(theme::TEXT), code(theme::PANEL));
+    let ((ink, alpha), (ground, _)) = (code(ink), code(theme::PANEL));
     let key = format!("{ink}{alpha}{ground}");
     thread_local! {
-        static MARK: RefCell<Option<(String, Arc<gpui::Image>)>> = const { RefCell::new(None) };
+        static MARKS: RefCell<Vec<(String, Arc<gpui::Image>)>> = const { RefCell::new(Vec::new()) };
     }
-    MARK.with_borrow_mut(|mark| match mark {
-        Some((laid, image)) if *laid == key => image.clone(),
-        _ => {
+    MARKS.with_borrow_mut(|marks| match marks.iter().find(|(laid, _)| *laid == key) {
+        Some((_, image)) => image.clone(),
+        None => {
             let svg = include_str!("../../resources/tldb-mark.svg").replace("{ink-opacity}", &format!("{alpha:.3}"));
             let svg = svg.replace("{ink}", &ink).replace("{ground}", &ground);
             let image = Arc::new(gpui::Image::from_bytes(gpui::ImageFormat::Svg, svg.into_bytes()));
-            *mark = Some((key, image.clone()));
+            marks.push((key, image.clone()));
             image
         }
     })
 }
 
+/// The disc beside a name The Lens DB gives: the aperture in the secondary ink.
+pub fn tldb_disc() -> Arc<gpui::Image> {
+    aperture(theme::TEXT_SECONDARY)
+}
+
 impl Studio {
     /// A script's step on the Kit: `connect`, `sign-up`, `approve` (the simulated service answering the page kept in the
-    /// browser's place), `cancel`, `disconnect`, `search <0-2>`, `type <words>`, `take <i>`, `done`, `prefer <body|lens> <i>`.
+    /// browser's place), `cancel`, `disconnect`, `search <0-2>`, `type <words>`, `take <i>`, `done`, `prefer <body|lens> <i>`,
+    /// `drop <known field>`.
     pub fn kit_step(&mut self, verb: &str, arg: &str, window: &mut gpui::Window, cx: &mut Context<Self>) {
         let at = || arg.rsplit(' ').next().and_then(|n| n.parse().ok()).unwrap_or(0);
         let kind = if arg.starts_with("lens") { Kind::Lens } else { Kind::Camera };
@@ -161,6 +167,7 @@ impl Studio {
             "take" => self.kit_take(at(), cx),
             "done" => self.kit_done(cx),
             "prefer" => self.kit_prefer(kind, at(), cx),
+            "drop" => crate::kit::known::KnownAt::named(arg).into_iter().for_each(|at| self.known_drop(at, window, cx)),
             _ => {}
         }
     }
@@ -183,7 +190,7 @@ fn follow(address: String) {
 fn pitch(cx: &Context<Studio>) -> AnyElement {
     let points = [oni_i18n::marked("Fill your photos' EXIF with ease"), oni_i18n::marked("Track your camera collection"), oni_i18n::marked("Free: two independent projects, no ads"), oni_i18n::marked("Your photos never leave your computer")];
     let points = points.map(|p| div().text_size(px(theme::LABEL_SIZE)).child(format!("· {}", tr(p))));
-    let connect = ds::key_as("kit-connect", tr("Connect The Lens DB"), Tone::Lit, Height::Regular).on_click(cx.listener(|s, _e, _w, cx| s.kit_connect(false, cx)));
+    let connect = ds::key_as("kit-connect", tr("Connect The Lens DB"), Tone::Accent, Height::Regular).on_click(cx.listener(|s, _e, _w, cx| s.kit_connect(false, cx)));
     let account = ds::key_as("kit-sign-up", tr("Create an Account"), Tone::Bare, Height::Regular).on_click(cx.listener(|s, _e, _w, cx| s.kit_connect(true, cx)));
     let keys = div().flex().flex_wrap().gap(px(theme::SPACE_SM)).child(connect).child(account);
     div()

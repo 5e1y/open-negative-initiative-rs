@@ -76,7 +76,7 @@ pub fn step(backing: f64) -> f64 {
 
 /// The photo left at `at`, faded `gone` of the way into the canvas's ground.
 pub(super) fn paint_left(window: &mut Window, at: Bounds<Pixels>, left: &Shown, gone: f64) {
-    window.paint_surface(at, left.buffer.0.clone());
+    left.buffer.paint(window, at);
     window.paint_quad(fill(at, theme::c(theme::CANVAS).opacity(gone as f32)));
 }
 

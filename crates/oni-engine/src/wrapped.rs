@@ -5,6 +5,7 @@ use oni_i18n::{named, tr, trn};
 use oni_library::wrapped::Year;
 use oni_library::wrapped::persona::ENOUGH;
 
+pub mod cover;
 pub mod fit;
 pub mod gather;
 pub mod share;
@@ -148,7 +149,7 @@ pub fn scenes(year: &Year) -> Vec<Scene> {
     }
     out.extend(look(year, &mut pool));
     if year.palette.sampled >= 6 && !year.colours.is_empty() {
-        let read = counted(trn("read off {count} of your photos", oni_i18n::marked("read off {count} of your photos"), year.palette.sampled as u64), year.palette.sampled);
+        let read = counted(tr("read off {count} of your photos").to_string(), year.palette.sampled);
         out.push(Scene {
             kind: Kind::Palette,
             photos: year.colours.clone(),

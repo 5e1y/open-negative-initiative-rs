@@ -154,6 +154,6 @@ impl Studio {
 
 /// The warning under the block that the photo's file holds few levels, so its windows move in coarse steps.
 fn badge() -> Div {
-    let badge = div().px(px(theme::SPACE_SM)).py(px(theme::SPACE_XS)).rounded_full().bg(c(theme::WARNING)).text_color(c(theme::ON_AWAITED));
+    let badge = div().px(px(theme::SPACE_SM)).py(px(theme::SPACE_XS)).rounded_full().bg(c(theme::AWAITED)).text_color(c(theme::ON_AWAITED));
     div().flex().child(badge.text_size(px(theme::CAPTION_SIZE)).child(tr("8-bit source — 256 levels per channel")))
 }

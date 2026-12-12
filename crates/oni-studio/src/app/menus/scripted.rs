@@ -12,6 +12,24 @@ pub fn press(keys: &str, studio: &WeakEntity<Studio>, cx: &mut AsyncApp) {
 
 /// `keys` pressed where `focus` lies, else where the focus already is.
 pub fn stroke(keys: &str, focus: Option<gpui::FocusHandle>, cx: &mut AsyncApp) {
+    pressed(keys, focus, 1, cx);
+}
+
+/// `keys` pressed `n` times in a row where the focus lies.
+pub fn strokes(keys: &str, n: usize, cx: &mut AsyncApp) {
+    pressed(keys, None, n, cx);
+}
+
+/// Whether the window claimed each key a run pressed, so no menu item could take it after.
+pub fn claimed() -> Vec<bool> {
+    CLAIMED.with_borrow(Clone::clone)
+}
+
+thread_local! {
+    static CLAIMED: std::cell::RefCell<Vec<bool>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+fn pressed(keys: &str, focus: Option<gpui::FocusHandle>, n: usize, cx: &mut AsyncApp) {
     // GPUI's parser holds its source for good; a run's few strokes live as long as the run.
     let keys: &'static str = Box::leak(keys.to_string().into_boxed_str());
     let stroke = Keystroke::parse(keys).ok();
@@ -21,8 +39,9 @@ pub fn stroke(keys: &str, focus: Option<gpui::FocusHandle>, cx: &mut AsyncApp) {
             if let Some(focus) = focus {
                 window.focus(&focus, cx);
             }
-            if let Some(stroke) = stroke {
-                window.dispatch_keystroke(stroke, cx);
+            for stroke in stroke.iter().cycle().take(n) {
+                let claimed = window.dispatch_keystroke(stroke.clone(), cx);
+                CLAIMED.with_borrow_mut(|c| c.push(claimed));
             }
         });
     });
@@ -90,6 +109,25 @@ fn pressed_across(from: gpui::Point<gpui::Pixels>, to: gpui::Point<gpui::Pixels>
             }
         });
     });
+}
+
+/// Whether the menu item whose action is `name` stands live as AppKit would ask it, the focus left where it is.
+pub fn live(name: &str, cx: &mut AsyncApp) {
+    cx.update(|cx| {
+        let Ok(action) = cx.build_action(&format!("studio::{name}"), None) else { return };
+        let Some(w) = cx.windows().first().copied() else { return };
+        let live = w.update(cx, |_, window, cx| window.is_action_available(action.as_ref(), cx)).unwrap_or(false);
+        LIVE.with_borrow_mut(|l| l.push((name.to_string(), live)));
+    });
+}
+
+/// Each `live` step's answer, in turn.
+pub fn lived() -> Vec<(String, bool)> {
+    LIVE.with_borrow(Clone::clone)
+}
+
+thread_local! {
+    static LIVE: std::cell::RefCell<Vec<(String, bool)>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 /// The menu item whose action is `name` (`ReportProblem`) chosen, as a click on it would.

@@ -6,6 +6,7 @@ pub mod icons;
 pub mod rail;
 pub mod plot;
 pub mod text_field;
+pub mod known_field;
 pub mod geom;
 pub mod frame;
 pub mod canisters;
@@ -23,7 +24,7 @@ pub mod ask;
 
 pub use tabs::{segment, segmented, tabs};
 pub use tip::{Told, told_last};
-pub use keycap::{Height, Tone, button, button_group, cap, key, key_as, mini, plate, small_key};
+pub use keycap::{Height, Tone, button, button_group, cap, key, key_as, key_when, mini, plate, small_key};
 pub use switch::switch;
 pub use scroller::scrolled;
 
@@ -41,14 +42,14 @@ use std::cell::RefCell;
 
 /// A latch's lamp: dark on its glass, lit while what it latches holds.
 pub fn lamp(lit: bool) -> Div {
-    let ink = if lit { theme::LCD_INK } else { theme::TEXT_SECONDARY };
-    div().flex_none().size(px(theme::LAMP)).rounded_full().bg(c(if lit { theme::LCD_INK } else { theme::CANVAS })).border_1().border_color(c(ink))
+    let ink = if lit { theme::LATCH } else { theme::TEXT_SECONDARY };
+    div().flex_none().size(px(theme::LAMP)).rounded_full().bg(c(if lit { theme::LATCH } else { theme::SCREEN })).border_1().border_color(c(ink))
 }
 
 /// A figure the app reports of itself, on the glass every reported figure reads on, dark in either appearance.
 pub fn readout(text: impl Into<SharedString>) -> Div {
-    let glass = div().px(px(theme::SPACE_SM)).py(px(theme::SPACE_XXS)).rounded(theme::radius_track()).bg(theme::glass());
-    glass.font_family(theme::FAMILY).text_size(px(theme::CAPTION_SIZE)).text_color(theme::hex(theme::LCD_INK)).child(text.into())
+    let glass = div().px(px(theme::SPACE_SM)).py(px(theme::SPACE_XXS)).rounded(theme::radius_track()).bg(c(theme::SCREEN));
+    glass.font_family(theme::FAMILY).text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::LCD_INK)).child(text.into())
 }
 
 /// A key of the window's bar: its glyph over its word on no face, the hand's veil under the pointer, lit while on.
@@ -57,7 +58,7 @@ pub fn bar_key(id: impl Into<SharedString>, glyph: &str, word: impl Into<SharedS
 }
 
 /// A bar key whose glyph and word take `ink` under the hand, a light red for one that removes.
-pub fn bar_key_inked(id: impl Into<SharedString>, glyph: &str, word: impl Into<SharedString>, enabled: bool, on: bool, ink: u32) -> Stateful<Div> {
+pub fn bar_key_inked(id: impl Into<SharedString>, glyph: &str, word: impl Into<SharedString>, enabled: bool, on: bool, ink: theme::Colour) -> Stateful<Div> {
     let id = id.into();
     let key = div().id(id.clone()).relative().h(px(theme::BAR_KEY)).min_w(px(theme::BAR_KEY)).px(px(6.0)).flex().flex_col().items_center().justify_center();
     let face = div().flex().flex_col().items_center().gap(px(theme::SPACE_XXS)).when(!enabled, |d| d.opacity(theme::DISABLED));
@@ -78,11 +79,18 @@ pub fn rule() -> Div {
 /// A flat button, a few words on a quiet face the width of its row, lit while what it says holds.
 pub fn flat(id: impl Into<SharedString>, glyph: Option<&str>, word: impl Into<SharedString>, on: bool, enabled: bool) -> Stateful<Div> {
     let id = id.into();
+    let (face, veil) = flat_layers(on, keycap::touch(&id, enabled));
     let key = div().id(id.clone()).relative().h(px(32.0)).px(px(theme::SPACE_SM)).flex().items_center().justify_center().gap(px(theme::SPACE_XS));
-    let key = key.rounded(theme::radius_badge()).children(glyph.map(|g| icon(g, theme::ICON, theme::TEXT)));
-    let key = key.bg(c(if on { theme::ON_FACE } else { theme::FLAT })).text_size(px(theme::LABEL_SIZE)).font_weight(FontWeight::SEMIBOLD).text_color(c(theme::TEXT));
-    let key = key.when(!enabled, |d| d.opacity(theme::DISABLED)).when(enabled, |d| d.cursor_pointer().hover(|s| s.bg(c(theme::HAND))));
+    let veil = veil.map(|v| div().absolute().inset_0().rounded(theme::radius_badge()).bg(c(v)));
+    let key = key.rounded(theme::radius_badge()).bg(c(face)).children(veil).children(glyph.map(|g| icon(g, theme::ICON, theme::TEXT)));
+    let key = key.text_size(px(theme::LABEL_SIZE)).font_weight(FontWeight::SEMIBOLD).text_color(c(theme::TEXT)).when(!enabled, |d| d.opacity(theme::DISABLED));
+    let key = key.when(enabled, |d| d.cursor_pointer().child(keycap::sense(id.clone(), true)));
     key.whitespace_nowrap().child(word.into()).child(probe(id.to_string()))
+}
+
+/// A flat key's face, lit while on, and the hand's veil laid over it, so a key on stays lit under the hand.
+fn flat_layers(on: bool, touch: keycap::Touch) -> (theme::Colour, Option<theme::Colour>) {
+    (if on { theme::ON_FACE } else { theme::FLAT }, touch.veil())
 }
 
 /// A block's head: its fold's chevron and its title, the help mark and what it holds at its right laid by its owner.
@@ -177,7 +185,7 @@ pub fn veil(id: &'static str, card: impl IntoElement) -> Stateful<Div> {
     let column = div().absolute().left_0().right_0().top(px(rise)).bottom(px(-rise)).flex().flex_col().items_center();
     let column = column.px(px(theme::SPACE_MD)).py(px(theme::SPACE_LG)).opacity(come.at.clamp(0.0, 1.0));
     let column = column.child(room(theme::SHEET_REST)).child(card).child(room(1.0 - theme::SHEET_REST));
-    let scrim_layer = div().absolute().inset_0().bg(theme::sheet_scrim()).opacity(scrim.at.clamp(0.0, 1.0));
+    let scrim_layer = div().absolute().inset_0().bg(c(theme::SHEET_SCRIM)).opacity(scrim.at.clamp(0.0, 1.0));
     let frames = motion::Shown { at: 0.0, moving: scrim.moving || come.moving }.frames();
     div().id(id).absolute().inset_0().occlude().child(scrim_layer).child(column).children(frames)
 }
@@ -207,15 +215,15 @@ pub fn scrim_fade() -> Option<AnyElement> {
         }
         v.scrim.aim(0.0, motion::OVERLAY_OUT.get(), motion::EASE_OUT, now);
         let shown = motion::Shown { at: v.scrim.at(now), moving: v.scrim.moving(now) };
-        let fade = div().absolute().inset_0().bg(theme::sheet_scrim()).opacity(shown.at.clamp(0.0, 1.0));
+        let fade = div().absolute().inset_0().bg(c(theme::SHEET_SCRIM)).opacity(shown.at.clamp(0.0, 1.0));
         (shown.at > 0.0).then(|| fade.children(shown.frames()).into_any_element())
     })
 }
 
 /// A surface standing out of the window: `fill` sheened at its top and shaded at its foot, its lit edge, a light along
 /// its top, and the shadow it casts, `lift` 0 for a card afloat and 1 for a sheet.
-pub fn outward(fill: u32, radius: gpui::Pixels, lift: f32) -> Div {
-    let (sheen, shade) = (tabs::mixed(fill, 1.0, theme::RAISE_SHEEN), tabs::mixed(fill, 0.0, theme::RAISE_SHADE));
+pub fn outward(fill: theme::Colour, radius: gpui::Pixels, lift: f32) -> Div {
+    let (sheen, shade) = (tabs::mixed(fill, 1.0, theme::pick(theme::RAISE_SHEEN)), tabs::mixed(fill, 0.0, theme::RAISE_SHADE));
     let cast = gpui::BoxShadow {
         color: c(theme::RAISE_SHADOW),
         offset: gpui::point(px(0.0), px(theme::RAISE_DROP * (1.0 + lift))),
@@ -266,6 +274,35 @@ mod tests {
 
     fn scrim(at: Instant) -> f32 {
         VEILS.with(|v| v.borrow().scrim.at(at))
+    }
+
+    /// The grey, 0 to 255, `over` lays on an opaque grey `under`, a face's grey laid on the panel's.
+    fn laid(over: Option<theme::Colour>, under: f32) -> f32 {
+        over.map_or(under, |v| {
+            let v = theme::hex(v.now());
+            under + (v.r * 255.0 - under) * v.a
+        })
+    }
+
+    /// A flat key's grey on the panel, `on` or not, as the hand's `touch` lays it.
+    fn flat_grey(on: bool, touch: keycap::Touch) -> f32 {
+        let (face, veil) = flat_layers(on, touch);
+        laid(veil, laid(Some(face), theme::hex(theme::PANEL.now()).r * 255.0))
+    }
+
+    #[test]
+    fn a_flat_key_keeps_its_face_under_the_hands_veil_and_its_press_shows_firmer() {
+        let (rest, over) = (keycap::Touch::default(), keycap::Touch { over: true, ..Default::default() });
+        let held = keycap::Touch { held: true, ..over };
+        for light in [false, true] {
+            let at = |on: bool, touch| if light { theme::on_white(|| flat_grey(on, touch)) } else { theme::on_black(|| flat_grey(on, touch)) };
+            let (hovered, pressed) = ((at(false, over) - at(false, rest)).abs(), (at(false, held) - at(false, rest)).abs());
+            assert!(hovered >= 5.0 && pressed > hovered, "light {light}: the hand {hovered}, the press {pressed}");
+            assert!((at(true, over) - at(false, over)).abs() >= 15.0, "light {light}: a key on stays lit under the hand");
+        }
+        // Twin: the veil laid in place of the light face, over the panel, is under a level off the face at rest.
+        let swapped = theme::on_white(|| laid(Some(theme::HAND), theme::hex(theme::PANEL.now()).r * 255.0) - flat_grey(false, rest));
+        assert!(swapped.abs() < 1.0, "{swapped}");
     }
 
     #[test]

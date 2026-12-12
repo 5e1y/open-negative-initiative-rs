@@ -16,7 +16,8 @@ const PAPER: &str = "tone.paper";
 /// A stock on its card: `art`'s canister, `name` and `note` under it, and `key` at its right.
 pub(crate) fn hero(art: Option<&'static str>, name: String, note: String, key: impl IntoElement) -> Div {
     let side = theme::STOCK_HERO;
-    let canister = div().size(px(side)).flex_none().children(art.map(|id| crate::ds::canisters::icon(id, side)));
+    let canister = div().relative().size(px(side)).flex_none().child(crate::ds::geom::probe("stock-canister"));
+    let canister = canister.children(art.map(|id| crate::ds::canisters::icon(id, side)));
     let name = div().text_size(px(theme::LABEL_SIZE)).line_height(px(theme::LABEL_LINE)).text_color(c(theme::TEXT)).truncate().child(name);
     let note = div().text_size(px(theme::CAPTION_SIZE)).line_height(px(theme::CAPTION_LINE)).text_color(c(theme::TEXT_TERTIARY)).truncate().child(note);
     let words = div().flex_1().min_w_0().flex().flex_col().child(name).child(note);

@@ -36,9 +36,22 @@ pub(super) fn offered(groups: Offered) -> Lines {
     groups.into_iter().map(|(brand, stocks)| (brand.to_string(), stocks.into_iter().map(line).collect())).collect()
 }
 
-/// The probe a menu drops from: its field, else its opener.
-fn under(prefix: &str) -> String {
-    format!("{prefix}-under")
+/// The place of `key`'s line among the menu's rows, each brand's name a row above its lines.
+fn row_of(lines: &Lines, key: Option<&str>) -> Option<usize> {
+    let mut row = 0;
+    for (_, l) in lines {
+        if let Some(i) = l.iter().position(|l| l.key == key) {
+            return Some(row + 1 + i);
+        }
+        row += 1 + l.len();
+    }
+    None
+}
+
+/// The probe a menu drops from: its field's own, so its lines never lie where the opener stood before the field, else
+/// its opener's.
+fn under(prefix: &str, field: bool) -> String {
+    format!("{prefix}-{}", if field { "field" } else { "under" })
 }
 
 /// The probe of a menu's opener whole, a press on which keeps the menu to its key.
@@ -73,20 +86,21 @@ impl Studio {
         }
         let field = search.and_then(|s| s.field.clone()).map(|f| {
             // Return and the arrows reach the menu before the field, whose own keys the menu does not hear apart.
-            let field = div().relative().child(f).child(geom::anchor(under(prefix)));
+            let field = div().relative().child(f).child(geom::anchor(under(prefix, true)));
             let field = field.capture_action(cx.listener(|this, _: &Commit, _w, cx| this.stock_menu_key("enter", cx)));
             let field = field.capture_action(cx.listener(|this, _: &Down, _w, cx| this.stock_menu_key("down", cx)));
             field.capture_action(cx.listener(|this, _: &Up, _w, cx| this.stock_menu_key("up", cx)))
         });
         let dropped = (self.listing == Some(list)).then(|| self.menu_panel(prefix, search, lines, current, picks, cx)).flatten();
-        let bare = field.is_none().then(|| geom::anchor(under(prefix)));
+        let bare = field.is_none().then(|| geom::anchor(under(prefix, false)));
         let whole = div().relative().flex().flex_col().gap(px(theme::SPACE_SM)).children(head).children(field).children(bare);
         whole.child(geom::anchor(opener(prefix))).children(dropped).into_any_element()
     }
 
     /// The raised panel of `lines`, laid over everything under the probe its menu drops under.
     fn menu_panel(&self, prefix: &str, search: Option<&StockSearch>, lines: Lines, current: Option<Option<&'static str>>, picks: Picks, cx: &Context<Self>) -> Option<AnyElement> {
-        let (b, whole) = (geom::get(&under(prefix))?, geom::get(&opener(prefix))?);
+        let field = search.is_some_and(|s| s.field.is_some());
+        let (b, whole) = (geom::get(&under(prefix, field))?, geom::get(&opener(prefix))?);
         let (line, view, margin) = (theme::STOCK_LINE, menu::view(), theme::SPACE_XXS + theme::SPACE_MD);
         let (below, above) = ((f32::from(view.height - b.bottom()) - margin).floor(), (f32::from(b.top()) - margin).floor());
         let (known, least) = (view.height > px(0.0), theme::STOCK_LINES * line);
@@ -97,6 +111,7 @@ impl Studio {
             (true, true) => above,
             (true, false) => below.max(least),
         };
+        self.reveal(prefix, search, &lines, current);
         let lit = search.and_then(|s| s.lit);
         let art = lines.iter().flat_map(|(_, l)| l).any(|l| l.art.is_some());
         let mut list = div().flex().flex_col();
@@ -127,6 +142,19 @@ impl Studio {
         let serial = search.map_or(0, |s| s.serial);
         let dropped = deferred(anchored().anchor(corner).position(at).child(menu::fading(panel, serial))).with_priority(1);
         Some(div().absolute().size_0().child(dropped).into_any_element())
+    }
+
+    /// At the menu's first lay its list from the top, the line in use in view, then each line an arrow lights; the list
+    /// moves only as far as it must, once laid, as the view's height is known only then.
+    fn reveal(&self, prefix: &str, search: Option<&StockSearch>, lines: &Lines, current: Option<Option<&'static str>>) {
+        let Some(s) = search else { return };
+        let (fresh, handle) = (!s.opened.replace(true), crate::ds::scroller::handle(&format!("{prefix}s")));
+        if fresh {
+            handle.set_offset(point(px(0.0), px(0.0)));
+        }
+        if let Some(row) = (if fresh { current } else { s.reach.take() }).and_then(|k| row_of(lines, k)) {
+            handle.scroll_to_item(row);
+        }
     }
 
     /// One stock's line: its check, its canister where the menu shows any, and its name; the hand lights it.
@@ -160,5 +188,13 @@ mod tests {
         assert_eq!(sought(lines(), "hp5").len(), 1, "Kodak holds none of it and goes");
         assert_eq!(keys(&sought(lines(), "")), ["p4", "g2", "h5"]);
         assert!(sought(lines(), "kodak hp5").is_empty(), "twin: a word sought alone would keep HP5 and both of Kodak's");
+    }
+
+    #[test]
+    fn a_line_is_found_among_the_rows_each_brand_s_name_a_row_above_its_lines() {
+        // Kodak's name, Portra, Gold, Ilford's name, HP5.
+        assert_eq!([Some("p4"), Some("g2"), Some("h5"), Some("xx")].map(|k| row_of(&lines(), k)), [Some(1), Some(2), Some(4), None]);
+        // Twin: counting the lines alone would put HP5 on Ilford's name.
+        assert_ne!(row_of(&lines(), Some("h5")), Some(2));
     }
 }

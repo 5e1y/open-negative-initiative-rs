@@ -30,7 +30,7 @@ pub(super) fn marks(l: &Landed, window: &Window) -> Vec<AnyElement> {
         .filter(|(x, y, _)| *x < cw && *y < ch && *x + 4.0 * size > 0.0 && *y + band > 0.0)
         .map(|(x, y, n)| {
             let number = div().absolute().left(at(x)).top(at(y)).h(at(band)).flex().items_center();
-            number.text_size(at(size)).font_weight(weight).text_color(theme::c(ink)).child(n.to_string()).into_any_element()
+            number.text_size(at(size)).font_weight(weight).text_color(theme::raw(ink)).child(n.to_string()).into_any_element()
         })
         .collect();
     if let (Some(logo), Some((bx, by, bw, bh))) = (contact.logo.clone(), contact.sheet.band) {

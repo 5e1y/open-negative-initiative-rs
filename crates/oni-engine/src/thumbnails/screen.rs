@@ -44,6 +44,26 @@ pub(crate) fn to_screen(mut rgba: Vec<u8>, screen: Screen) -> Vec<u8> {
     rgba
 }
 
+/// Linear Display P3 to linear sRGB, both on D65: `TO_P3` undone.
+const FROM_P3: [[f32; 3]; 3] = [[1.224_940, -0.224_940, 0.0], [-0.042_057, 1.042_057, 0.0], [-0.019_638, -0.078_636, 1.098_274]];
+
+/// Bytes the window drew on the screen's primaries brought back to sRGB, as a file carrying no profile is read; a
+/// colour past sRGB's gamut is clipped.
+pub fn from_screen(rgba: Vec<u8>, screen: Screen) -> Vec<u8> {
+    if screen == Screen::Srgb { rgba } else { carried(rgba, &FROM_P3) }
+}
+
+/// Every pixel's linear light turned by `m`, its alpha kept.
+fn carried(mut rgba: Vec<u8>, m: &[[f32; 3]; 3]) -> Vec<u8> {
+    let (table, codes): (Vec<f32>, _) = ((0..=255u8).map(linear).collect(), codes());
+    for p in rgba.chunks_exact_mut(4) {
+        let l = [table[usize::from(p[0])], table[usize::from(p[1])], table[usize::from(p[2])]];
+        let out = m.map(|row| coded(codes, row[0] * l[0] + row[1] * l[1] + row[2] * l[2]));
+        p[..3].copy_from_slice(&out);
+    }
+    rgba
+}
+
 /// Steps across 0 to 1 at which `coded` reads its table: under a code's width each, near black included.
 const STEPS: usize = 65_536;
 
@@ -110,6 +130,28 @@ mod tests {
         let mut off = TO_P3;
         off[0][0] += 1e-4;
         assert!(colours.into_iter().any(|p| carry.pixel(p) != looped(&off, p)));
+    }
+
+    /// The two matrices undo one another, and every sRGB colour carried to Display P3 and back lands within the light a
+    /// code spans at white, the widest: the 8-bit screen codes between hold it apart by no more.
+    #[test]
+    fn a_colour_carried_to_the_screen_comes_back_to_srgb() {
+        let undone = |a: &[[f32; 3]; 3], b: &[[f32; 3]; 3]| {
+            let at = |i: usize, j: usize| (0..3).map(|k| a[i][k] * b[k][j]).sum::<f32>() - if i == j { 1.0 } else { 0.0 };
+            (0..9).map(|n| at(n / 3, n % 3).abs()).fold(0.0, f32::max)
+        };
+        let colours: Vec<u8> = (0..1u32 << 18).flat_map(|i| [(i >> 12) as u8 * 4, (i >> 6 & 63) as u8 * 4, (i & 63) as u8 * 4, 255]).collect();
+        let apart = |back: &[u8]| {
+            let channel = |(a, b): (&[u8], &[u8])| (0..3).map(|c| (linear(a[c]) - linear(b[c])).abs()).fold(0.0, f32::max);
+            back.chunks_exact(4).zip(colours.chunks_exact(4)).map(channel).fold(0.0, f32::max)
+        };
+        let code = linear(255) - linear(254);
+        assert!(undone(&FROM_P3, &TO_P3) < 1e-5, "the matrices undo one another");
+        let worst = apart(&from_screen(to_screen(colours.clone(), Screen::DisplayP3), Screen::DisplayP3));
+        assert!(worst <= code, "a colour came back {worst} of light away, a code at white being {code}");
+        assert_eq!(from_screen(colours.clone(), Screen::Srgb), colours, "an sRGB screen's bytes are left as they are");
+        // Twin: carried back on the forward matrix, the colours land elsewhere.
+        assert!(undone(&TO_P3, &TO_P3) > 1e-2 && apart(&carried(to_screen(colours.clone(), Screen::DisplayP3), &TO_P3)) > code);
     }
 
     #[test]

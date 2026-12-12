@@ -33,7 +33,7 @@ pub struct Touch {
 
 impl Touch {
     /// The veil the hand lays over the key's face: a step firmer held than under the pointer.
-    pub fn veil(self) -> Option<u32> {
+    pub fn veil(self) -> Option<theme::Colour> {
         if self.held {
             Some(theme::PRESSED)
         } else {
@@ -137,6 +137,24 @@ pub fn touch(id: &str, live: bool) -> Touch {
             hands.remove(id);
         }
         touch
+    })
+}
+
+/// Key `id` held down or let go by its own key on the keyboard: its cap sinks and rises as under a press, silent, as
+/// the keyboard made its own sound. Once let go, how long till it rises, none past its hold.
+pub fn hold(id: &str, down: bool) -> Option<Duration> {
+    let now = motion::now();
+    with(|hands| match (down, hands.get_mut(id)) {
+        (true, Some(hand)) if hand.held() => None,
+        (true, _) => {
+            hands.entry(id.to_owned()).or_insert(Hand::new(false)).press(now);
+            None
+        }
+        (false, Some(hand)) if hand.held() => {
+            hand.release(now);
+            Some(hand.rises_at().map_or(Duration::ZERO, |at| at.saturating_duration_since(now)))
+        }
+        (false, _) => None,
     })
 }
 

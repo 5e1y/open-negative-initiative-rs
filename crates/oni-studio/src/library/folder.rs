@@ -3,7 +3,8 @@
 
 use crate::studio::Studio;
 use gpui::{Context, PathPromptOptions, Window};
-use oni_i18n::tr;
+use oni_i18n::{tr, trn};
+use std::collections::HashSet;
 use std::path::Path;
 
 impl Studio {
@@ -19,15 +20,34 @@ impl Studio {
         .detach();
     }
 
-    /// The folder listed again, then every tile and mark read again off this thread, as files another app wrote may
-    /// have changed.
+    /// Refresh: every listing of the library listed again and the watches made anew, then the folder shown read again
+    /// off this thread, what moved said once it lands; under the ONI Trash or a project, their photos listed again.
     pub fn refresh(&mut self, cx: &mut Context<Self>) {
         self.flush(cx);
         self.info_stale();
-        self.relist();
-        self.paths.iter().for_each(|p| self.gallery.drawer.ask(p));
-        self.read_marks(false, cx);
+        if let Some(nav) = self.gallery.sides.nav.as_mut() {
+            let listed: Vec<String> = nav.model.listings.keys().cloned().collect();
+            listed.iter().for_each(|f| nav.model.list(f, true));
+            nav.model.retry();
+        }
+        self.rewatch_anew();
+        if self.folder_shown().is_some() {
+            self.gallery.fresh.refreshing = Some(self.paths.iter().cloned().collect());
+            self.read_shown_again(cx);
+        } else {
+            self.relist();
+            self.paths.iter().for_each(|p| self.gallery.drawer.ask(p));
+            self.read_marks(false, cx);
+            self.notice.tell(tr("Refresh"), tr("The folders were read again."));
+        }
         cx.notify();
+    }
+
+    /// Refresh's answer once the folder shown was read again: what moved against the photos shown as it was asked.
+    pub(crate) fn refresh_said(&mut self) {
+        let Some(before) = self.gallery.fresh.refreshing.take() else { return };
+        let away = self.paths.iter().filter(|p| self.gallery.away.get(*p).is_some_and(|s| !s.is_present())).count();
+        self.notice.tell(tr("Refresh"), refreshed(&before, &self.paths, away));
     }
 
     /// The Finder opened on the photo open, else the first selected.
@@ -36,6 +56,27 @@ impl Studio {
             oni_engine::system::reveal(Path::new(path));
         }
     }
+}
+
+/// What a read changed against the photos shown before it: those added, those gone, then those out of reach.
+pub fn refreshed(before: &HashSet<String>, now: &[String], away: usize) -> String {
+    let added = now.iter().filter(|p| !before.contains(*p)).count() as u64;
+    let kept: HashSet<&String> = now.iter().collect();
+    let gone = before.iter().filter(|p| !kept.contains(p)).count() as u64;
+    let mut said: Vec<String> = Vec::new();
+    if added > 0 {
+        said.push(trn("{n} photo added.", "{n} photos added.", added).to_string());
+    }
+    if gone > 0 {
+        said.push(trn("{n} photo no longer in the folder.", "{n} photos no longer in the folder.", gone).to_string());
+    }
+    if said.is_empty() {
+        said.push(tr("Nothing changed.").to_string());
+    }
+    if away > 0 {
+        said.push(trn("{n} photo cannot be found.", "{n} photos cannot be found.", away as u64).to_string());
+    }
+    said.join(" ")
 }
 
 /// The roll's photos, by name: its images but hidden ones and an RGB frame's passes, a RAW+JPEG pair as one.
@@ -58,6 +99,16 @@ pub fn photos(roll: &Path) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn refresh_says_what_moved_and_nothing_when_nothing_did() {
+        let before: super::HashSet<String> = ["A", "B", "C"].map(String::from).into();
+        let now = ["A", "B", "D", "E"].map(String::from);
+        assert_eq!(oni_i18n::spoken(&super::refreshed(&before, &now, 0)), "2 photos added. 1 photo no longer in the folder.");
+        let same = ["A", "B", "C"].map(String::from);
+        assert_eq!(oni_i18n::spoken(&super::refreshed(&before, &same, 0)), "Nothing changed.", "twin: the same photos say nothing moved");
+        assert_eq!(oni_i18n::spoken(&super::refreshed(&before, &same, 2)), "Nothing changed. 2 photos cannot be found.");
+    }
+
     #[test]
     fn a_roll_lists_its_images_alone_a_raw_jpeg_pair_as_one() {
         let roll = std::env::temp_dir().join(format!("oni-folder-photos-{}", std::process::id()));

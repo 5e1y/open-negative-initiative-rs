@@ -3,7 +3,7 @@
 /// A menu: its least width, a line lit under the hand or the arrows, a line over its note, the check, glyph and
 /// chevron a line or a picker wears.
 pub const MENU_WIDTH: f32 = 180.0;
-pub const MENU_LIT: u32 = super::PRESSED;
+pub const MENU_LIT: super::Colour = super::PRESSED;
 pub const MENU_NOTED: f32 = 40.0;
 pub const MENU_CHECK: f32 = 10.0;
 pub const MENU_GLYPH: f32 = 14.0;

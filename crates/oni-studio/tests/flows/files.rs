@@ -129,7 +129,8 @@ fn a_swift_roll_opened_and_left_moves_no_setting_label_or_date() {
 fn a_photo_whose_original_is_gone_says_why_before_any_decode_and_takes_no_hand() {
     let root = Root::new("original-gone");
     let frames = common::roll(&root, &["A.tif", "B.tif"]);
-    // B.tif leaves once the gallery has listed it, as a move in the Finder would take it.
+    // B.tif leaves once the gallery listed it, as a move in the Finder would take it, and opens before the watch tells:
+    // the read it asks waits while the editor stands on B.tif.
     let (flag, gone) = (root.state_file("listed"), frames[1].clone());
     let mover = std::thread::spawn(move || {
         for _ in 0..400 {
@@ -141,16 +142,18 @@ fn a_photo_whose_original_is_gone_says_why_before_any_decode_and_takes_no_hand()
         false
     });
     let steps = [
-        "wait 2000", "state listed", "wait 500", "select 1", "edit", "wait 2500", "state gone", "set lighting.exposure 0.5", "wait 600",
-        "state refused", "back", "wait 800", "select 0", "edit", "until shown 4000", "state there",
+        "wait 2000", "state listed", "wait 200", "select 1", "edit", "wait 2500", "state gone", "set lighting.exposure 0.5", "wait 600",
+        "state refused", "back", "wait 1500", "state back", "select 0", "edit", "until shown 4000", "state there",
     ];
     common::run(&root, &steps, &[]);
     assert!(mover.join().unwrap(), "B.tif moved away");
 
     let gone = root.state("gone");
     assert_eq!(gone["failure_says"][0], "“B.tif” cannot be found", "{gone}");
+    assert_eq!(gone["photos"], serde_json::json!(["A.tif", "B.tif"]), "the read waits while the editor stands on it: {gone}");
     assert!(gone["failure_says"][1].as_str().is_some_and(|d| d.contains("moved or deleted")), "{}", gone["failure_says"]);
     assert_eq!(number(&root.state("refused")["values"]["lighting.exposure"]), 0.0, "its sliders take no hand");
+    assert_eq!(root.state("back")["photos"], serde_json::json!(["A.tif"]), "twin: the read lands as the editor leaves it");
     let there = root.state("there");
     assert!(there["failure"].is_null() && there["failure_says"].is_null(), "twin: a photo there says nothing: {there}");
 }
@@ -200,7 +203,7 @@ fn a_folder_asked_for_is_looked_at_before_it_opens() {
     let notice = |name: &str| root.state(name)["notice"].as_str().unwrap_or_default().to_string();
     assert!(notice("package").contains("another app's library"), "a Photos library is left to its app: {}\n{}", notice("package"), root.said());
     assert_eq!(root.state("package")["shown_photos"], serde_json::json!(["A.tif"]), "nothing of it opens");
-    assert!(notice("gone").starts_with("Not found"), "a folder gone says so: {}", notice("gone"));
+    assert!(notice("gone").starts_with("Open\nNot found: "), "a folder gone says so under its gesture: {}", notice("gone"));
     assert_eq!(root.state("other")["shown_photos"], serde_json::json!(["C.tif"]), "twin: a plain folder opens");
 }
 

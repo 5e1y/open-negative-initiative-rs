@@ -1,76 +1,28 @@
 //! WRAPPED, the year on film: through December and the January after, a key in the gallery's bar
 //! reads the year off the library the app keeps, its journal and its thumbnails, and tells it scene by scene.
 
-pub mod view;
 pub mod cards;
+pub mod developing;
+pub mod frame;
 pub mod journal;
+pub mod light;
+pub mod reading;
+pub mod scenes;
+pub mod story;
+pub mod view;
 
+pub use story::{HOLD, Wrapped};
+
+use crate::ds::motion;
 use crate::studio::Studio;
-use gpui::{Context, RenderImage};
+use gpui::Context;
 use oni_engine::year::{SHOWN_YEAR_KEY, offer_due, season, told_year};
-use oni_engine::display::Screen;
-use oni_engine::wrapped::gather::Gathered;
-use oni_engine::wrapped::{SWATCHES, Scene, scenes};
-use oni_library::index::{self, LibraryIndex};
-use oni_library::journal::Journal;
-use oni_library::wrapped::{Darkroom, Frames, Moment, Palette, Year, today};
-use std::collections::{HashMap, HashSet};
-use std::path::Path;
-use std::sync::Arc;
-use std::time::{Duration, Instant};
+use oni_library::wrapped::today;
+use std::time::Duration;
+use story::Light;
 
-/// A scene tells itself over `TELL`, its figure counted up, then holds until `HOLD` has passed; the story looks every
-/// `TICK`.
-pub const TELL: Duration = Duration::from_millis(1500);
-pub const HOLD: Duration = Duration::from_secs(6);
+/// How often the story looks whether its scene has held long enough.
 const TICK: Duration = Duration::from_millis(50);
-
-/// The year told: its scenes, the one shown, each photo's picture once read.
-#[derive(Default)]
-pub struct Wrapped {
-    pub shown: bool,
-    pub reading: bool,
-    pub year: i32,
-    pub scenes: Vec<Scene>,
-    pub at: usize,
-    pub pictures: HashMap<String, Arc<RenderImage>>,
-    /// When the scene shown began, and how long it had shown when paused.
-    since: Option<Instant>,
-    paused: Option<Duration>,
-    /// The cards being taken, the brand's band laid and the keys gone; what was done, said beside the keys.
-    pub sharing: bool,
-    pub said: Option<String>,
-    /// Each photo's settings as the journal last read them, so a rest notes the rows it moved.
-    pub year_last: HashMap<String, oni_settings::PipelineSettings>,
-    /// The story told to its end: every card laid out to share.
-    pub board: bool,
-    /// The scene whose card a scripted run copied, which a check reads in place of the clipboard.
-    pub copied: Option<usize>,
-}
-
-impl Wrapped {
-    /// How long the scene shown has told itself, a pause holding it.
-    pub fn shown_for(&self) -> Duration {
-        self.paused.or_else(|| self.since.map(|s| s.elapsed())).unwrap_or_default()
-    }
-
-    /// Whether the story is held on its scene.
-    pub fn paused(&self) -> bool {
-        self.paused.is_some()
-    }
-
-    /// The story held while its cards are taken, whether it was paused given back to `resume`.
-    pub fn hold(&mut self) -> Option<Duration> {
-        let was = self.paused;
-        self.paused = Some(self.shown_for());
-        was
-    }
-
-    /// The scene told again from its start, paused still when it was.
-    pub fn resume(&mut self, was: Option<Duration>) {
-        (self.since, self.paused) = (Some(Instant::now()), was.map(|_| Duration::ZERO));
-    }
-}
 
 /// What a launch opens over the gallery: the welcome while due, which gives the year itself; else in December the year
 /// not shown yet.
@@ -84,24 +36,6 @@ pub fn at_launch(welcome: bool, today: (i32, u32), shown: i64) -> Option<Opening
     if welcome { Some(Opening::Welcome) } else { offer_due(today, shown).then_some(Opening::Wrapped) }
 }
 
-/// `year` read: the library's shown rows, the trashed ones counting for nothing, their rolls and
-/// sidecars, the thumbnails' colours and the journal's gestures.
-fn read_year(support: &Path, year: i32) -> Year {
-    let at = LibraryIndex::default_path(&oni_engine::system::caches());
-    let rows = LibraryIndex::open(&at).map(|i| i.all()).unwrap_or_default();
-    let hidden: HashSet<String> = index::trashed(&rows).into_iter().map(|e| e.path).collect();
-    let shown = index::shown(&rows);
-    let paths: Vec<String> = shown.iter().map(|e| e.path.clone()).collect();
-    let mut gathered = Gathered::default();
-    let markers = gathered.rolls(&paths);
-    let frames = Frames::build(&gathered.frames(&shown, &markers, Some(year)), year, Moment::local);
-    let (read, tones) = gathered.tones(support, &frames.paths);
-    let palette = Palette::of(&tones, SWATCHES);
-    let (records, names) = Journal::in_support(support).read();
-    let darkroom = Darkroom::build(&records, &names, year, &hidden, |time| Moment::local(Moment::journal_unix(time)));
-    Year::new(year, darkroom, frames, palette, &read)
-}
-
 impl Studio {
     /// The bar's key through the season, `WRAPPED 26` in every language; none out of it. Read once a launch.
     pub fn wrapped_title() -> Option<&'static str> {
@@ -109,8 +43,7 @@ impl Studio {
         TITLE.get_or_init(|| season(today()).map(|year| format!("WRAPPED {:02}", year.rem_euclid(100)))).as_deref()
     }
 
-    /// The year read off the interface thread, then told from its first scene; each photo's thumbnail lands as read,
-    /// one never drawn asked of the gallery's drawer in the story's order.
+    /// The year told from its first scene once read, at once where it was read ahead and nothing moved since.
     pub fn show_wrapped(&mut self, cx: &mut Context<Self>) {
         let year = told_year(today());
         // A year shown in its own December, by the launch, the bar or the welcome, is December's offer made.
@@ -118,25 +51,9 @@ impl Studio {
         if year == today().0 && offer_due(today(), prefs.value(SHOWN_YEAR_KEY).and_then(serde_json::Value::as_i64).unwrap_or(0)) {
             let _ = prefs.set(SHOWN_YEAR_KEY, year.into());
         }
-        self.wrapped = Wrapped { shown: true, reading: true, year, ..Wrapped::default() };
+        self.wrapped.reread(year);
         cx.notify();
-        let support = self.support.clone();
-        let (tx, rx) = futures::channel::oneshot::channel();
-        std::thread::spawn(move || {
-            let told = read_year(&support, year);
-            let story = scenes(&told);
-            let prints: HashMap<String, String> = told.frames.paths.iter().cloned().collect();
-            let mut pictures = Vec::new();
-            for path in story.iter().flat_map(|s| s.photos.iter()).collect::<HashSet<_>>() {
-                if pictures.iter().any(|(p, _)| p == path) {
-                    continue;
-                }
-                let print = prints.get(path).cloned().or_else(|| oni_library::relink::fingerprint(Path::new(path)));
-                let read = print.and_then(|f| oni_engine::thumbnails::load(&support, &f, Screen::DisplayP3));
-                pictures.extend(read.and_then(|(rgba, w, h)| crate::gallery::picture(rgba, w, h)).map(|p| (path.clone(), p)));
-            }
-            drop(tx.send((story, pictures)));
-        });
+        self.read_wrapped(year, cx);
         cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor().timer(TICK).await;
@@ -145,10 +62,10 @@ impl Studio {
                     if !w.shown || w.year != year {
                         return false;
                     }
-                    if w.paused.is_none() && w.since.is_some() {
-                        if w.shown_for() >= HOLD {
-                            this.wrapped_step(1, cx);
-                        }
+                    if w.running() && w.held(w.now()) >= HOLD {
+                        this.wrapped_step(1, cx);
+                    }
+                    if this.wrapped_lit() {
                         cx.notify();
                     }
                     true
@@ -159,48 +76,44 @@ impl Studio {
             }
         })
         .detach();
-        cx.spawn(async move |this, cx| {
-            let Ok((story, pictures)) = rx.await else { return };
-            let _ = this.update(cx, |this, cx| {
-                if !this.wrapped.shown || this.wrapped.year != year {
-                    return;
-                }
-                this.wrapped.pictures = pictures.into_iter().collect();
-                let owed: Vec<&String> = story.iter().flat_map(|s| s.photos.iter()).filter(|p| !this.wrapped.pictures.contains_key(*p)).collect();
-                for path in owed.into_iter().filter(|p| !this.gallery.tiles.contains_key(*p)) {
-                    this.gallery.drawer.ask(path);
-                }
-                this.wrapped.scenes = story;
-                this.wrapped.since = Some(Instant::now());
-                this.wrapped.reading = false;
-                cx.notify();
-            });
-        })
-        .detach();
     }
 
-    /// The scene `by` away; past the last every card laid out, and past those the story closed.
+    /// The scene `by` away. Past the last every card is laid out; from there back is the last scene again and on is
+    /// the story closed. Nothing lies before the first, and nothing moves while cards are taken.
     pub fn wrapped_step(&mut self, by: isize, cx: &mut Context<Self>) {
         let w = &mut self.wrapped;
+        if w.reading || w.sharing.is_some() {
+            return;
+        }
         // What the last save or copy did is said until the film moves on.
         w.said = None;
+        let now = motion::now();
         if w.board {
-            w.board = by < 0;
-            return if w.board { cx.notify() } else { self.close_wrapped(cx) };
+            w.board = false;
+            let last = w.scenes.len().saturating_sub(1);
+            w.pull(last, now);
+            w.rerun(now);
+            return if by < 0 { cx.notify() } else { self.close_wrapped(cx) };
         }
         let next = w.at as isize + by;
         if next >= w.scenes.len() as isize {
             w.board = !w.scenes.is_empty();
+            w.rerun(now);
             return if w.board { cx.notify() } else { self.close_wrapped(cx) };
         }
-        w.at = next.max(0) as usize;
-        (w.since, w.paused) = (Some(Instant::now()), w.paused.map(|_| Duration::ZERO));
+        w.pull(next.max(0) as usize, now);
         cx.notify();
     }
 
     /// The story holds the keys while shown: an arrow moves a scene, the space bar pauses it, S saves its card and C
-    /// copies it, Escape closes it.
+    /// copies it, Escape closes it, the one key taken while cards are, which drops them.
     pub fn wrapped_key(&mut self, key: &str, window: &mut gpui::Window, cx: &mut Context<Self>) {
+        if self.wrapped.sharing.is_some() && key != "escape" {
+            return;
+        }
+        if let Some(cap) = cap_of(key) {
+            crate::ds::keycap::hold(cap, true);
+        }
         match key {
             "left" | "up" => self.wrapped_step(-1, cx),
             "right" | "down" | "enter" => self.wrapped_step(1, cx),
@@ -212,29 +125,101 @@ impl Studio {
         }
     }
 
-    /// The story as the checks read it: the scene shown, how many, the cards laid out, the card copied and the words.
+    /// A key let go, the story shown or closed by it: its keycap rises, at once past its hold, else as the hold ends.
+    pub fn wrapped_key_up(&mut self, key: &str, cx: &mut Context<Self>) {
+        let Some(wait) = cap_of(key).and_then(|cap| crate::ds::keycap::hold(cap, false)) else { return };
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(wait).await;
+            let _ = this.update(cx, |_, cx| cx.notify());
+        })
+        .detach();
+    }
+
+    /// The story as the checks read it: the scene shown, how many, the cards laid out or being taken, the card copied, the
+    /// words, the years read off the disk, and each photo developed (scene, slot, its pixels) or still owed.
     pub fn wrapped_state(&self) -> serde_json::Value {
         let w = &self.wrapped;
-        serde_json::json!({ "at": w.at, "count": w.scenes.len(), "board": w.board, "copied": w.copied, "said": w.said, "paused": w.paused.is_some() })
+        let (sharing, reads) = (w.sharing.is_some(), reading::READS.load(std::sync::atomic::Ordering::Relaxed));
+        let (at, count) = (w.at, w.scenes.len());
+        let mut developed: Vec<_> = w.developed.iter().map(|((i, j), p)| (*i, *j, p.size(0).width.0, p.size(0).height.0)).collect();
+        developed.sort_unstable();
+        let (owed, kinds) = (w.owed.len(), w.scenes.iter().map(|s| format!("{:?}", s.kind)).collect::<Vec<_>>());
+        serde_json::json!({ "at": at, "count": count, "board": w.board, "paused": w.paused, "sharing": sharing, "copied": w.copied, "said": w.said, "reads": reads,
+            "developed": developed, "owed": owed, "kinds": kinds })
     }
 
     /// The story held on its scene, or going on from where it was held.
     pub fn wrapped_pause(&mut self, cx: &mut Context<Self>) {
         let w = &mut self.wrapped;
-        match w.paused.take() {
-            Some(held) => w.since = Instant::now().checked_sub(held),
-            None => w.paused = Some(w.shown_for()),
+        if w.sharing.is_some() {
+            return;
         }
+        w.paused = !w.paused;
+        let now = motion::now();
+        w.rerun(now);
         cx.notify();
     }
 
+    /// The story's clock held `after` past its last move, so a scripted run takes the very frame due; none lets it run.
+    pub fn wrapped_clock(&mut self, after: Option<Duration>, cx: &mut Context<Self>) {
+        self.wrapped.freeze(after);
+        cx.notify();
+    }
+
+    /// A press held on the strip keeps its scene until let go.
+    pub fn wrapped_press(&mut self, down: bool, cx: &mut Context<Self>) {
+        let w = &mut self.wrapped;
+        if w.pressed != down && w.sharing.is_none() {
+            w.pressed = down;
+            let now = motion::now();
+            w.rerun(now);
+            cx.notify();
+        }
+    }
+
     pub fn close_wrapped(&mut self, cx: &mut Context<Self>) {
-        for (_, picture) in std::mem::take(&mut self.wrapped).pictures {
+        for picture in self.wrapped.close() {
             cx.drop_image(picture, None);
         }
         self.welcome_after_wrapped(cx);
         cx.notify();
     }
+}
+
+impl Studio {
+    /// The light of each scene whose first photo the gallery's drawer drew after the year was read; whether any came.
+    fn wrapped_lit(&mut self) -> bool {
+        let w = &self.wrapped;
+        let unlit = w.scenes.iter().enumerate().filter(|(i, _)| w.lights.get(*i).is_some_and(|l| l.backdrop.is_none()));
+        let drawn: Vec<_> = unlit.filter_map(|(i, s)| s.photos.first().and_then(|p| self.gallery.tiles.get(p)).map(|t| (i, t.clone()))).collect();
+        for (i, tile) in &drawn {
+            let size = tile.size(0);
+            // GPUI holds a picture in B, G, R, A order.
+            let rgba: Vec<u8> = tile.as_bytes(0).unwrap_or_default().chunks_exact(4).flat_map(|p| [p[2], p[1], p[0], p[3]]).collect();
+            self.wrapped.lights[*i] = light_of(Some(&(rgba, size.width.0 as usize, size.height.0 as usize)));
+        }
+        !drawn.is_empty()
+    }
+}
+
+/// The keycap a key of the keyboard stands for, which shows pressed while it is held.
+fn cap_of(key: &str) -> Option<&'static str> {
+    Some(match key {
+        "left" | "up" => "wrapped-previous",
+        "right" | "down" | "enter" => "wrapped-next",
+        "space" => "wrapped-pause",
+        "s" => "save-card",
+        "c" => "copy-card",
+        "escape" => "wrapped-close",
+        _ => return None,
+    })
+}
+
+/// A scene's light read off its first photo's thumbnail; none for a photo not read yet.
+fn light_of(thumb: Option<&(Vec<u8>, usize, usize)>) -> Light {
+    let Some((rgba, w, h)) = thumb else { return Light::default() };
+    let backdrop = light::backdrop(rgba, *w, *h).and_then(|(b, bw, bh)| crate::gallery::picture(b, bw, bh));
+    Light { backdrop, ink: light::ink(rgba, *w, *h) }
 }
 
 #[cfg(test)]
@@ -248,5 +233,17 @@ mod tests {
         // Twins: a year shown already, and November, open nothing.
         assert_eq!(at_launch(false, (2026, 12), 2026), None);
         assert_eq!(at_launch(false, (2026, 11), 0), None);
+    }
+
+    #[test]
+    fn a_held_key_sinks_its_own_keycap_alone() {
+        assert_eq!((cap_of("escape"), cap_of("down"), cap_of("space")), (Some("wrapped-close"), Some("wrapped-next"), Some("wrapped-pause")));
+        crate::ds::keycap::hold("wrapped-close", true);
+        assert!(crate::ds::keycap::touch("wrapped-close", true).held, "Escape held shows Close pressed");
+        // Twin: the keycap beside it stays up, and a key standing for none presses nothing.
+        assert!(!crate::ds::keycap::touch("wrapped-next", true).held);
+        assert_eq!(cap_of("x"), None);
+        let wait = crate::ds::keycap::hold("wrapped-close", false);
+        assert!(wait.is_some_and(|w| w <= crate::ds::motion::HOLD.get()), "a tap rises as its hold ends: {wait:?}");
     }
 }

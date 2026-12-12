@@ -27,7 +27,7 @@ pub fn switch_as(id: impl Into<SharedString>, label: impl Into<SharedString>, on
     let groove = |d: Div| d.absolute().top(px((height - slot) / 2.0)).h(px(slot)).rounded_full();
     let lip = BoxShadow { color: c(theme::WELL_LIP.0), offset: point(px(0.0), px(1.0)), blur_radius: px(0.0), spread_radius: px(0.0), inset: false };
     let ground = groove(div()).left_0().right_0().bg(c(theme::CANVAS)).shadow(vec![lip]);
-    let lit = groove(div()).left_0().w(px(theme::KNOB_WIDTH / 2.0 + along)).bg(c(theme::LCD_INK));
+    let lit = groove(div()).left_0().w(px(theme::KNOB_WIDTH / 2.0 + along)).bg(c(theme::LATCH));
     let lamp = crate::ds::lamp(false).absolute().left(px(theme::KNOB_WIDTH + (travel - theme::LAMP) / 2.0)).top(px((height - theme::LAMP) / 2.0));
     // The tabs' hollow: its edge and the shade under its rim lie over what it holds.
     let rim = BoxShadow { color: c(theme::TABS_SHADE), offset: point(px(0.0), px(theme::TABS_DROP)), blur_radius: px(theme::TABS_REACH), spread_radius: px(0.0), inset: true };

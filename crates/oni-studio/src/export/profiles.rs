@@ -121,7 +121,9 @@ impl Studio {
         if let Some(first) = installed.first() {
             self.choose_profile(first.clone(), cx);
         }
-        self.notice.set(import_report(installed.len(), refused).map(|(title, message)| format!("{title}: {message}")));
+        if let Some((title, message)) = import_report(installed.len(), refused) {
+            self.notice.tell(title, message);
+        }
         cx.notify();
     }
 

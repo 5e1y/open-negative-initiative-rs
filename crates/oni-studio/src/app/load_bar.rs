@@ -213,6 +213,9 @@ impl Studio {
         if let Some(bar) = reading_bar(self.loading.reading.as_ref(), self.gallery.reading, now) {
             return Some(bar);
         }
+        if let Some((done, total)) = self.together_loading() {
+            return Some(LoadBar::counted(tr("Opening the frames together"), done, total));
+        }
         let failed = |p: &str| self.converting.failure.as_ref().is_some_and(|f| f.path == p);
         if let Some(o) = self.loading.opening.as_ref().filter(|o| !failed(&o.path)) {
             let hope = opening_hope(now.duration_since(o.asked), o.landed.map(|at| now.duration_since(at)), seeded(&o.path));

@@ -1,5 +1,5 @@
-//! A folder opened out of reach: the photos the library kept of it laid with their last thumbnails, faded as originals
-//! away and greyed once the folder is gone, under a banner saying why with the keys that bring it back or forget it.
+//! A folder opened that lands no roll: one there holding no photo shows an empty gallery; one out of reach shows the
+//! photos the library kept of it, faded or greyed, under a banner saying why with the keys that bring it back or forget it.
 
 use crate::ds::geom::probe;
 use crate::ds::icons::icon;
@@ -10,7 +10,6 @@ use crate::studio::Studio;
 use futures::StreamExt;
 use gpui::{AnyElement, Context, FontWeight, RenderImage, Window, div, prelude::*};
 use oni_engine::display::Screen;
-use oni_engine::preferences::{OPENED_FOLDER, Preferences};
 use oni_i18n::{named, tr};
 use oni_library::index::LibraryIndex;
 use oni_library::navigator::Computer;
@@ -19,46 +18,33 @@ use oni_library::presence::{self, Away, Presence};
 use std::path::Path;
 use std::sync::Arc;
 
-/// What the library kept of a folder out of reach: its state as read, each photo's path and print in its order, and
-/// why it cannot be shown, said when the library kept no photo of it.
+/// A folder that landed no roll: its state as read, and each photo the library kept of it, path and print in its order,
+/// none for a folder there.
 pub struct Unreached {
     pub presence: Presence,
     pub rows: Vec<(String, String)>,
-    pub said: String,
 }
 
 /// The banner's keys, in order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Key {
+    Follow,
     Locate,
+    Unlist,
     Forget,
 }
 
-/// What a folder that landed no roll sends: what the library kept of it when it is out of reach, else that it holds no
-/// photo. Reads the disk and the index.
+/// What a folder that landed no roll sends: its state, and what the library kept of it when it is out of reach. Reads
+/// the disk and the index.
 pub fn unshown(folder: &Path, computer: &Computer) -> Landing {
     let path = folder.to_string_lossy();
     let presence = presence::of(&path, computer);
     if presence.is_present() {
-        return Landing::Unshown(tr("No Photo Recognised").to_string());
+        return Landing::Unreached(Unreached { presence, rows: Vec::new() });
     }
     let index = LibraryIndex::open(&LibraryIndex::default_path(&oni_engine::system::caches()));
     let rows = index.map(|i| i.under(&path)).unwrap_or_default().into_iter().filter(|e| e.trashed_at.is_none());
-    let said = refused(&path, presence, computer);
-    Landing::Unreached(Unreached { presence, rows: rows.map(|e| (e.path, e.fingerprint)).collect(), said })
-}
-
-/// Why a folder out of reach shows nothing, in a notice.
-fn refused(path: &str, presence: Presence, computer: &Computer) -> String {
-    let name = named(&paths::name(path));
-    match presence {
-        Presence::Offline(Away::Disconnected) => match computer.volume_root(path).map(|r| paths::name(&r)) {
-            Some(volume) => oni_i18n::tr!("“{name}” cannot be shown: its disk “{volume}” is not connected.", name = name, volume = volume),
-            None => oni_i18n::tr!("{path} is on a disk that is not connected.", path = named(path)),
-        },
-        Presence::Offline(Away::Denied) => oni_i18n::tr!("“{name}” cannot be shown: ONI has no access to it.", name = name),
-        Presence::Missing | Presence::Present => oni_i18n::tr!("Not found: {path}", path = named(path)),
-    }
+    Landing::Unreached(Unreached { presence, rows: rows.map(|e| (e.path, e.fingerprint)).collect() })
 }
 
 /// The volume `path` lies on, by its name, when it may come and go.
@@ -66,10 +52,10 @@ fn volume(computer: &Computer, path: &str) -> Option<String> {
     computer.volume_root(path).map(|root| paths::name(&root).trim_end_matches(['/', '\\']).to_string()).filter(|n| !n.is_empty())
 }
 
-/// The banner's title, then what it says over the thumbnails the library kept; none for a folder there.
-pub fn banner_words(presence: Presence, folder: &str, computer: &Computer) -> Option<(String, String)> {
+/// The banner's title, then what it says, `kept` while thumbnails of the folder show under it; none for a folder there.
+pub fn banner_words(presence: Presence, folder: &str, computer: &Computer, kept: bool) -> Option<(String, String)> {
     let name = named(&paths::name(folder));
-    let rest = tr("These are the last thumbnails ONI kept; nothing has been changed.");
+    let rest = if kept { tr("These are the last thumbnails ONI kept; nothing has been changed.") } else { tr("Nothing has been changed.") };
     Some(match presence {
         Presence::Present => return None,
         Presence::Offline(Away::Disconnected) => match volume(computer, folder) {
@@ -91,13 +77,15 @@ pub fn banner_words(presence: Presence, folder: &str, computer: &Computer) -> Op
     })
 }
 
-/// A folder gone offers Locate…, then Remove from Library…; one out of reach offers nothing, as it comes back with its
-/// disk or its access.
-pub fn banner_keys(presence: Presence) -> &'static [Key] {
-    match presence {
-        Presence::Missing => &[Key::Locate, Key::Forget],
-        _ => &[],
+/// Follow first where an identity leads somewhere; a folder gone then offers Locate…, and Remove from Library… while
+/// photos of it are kept, else Remove from Library while the library lists it. One away comes back with its disk.
+pub fn banner_keys(presence: Presence, lead: bool, kept: bool, listed: bool) -> Vec<Key> {
+    let mut keys: Vec<Key> = lead.then_some(Key::Follow).into_iter().collect();
+    if presence == Presence::Missing {
+        keys.push(Key::Locate);
+        keys.extend(if kept { Some(Key::Forget) } else { listed.then_some(Key::Unlist) });
     }
+    keys
 }
 
 /// The state's glyph: a disc struck through for a disk away, a caution for a refusal, a question for a folder gone.
@@ -127,27 +115,29 @@ fn kept(support: &Path, print: &str, grey: bool) -> Option<Arc<RenderImage>> {
 }
 
 impl Studio {
-    /// The folder out of reach the gallery shows: none while the ONI Trash or a project shows, or once its photos
-    /// followed the folder elsewhere.
-    fn unreached_shown(&self) -> Option<&(String, Presence)> {
+    /// The folder that landed no roll the gallery shows: none while the ONI Trash or a project shows, or once its
+    /// photos followed the folder elsewhere.
+    pub(crate) fn unreached_shown(&self) -> Option<&(String, Presence)> {
         let (unreached, surface) = (self.gallery.unreached.as_ref()?, !self.gallery.trash_open && self.projects.showing.is_none());
-        let shown = surface && self.paths.first().is_some_and(|p| paths::holds(&unreached.0, p));
+        let shown = surface && self.paths.first().is_none_or(|p| paths::holds(&unreached.0, p));
         shown.then_some(unreached)
     }
 
-    /// `folder` out of reach, landed: the photos the library kept of it laid in the gallery, else why it shows nothing
-    /// said in a notice, the folder shown kept, as a gallery always holds a photo.
+    /// The folder out of reach the gallery shows under its banner, its state.
+    pub(crate) fn away_shown(&self) -> Option<&(String, Presence)> {
+        self.unreached_shown().filter(|(_, p)| !p.is_present())
+    }
+
+    /// `folder` landed no roll: the photos the library kept of it laid in the gallery, faded, or none.
     pub(super) fn unreached_landed(&mut self, folder: &Path, unreached: Unreached, cx: &mut Context<Self>) {
-        let Unreached { presence, rows, said } = unreached;
-        if rows.is_empty() {
-            return self.notice.set(Some(said));
-        }
+        let Unreached { presence, rows } = unreached;
         self.lay_folder(None, cx);
         self.paths = rows.iter().map(|(p, _)| p.clone()).collect();
         self.store.set_archive_paths(self.paths.clone());
         self.prepare.marks_read = true;
         self.gallery.away = self.paths.iter().map(|p| (p.clone(), presence)).collect();
         self.gallery.unreached = Some((folder.to_string_lossy().into_owned(), presence));
+        self.keep_on_shown();
         let (support, grey, generation) = (self.support.clone(), presence == Presence::Missing, self.gallery.reading);
         let (tx, mut rx) = futures::channel::mpsc::unbounded();
         cx.background_executor()
@@ -180,25 +170,36 @@ impl Studio {
         }
     }
 
-    /// `forgotten` left the library: the folder shown out of reach under it, its photos forgotten with it, gives way to
-    /// the folder that last showed photos.
+    /// `forgotten` left the library: the folder shown out of reach under it or holding it is read again, staying on it,
+    /// and shows what is left of it.
     pub fn unreached_forgotten(&mut self, forgotten: &str, cx: &mut Context<Self>) {
-        let Some((folder, _)) = self.unreached_shown().filter(|(f, _)| !self.editing && paths::holds(forgotten, f)) else { return };
-        let preferences = Preferences::load(&self.support);
-        if let Some(back) = preferences.string(OPENED_FOLDER).filter(|b| b != folder && !paths::holds(forgotten, b)).map(str::to_string) {
-            self.open_folder(Path::new(&back), cx);
+        let touched = |f: &str| paths::holds(forgotten, f) || paths::holds(f, forgotten);
+        let Some((folder, _)) = self.unreached_shown().filter(|(f, _)| !self.editing && touched(f)).cloned() else { return };
+        self.open_folder(Path::new(&folder), cx);
+    }
+
+    /// The banner's title and words, the lead's appended, and its keys.
+    fn banner(&self) -> Option<(Presence, String, String, Vec<Key>)> {
+        let (folder, presence) = self.away_shown()?;
+        let (title, mut message) = banner_words(*presence, folder, &Computer::system(), !self.paths.is_empty())?;
+        let lead = self.lead();
+        if let Some(lead) = lead {
+            message = format!("{message} {}", crate::library::leads::lead_words(lead));
         }
+        let listed = self.gallery.sides.nav.as_ref().is_some_and(|n| n.library.contains(folder));
+        Some((*presence, title, message, banner_keys(*presence, lead.is_some(), !self.paths.is_empty(), listed)))
     }
 
     /// The banner over the folder out of reach: its state's glyph, its title and words, then its keys under them.
     pub fn reach_banner(&self, cx: &Context<Self>) -> Option<AnyElement> {
-        let (folder, presence) = self.unreached_shown()?;
-        let (title, message) = banner_words(*presence, folder, &Computer::system())?;
-        let keys: Vec<_> = banner_keys(*presence)
-            .iter()
-            .map(|&key| {
+        let (presence, title, message, keys) = self.banner()?;
+        let keys: Vec<_> = keys
+            .into_iter()
+            .map(|key| {
                 let (id, word) = match key {
+                    Key::Follow => ("reach-follow", tr("Follow")),
                     Key::Locate => ("reach-locate", tr("Locate…")),
+                    Key::Unlist => ("reach-unlist", tr("Remove from Library")),
                     Key::Forget => ("reach-forget", tr("Remove from Library…")),
                 };
                 flat(id, None, word, false, true).on_click(cx.listener(move |this, _e, window, cx| this.banner_acted(key, window, cx)))
@@ -208,24 +209,25 @@ impl Studio {
         let words = div().flex_1().min_w_0().flex().flex_col().gap(px(theme::SPACE_XXS)).child(title).child(ds::note(message, false));
         let words = words.when(!keys.is_empty(), |d| d.child(div().pt(px(theme::SPACE_SM)).flex().justify_end().gap(px(theme::SPACE_SM)).children(keys)));
         let card = ds::outward(theme::PANEL, theme::radius_card(), 0.0).p(px(theme::SPACE_MD)).flex().gap(px(theme::SPACE_MD));
-        let card = card.child(icon(glyph(*presence), theme::ICON, theme::TEXT)).child(words).child(probe("reach-banner"));
+        let card = card.child(icon(glyph(presence), theme::ICON, theme::TEXT)).child(words).child(probe("reach-banner"));
         Some(div().flex_none().px(px(theme::SPACE_LG)).pt(px(theme::SPACE_LG)).child(card).into_any_element())
     }
 
-    /// A key of the banner: Locate… and Remove from Library… as the folder's menu runs them.
+    /// A key of the banner: Follow checks the lead as a folder picked would be; the others run as the folder's menu does.
     fn banner_acted(&mut self, key: Key, window: &mut Window, cx: &mut Context<Self>) {
         let Some((folder, _)) = self.gallery.unreached.clone() else { return };
         match key {
+            Key::Follow => self.follow_lead(window, cx),
             Key::Locate => self.ask_locate(folder, window, cx),
+            Key::Unlist => self.unlist(&folder, cx),
             Key::Forget => self.ask_forget(folder, window, cx),
         }
     }
 
     /// The banner as the checks read it: its title, its words and its keys, and the kept thumbnails shown under it.
     pub fn banner_state(&self) -> serde_json::Value {
-        let Some((folder, presence)) = self.unreached_shown() else { return serde_json::Value::Null };
-        let Some((title, message)) = banner_words(*presence, folder, &Computer::system()) else { return serde_json::Value::Null };
-        let keys: Vec<String> = banner_keys(*presence).iter().map(|k| format!("{k:?}")).collect();
+        let Some((_, title, message, keys)) = self.banner() else { return serde_json::Value::Null };
+        let keys: Vec<String> = keys.iter().map(|k| format!("{k:?}")).collect();
         let tiles = self.paths.iter().filter(|p| self.gallery.tiles.get(p).is_some()).count();
         serde_json::json!({ "title": oni_i18n::spoken(&title), "message": oni_i18n::spoken(&message), "keys": keys, "tiles": tiles })
     }
@@ -238,7 +240,7 @@ mod tests {
     #[test]
     fn each_state_has_its_own_words_and_keys_and_a_folder_there_none() {
         let computer = Computer { home: "/Users/a".into(), volumes: "/Volumes".into() };
-        let words = |p: Presence, f: &str| banner_words(p, f, &computer).map(|(t, m)| (oni_i18n::spoken(&t), oni_i18n::spoken(&m)));
+        let words = |p: Presence, f: &str| banner_words(p, f, &computer, true).map(|(t, m)| (oni_i18n::spoken(&t), oni_i18n::spoken(&m)));
         let away = words(Presence::Offline(Away::Disconnected), "/Volumes/T7/Roll 12").unwrap();
         assert_eq!(away.0, "T7 Not Connected");
         assert!(away.1.starts_with("“Roll 12” is on “T7”") && away.1.contains("last thumbnails"), "{}", away.1);
@@ -247,9 +249,15 @@ mod tests {
         assert_eq!(gone.0, "Folder Not Found");
         assert!(gone.1.contains("“Scans”"), "its parent named: {}", gone.1);
         assert_eq!(words(Presence::Present, "/Users/a/Scans"), None, "twin: a folder there has no banner");
-        assert_eq!(banner_keys(Presence::Missing), [Key::Locate, Key::Forget]);
-        // Twin: a folder away on its disk or refused is offered nothing, as it comes back with them.
-        assert!(banner_keys(Presence::Offline(Away::Disconnected)).is_empty() && banner_keys(Presence::Offline(Away::Denied)).is_empty());
+        let bare = banner_words(Presence::Offline(Away::Disconnected), "/Volumes/T7/Roll 12", &computer, false).unwrap();
+        assert!(!bare.1.contains("thumbnails") && bare.1.ends_with("Nothing has been changed."), "none kept, none promised: {}", bare.1);
+        assert_eq!(banner_keys(Presence::Missing, false, true, true), [Key::Locate, Key::Forget]);
+        assert_eq!(banner_keys(Presence::Missing, true, false, true), [Key::Follow, Key::Locate, Key::Unlist], "a lead first; no photo kept");
+        assert_eq!(banner_keys(Presence::Missing, false, false, false), [Key::Locate], "twin: a folder the library never listed");
+        // Twin: a folder away on its disk or refused is offered nothing but a lead, as it comes back with them.
+        assert!(banner_keys(Presence::Offline(Away::Disconnected), false, true, true).is_empty());
+        assert!(banner_keys(Presence::Offline(Away::Denied), false, true, true).is_empty());
+        assert_eq!(banner_keys(Presence::Offline(Away::Disconnected), true, true, true), [Key::Follow]);
     }
 
     #[test]

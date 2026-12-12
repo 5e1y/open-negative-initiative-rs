@@ -1,5 +1,5 @@
 //! The sweep of sidecars seen from the window: the new format said once where the support folder held
-//! something, a line while the sweep runs, and at its end one sheet of the files it left as they were.
+//! something, a line while the sweep runs, and at its end one notice of the files it left as they were.
 
 use crate::ds;
 use crate::studio::Studio;
@@ -14,18 +14,12 @@ use std::time::Duration;
 /// How often the line follows the sweep.
 const WATCH: Duration = Duration::from_millis(250);
 
-/// The sheet shown, the sweep under way, and its folders done and to do while it runs.
+/// Whether the new format's sheet stands, the sweep under way, and its folders done and to do while it runs.
 #[derive(Default)]
 pub struct Migrating {
-    pub sheet: Option<Said>,
+    pub sheet: bool,
     sweep: Option<Sweep>,
     pub line: Option<(usize, usize)>,
-}
-
-/// What the sheet says: the sidecars' new format, or the files a sweep left, its title and one line a reason.
-pub enum Said {
-    Upgraded,
-    Left(String, Vec<String>),
 }
 
 impl Migrating {
@@ -39,7 +33,7 @@ impl Studio {
     /// The launch's part: the new format said where it is owed, then the sweep started when one is.
     pub fn migrate(&mut self, tell: bool, cx: &mut Context<Self>) {
         if tell {
-            self.migrating.sheet = Some(Said::Upgraded);
+            self.migrating.sheet = true;
             migration::told(&self.support);
         }
         if self.migrating.sweep.is_some() {
@@ -73,9 +67,10 @@ impl Studio {
         running
     }
 
-    /// The files a sweep left and has not said yet, said once by their reasons, never over the new format's sheet.
+    /// The files a sweep left and has not said yet, said once by their reasons, one line a reason, never under the new
+    /// format's sheet.
     fn tell_left(&mut self) {
-        if self.migrating.sheet.is_some() {
+        if self.migrating.sheet {
             return;
         }
         let Some(ledger) = migration::ledger::read(&self.support) else { return };
@@ -86,7 +81,7 @@ impl Studio {
             return;
         }
         let title = trn("{n} photo keeps its earlier settings file", "{n} photos keep their earlier settings file", total);
-        self.migrating.sheet = Some(Said::Left(title.to_string(), counts.iter().map(|(why, n)| said(*why, *n)).collect()));
+        self.notice.tell(title, counts.iter().map(|(why, n)| said(*why, *n)).collect::<Vec<_>>().join("\n"));
         if let Err(e) = migration::ledger::update(&self.support, |l| l.left.values_mut().for_each(|left| left.said = true)) {
             oni_engine::timing::line(&format!("migration: the ledger could not be written ({e})"));
         }
@@ -94,17 +89,14 @@ impl Studio {
 
     /// The sheet put away; the files a sweep left are said after it.
     pub fn migration_read(&mut self, cx: &mut Context<Self>) {
-        self.migrating.sheet = None;
+        self.migrating.sheet = false;
         self.tell_left();
         cx.notify();
     }
 
     /// The sheet over the window while it says something.
     pub fn migration_sheet(&self, cx: &Context<Self>) -> Option<AnyElement> {
-        let (title, lines) = match self.migrating.sheet.as_ref()? {
-            Said::Upgraded => (tr("Your Edits, Brought Up to Date").to_string(), upgraded()),
-            Said::Left(title, lines) => (title.clone(), lines.clone()),
-        };
+        let (title, lines) = self.migrating.sheet.then(|| (tr("Your Edits, Brought Up to Date"), upgraded()))?;
         let head = div().text_size(px(theme::TITLE_SIZE)).font_weight(FontWeight::SEMIBOLD).text_color(c(theme::TEXT)).child(title);
         let lines = lines.into_iter().map(|l| div().flex().gap(px(theme::SPACE_SM)).child(ds::note("•", false)).child(div().flex_1().child(ds::note(l, false))));
         let commit = ds::cap("migration-commit", None, tr("GOT IT"), theme::ACCENT, true).on_click(cx.listener(|s, _e, _w, cx| s.migration_read(cx)));
@@ -116,10 +108,7 @@ impl Studio {
 
     /// What the window reads of the migration: the sheet's kind and the sweep's line.
     pub fn migration_state(&self) -> serde_json::Value {
-        let sheet = self.migrating.sheet.as_ref().map(|s| match s {
-            Said::Upgraded => "upgraded".to_string(),
-            Said::Left(title, _) => title.clone(),
-        });
+        let sheet = self.migrating.sheet.then_some("upgraded");
         serde_json::json!({ "sheet": sheet, "line": self.migrating.line })
     }
 }
@@ -136,7 +125,7 @@ fn upgraded() -> Vec<String> {
     .to_vec()
 }
 
-/// One reason the sheet gives, with its count: each true of every file it counts.
+/// One reason the notice gives, with its count: each true of every file it counts.
 fn said(why: Why, n: u64) -> String {
     match why {
         Why::Unwritable => trn(

@@ -38,7 +38,7 @@ impl Studio {
     pub fn join_roll(&mut self, cx: &mut Context<Self>) {
         self.read_scope();
         let Some(paths) = self.roll.as_ref().map(|s| s.unmeasured.clone()).filter(|p| !p.is_empty()) else { return };
-        if self.busy_said() {
+        if self.busy_said(tr("Something Went Wrong")) {
             return cx.notify();
         }
         self.store.defer_rewrites(true);

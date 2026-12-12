@@ -120,7 +120,7 @@ impl Studio {
             let badge = div().px(px(theme::SPACE_SM)).py(px(theme::SPACE_XS)).rounded(theme::radius_badge()).bg(theme::c(theme::PANEL));
             let badge = badge.border_1().border_color(theme::c(theme::WARNING)).text_size(px(theme::LABEL_SIZE)).text_color(theme::c(theme::WARNING));
             let badge = badge.child(tr("Read-only: settings will not be saved"));
-            div().absolute().top(px(theme::SPACE_SM)).left_0().right_0().flex().justify_center().child(badge).into_any_element()
+            div().absolute().top(px(read_only_top(self.editor.split.is_some()))).left_0().right_0().flex().justify_center().child(badge).into_any_element()
         })
     }
 
@@ -297,7 +297,7 @@ impl Studio {
         let Some(job) = self.converting.job.take() else { return };
         let refused = if dngs_only { job.converted.iter().filter(|raw| system::trash(raw).is_err()).count() } else { 0 };
         if refused > 0 {
-            self.notice.set(Some(trn("One NEF file could not be moved to the Trash.", "{n} NEF files could not be moved to the Trash.", refused as u64)));
+            self.notice.tell("", trn("One NEF file could not be moved to the Trash.", "{n} NEF files could not be moved to the Trash.", refused as u64));
         }
         self.refresh(cx);
         let Some(from) = job.from else { return cx.notify() };
@@ -332,15 +332,15 @@ impl Studio {
         let foot = div().flex().justify_end().gap(px(theme::SPACE_SM));
         card = match job.stage {
             Stage::Choice => {
-                let only = ds::key_as("dng-only", tr("Keep the new DNGs only"), Tone::Lit, Height::Regular).on_click(cx.listener(|this, _e, _w, cx| this.dng_kept(true, cx)));
+                let only = ds::key_as("dng-only", tr("Keep the new DNGs only"), Tone::Accent, Height::Regular).on_click(cx.listener(|this, _e, _w, cx| this.dng_kept(true, cx)));
                 let both = ds::key("dng-both", tr("Keep the incompatible NEF files")).on_click(cx.listener(|this, _e, _w, cx| this.dng_kept(false, cx)));
                 card.child(choice(only, tr("Recommended. The NEF files go to the Trash.")))
                     .child(choice(both, tr("The best option if you already opened them in another software.")))
             }
-            Stage::Failed => card.child(foot.child(ds::key_as("dng-ok", tr("OK"), Tone::Lit, Height::Regular).on_click(cx.listener(|this, _e, _w, cx| this.dng_closed(cx))))),
+            Stage::Failed => card.child(foot.child(ds::key_as("dng-ok", tr("OK"), Tone::Keycap, Height::Regular).on_click(cx.listener(|this, _e, _w, cx| this.dng_closed(cx))))),
             Stage::Offer => {
                 let commit = if job.ready { tr("Convert to DNG") } else { tr("Download and Install") };
-                let commit = ds::key_as("dng-install", commit, Tone::Lit, Height::Regular).on_click(cx.listener(|this, _e, _w, cx| this.dng_install(cx)));
+                let commit = ds::cap("dng-install", None, commit, theme::ACCENT, true).on_click(cx.listener(|this, _e, _w, cx| this.dng_install(cx)));
                 card.child(foot.child(cancel()).child(commit))
             }
             _ => card.child(foot.child(cancel())),
@@ -367,3 +367,19 @@ fn choice(key: gpui::Stateful<gpui::Div>, note: &str) -> gpui::Div {
     div().flex().flex_col().items_start().gap(px(theme::SPACE_XS)).child(key).child(ds::caption(note.to_string()))
 }
 
+
+/// The read-only badge's top on the canvas: under Compare's side names while the split shows, else near the top.
+fn read_only_top(compared: bool) -> f32 {
+    if compared { theme::SPACE_LG + theme::SPACE_XS } else { theme::SPACE_SM }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_read_only_badge_lies_under_compares_names() {
+        assert_eq!(super::read_only_top(true), 28.0, "under Before and After");
+        assert_eq!(super::read_only_top(false), 8.0);
+        // Twin: the badge laid near the top under Compare would cover the side names.
+        assert_ne!(super::read_only_top(true), super::read_only_top(false));
+    }
+}

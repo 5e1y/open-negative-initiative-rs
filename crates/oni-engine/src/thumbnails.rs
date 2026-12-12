@@ -86,6 +86,12 @@ pub fn load(support: &Path, fingerprint: &str, screen: Screen) -> Option<(Vec<u8
     decoded(&data, screen)
 }
 
+/// `load` of a file that depicts the photo as `settings` read, none of one a later edit left behind.
+pub fn load_current(support: &Path, key: &str, settings: &oni_settings::PipelineSettings, screen: Screen) -> Option<(Vec<u8>, usize, usize)> {
+    depicted(support, key).filter(|held| current(held, settings))?;
+    load(support, key, screen)
+}
+
 pub fn decoded(data: &[u8], screen: Screen) -> Option<(Vec<u8>, usize, usize)> {
     let mut decoder = jpeg_decoder::Decoder::new(data);
     let pixels = decoder.decode().ok()?;
@@ -100,9 +106,10 @@ pub fn decoded(data: &[u8], screen: Screen) -> Option<(Vec<u8>, usize, usize)> {
 }
 
 mod drawing;
-pub use drawing::{Drawn, developed, drawn};
+pub use drawing::{Drawn, Rgba, Sizing, developed, drawn, framed, pictured, print};
 mod screen;
 pub(crate) use screen::{ToScreen, to_screen};
+pub use screen::from_screen;
 mod depiction;
 mod sweep;
 pub(crate) use sweep::{SWEPT, sweep};
@@ -177,6 +184,22 @@ mod tests {
         assert!(error <= 12, "a flat channel survives the JPEG within {error}");
         // Twin: another fingerprint finds no file, so a tile waits for the pass instead of showing another photo.
         assert!(load(&support, "124-no-date-abc", Screen::Srgb).is_none());
+        let _ = std::fs::remove_dir_all(&support);
+    }
+
+    #[test]
+    fn a_tile_an_edit_left_behind_is_never_loaded_as_current() {
+        use oni_settings::{ConversionMode, PipelineSettings};
+        let support = std::env::temp_dir().join(format!("oni-app-current-{}", std::process::id()));
+        let rest = PipelineSettings::rest(ConversionMode::Digital, false);
+        let data = jpeg(&vec![120u8; 16 * 16 * 4], 16, 16).unwrap();
+        persist(&support, "print", &stamped(&data, &of_look(&rest))).unwrap();
+        assert!(load_current(&support, "print", &rest, Screen::Srgb).is_some(), "the file depicts the photo as it reads");
+        let mut edited = rest.clone();
+        edited.density += 0.5;
+        assert!(load_current(&support, "print", &edited, Screen::Srgb).is_none(), "an edit left it behind");
+        // Twin: read whatever it depicts, the file left behind still loads.
+        assert!(load(&support, "print", Screen::Srgb).is_some());
         let _ = std::fs::remove_dir_all(&support);
     }
 

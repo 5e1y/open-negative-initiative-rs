@@ -31,6 +31,7 @@ pub mod roll_membership;
 pub mod roots;
 pub mod state;
 pub mod trash;
+pub mod watching;
 pub mod wrapped;
 
 pub use index::{Entry, LibraryIndex};

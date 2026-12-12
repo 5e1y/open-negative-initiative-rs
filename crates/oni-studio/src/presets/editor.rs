@@ -15,8 +15,6 @@ pub struct Editor {
     pub selected: Option<usize>,
     /// The picked preset's name and description, made by the next frame that holds a window.
     pub fields: Option<(Entity<Field>, Entity<Field>)>,
-    /// Delete asked, its question shown over the keys.
-    pub asking: bool,
 }
 
 impl Studio {
@@ -28,7 +26,7 @@ impl Studio {
         self.shelf.hovered = None;
         self.shelf.held = presets::load_shelf(&self.support);
         let selected = (!self.shelf.held.is_empty()).then_some(0);
-        self.shelf.editor = Some(Editor { selected, fields: None, asking: false });
+        self.shelf.editor = Some(Editor { selected, fields: None });
         self.offer();
         cx.notify();
     }
@@ -51,7 +49,7 @@ impl Studio {
         }
         self.settle_preset(cx);
         if let Some(e) = self.shelf.editor.as_mut() {
-            (e.selected, e.fields, e.asking) = (Some(i), None, false);
+            (e.selected, e.fields) = (Some(i), None);
         }
         cx.notify();
     }
@@ -81,7 +79,7 @@ impl Studio {
             return;
         }
         if let Err(e) = presets::save(&p, &self.presets_folder()) {
-            self.notice.set(Some(e.to_string()));
+            self.notice.tell("", e.to_string());
         }
         self.repick(id);
         cx.notify();
@@ -171,20 +169,27 @@ impl Studio {
         }
     }
 
-    pub fn ask_delete_preset(&mut self, asking: bool, cx: &mut Context<Self>) {
-        if let Some(e) = self.shelf.editor.as_mut() {
-            e.asking = asking;
-        }
-        cx.notify();
+    /// Delete on the preset picked, asked on ONI's sheet with its key destructive; Cancel leaves it as it was.
+    pub fn ask_delete_preset(&mut self, cx: &mut Context<Self>) {
+        let Some(p) = self.picked_preset() else { return };
+        let (id, title) = (p.id, oni_i18n::tr!("Delete the Preset \u{201c}{name}\u{201d}?", name = p.name));
+        let message = tr("Its file goes to the Trash, where it can be put back. Photos it was applied to keep their settings.");
+        let asked = crate::app::asking::Ask::confirm(title, message, tr("Delete"), crate::ds::ask::Role::Destructive);
+        let answer = move |this: &mut Studio, at: Option<usize>, cx: &mut Context<Studio>| {
+            if at.is_some() {
+                this.delete_preset(id, cx);
+            }
+        };
+        self.ask(asked, answer, cx);
     }
 
-    /// Delete confirmed: every file of the preset to the trash, its neighbour picked.
-    pub fn delete_preset(&mut self, cx: &mut Context<Self>) {
-        let Some((id, at)) = self.picked_preset().map(|p| p.id).zip(self.shelf.editor.as_ref().and_then(|e| e.selected)) else { return };
+    /// Delete confirmed: every file of the preset to the trash, the one now at its place picked.
+    fn delete_preset(&mut self, id: Id, cx: &mut Context<Self>) {
+        let Some(at) = self.shelf.held.iter().position(|p| p.id == id) else { return };
         self.delete_preset_of(id, cx);
         let left = self.shelf.held.len();
         if let Some(e) = self.shelf.editor.as_mut() {
-            (e.selected, e.fields, e.asking) = ((left > 0).then(|| at.min(left - 1)), None, false);
+            (e.selected, e.fields) = ((left > 0).then(|| at.min(left - 1)), None);
         }
         cx.notify();
     }

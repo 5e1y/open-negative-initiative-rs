@@ -3,7 +3,7 @@
 
 use crate::ds::geom;
 use crate::ds::icons::icon;
-use crate::ds::keycap::{sense, touch};
+use crate::ds::keycap::{light, sense, touch};
 use crate::ds::motion::{self, Curve, Shown, Tween};
 use crate::ds::theme::{self, c, px};
 use gpui::{Div, Hsla, IntoElement, ParentElement, Rgba, SharedString, Stateful, Styled, div, linear_color_stop, linear_gradient, prelude::*, relative};
@@ -77,8 +77,8 @@ pub fn hue(h: Hue) -> Hsla {
         Hue::Cyan => c(theme::CHANNEL_CYAN),
         Hue::Magenta => c(theme::CHANNEL_MAGENTA),
         Hue::Yellow => c(theme::CHANNEL_YELLOW),
-        Hue::White => theme::hex(theme::WHITE).into(),
-        Hue::Black => theme::hex(theme::BLACK).into(),
+        Hue::White => c(theme::WHITE),
+        Hue::Black => c(theme::BLACK),
     }
 }
 
@@ -106,7 +106,7 @@ pub fn lit(id: &str, r: Rail, look: Look) -> Stateful<Div> {
     let ground = ground.child(along.children(stretch(look.fill, r.at, ends)));
     let height = theme::SLIDER_HEIGHT;
     let travel = div().absolute().top_0().bottom_0().left(px(TRAVEL)).right(px(TRAVEL)).child(geom::probe(format!("track:{id}")));
-    let tick = |x: f32, tall: f32, ink: u32| div().absolute().top(px((height - tall) / 2.0)).h(px(tall)).w(px(1.0)).left(relative(x)).bg(c(ink));
+    let tick = |x: f32, tall: f32, ink: theme::Colour| div().absolute().top(px((height - tall) / 2.0)).h(px(tall)).w(px(1.0)).left(relative(x)).bg(c(ink));
     let travel = travel.children(r.rest.into_iter().map(|x| tick(x, theme::TICKS.0, theme::TEXT_SECONDARY)));
     let travel = travel.children(r.levels.into_iter().map(|x| tick(x, theme::TICKS.1, theme::NOTCH_INK)));
     // Notched knobs step from notch to notch; the hand's knob and a scroll's stand where they lay it.
@@ -174,9 +174,8 @@ pub fn well(id: &str, handled: bool, ground: Div) -> Div {
     let (lip, lip_end) = theme::WELL_LIP;
     let lit_lip = linear_gradient(180., linear_color_stop(c(lip), thick / (thick + 2.0)), linear_color_stop(c(lip_end), 1.));
     let lip = div().absolute().left_0().right_0().top(px(top)).h(px(thick + 2.0)).rounded(px(thick / 2.0 + 1.0)).bg(lit_lip);
-    let (dark, light) = theme::RAIL_SHADE;
-    let shade = (if crate::app::appearance::light() { light } else { dark }) * relief(deep.at);
-    let sunk = linear_gradient(180., linear_color_stop(alpha(theme::hex(theme::BLACK).into(), shade), 0.), linear_color_stop(gpui::transparent_black(), 1.));
+    let shade = theme::pick(theme::RAIL_SHADE) * relief(deep.at);
+    let sunk = linear_gradient(180., linear_color_stop(alpha(c(theme::BLACK), shade), 0.), linear_color_stop(gpui::transparent_black(), 1.));
     let shade = laid(div()).bg(sunk).border_1().border_color(c(theme::TRACK_EDGE));
     let hand = sense(format!("rail:{id}").into(), false);
     div().absolute().inset_0().child(hand).child(lip).child(laid(ground)).child(shade).children(deep.frames())
@@ -194,7 +193,7 @@ fn stretch(fill: Fill, at: f32, ends: f32) -> Option<Div> {
         }
         // Light along its middle third, darkening to both edges.
         Fill::Metal => {
-            let (edge, middle): (Hsla, Hsla) = (theme::hex(theme::METAL.0).into(), theme::hex(theme::METAL.1).into());
+            let (edge, middle) = (c(theme::METAL.0), c(theme::METAL.1));
             let fade = |from: f32, to: f32, a: Hsla, b: Hsla| round().bg(linear_gradient(180., linear_color_stop(a, from), linear_color_stop(b, to)));
             round().bg(middle).child(fade(0.0, 1.0 / 3.0, edge, alpha(edge, 0.0))).child(fade(2.0 / 3.0, 1.0, alpha(edge, 0.0), edge))
         }
@@ -225,30 +224,22 @@ pub fn handle(key: &str, albedo: Hsla, handled: bool) -> Div {
 /// The knob `w` by `h`: a small level keycap of `albedo` in a black edge darkening `deep` of the way to under the hand,
 /// its two grips dark on a light cap.
 fn cap(albedo: Hsla, (w, h): (f32, f32), deep: f32) -> Div {
-    let (dark, light) = theme::KNOB_EDGE;
-    let edge = alpha(theme::hex(theme::BLACK).into(), (if crate::app::appearance::light() { light } else { dark }) * relief(deep));
+    let edge = alpha(c(theme::BLACK), theme::pick(theme::KNOB_EDGE) * relief(deep));
     let (on_dark, on_light) = theme::GRIP_INK;
-    let ink: Hsla = theme::hex(if lightness(albedo) > theme::GRIP_TURN { on_light } else { on_dark }).into();
+    let ink = c(if lightness(albedo) > theme::GRIP_TURN { on_light } else { on_dark });
     let grip = || div().w(px(1.0)).h(px(theme::GRIP)).bg(ink);
     let (top, foot) = (theme::KEY_RING + theme::SMALL_WALL, theme::KEY_RING + theme::SMALL_FOOT);
     let key = div().relative().w(px(w)).h(px(h)).flex_none().pt(px(top)).pb(px(foot)).rounded(px(theme::KNOB_RADIUS)).bg(edge);
     key.flex().items_center().justify_center().gap(px(theme::SPACE_XS)).child(face(albedo, h)).child(grip()).child(grip())
 }
 
-/// A small keycap's lit top wall and dished face on `albedo` inside its edge, on the keycap's own lights.
+/// A small level keycap's lit walls and dished face on `albedo` inside its edge, on the keycap's own light.
 fn face(albedo: Hsla, h: f32) -> Div {
-    let lit = |k: f32| -> Hsla {
-        let a: Rgba = albedo.into();
-        Rgba { r: (a.r * k).min(1.0), g: (a.g * k).min(1.0), b: (a.b * k).min(1.0), a: a.a }.into()
-    };
     let (ring, wall, foot) = (theme::KEY_RING, theme::SMALL_WALL, theme::SMALL_FOOT);
-    let radius = theme::KNOB_RADIUS - ring;
-    let reach = (wall + radius) / (h - 2.0 * ring);
-    let light = linear_gradient(180.0, linear_color_stop(lit(theme::KEY_TOP_WALL), 0.0), linear_color_stop(lit(theme::KEY_WALLS), reach));
-    let walls = div().absolute().inset(px(ring)).rounded(px(radius)).bg(light);
-    let dish = linear_gradient(180.0, linear_color_stop(lit(theme::KEY_FACE.0), 0.0), linear_color_stop(lit(theme::KEY_FACE.1), 1.0));
+    let (radius, albedo) = (theme::KNOB_RADIUS - ring, albedo.into());
+    let walls = light::walls(div().absolute().inset(px(ring)).rounded(px(radius)), albedo, h - 2.0 * ring, (wall, foot), radius, true);
     let dished = div().absolute().top(px(ring + wall)).bottom(px(ring + foot)).left(px(ring + wall)).right(px(ring + wall));
-    div().absolute().inset_0().child(walls).child(dished.rounded(px(radius - wall)).bg(dish))
+    div().absolute().inset_0().child(walls).child(dished.rounded(px(radius - wall)).bg(light::face(albedo, h - 2.0 * ring - wall - foot)))
 }
 
 /// The share of a well's shade or a knob's edge `deep` of the way from rest to under the hand.

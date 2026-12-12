@@ -1,0 +1,47 @@
+use super::*;
+
+fn names(menus: &[Menu]) -> Vec<String> {
+    menus.iter().map(|m| m.name.to_string()).collect()
+}
+
+fn titled<'a>(menus: &'a [Menu], action: &dyn gpui::Action) -> Option<&'a str> {
+    menus.iter().flat_map(|m| &m.items).find_map(|i| match i {
+        MenuItem::Action { name, action: a, .. } if a.partial_eq(action) => Some(name.as_ref()),
+        _ => None,
+    })
+}
+
+#[test]
+fn another_window_in_front_leaves_the_app_s_menu_alone() {
+    let behind = Titles { front: false, ..Titles::default() };
+    assert_eq!(names(&menus(&behind)), ["ONI"], "the log or the manual in front: the app's menu alone");
+    let front = Titles { front: true, ..Titles::default() };
+    assert!(menus(&front).len() > 1, "twin: the main window in front lays every menu: {:?}", names(&menus(&front)));
+}
+
+#[test]
+fn paste_to_roll_counts_the_open_photo_and_the_photos_its_roll_reaches() {
+    let laid = |reach| menus(&Titles { front: true, reach, ..Titles::default() });
+    assert_eq!(titled(&laid(11), &PasteToRoll), Some("Paste to 12 Photos of the Roll"));
+    assert_ne!(titled(&laid(11), &PasteToRoll), Some("Paste to 11 Photos of the Roll"), "twin: the open photo counts too");
+    assert_eq!(titled(&laid(0), &PasteToRoll), Some("Paste to Roll"), "a roll reaching no other photo, or nothing copied");
+}
+
+/// Each line of the app's menu, a separator as "-": the system's own beside the studio's, in AppKit's order.
+fn app_lines(menus: &[Menu]) -> Vec<String> {
+    menus[0].items.iter().map(|i| match i {
+        MenuItem::Action { name, .. } => name.to_string(),
+        MenuItem::SystemMenu(m) => format!("[{}]", m.name),
+        MenuItem::Submenu(m) => m.name.to_string(),
+        MenuItem::Separator => "-".into(),
+    }).collect()
+}
+
+#[test]
+fn the_app_s_menu_holds_about_services_and_the_system_s_hiding() {
+    let lines = app_lines(&menus(&Titles { front: true, ..Titles::default() }));
+    let expected = ["About ONI", "-", "Settings…", "-", "[Services]", "-", "Hide ONI", "Hide Others", "Show All", "-", "Quit ONI"];
+    assert_eq!(lines, expected);
+    assert_eq!(app_lines(&menus(&Titles::default())), expected, "the same with another of the app's windows in front");
+    assert!(titled(&menus(&Titles::default()), &HideOthers).is_some_and(|t| t != "Show All"), "twin: each line acts as it reads");
+}

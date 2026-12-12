@@ -129,7 +129,7 @@ fn build(url: String, main: &mut Window, cx: &mut App) {
 
 /// The webview over the whole window, on `url`, in the canvas's ground until the page draws.
 fn webview(url: &str, window: &mut Window, cx: &mut App) -> Result<WebView, String> {
-    let [r, g, b, _] = theme::CANVAS.to_be_bytes();
+    let [r, g, b, _] = theme::CANVAS.now().to_be_bytes();
     let later = cx.to_async();
     let navigated = move |to: String| match visit(&to) {
         Visit::Show => true,

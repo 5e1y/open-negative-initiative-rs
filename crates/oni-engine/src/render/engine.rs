@@ -321,6 +321,21 @@ impl Engine {
         Ok((e.w as usize, pixels))
     }
 
+    /// `Pipeline.framed` on the preview, the whole frame reduced to a long side of `side`: the scan healed, evened and
+    /// framed, never inverted, as Prepare shows a frame.
+    pub fn framed(&mut self, negative: &Negative, settings: &PipelineSettings, side: usize) -> Result<Linear, String> {
+        let (w, h) = negative.size();
+        self.read_custom(settings);
+        let inputs = inputs_of(&self.patches, &self.custom, settings, negative.seed, None);
+        let scale = f64::from(w) / negative.full_width.max(1.0);
+        let image = self.pipeline.framed(&mut self.graph, Image::new(&negative.preview), settings, scale, &inputs).map_err(|e| e.to_string())?;
+        let k = side as f64 / f64::from(w.max(h).max(1));
+        let image = if k < 1.0 { rebuilt_edge(image.lanczos(k)) } else { image };
+        let region = image.extent();
+        let pixels = self.graph.render(&image, region, None).map_err(|e| e.to_string())?;
+        Ok(Linear { width: region.w as usize, height: region.h as usize, pixels })
+    }
+
     /// The pipeline on the full-resolution frame FIRST, the region second, since
     /// the neighbourhood radii index on the incoming extent; kept on the GPU for the display kernel,
     /// `None` on an unlaid band.

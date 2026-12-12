@@ -92,26 +92,33 @@ pub fn proof(support: &Path) -> oni_engine::proof::Wanted {
 }
 
 impl Studio {
-    /// The photo open, written to its sidecar first, or the gallery's selection as their sidecars keep them, each on
-    /// its line as the sheet shows it, a line not yet read read now.
+    /// The photos the export writes: those the sheet opened on while it stands, else the ones the gestures reach.
+    pub fn export_targets(&self) -> Vec<String> {
+        match self.export.sheet.open {
+            true => self.export.sheet.line.paths.iter().map(|p| p.to_string_lossy().into_owned()).collect(),
+            false => self.targets(),
+        }
+    }
+
+    /// The photos the export writes, the open one as the editor holds it, written to its sidecar first, every other as
+    /// its sidecar keeps it, each on its line as the sheet shows it, a line not yet read read now.
     pub fn prepared(&mut self, cx: &mut Context<Self>) -> Batch {
         let prefs = Preferences::load(&self.support);
         let export = kept(&self.support);
         let (artist, copyright) = (prefs.string(ARTIST).unwrap_or_default().to_string(), prefs.string(COPYRIGHT).unwrap_or_default().to_string());
         let defaults = self.kit_defaults();
-        let paths: Vec<PathBuf> = self.targets().into_iter().map(PathBuf::from).collect();
+        let paths: Vec<PathBuf> = self.export_targets().into_iter().map(PathBuf::from).collect();
         let l = &self.export.sheet.line;
         let lined = self.export.sheet.open && l.paths == paths;
         let shown = |i: usize| l.rows.get(i).cloned().flatten().filter(|_| lined);
         let line = |i: usize, p: &Path| shown(i).unwrap_or_else(|| export::opening_line(p, None, &artist, &copyright, &defaults));
         let lines: Vec<Line> = paths.iter().enumerate().map(|(i, p)| line(i, p)).collect();
-        let settings: Vec<PipelineSettings> = match self.editing {
-            true => {
-                self.flush(cx);
-                vec![self.settings().clone()]
-            }
-            false => paths.iter().map(|p| oni_settings::sidecar::read(p, oni_decode::decodes_via_mosaic(p)).map(|l| l.settings).unwrap_or_default()).collect(),
-        };
+        let open = self.editing.then(|| PathBuf::from(self.path()));
+        if open.is_some() {
+            self.flush(cx);
+        }
+        let kept = |p: &PathBuf| oni_settings::sidecar::read(p, oni_decode::decodes_via_mosaic(p)).map(|l| l.settings).unwrap_or_default();
+        let settings: Vec<PipelineSettings> = paths.iter().map(|p| if open.as_ref() == Some(p) { self.settings().clone() } else { kept(p) }).collect();
         let photos: Vec<Photo> = paths.into_iter().zip(settings).zip(lines).map(|((path, settings), line)| Photo { path, settings, line }).collect();
         // The first line's artist and copyright are the ones remembered, which every line's own is told from.
         let first = photos.first().filter(|_| lined).map(|p| (p.line.row.metadata.artist.clone(), p.line.row.metadata.copyright.clone()));
@@ -122,7 +129,7 @@ impl Studio {
     /// Its key: a save panel for one photo, a folder for several, a clash asked about, then the files written; none while
     /// a gesture on the disk runs, as it would read the settings that gesture is replacing, nor while an export runs.
     pub fn export(&mut self, cx: &mut Context<Self>) {
-        if self.busy_said() || self.export.running.is_some() {
+        if self.busy_said(tr("Export")) || self.export.running.is_some() {
             return cx.notify();
         }
         let b = self.prepared(cx);
@@ -168,7 +175,7 @@ impl Studio {
 
     /// The batch written into `folder` with no panel, a clash answered by its key: for checks and benches.
     pub fn export_to(&mut self, folder: &Path, cx: &mut Context<Self>) {
-        if self.busy_said() {
+        if self.busy_said(tr("Export")) {
             return cx.notify();
         }
         let b = self.prepared(cx);
@@ -189,6 +196,7 @@ impl Studio {
         if let Some(Err(e)) = destinations.first().and_then(|d| d.parent()).map(std::fs::create_dir_all) {
             return self.ask(Ask::advice(tr("Export Failed"), oni_export::Failure::Write(e.kind()).to_string()), |_, _, _| {}, cx);
         }
+        self.learn_gear(&b);
         if b.lined {
             let mut prefs = Preferences::load(&self.support);
             let _ = prefs.set(ARTIST, b.artist.clone().into()).and_then(|_| prefs.set(COPYRIGHT, b.copyright.clone().into()));
@@ -237,7 +245,6 @@ impl Studio {
         cx.spawn(async move |this, cx| {
             let mut written = 0;
             while let Some(heard) = futures::StreamExt::next(&mut rx).await {
-                let finished = matches!(heard, Err(batch::End::Done));
                 let _ = this.update(cx, |this, cx| match heard {
                     // The status line counts the files as they land; the end alone is said.
                     Ok(done) => {
@@ -247,17 +254,15 @@ impl Studio {
                     }
                     Err(end) => {
                         this.export.running = None;
-                        this.notice.set(Some(match end {
+                        let end = match end {
+                            batch::End::Done => Ended::Done,
+                            batch::End::Stopped => Ended::Stopped,
                             batch::End::Failed(i, e) => {
                                 let name = targets[i].path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                                format!("{}: {e}", oni_i18n::named(&name))
+                                Ended::Failed(format!("{}: {e}", oni_i18n::named(&name)))
                             }
-                            batch::End::Stopped => export::subtitle(&targets, false, written, Some(written)),
-                            batch::End::Done => oni_i18n::trn("{n} photo exported", "{n} photos exported", written as u64),
-                        }));
-                        if finished && written > 0 {
-                            this.invite();
-                        }
+                        };
+                        this.export_told(end, written, targets.first().map(|t| t.path.to_string_lossy().into_owned()));
                         cx.notify();
                     }
                 });
@@ -267,11 +272,33 @@ impl Studio {
     }
 }
 
+/// How an export ended, as its notice says it.
+enum Ended {
+    Done,
+    Stopped,
+    Failed(String),
+}
+
 impl Studio {
+    /// An export's end told, Show in Finder on `first` once a file is written; a batch written whole invites a word.
+    fn export_told(&mut self, end: Ended, done: usize, first: Option<String>) {
+        let whole = matches!(end, Ended::Done) && done > 0;
+        let (title, said) = match end {
+            Ended::Done => (tr("Export"), oni_i18n::trn("{n} photo exported", "{n} photos exported", done as u64)),
+            Ended::Stopped => (tr("Export"), oni_i18n::trn("Stopped after {n} file was written.", "Stopped after {n} files were written.", done as u64)),
+            Ended::Failed(why) => (tr("Export Failed"), why),
+        };
+        self.told_in(title, said, first.filter(|_| done > 0));
+        if whole {
+            self.invite();
+        }
+    }
+
     /// The selection written as one contact sheet off the interface thread on the engine apart, through the app's own
     /// writer: numbered on its rolls as the gallery lists them, noted in the year's journal.
     fn write_sheet(&mut self, b: Batch, destinations: Vec<PathBuf>, replacing: bool, cx: &mut Context<Self>) {
         let (Some(editor), Some(destination)) = (self.renderer.engine.get().cloned(), destinations.into_iter().next()) else { return };
+        let (shown, named) = (destination.to_string_lossy().into_owned(), destination.file_name().map(|n| n.to_string_lossy().into_owned()));
         let stop = std::sync::Arc::new(AtomicBool::new(false));
         self.export.running = Some(stop.clone());
         // One sheet counts no photos: the status line sweeps while it is written.
@@ -309,11 +336,12 @@ impl Studio {
             let written = rx.await.unwrap_or_else(|_| Err(String::new()));
             let _ = this.update(cx, |this, cx| {
                 this.export.running = None;
-                this.notice.set(Some(match written {
-                    Ok(true) => tr("Done").to_string(),
-                    Ok(false) => export::subtitle(&targets, false, 0, Some(0)),
-                    Err(e) => format!("{}: {e}", tr("Export Failed")),
-                }));
+                let (end, done) = match written {
+                    Ok(true) => (Ended::Done, 1),
+                    Ok(false) => (Ended::Stopped, 0),
+                    Err(e) => (Ended::Failed(format!("{}: {e}", oni_i18n::named(&named.unwrap_or_default()))), 0),
+                };
+                this.export_told(end, done, Some(shown));
                 cx.notify();
             });
         })

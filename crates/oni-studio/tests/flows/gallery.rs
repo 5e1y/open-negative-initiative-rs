@@ -183,6 +183,24 @@ fn a_digital_roll_prepared_over_its_drawn_tiles_draws_none_again() {
 }
 
 #[test]
+fn every_tile_an_edit_wrote_is_drawn_again_and_a_photo_walked_from_keeps_none_stale() {
+    let root = Root::new("tile-follows");
+    common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
+    let steps = [
+        "wait 2000", "edit", "until shown 8000", "wait 2500", "state opened", "set lighting.exposure 1", "wait 1500", "state exposed", "tab roll",
+        "fold Per-Channel Levels", "wait 1200", "levels 0 white 0.7", "wait 1500", "state levelled", "walk 1", "until shown 8000", "wait 2500",
+        "state walked", "set lighting.exposure 1", "walk 1", "until shown 8000", "wait 2500", "state left",
+    ];
+    common::run(&root, &steps, &[]);
+    let drawn = |n: &str| number(&root.state(n)["drawn"]);
+    assert_eq!(drawn("exposed") - drawn("opened"), 1.0, "the open photo's edit draws its own tile again at rest\n{}", root.said());
+    assert_eq!(drawn("levelled") - drawn("exposed"), 3.0, "the roll's levels wrote its three photos, each tile drawn again");
+    // Twin: a walk after the photo rested draws nothing again, so the counts above see each tile a step wrote.
+    assert_eq!(drawn("walked"), drawn("levelled"), "a walk with no edit draws no tile");
+    assert_eq!(drawn("left") - drawn("walked"), 1.0, "a photo walked from before it rested has its tile drawn again");
+}
+
+#[test]
 fn an_empty_gallery_says_what_holds_its_photos_back() {
     let root = Root::new("empty-grid");
     common::roll(&root, &["A.tif"]);

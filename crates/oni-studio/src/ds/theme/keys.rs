@@ -1,12 +1,22 @@
 //! A key's tokens: the keycap's relief and how the hand sinks it, the keys' heights, and their legends' room.
 
-/// A keycap's socket line round its face.
-pub const SOCKET: u32 = 0x070707ff;
-/// A keycap lit from above: its top wall, its dished face from top to foot and its other walls, each a share of
-/// the cap's colour; the walls take the face in by their widths, past a ring of the socket.
-pub const KEY_TOP_WALL: f32 = 1.27;
-pub const KEY_FACE: (f32, f32) = (0.89, 1.11);
-pub const KEY_WALLS: f32 = 0.77;
+use super::Colour;
+
+/// A keycap's socket line round its face: black on the dark ground, a light shade on the light one.
+pub const SOCKET: Colour = Colour::new(0x070707ff, 0x00000026);
+/// The light a keycap is shaded by: its azimuth and elevation in degrees, and the ambient on the dark ground and on the
+/// light one, where a white cap's walls shade softly.
+pub const KEY_LIGHT: (f32, f32) = (100.0, 40.0);
+pub const KEY_AMBIENT: (f32, f32) = (0.18, 0.45);
+/// A keycap's walls leaning out by their runs (top, foot, sides) over its rise, its foot lit half way to its face, and
+/// its face dished this deep, a small cap's 0.525 of the large one's 3.
+pub const KEY_RUNS: (f32, f32, f32) = (8.0, 12.0, 8.0);
+pub const KEY_RISE: f32 = 6.0;
+pub const KEY_FOOT_LIFT: f32 = 0.5;
+pub const KEY_DISH: f32 = 1.575;
+/// A keycap's cast shadow on the light ground at a key's scale, its opacity, drop and blur, a press flattening it; none
+/// on the dark ground, where it vanishes.
+pub const KEY_SHADOW: (f32, f32, f32) = (0.1, 2.0, 4.0);
 pub const KEY_RING: f32 = 1.0;
 pub const KEY_WALL: f32 = 3.0;
 pub const KEY_FOOT: f32 = 4.0;

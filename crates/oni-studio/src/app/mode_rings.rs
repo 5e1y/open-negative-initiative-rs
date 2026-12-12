@@ -46,13 +46,13 @@ pub enum Kind {
 impl Kind {
     pub const ALL: [Kind; 5] = [Kind::Sheet, Kind::Crop, Kind::Dust, Kind::Compare, Kind::Base];
 
-    fn ink(self) -> u32 {
+    fn ink(self) -> theme::Colour {
         match self {
             Kind::Sheet => theme::SHEET,
             Kind::Crop => theme::CROP,
             Kind::Dust => theme::DUST,
             Kind::Compare => theme::COMPARE,
-            Kind::Base => theme::AWAITED,
+            Kind::Base => theme::BASE,
         }
     }
 

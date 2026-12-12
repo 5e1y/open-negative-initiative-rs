@@ -6,7 +6,7 @@ mod tests;
 
 use crate::ds::geom;
 use crate::ds::motion::{self, Tween};
-use crate::ds::theme::{self, c, hex};
+use crate::ds::theme::{self, c};
 use gpui::{
     App, Bounds, Corners, Div, DispatchPhase, Hitbox, HitboxBehavior, Hsla, IntoElement, Modifiers, MouseButton,
     MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement, Pixels, ScrollHandle, SharedString,
@@ -217,8 +217,7 @@ fn paint(key: &SharedString, edge: Edge, bounds: Bounds<Pixels>, area: &Hitbox, 
         let thick = thick.round();
         let at = point(bounds.right() - theme::px(theme::SCROLL_INSET + thick), bounds.top() + theme::px(track.along().round()));
         let knob = Bounds::new(at, size(theme::px(thick), theme::px(track.span().round())));
-        let (dark, light) = theme::SCROLL_INK;
-        let colour = faded(hex(if crate::app::appearance::light() { light } else { dark }).into(), ink);
+        let colour = faded(c(theme::SCROLL_INK), ink);
         window.paint_quad(gpui::fill(knob, colour).corner_radii(Corners::all(gpui::px(thick / 2.0))));
     }
     if moving {

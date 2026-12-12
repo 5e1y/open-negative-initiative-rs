@@ -46,7 +46,7 @@ impl Studio {
         let lines = crate::ds::scroller::scrolled_on("popup-lines", div().flex().flex_col().children(lines)).min_h_0();
         let panel = menu::surface("popup").min_w(px(least)).max_h(px(tallest)).track_focus(&p.focus);
         let panel = panel.on_key_down(cx.listener(|this, e: &KeyDownEvent, window, cx| this.popup_key(e, window, cx)));
-        let panel = panel.on_mouse_down_out(cx.listener(|this, e: &MouseDownEvent, _w, cx| this.popup_pressed_out(e.position, SUB, cx)));
+        let panel = panel.on_mouse_down_out(cx.listener(|this, e: &MouseDownEvent, window, cx| this.popup_pressed_out(e.position, SUB, window, cx)));
         let panel = panel.child(lines).child(geom::probe(PANEL)).child(menu::view_probe()).child(hold.absolute().size_0());
         let main = deferred(anchored().position(at).snap_to_window().child(menu::fading(panel, p.serial))).with_priority(1);
         let sub = self.sub_view(cx).map(|s| deferred(s).with_priority(2));
@@ -71,15 +71,15 @@ impl Studio {
             e.line.rule.then(|| menu::divider().into_any_element()).into_iter().chain([entry.into_any_element()])
         });
         let sub = menu::surface("popup-sub").min_w(px(theme::MENU_WIDTH)).children(entries).child(geom::probe(SUB));
-        let sub = sub.on_mouse_down_out(cx.listener(|this, e: &MouseDownEvent, _w, cx| this.popup_pressed_out(e.position, PANEL, cx)));
+        let sub = sub.on_mouse_down_out(cx.listener(|this, e: &MouseDownEvent, window, cx| this.popup_pressed_out(e.position, PANEL, window, cx)));
         Some(anchored().anchor(corner).position(point(x, top)).snap_to_window().child(sub))
     }
 
     /// A press outside a panel closes the menu, unless it lands on the other one.
-    fn popup_pressed_out(&mut self, at: Point<Pixels>, other: &str, cx: &mut Context<Self>) {
+    fn popup_pressed_out(&mut self, at: Point<Pixels>, other: &str, window: &mut Window, cx: &mut Context<Self>) {
         let shown = self.popup.as_ref().is_some_and(|p| other == PANEL || p.sub().is_some());
         if !(shown && geom::get(other).is_some_and(|b| b.contains(&at))) {
-            self.close_popup(cx);
+            self.close_popup(window, cx);
         }
     }
 
@@ -195,7 +195,7 @@ impl Studio {
                 (None, _, Some(n)) => self.popup_chosen(n, window, cx),
                 _ => {}
             },
-            "escape" => self.close_popup(cx),
+            "escape" => self.close_popup(window, cx),
             _ => return false,
         }
         cx.notify();

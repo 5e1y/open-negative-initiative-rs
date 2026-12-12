@@ -74,6 +74,8 @@ pub const DISSOLVE: Pace = kept(67);
 pub const TIP_DELAY: Pace = kept(1000);
 /// A progress that cannot count: its segment's way across, then back.
 pub const SWEEP: Pace = kept(1200);
+/// A pass's chip stepping aside for the one a hand carries, on `EASE_OUT`.
+pub const SLIDE: Pace = kept(200);
 /// A knob growing under the hand, on `EASE_OUT_BACK`.
 pub const RISE: Pace = kept(120);
 /// A key going down on `SINKING`, coming up on `RISING`, and held down `HOLD` at least however short the tap.

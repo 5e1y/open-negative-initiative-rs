@@ -3,12 +3,14 @@
 
 use crate::ds::text_field::{Committed, Field};
 use crate::ds::text_field::lines::Look;
+use crate::kit::known::KnownAt;
 use crate::studio::Studio;
 use gpui::{AppContext, Context, Entity, SharedString, Window};
 use oni_engine::export::{Line, film_speeds, opening_line};
 use oni_engine::export_card::{ARTIST, COPYRIGHT};
 use oni_engine::preferences::Preferences;
 use oni_i18n::{marked, tr};
+use oni_library::collection::Gear;
 use oni_settings::PipelineSettings;
 use oni_settings::film::stocks;
 use oni_tldb::Kind;
@@ -32,6 +34,8 @@ pub struct Lines {
     pub picking: usize,
     /// The reading the card waits for, an older one dropped as it lands.
     reading: usize,
+    /// The lines whose camera or lens a hand named, which join the collection once the export writes them.
+    typed: Vec<(usize, Gear)>,
 }
 
 /// What a line's reading hands back: its line, its pixels once framed, whether its source holds 8 bits a channel.
@@ -60,12 +64,13 @@ impl Studio {
     /// other as its sidecar keeps it.
     pub fn read_lines(&mut self, cx: &mut Context<Self>) {
         let paths: Vec<PathBuf> = self.targets().into_iter().map(PathBuf::from).collect();
-        let open = self.editing.then(|| self.settings().clone());
+        let open = self.editing.then(|| (PathBuf::from(self.path()), self.settings().clone()));
         let l = &mut self.export.sheet.line;
         l.reading += 1;
         let reading = l.reading;
         (l.rows, l.sizes, l.low, l.picking) = (vec![None; paths.len()], vec![None; paths.len()], 0, 0);
         l.fields.clear();
+        l.typed.clear();
         l.paths = paths.clone();
         l.numbers = numbered(&paths, &self.paths);
         let prefs = Preferences::load(&self.support);
@@ -73,7 +78,7 @@ impl Studio {
         let defaults = self.kit_defaults();
         let lines = cx.background_spawn(async move {
             let kept = |p: &Path| oni_settings::sidecar::read(p, oni_decode::decodes_via_mosaic(p)).map(|l| l.settings).unwrap_or_default();
-            let settings = |p: &Path| open.clone().unwrap_or_else(|| kept(p));
+            let settings = |p: &Path| open.as_ref().filter(|(o, _)| o == p).map_or_else(|| kept(p), |(_, s)| s.clone());
             paths.iter().map(|p| read(p, &settings(p), (&artist, &copyright), &defaults)).collect::<Vec<Read>>()
         });
         cx.spawn(async move |this, cx| {
@@ -96,12 +101,15 @@ impl Studio {
         let holders = [&holders[..], &[marked("e.g. 2026-09-05 10:00:00"), marked("e.g. Jane Doe"), marked("e.g. © 2026 Jane Doe")]].concat();
         while self.export.sheet.line.fields.len() < self.export.sheet.line.rows.len() {
             let at = self.export.sheet.line.fields.len();
-            let made = std::array::from_fn(|i| {
+            let made: [Entity<Field>; 8] = std::array::from_fn(|i| {
                 let made = cx.new(|cx| Field::new("", SharedString::from(tr(holders[i]).to_string()), window, cx));
                 made.update(cx, |f, _| f.look = if (1..5).contains(&i) { Look::Menu } else { Look::Well });
                 cx.subscribe(&made, move |this, _f, Committed(text), cx| this.line_edited(at, i, text, cx)).detach();
                 made
             });
+            for i in [1, 2, 4] {
+                self.known_watch(KnownAt::Line(at, i), &made[i], window, cx);
+            }
             self.export.sheet.line.fields.push(made);
         }
         let l = &self.export.sheet.line;
@@ -121,9 +129,18 @@ impl Studio {
     }
 
     /// A field of line `at` committed, that line alone written: a stock only by a name the catalogue holds, a date only
-    /// once it reads as one; a line not yet read takes nothing.
+    /// once it reads as one; a line not yet read takes nothing. A camera or a lens named is marked for the collection.
     pub fn line_edited(&mut self, at: usize, i: usize, text: &str, cx: &mut Context<Self>) {
-        let Some(Some(line)) = self.export.sheet.line.rows.get_mut(at) else { return };
+        let l = &mut self.export.sheet.line;
+        let Some(Some(line)) = l.rows.get_mut(at) else { return };
+        let gear = match LINE[i] {
+            "camera" => Some(Gear::Body),
+            "lens" => Some(Gear::Lens),
+            _ => None,
+        };
+        if let Some(gear) = gear.filter(|g| !l.typed.contains(&(at, *g))) {
+            l.typed.push((at, gear));
+        }
         let (m, t) = (&mut line.row.metadata, text.trim().to_string());
         match LINE[i] {
             "name" if !t.is_empty() => line.row.name = t,
@@ -140,6 +157,16 @@ impl Studio {
             _ => {}
         }
         cx.notify();
+    }
+
+    /// The camera and the lens a hand named on a line, as `b` writes them, join the collection; none from a batch whose
+    /// lines are not the sheet's.
+    pub(super) fn learn_gear(&mut self, b: &super::Batch) {
+        let typed = std::mem::take(&mut self.export.sheet.line.typed);
+        for (at, gear) in typed.into_iter().filter(|_| b.lined) {
+            let Some(m) = b.photos.get(at).map(|p| &p.line.row.metadata) else { continue };
+            self.kit_note(gear, if gear == Gear::Body { &m.camera } else { &m.lens });
+        }
     }
 
     /// The choices a field's chevron offers: the Kit's bodies or lenses, every film stock, every film speed.

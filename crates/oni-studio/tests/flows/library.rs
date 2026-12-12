@@ -185,7 +185,7 @@ fn a_photo_waiting_on_its_prepare_opens_nothing_before_its_marks_are_read() {
     common::run(&root, &["edit", "state opened"], &[]);
     let opened = root.state("opened");
     assert_eq!(opened["editing"], false, "the editor does not open\n{}", root.said());
-    assert_eq!(opened["notice"], "To edit this photograph, prepare the roll first");
+    assert_eq!(opened["notice"], "Prepare the Roll\nTo edit this photograph, prepare the roll first", "under the gesture's name");
     let root = Root::new("launch-prepared");
     roll(&root, "Roll", 2, true);
     common::run(&root, &["edit", "state opened"], &[]);

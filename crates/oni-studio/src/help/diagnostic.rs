@@ -1,10 +1,11 @@
 //! The Help menu's Diagnostic Log: a window of its own beside the main one, the log's last lines read off the interface
-//! thread each half second while it stands, the blocks counted, Copy and Reveal; and the launch's opening of that log.
+//! thread each half second while it stands, selectable, the blocks counted, Copy and Reveal; and the launch's opening of that log.
 
 use crate::ds::theme::{self, c, px};
 use crate::ds::{Height, Tone, key_as, note, readout};
 use crate::studio::Studio;
-use gpui::{App, AppContext, Bounds, Context, IntoElement, ParentElement, Render, SharedString, StatefulInteractiveElement, Styled, Window};
+use crate::ds::text_field::Field;
+use gpui::{App, AppContext, Bounds, Context, Entity, IntoElement, ParentElement, Render, SharedString, StatefulInteractiveElement, Styled, Window};
 use gpui::{WindowHandle, div, size};
 use oni_engine::timing;
 use oni_i18n::{tr, trn};
@@ -60,6 +61,8 @@ pub struct Tail {
     lines: VecDeque<String>,
     /// The bytes after the last line's end, which the next read completes.
     partial: Vec<u8>,
+    /// The bytes gone from the text's front since the last `shed`, every one once the log starts again.
+    shed: usize,
 }
 
 impl Tail {
@@ -68,7 +71,7 @@ impl Tail {
         let Ok(mut file) = std::fs::File::open(path) else { return false };
         let Ok(length) = file.metadata().map(|m| m.len()) else { return false };
         if length < self.read {
-            *self = Tail::default();
+            *self = Tail { shed: usize::MAX, ..Tail::default() };
         }
         if length == self.read {
             return false;
@@ -92,8 +95,14 @@ impl Tail {
         }
         self.lines.extend(lines);
         let over = self.lines.len().saturating_sub(LINES);
-        self.lines.drain(..over);
+        let gone: usize = self.lines.drain(..over).map(|l| l.len() + 1).sum();
+        self.shed = self.shed.saturating_add(gone);
         true
+    }
+
+    /// The bytes gone from the text's front since the last call, so a selection stays on the same characters.
+    pub fn shed(&mut self) -> usize {
+        std::mem::take(&mut self.shed)
     }
 
     pub fn text(&self) -> String {
@@ -101,10 +110,10 @@ impl Tail {
     }
 }
 
-/// The log's window: what it last read and the blocks the watchdog counted.
+/// The log's window: what it last read, selectable, and the blocks the watchdog counted.
 pub struct Console {
     log: PathBuf,
-    text: SharedString,
+    lines: Entity<Field>,
     blocks: usize,
 }
 
@@ -120,15 +129,15 @@ impl Console {
                     .background_executor()
                     .spawn(async move {
                         timing::flush();
-                        let text = tail.follow(&read).then(|| tail.text());
+                        let text = tail.follow(&read).then(|| (tail.text(), tail.shed()));
                         (tail, text)
                     })
                     .await;
                 tail = kept;
                 let blocks = crate::app::watchdog::blocks();
                 let shown = console.update(cx, |c, cx| {
-                    if let Some(text) = text {
-                        c.text = text.into();
+                    if let Some((text, shed)) = text {
+                        c.lines.update(cx, |f, cx| f.follow(text, shed, cx));
                     }
                     c.blocks = blocks;
                     cx.notify();
@@ -155,8 +164,8 @@ impl Render for Console {
         let word = oni_engine::platform::reveal_log(oni_engine::platform::Platform::THIS).to_string();
         let reveal = key_as("log-reveal", word, Tone::Bare, Height::Regular).on_click(move |_e, _w, _cx| oni_engine::system::reveal(&revealed));
         let head = div().flex().items_center().gap(px(theme::SPACE_SM)).child(readout(counted)).child(div().flex_1()).child(copy).child(reveal);
-        let text = if self.text.is_empty() { tr("Nothing recorded yet.").into() } else { self.text.clone() };
-        let lines = div().p(px(theme::SPACE_SM)).font_family(MONO).text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(text);
+        let lines = div().p(px(theme::SPACE_SM)).font_family(MONO).text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY));
+        let lines = lines.child(self.lines.clone());
         let scroller = crate::ds::scroller::scrolled("log-lines", lines).flex_1().min_h_0().rounded(theme::radius_card()).bg(c(theme::PANEL));
         let words = tr("Keep this open, reproduce the fault, then Copy. If the app has to be forced to quit, the file above still holds everything.");
         div()
@@ -203,8 +212,9 @@ impl Studio {
                 WINDOW.set(None);
                 true
             });
+            let lines = cx.new(|cx| Field::to_read("", tr("Nothing recorded yet.").into(), window, cx));
             cx.new(|cx| {
-                let console = Console { log, text: SharedString::default(), blocks: crate::app::watchdog::blocks() };
+                let console = Console { log, lines, blocks: crate::app::watchdog::blocks() };
                 console.follow(cx);
                 console
             })
@@ -215,7 +225,7 @@ impl Studio {
             match opened {
                 Ok(handle) => WINDOW.set(Some(handle)),
                 Err(e) => drop(studio.update(cx, |s, cx| {
-                    s.notice.set(Some(oni_i18n::tr!("The diagnostic log cannot open: {error}", error = e)));
+                    s.notice.tell("", oni_i18n::tr!("The diagnostic log cannot open: {error}", error = e));
                     cx.notify();
                 })),
             }
@@ -227,7 +237,7 @@ impl Studio {
     pub fn whats_new_again(&mut self, cx: &mut Context<Self>) {
         let mut prefs = oni_engine::preferences::Preferences::load(&self.support);
         if let Err(e) = prefs.set(oni_engine::welcome::SEEN_KEY, serde_json::Value::Array(Vec::new())) {
-            self.notice.set(Some(oni_i18n::tr!("The notes cannot be shown again: {error}", error = e)));
+            self.notice.tell("", oni_i18n::tr!("The notes cannot be shown again: {error}", error = e));
         }
         self.open_welcome(true, cx);
     }

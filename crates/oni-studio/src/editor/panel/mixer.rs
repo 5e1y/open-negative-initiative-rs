@@ -25,7 +25,7 @@ const HALO: f32 = 18.0;
 const SWATCH: f32 = 10.0;
 
 fn swatch(band: Band, opacity: f32) -> Hsla {
-    Hsla { a: opacity, ..c(SWATCHES[band.index()]) }
+    Hsla { a: opacity, ..theme::raw(SWATCHES[band.index()]) }
 }
 
 /// A band's hue at `offset` degrees from its centre, as its hue slider's ends show it.

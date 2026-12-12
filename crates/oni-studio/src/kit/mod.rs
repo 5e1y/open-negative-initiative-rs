@@ -2,6 +2,7 @@
 //! support folder, which an export's EXIF reads offline.
 
 pub mod account;
+pub mod known;
 pub mod search;
 pub mod view;
 
@@ -69,6 +70,13 @@ pub struct Kit {
     pub not_before: Option<Instant>,
     /// The sign-in's page, kept in a scripted run's browser's place.
     pub browsed: Option<String>,
+    /// The known field whose list is dropped, and the number of its opening, so its fade plays once.
+    pub dropped: Option<(known::KnownAt, u64)>,
+    pub openings: u64,
+    /// The known field that opened the search, given the keys back once the search closes.
+    pub searched_from: Option<known::KnownAt>,
+    /// Each known field's lists dropped and closed with its keys, for the field laid last where it stands.
+    watched: Vec<(known::KnownAt, [gpui::Subscription; 2])>,
 }
 
 impl Kit {
@@ -278,10 +286,15 @@ impl Studio {
     pub fn kit_prefer(&mut self, kind: Kind, at: usize, cx: &mut Context<Self>) {
         let Some(name) = self.kit.kept.of(kind).nth(at).map(|p| p.name.clone()) else { return };
         self.kit.collection.toggle_default(gear(kind), &name);
+        self.kit_keep_collection();
+        cx.notify();
+    }
+
+    /// The collection written in the support folder.
+    pub fn kit_keep_collection(&self) {
         if let Err(e) = self.kit.collection.save(&self.support) {
             timing::line(&format!("the collection is not kept: {:?}", e.kind()));
         }
-        cx.notify();
     }
 
     /// The body and the lens an export's line takes where the roll and the photo name none.
@@ -289,13 +302,37 @@ impl Studio {
         oni_engine::export::Defaults { body: self.kit.default_of(Kind::Camera), lens: self.kit.default_of(Kind::Lens) }
     }
 
-    /// The photos naming each piece counted again off this thread, as the library index holds them.
+    /// The photos naming each piece counted again off this thread, as the library index holds them, and while the
+    /// collection was never seeded, the bodies its rolls name.
     pub fn kit_recount(&mut self, cx: &mut Context<Self>) {
         let path = oni_library::index::LibraryIndex::default_path(&system::caches());
-        let count = move || oni_library::index::LibraryIndex::open(&path).ok_or_else(|| "no index".to_string())?.gear_counts().map_err(|e| e.to_string());
-        off(cx, count, |s, counted, cx| {
-            s.kit.counts = counted.map_err(|e| timing::line(&format!("the gear's photos are not counted: {e}"))).ok();
+        let seeding = !self.kit.collection.seeded;
+        let read = move || {
+            let index = oni_library::index::LibraryIndex::open(&path).ok_or_else(|| "no index".to_string())?;
+            let bodies = seeding.then(|| known::rolls_bodies(&index.all())).flatten();
+            index.gear_counts().map(|counts| (counts, bodies)).map_err(|e| e.to_string())
+        };
+        off(cx, read, |s, read, cx| {
+            match read {
+                Ok((counts, bodies)) => {
+                    s.kit.counts = Some(counts);
+                    if let Some(bodies) = bodies {
+                        s.kit_seed(&bodies);
+                    }
+                }
+                Err(e) => timing::line(&format!("the gear's photos are not counted: {e}")),
+            }
             cx.notify();
         });
+    }
+
+    /// The bodies the rolls name taken into the collection once, so one forgotten never comes back.
+    fn kit_seed(&mut self, bodies: &[String]) {
+        let c = &mut self.kit.collection;
+        if !c.seeded {
+            known::taken_in(&mut c.bodies, bodies);
+            c.seeded = true;
+            self.kit_keep_collection();
+        }
     }
 }

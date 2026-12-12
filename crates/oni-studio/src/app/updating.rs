@@ -145,10 +145,10 @@ impl Studio {
                     timing::line(&format!("update left to install by hand: {why}"));
                     system::reveal(&path);
                     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                    self.notice.set(Some(oni_i18n::tr!("{name} is in Downloads, its signature checked: open it to install.", name = name)));
+                    self.notice.tell("", oni_i18n::tr!("{name} is in Downloads, its signature checked: open it to install.", name = name));
                 }
             },
-            Err(message) => self.notice.set(Some(message)),
+            Err(message) => self.ask(Ask::advice(tr(feed::ERROR_TITLE), message), |_, _, _| {}, cx),
         }
         cx.notify();
     }

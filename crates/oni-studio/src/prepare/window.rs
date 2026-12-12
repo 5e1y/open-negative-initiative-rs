@@ -5,6 +5,7 @@ use crate::ds::frame::{handle_at, marks};
 use crate::ds::geom;
 use crate::ds::motion;
 use crate::ds::theme::{self, px};
+use crate::editor::canvas::pictures::{Ask, Look, Shows, Slot};
 use crate::studio::Studio;
 use gpui::{
     AnyElement, Context, InteractiveElement, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, ObjectFit, ParentElement, Pixels, Point,
@@ -59,6 +60,18 @@ impl Studio {
         let bounds = geom::get(ROOM)?;
         let room = (f64::from(bounds.size.width), f64::from(bounds.size.height));
         Some(fitted(f64::from(size.width.0) / f64::from(size.height.0).max(1.0), room))
+    }
+
+    /// Frames `shown` as Prepare reads them, on the roll's film and flat-field, framed and uninverted, at the size the card
+    /// shows them once each lands; none before the card is laid.
+    fn card_pictures(&self, shown: &[usize], cx: &Context<Self>) -> Vec<(usize, Slot)> {
+        let (Some(room), Some(scale)) = (geom::get(ROOM).map(|b| b.size), crate::editor::canvas::picture_scale()) else { return Vec::new() };
+        let room = (f64::from(room.width) * scale, f64::from(room.height) * scale, 0.0);
+        let shows = Shows::Framed(self.prepare.film, self.roll_mask());
+        let look = |path: &String| Look { shows: shows.clone(), tile: self.gallery.tiles.get(path).map(|t| t.id) };
+        let frames: Vec<(usize, &String)> = shown.iter().filter_map(|i| Some((*i, self.paths.get(*i)?))).collect();
+        let asks: Vec<Ask> = frames.iter().map(|(_, path)| ((*path).clone(), look(path), room)).collect();
+        frames.iter().map(|(i, _)| *i).zip(self.renderer.pictures.showing(&asks, cx)).collect()
     }
 
     /// The frame the card shows, in the room's points.
@@ -140,14 +153,16 @@ impl Studio {
         if self.prepare.progress.is_some() {
             return card.child(self.measure_floor(cx)).into_any_element();
         }
-        let mut room = div().id(ROOM).relative().size_full().child(geom::anchor(ROOM));
+        let mut room = div().id(ROOM).relative().size_full().child(geom::anchor(ROOM)).child(crate::editor::canvas::scale_probe());
         if let Some(p) = self.prepare.placing {
             let shown = motion::eased("prepare-dissolve", p.stepped as f32, motion::DISSOLVE, motion::EASE);
             let over = dissolved(shown.at, p.stepped);
-            let layers = p.before.filter(|_| over < 1.0).into_iter().map(|i| (i, 1.0)).chain([(p.shown, over)]);
+            let layers: Vec<(usize, f32)> = p.before.filter(|_| over < 1.0).into_iter().map(|i| (i, 1.0)).chain([(p.shown, over)]).collect();
+            let pictures = self.card_pictures(&layers.iter().rev().map(|(i, _)| *i).collect::<Vec<_>>(), cx);
             for (i, opacity) in layers {
                 let (Some(tile), Some((x, y, w, h))) = (self.paths.get(i).and_then(|path| self.gallery.tiles.get(path)), self.frame_laid(i)) else { continue };
-                let picture = img(tile.clone()).absolute().left(px(x as f32)).top(px(y as f32)).w(px(w as f32)).h(px(h as f32));
+                let drawn = pictures.iter().find(|(at, _)| *at == i).and_then(|(_, shown)| shown.drawn());
+                let picture = img(drawn.unwrap_or_else(|| tile.clone())).absolute().left(px(x as f32)).top(px(y as f32)).w(px(w as f32)).h(px(h as f32));
                 room = room.child(picture.object_fit(ObjectFit::Fill).opacity(opacity));
             }
             if let Some((x, y, w, h)) = self.card_frame() {

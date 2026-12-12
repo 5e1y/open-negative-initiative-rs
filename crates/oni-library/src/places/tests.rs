@@ -91,3 +91,14 @@ fn a_case_only_rename_outside_oni_keeps_the_library_s_folder() {
     // Twin: compared byte for byte, the favourite names neither the row nor the photo.
     assert!(starred != row && !image.starts_with(&format!("{starred}/")));
 }
+
+#[test]
+fn a_place_removed_comes_back_with_its_identity_unless_the_list_holds_it() {
+    let mut library = at(&["/a", "/c"]);
+    library.places[0].file_id = Some(7);
+    let removed = library.remove("/a").unwrap();
+    assert!(library.put_back(removed.clone()));
+    assert_eq!((library.paths(), library.places[1].file_id), (strings(&["/c", "/a"]), Some(7)), "back with its identity");
+    assert!(!library.put_back(removed), "twin: a place the list holds is not put back twice");
+    assert_eq!(library.paths(), ["/c", "/a"]);
+}
