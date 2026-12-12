@@ -1,6 +1,7 @@
 //! Auto De-dust: DETECT reads the framed frame at full resolution off the interface thread, the specks past the
 //! window's dense end ringed on the canvas at the Sensitivity the hand sets, REMOVE lays them as one step.
 
+use crate::ds::Told;
 use crate::studio::Studio;
 use crate::ds::theme::{self, c};
 use gpui::{AnyElement, Context, ObjectFit, RenderImage, div, img, prelude::*};
@@ -15,9 +16,8 @@ use oni_settings::frame::Geometry;
 use oni_settings::geometry::Placing;
 use oni_settings::id::Id;
 use std::path::Path;
+use oni_engine::viewport::Size;
 
-/// The Sensitivity's step on its keys.
-const STEP: f32 = 0.1;
 /// The Sensitivity's rail, the studio's own value.
 pub const SENSITIVITY: &str = "dedust.sensitivity";
 
@@ -163,17 +163,14 @@ impl Studio {
         let at = self.editor.finder.sensitivity;
         let count = self.dust_found();
         let key = |id: &str, text: &str, on: bool| crate::ds::cap(format!("dedust-{id}"), None, text, crate::ds::theme::KEYCAP, on).flex_1();
-        let detect = if self.editor.finder.busy { "…" } else { tr("DETECT") };
-        let detect = key("detect", detect, !self.editor.finder.busy && count.is_none()).on_click(cx.listener(|this, _e, _w, cx| this.detect(cx)));
+        // DETECT keeps its word, out of reach while it reads or while its reading shows, which answers every Sensitivity.
+        let detect = key("detect", tr("DETECT"), !self.editor.finder.busy && count.is_none()).on_click(cx.listener(|this, _e, _w, cx| this.detect(cx)));
+        let detect = detect.told(tr("Reads this photo for dust past the roll's whites on a negative, its blacks on a positive; nothing changes until you remove it."));
         let remove = key("remove", tr("REMOVE"), count.is_some_and(|n| n > 0)).on_click(cx.listener(|this, _e, _w, cx| this.remove_found(cx)));
-        let key = |up: bool| {
-            let by = if up { STEP } else { -STEP };
-            crate::ds::rail::nudge(SENSITIVITY, up).on_click(cx.listener(move |this, _e, _w, cx| this.sense(this.editor.finder.sensitivity + by, cx)))
-        };
+        let remove = remove.told(tr("Lays one patch on each speck of dust ringed."));
         let rail = crate::ds::rail::rail(SENSITIVITY, crate::ds::rail::Rail { at, rest: Vec::new(), levels: Vec::new(), ground: None });
         let rail = rail.on_mouse_down(gpui::MouseButton::Left, cx.listener(|this, e: &gpui::MouseDownEvent, _w, cx| this.press_track(SENSITIVITY, e, cx)));
-        let value = crate::ds::rail::value(SENSITIVITY, format!("{:.0}%", at * 100.0).into());
-        let sensitivity = crate::ds::rail::row(SENSITIVITY, gpui::SharedString::from(tr("Sensitivity")), value, key(false), rail, key(true));
+        let sensitivity = self.own_row(crate::editor::panel::own::Own::Sensitivity, oni_i18n::marked("Sensitivity"), rail, cx);
         let note = count.map(|n| match n {
             0 if at >= 1.0 => tr("No dust found, even at full Sensitivity").to_string(),
             0 => tr("No dust found: raise Sensitivity to catch fainter specks").to_string(),
@@ -184,9 +181,17 @@ impl Studio {
         div().flex().flex_col().gap(px(theme::SPACE_SM)).text_size(px(theme::LABEL_SIZE)).child(sensitivity).child(keys).children(note)
     }
 
+    /// The open photo's frame while De-dust shows it alone, where its marks, its reading's veil and rings lie.
+    pub(crate) fn dust_frame(&self, cx: &Context<Self>) -> Option<(Size, Size, f64)> {
+        let alone = self.canvas.read(cx).shown.as_ref().is_some_and(|l| l.contact.is_none());
+        self.frame(cx).filter(|_| alone && self.editor.tab == oni_params::Tab::Dedust)
+    }
+
     /// The frame under the veil but for what the reading standing reads, laid over the framed frame.
     pub fn found_veil(&self, cx: &Context<Self>) -> Option<AnyElement> {
-        let ((_, veil), Some((_, _, backing))) = (self.editor.finder.veil.as_ref().filter(|_| self.standing().is_some())?, self.frame(cx)) else { return None };
+        let ((_, veil), Some((_, _, backing))) = (self.editor.finder.veil.as_ref().filter(|_| self.standing().is_some())?, self.dust_frame(cx)) else {
+            return None;
+        };
         let (x, y, w, h) = self.canvas.read(cx).shown.as_ref()?.placed;
         // The veil lies on the photo, on the screen's own pixels.
         let at = |v: f64| gpui::px((v / backing) as f32);
@@ -197,7 +202,7 @@ impl Studio {
     /// Each find standing ringed on the canvas, a few points clear of its bounds, over the corrections' own marks.
     pub fn found_rings(&self, cx: &Context<Self>) -> Vec<AnyElement> {
         let marks: Vec<AnyElement> = self.correction_marks(cx).into_iter().chain(self.source_marks(cx)).collect();
-        let (Some(found), Some((_, _, backing))) = (self.standing(), self.frame(cx)) else { return marks };
+        let (Some(found), Some((_, _, backing))) = (self.standing(), self.dust_frame(cx)) else { return marks };
         let Some((x, y, w, h)) = self.canvas.read(cx).shown.as_ref().map(|l| l.placed) else { return marks };
         let clear = 3.0;
         let ring = |r: [f64; 4]| {

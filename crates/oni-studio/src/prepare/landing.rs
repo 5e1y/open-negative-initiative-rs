@@ -31,6 +31,9 @@ pub struct Measuring {
 /// What a roll's frames land with: its folder marked a roll, or the film its photos name laid beside them.
 pub type Landing = (Option<Marker>, Option<Beside>);
 
+/// How often the frames written are counted again while the roll is written, a few times a second to read as moving.
+const COUNTED: std::time::Duration = std::time::Duration::from_millis(100);
+
 impl Studio {
     /// What the measure's thread says of `roll`: a frame read, the automatic modes laid, or the measure ended and its
     /// frames landed on `roll`.
@@ -97,12 +100,12 @@ impl Studio {
             return self.measure_ended(cx);
         };
         let Some(deferred) = self.store.parked() else { return landed(self, count, cx) };
-        self.prepare.writing = true;
+        self.prepare.writing = Some(deferred.progress());
         let run = move || catch_unwind(AssertUnwindSafe(|| deferred.run())).ok();
         let written = move |this: &mut Studio, done: Option<oni_core::store::Rewritten>, cx: &mut Context<Studio>| match done {
             Some(done) => {
                 let (rewritten, _) = this.store.land_rewrite(done);
-                this.prepare.writing = false;
+                this.prepare.writing = None;
                 landed(this, count + rewritten, cx);
             }
             None => {
@@ -115,14 +118,22 @@ impl Studio {
         // A thread that never started frees the disk at once, the gesture said lost.
         if self.disk_busy.is_none() {
             self.measure_ended(cx);
+            return cx.notify();
         }
+        // The status line counts the frames written as the writing thread does.
+        cx.spawn(async move |this, cx| {
+            while this.update(cx, |this, cx| this.prepare.writing.is_some().then(|| cx.notify())).ok().flatten().is_some() {
+                cx.background_executor().timer(COUNTED).await;
+            }
+        })
+        .detach();
         cx.notify();
     }
 
     /// The measure or the writing over: the screens dark, the column off its progress.
     pub(super) fn measure_ended(&mut self, cx: &mut Context<Self>) {
         let p = &mut self.prepare;
-        (p.progress, p.laying, p.writing) = (None, None, false);
+        (p.progress, p.laying, p.writing) = (None, None, None);
         for image in self.prepare.floor.cleared() {
             cx.drop_image(image, None);
         }

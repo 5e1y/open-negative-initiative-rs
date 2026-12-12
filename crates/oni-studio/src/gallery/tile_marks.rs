@@ -7,7 +7,9 @@ use crate::ds::Told;
 use crate::gallery::medals::TILE_KEY;
 use crate::gallery::reading::Seal;
 use crate::studio::Studio;
-use gpui::{AnyElement, Context, InteractiveElement, IntoElement, ParentElement, SharedString, Styled, div};
+use crate::ds::theme::{self, px};
+use gpui::{AnyElement, Context, Img, InteractiveElement, IntoElement, ObjectFit, ParentElement, RenderImage, SharedString, Styled, StyledImage, div, img};
+use std::sync::Arc;
 use oni_i18n::tr;
 use oni_library::navigator::Computer;
 use oni_library::paths;
@@ -50,37 +52,49 @@ pub fn away_words(presence: Presence, path: &str, computer: &Computer) -> (Strin
 }
 
 impl Studio {
+    /// Photo `path`'s picture on its tile, greyed and faded while its original is out of reach.
+    pub(crate) fn tile_picture(&self, picture: Arc<RenderImage>, path: &str) -> Img {
+        let away = self.gallery.away.contains_key(path);
+        // An image paints its own corners: the cell's rounding clips nothing.
+        let shown = img(picture).size_full().rounded(theme::radius_card()).object_fit(ObjectFit::Contain);
+        shown.grayscale(away).opacity(if away { marks::FADED } else { 1.0 })
+    }
+
+    /// What holds photo `path` back, said under the hand anywhere on its tile `id`, and its original's state's disc in
+    /// the corner while it is out of reach: where it was, that the cloud keeps it, its format or which of its passes is gone.
+    pub(crate) fn tile_absence(&self, id: &str, path: &str) -> (Option<AnyElement>, Option<AnyElement>) {
+        let presence = self.gallery.away.get(path).map(|&p| away_words(p, path, &Computer::system()));
+        let seal = || self.gallery.seals.get(path).and_then(|s| seal_words(s).2);
+        let cloud = || self.gallery.cloud.contains(path).then(|| tr("In the cloud: opening it downloads it").to_string());
+        let note = presence.as_ref().map(|(note, _)| note.clone()).or_else(cloud).or_else(seal);
+        let note = note.map(|note| div().id(SharedString::from(format!("{id}-note"))).absolute().inset_0().told(note).into_any_element());
+        let disc = presence.map(|(_, glyph)| {
+            let disc = div().id(SharedString::from(format!("{id}-away"))).child(marks::disc(glyph));
+            div().absolute().right(px(marks::INSET)).top(px(marks::INSET)).child(disc).into_any_element()
+        });
+        (note, disc)
+    }
+
     /// Photo `i`'s marks on its `w` by `h` tile, `group` its hover's: medal or keys, seal or tag, an absence's disc.
     pub(crate) fn tile_marks(&self, i: usize, (w, h): (f32, f32), group: SharedString, cx: &Context<Self>) -> Vec<AnyElement> {
         let Some(path) = self.paths.get(i) else { return Vec::new() };
-        let away = self.gallery.away.get(path).copied();
-        let mut out = Vec::new();
-        let presence = away.map(|p| away_words(p, path, &Computer::system()));
-        // A note on the whole tile, under the hand wherever it lies on it: where its original was, that the cloud keeps it,
-        // that no reader takes its format, or which of its passes is gone.
-        let seal = self.gallery.seals.get(path).map(seal_words);
-        let cloud = || self.gallery.cloud.contains(path).then(|| tr("In the cloud: opening it downloads it").to_string());
-        let note = presence.as_ref().map(|(note, _)| note.clone()).or_else(cloud).or_else(|| seal.as_ref().and_then(|s| s.2.clone()));
-        if let Some(note) = note {
-            out.push(div().id(SharedString::from(format!("tile-{i}-note"))).absolute().inset_0().told(note).into_any_element());
-        }
-        let keys = keyed(self.gallery.trash_open, away.is_some(), (w, h));
+        // The note lies under the marks, the disc over them.
+        let (note, disc) = self.tile_absence(&format!("tile-{i}"), path);
+        let mut out: Vec<AnyElement> = note.into_iter().collect();
+        let keys = keyed(self.gallery.trash_open, self.gallery.away.contains_key(path), (w, h));
         if let Some(badge) = self.tile_badge(path, keys.then(|| group.clone())) {
             out.push(badge.into_any_element());
         }
         if keys {
             out.push(self.tile_keys(i, group.clone(), cx).into_any_element());
         }
-        let corner = |d: gpui::Div| d.absolute().right(gpui::px(marks::INSET)).bottom(gpui::px(marks::INSET));
-        if let Some((words, metal, _)) = seal {
+        let corner = |d: gpui::Div| d.absolute().right(px(marks::INSET)).bottom(px(marks::INSET));
+        if let Some((words, metal, _)) = self.gallery.seals.get(path).map(seal_words) {
             out.push(corner(div()).child(marks::seal(words, metal)).into_any_element());
         } else if let Some(tag) = self.gallery.companions.get(path) {
             out.push(corner(div()).child(marks::tag(tag.clone())).into_any_element());
         }
-        if let Some((_, glyph)) = presence {
-            let disc = div().id(SharedString::from(format!("tile-{i}-away"))).child(marks::disc(glyph));
-            out.push(div().absolute().right(gpui::px(marks::INSET)).top(gpui::px(marks::INSET)).child(disc).into_any_element());
-        }
+        out.extend(disc);
         out
     }
 }

@@ -6,6 +6,7 @@ use crate::ds;
 use crate::ds::text_field::{Committed, Field};
 use crate::ds::text_field::lines::Look;
 use crate::studio::Studio;
+use crate::ds::icons::icon;
 use crate::ds::theme::{self, c, px};
 use gpui::{AnyElement, Context, Entity, ObjectFit, SharedString, Window, div, img, prelude::*};
 use oni_i18n::{tr, trn};
@@ -38,7 +39,28 @@ impl ProjectInfo {
 /// The photos a stack shows, its first ones.
 const STACKED: usize = 3;
 
+/// Where each of a project's first photos lies in its stack, from the front: its step across and down from the front
+/// card, and its opacity, the cards behind barely showing.
+const STACK: [(f32, f32, f32); STACKED] = [(0.0, 0.0, 1.0), (theme::SPACE_XS, theme::SPACE_XXS, 0.8), (-theme::SPACE_XS, theme::SPACE_XS, 0.55)];
+
 impl Studio {
+    /// A project's first photos stacked, the first in front as wide as the column less its margins, three by two; an
+    /// empty project's card shows a roll of film.
+    fn card_stack(&self, first: &[String]) -> gpui::Div {
+        let (w, inset) = (theme::PANEL_WIDTH - 2.0 * theme::SPACE_LG, theme::SPACE_LG);
+        let h = (w * 2.0 / 3.0).round();
+        let card = |(dx, dy, alpha): (f32, f32, f32)| {
+            let card = div().absolute().left(px(inset + dx)).top(px(theme::SPACE_SM + dy)).w(px(w)).h(px(h)).rounded(theme::radius_badge());
+            card.overflow_hidden().bg(c(theme::TILE)).opacity(alpha)
+        };
+        let laid: Vec<_> = first.iter().take(STACKED).zip(STACK).collect();
+        let cards = laid.into_iter().rev().map(|(p, place)| {
+            card(place).children(self.shown_tile(p).map(|t| img(t).size_full().rounded(theme::radius_badge()).object_fit(ObjectFit::Contain)))
+        });
+        let none = first.is_empty().then(|| card(STACK[0]).flex().items_center().justify_center().child(icon("film-roll", h, theme::TEXT_TERTIARY)));
+        div().relative().w_full().h(px(h + theme::SPACE_SM + theme::SPACE_LG)).children(cards).children(none).child(crate::ds::geom::probe("project-stack"))
+    }
+
     /// The fields made for the project the column describes, or laid anew on what it holds; its films counted once its
     /// members move.
     pub fn lay_project_info(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -84,14 +106,8 @@ impl Studio {
             return Some(div().id("project-info").w(px(theme::PANEL_WIDTH)).flex_none().h_full().bg(c(theme::PANEL)).child(said).into_any_element());
         };
         let title = div().px(px(theme::SPACE_MD - theme::SPACE_XS)).py(px(theme::SPACE_SM + theme::SPACE_XS)).child(info.name.clone());
-        // The first photo lies on top, the others behind it, each a step down and to the right.
         let first = self.projects.surface.iter().find(|(id, _)| *id == info.id).map(|(_, photos)| photos.as_slice()).unwrap_or_default();
-        let cards: Vec<_> = first.iter().take(STACKED).filter_map(|p| self.shown_tile(p)).enumerate().collect();
-        let cards = cards.into_iter().rev().map(|(k, t)| {
-            let card = div().absolute().left(px(16.0 * k as f32)).top(px(8.0 * k as f32)).w(px(160.0)).h(px(108.0)).rounded(theme::radius_card());
-            card.overflow_hidden().border_1().border_color(c(theme::SEPARATOR)).bg(c(theme::TILE)).child(img(t).size_full().object_fit(ObjectFit::Cover))
-        });
-        let stack = div().relative().h(px(124.0)).mx(px(theme::SPACE_MD)).mb(px(theme::SPACE_SM)).children(cards);
+        let stack = self.card_stack(first);
         let stocks = info.stocks.as_ref().map(|(_, s)| s.as_slice()).unwrap_or_default();
         let rows = stocks.iter().map(|(kind, n)| {
             let canister = crate::ds::canisters::icon(kind.id, 24.0);

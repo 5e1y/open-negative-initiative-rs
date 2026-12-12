@@ -98,7 +98,7 @@ impl Studio {
     pub fn migration_sheet(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let (title, lines) = self.migrating.sheet.then(|| (tr("Your Edits, Brought Up to Date"), upgraded()))?;
         let head = div().text_size(px(theme::TITLE_SIZE)).font_weight(FontWeight::SEMIBOLD).text_color(c(theme::TEXT)).child(title);
-        let lines = lines.into_iter().map(|l| div().flex().gap(px(theme::SPACE_SM)).child(ds::note("•", false)).child(div().flex_1().child(ds::note(l, false))));
+        let lines = lines.into_iter().map(|l| div().flex().gap(px(theme::SPACE_SM)).child(ds::note("•", false)).child(div().flex_1().min_w_0().child(ds::note(l, false))));
         let commit = ds::cap("migration-commit", None, tr("GOT IT"), theme::ACCENT, true).on_click(cx.listener(|s, _e, _w, cx| s.migration_read(cx)));
         let foot = div().flex().justify_end().pt(px(theme::SPACE_SM)).child(commit);
         let card = ds::sheet().id("migration-card").w(px(theme::NOTICE_WIDTH)).on_mouse_down(MouseButton::Left, |_e, _w, cx| cx.stop_propagation());

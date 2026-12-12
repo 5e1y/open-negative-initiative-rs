@@ -59,12 +59,23 @@ fn numbered(paths: &[PathBuf], listed: &[String]) -> Vec<Option<usize>> {
     oni_engine::contact::ranks(&paths, &folders)
 }
 
+/// A line's film as its field shows it: a stock as the screen names it, a generic one translated, any other as written.
+fn shown_film(film: &str) -> String {
+    stocks().iter().find(|k| k.display_name == film).map_or_else(|| film.to_string(), crate::prepare::named)
+}
+
+/// The stock a typed or picked name stands for, by the name its file writes or the one the screen shows.
+fn film_named(typed: &str) -> Option<oni_settings::film::FilmStockKind> {
+    let typed = typed.to_lowercase();
+    stocks().iter().find(|k| k.display_name.to_lowercase() == typed || crate::prepare::named(k).to_lowercase() == typed).copied()
+}
+
 impl Studio {
-    /// The lines of the photos the export writes, read off this thread: the open photo as the editor holds it, each
+    /// The lines of the photos the export writes, read off this thread: those the editor holds as it holds them, each
     /// other as its sidecar keeps it.
     pub fn read_lines(&mut self, cx: &mut Context<Self>) {
-        let paths: Vec<PathBuf> = self.targets().into_iter().map(PathBuf::from).collect();
-        let open = self.editing.then(|| (PathBuf::from(self.path()), self.settings().clone()));
+        let paths: Vec<PathBuf> = self.export_scope().into_iter().map(PathBuf::from).collect();
+        let live = self.held_live();
         let l = &mut self.export.sheet.line;
         l.reading += 1;
         let reading = l.reading;
@@ -78,7 +89,7 @@ impl Studio {
         let defaults = self.kit_defaults();
         let lines = cx.background_spawn(async move {
             let kept = |p: &Path| oni_settings::sidecar::read(p, oni_decode::decodes_via_mosaic(p)).map(|l| l.settings).unwrap_or_default();
-            let settings = |p: &Path| open.as_ref().filter(|(o, _)| o == p).map_or_else(|| kept(p), |(_, s)| s.clone());
+            let settings = |p: &Path| live.iter().find(|(o, _)| o == p).map_or_else(|| kept(p), |(_, s)| s.clone());
             paths.iter().map(|p| read(p, &settings(p), (&artist, &copyright), &defaults)).collect::<Vec<Read>>()
         });
         cx.spawn(async move |this, cx| {
@@ -116,7 +127,7 @@ impl Studio {
         for (fields, row) in l.fields.iter().zip(&l.rows) {
             let Some(line) = row else { continue };
             let m = &line.row.metadata;
-            let texts = [&line.row.name, &m.camera, &m.lens, &m.film, &m.iso, &oni_engine::export::shown_date(&m.date), &m.artist, &m.copyright];
+            let texts = [&line.row.name, &m.camera, &m.lens, &shown_film(&m.film), &m.iso, &oni_engine::export::shown_date(&m.date), &m.artist, &m.copyright];
             for (f, text) in fields.iter().zip(texts) {
                 f.update(cx, |f, cx| f.hold(text, window, cx));
             }
@@ -150,8 +161,8 @@ impl Studio {
             "date" => m.date = oni_settings::exif::date_of(&t).unwrap_or_else(|| m.date.clone()),
             "artist" => m.artist = t,
             "copyright" => m.copyright = t,
-            "film" => match stocks().iter().find(|k| k.display_name.eq_ignore_ascii_case(&t)) {
-                Some(kind) => line.pick_film(kind),
+            "film" => match film_named(&t) {
+                Some(kind) => line.pick_film(&kind),
                 None => m.film.clear(),
             },
             _ => {}
@@ -174,7 +185,7 @@ impl Studio {
         match LINE[i] {
             "camera" => self.kit.kept.of(Kind::Camera).map(|p| p.name.clone()).collect(),
             "lens" => self.kit.kept.of(Kind::Lens).map(|p| p.name.clone()).collect(),
-            "film" => stocks().iter().map(|k| k.display_name.to_string()).collect(),
+            "film" => stocks().iter().map(crate::prepare::named).collect(),
             "iso" => film_speeds(),
             _ => Vec::new(),
         }
@@ -194,7 +205,10 @@ impl Studio {
     pub fn lines_state(&self) -> serde_json::Value {
         let l = &self.export.sheet.line;
         let row = |(r, s): (&Option<Line>, &Option<(f64, f64)>)| {
-            r.as_ref().map(|r| serde_json::json!({ "name": r.row.name, "artist": r.row.metadata.artist, "camera": r.row.metadata.camera, "size": s }))
+            r.as_ref().map(|r| (&r.row.name, &r.row.metadata)).map(|(name, m)| {
+                let film = serde_json::json!({ "written": m.film, "shown": shown_film(&m.film) });
+                serde_json::json!({ "name": name, "artist": m.artist, "camera": m.camera, "film": film, "size": s })
+            })
         };
         let rows: Vec<_> = l.rows.iter().zip(&l.sizes).map(row).collect();
         let key = crate::export::screen::key_title(l.paths.len(), self.on_contact_sheet());
@@ -204,6 +218,7 @@ impl Studio {
         let key = if running { tr("Exporting…").to_string() } else { key };
         let sheet = self.on_contact_sheet().then(|| self.sheet_drawn().map(|(size, _)| size)).flatten();
         let subtitle = self.export_subtitle();
-        serde_json::json!({ "rows": rows, "low": low, "folded": l.folded, "key": key, "card": shown, "sheet": sheet, "subtitle": subtitle })
+        let flight = self.export_leg().map(|leg| leg.name());
+        serde_json::json!({ "rows": rows, "low": low, "folded": l.folded, "key": key, "card": shown, "sheet": sheet, "subtitle": subtitle, "flight": flight })
     }
 }

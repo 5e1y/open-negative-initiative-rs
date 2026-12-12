@@ -31,12 +31,12 @@ pub struct Titles {
     count: usize,
     /// The gallery's targets standing in a roll's group, which Ungroup takes out.
     members: usize,
+    /// The photos Export reaches: the open one, the selection, else those a filter shows.
+    exports: usize,
     trash_open: bool,
     comparing: bool,
-    history: bool,
     stripes: bool,
     muted: bool,
-    projects: Vec<String>,
     /// Each preset's line, its name and what it carries, then its name alone; the title the list stands under.
     presets: Vec<(String, String)>,
     apply: String,
@@ -67,14 +67,12 @@ fn menus(t: &Titles) -> Vec<Menu> {
     let paste = if n > 1 { tr!("Paste Settings to {count} Photos", count = n) } else { tr("Paste Settings").to_string() };
     let ungroup = if t.members > 1 { tr!("Ungroup {count} Photos", count = t.members) } else { tr("Ungroup").to_string() };
     let project = if n > 1 { tr!("New Project from {count} Photos", count = n) } else { tr("New Project from This Photo").to_string() };
-    let export = if n > 1 { trn("Export Photo…", "Export {n} Photos…", n as u64) } else { tr("Export…").to_string() };
+    let export = if t.exports > 1 { trn("Export Photo…", "Export {n} Photos…", t.exports as u64) } else { tr("Export…").to_string() };
     let mode = if t.editing { tr("Gallery") } else { tr("Editor") };
     let remove = if n > 1 { tr!("Move {count} Photos to ONI Trash", count = n) } else { tr("Move to ONI Trash").to_string() };
     let restore = if n > 1 && t.trash_open { tr!("Restore {count} Photos", count = n) } else { tr("Restore").to_string() };
-    let history = if t.history { tr("Hide the History") } else { tr("Show the History") };
     let compare = if t.comparing { tr("Close Comparison") } else { tr("Compare Before/After") };
     let stripes = if t.stripes { tr("Hide What This Screen Cannot Show") } else { tr("Show What This Screen Cannot Show") };
-    let trash = if t.trash_open { tr("Close the ONI Trash") } else { tr("Open the ONI Trash") };
     let sound = if t.muted { tr("Unmute Key Clicks") } else { tr("Mute Key Clicks") };
     let to_roll = if t.reach > 0 { tr!("Paste to {count} Photos of the Roll", count = t.reach + 1) } else { tr("Paste to Roll").to_string() };
     let sep = MenuItem::separator;
@@ -108,22 +106,16 @@ fn menus(t: &Titles) -> Vec<Menu> {
             sep(),
             item(remove, Remove),
             item(restore, Restore),
-            sep(),
-            MenuItem::submenu(menu(tr("Add to Project"), t.projects.iter().enumerate().map(|(at, name)| item(name, AddToProject { at })).collect())),
-            item(tr("Remove from Project"), RemoveFromProject),
-            item(tr("Delete Project"), DeleteProject),
         ]),
-        menu(tr("Edit"), vec![item(undo, Undo), item(redo, Redo), sep(), item(tr("Select All"), SelectAll), sep(), item(tr("Reset Settings"), ResetSettings)]),
+        menu(tr("Edit"), vec![item(undo, Undo), item(redo, Redo), sep(), item(tr("Reset Settings"), ResetSettings)]),
         menu(tr("View"), vec![
             item(smaller, ZoomOut),
             item(larger, ZoomIn),
             item(tr("Zoom to Fit"), ZoomToFit),
             sep(),
             item(compare, Compare),
-            item(history, History),
             item(library, ToggleLibrary),
             item(panel, TogglePanel),
-            item(trash, ToggleTrash),
             item(tr("Crop and Straighten"), Crop),
             item(correcting, Dedust),
             item(tr("Bigger Brush"), BiggerBrush),
@@ -195,9 +187,9 @@ impl Studio {
         let presets = self.shelf.held.iter().map(|p| (format!("{} · {}", p.name, carries::label(&p.parameters)), p.name.clone())).collect();
         let (panel_hidden, trash_open) = (self.editor.panel.hidden, self.gallery.trash_open);
         let comparing = self.editor.split.is_some();
-        let members = self.roll_members().len();
-        let t = Titles { filter: self.gallery.filter.clone(), editing: self.editing, undo, redo, mirrored, panel_hidden, count, members, trash_open, comparing, history: self.editor.history.shown,
-            stripes: crate::editor::stripes::on(), muted: crate::app::clicks::muted(), projects: self.project_names(), library_hidden: self.editor.library_hidden, presets, apply,
+        let (members, exports) = (self.roll_members().len(), self.export_reach().len());
+        let t = Titles { filter: self.gallery.filter.clone(), editing: self.editing, undo, redo, mirrored, panel_hidden, count, members, exports, trash_open, comparing,
+            stripes: crate::editor::stripes::on(), muted: crate::app::clicks::muted(), library_hidden: self.editor.library_hidden, presets, apply,
             dedusting: self.editing && self.editor.tab == Tab::Dedust, reach: self.chrome.reach, front: front(cx) };
         if self.menus_laid.as_ref() != Some(&t) {
             lay(cx, &t);

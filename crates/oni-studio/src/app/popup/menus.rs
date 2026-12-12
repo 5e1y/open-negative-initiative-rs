@@ -43,7 +43,7 @@ impl Studio {
         if self.gallery.trash_open {
             let n = reached.len();
             let restore = Entry::new(counted(n, "Restore", oni_i18n::tr!("Restore {count} Photos", count = n)), Act::Restore).glyph("undo");
-            let entries = vec![restore, Entry::new(platform::reveal(Platform::THIS), Act::Reveal).glyph("search").ruled(true)];
+            let entries = vec![restore, Entry::new(platform::reveal(Platform::THIS), Act::Reveal).glyph("folder-search").ruled(true)];
             self.popup = Some(Popup { scope, ..Popup::new(Spot::At(at), entries, cx) });
             return cx.notify();
         }
@@ -55,7 +55,7 @@ impl Studio {
             entries.push(Entry::new(oni_i18n::trn("{n} photo missing", "{n} photos missing", gone as u64), Act::Heading).glyph("warning"));
         }
         if edit {
-            entries.push(Entry::new(tr("Edit"), Act::Edit).glyph("pencil").ruled(gone > 0));
+            entries.push(Entry::new(oni_i18n::trc("photo", "Edit"), Act::Edit).glyph("pencil").ruled(gone > 0));
         }
         self.board_in();
         let can_paste = self.store.board.settings.is_some();
@@ -67,7 +67,7 @@ impl Studio {
         // Ungroup counts the photos a roll holds, as their sidecars name it.
         let indexed = |p: &str| self.projects.rows.iter().find(|e| e.path == p).is_some_and(|e| e.film.is_some());
         let j = here.iter().filter(|p| self.gallery.gear.get(p.as_str()).map_or_else(|| indexed(p), |e| e.film.is_some())).count();
-        entries.push(Entry::new(counted(j, "Ungroup", oni_i18n::tr!("Ungroup ({count} photos)", count = j)), Act::Ungroup).enabled(j > 0));
+        entries.push(Entry::new(counted(j, "Ungroup", oni_i18n::tr!("Ungroup ({count} photos)", count = j)), Act::Ungroup).glyph("arrow-expand").enabled(j > 0));
         let new_project = counted(all, "New Project from This Photo", oni_i18n::tr!("New Project from {count} Photos", count = all));
         entries.push(Entry::new(new_project, Act::NewProject).glyph("sticky-note"));
         let to_project = |(k, name): (usize, String)| Entry::new(name, Act::AddToProject(k)).glyph("sticky-note");
@@ -82,7 +82,7 @@ impl Studio {
         }
         entries.push(Entry::new(counted(n, "Export…", oni_i18n::tr!("Export… ({count} photos)", count = n)), Act::Export).glyph("share-ios").enabled(any).ruled(true));
         let reveal = if n > 1 { platform::reveal_photos(Platform::THIS, n) } else { platform::reveal(Platform::THIS).to_string() };
-        entries.push(Entry::new(reveal, Act::Reveal).glyph("search").enabled(any));
+        entries.push(Entry::new(reveal, Act::Reveal).glyph("folder-search").enabled(any));
         let reset = counted(n, "Reset Settings", oni_i18n::tr!("Reset Settings ({count} photos)", count = n));
         entries.push(Entry::new(reset, Act::Reset).glyph("history").enabled(any).ruled(true));
         let trash = counted(n, "Move to ONI Trash", oni_i18n::tr!("Move {count} Photos to ONI Trash", count = n));
@@ -122,16 +122,16 @@ impl Studio {
         }
     }
 
-    /// The selection's photos out of their roll's group, one step; a photo whose original is away left out, said
-    /// under the gesture's name.
-    pub fn ungroup(&mut self, cx: &mut Context<Self>) {
+    /// `photos` out of their roll's group, one step, their gear read again from what it wrote so the line and its count
+    /// follow them; a photo whose original is away left out, said under the gesture's name.
+    pub(crate) fn ungroup(&mut self, photos: Vec<String>, cx: &mut Context<Self>) {
         if self.moving_said(tr("Ungroup")) {
             return cx.notify();
         }
-        let targets = self.targets();
-        let changed = self.store.apply_film(&targets, None, tr("Ungroup")) > 0;
+        let changed = self.store.apply_film(&photos, None, tr("Ungroup")) > 0;
         self.failure_told(tr("Ungroup"));
         if changed {
+            self.gallery.gear.extend(crate::gallery::medals::read(&photos).2);
             if self.scope.is_some() { self.landed(cx) } else { self.pasted(cx) }
         }
     }
@@ -144,12 +144,12 @@ impl Studio {
         let (present, gone) = (presence.is_present(), presence == oni_library::presence::Presence::Missing);
         let roll = oni_library::folders::roll(&path).is_some();
         let shown = match present {
-            true => Entry::new(platform::reveal(Platform::THIS), Act::RevealFolder(path.clone())).glyph("search"),
+            true => Entry::new(platform::reveal(Platform::THIS), Act::RevealFolder(path.clone())).glyph("folder-search"),
             false => Entry::new(tr("Show the Parent Folder"), Act::RevealFolder(oni_library::paths::parent(&path))).glyph("arrow-up"),
         };
         let mut entries = vec![Entry::new(tr("Open"), Act::Open(path.clone())).glyph("folder-open")];
         if gone {
-            entries.push(Entry::new(tr("Locate…"), Act::Locate(path.clone())).glyph("search"));
+            entries.push(Entry::new(tr("Locate…"), Act::Locate(path.clone())).glyph("folder-search"));
         }
         let (glyph, word) = if roll { ("folder", tr("Back to a Folder")) } else { ("film-roll", tr("Make a Roll")) };
         entries.extend([

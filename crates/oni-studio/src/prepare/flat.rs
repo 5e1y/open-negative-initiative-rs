@@ -66,13 +66,15 @@ impl Studio {
         cx.notify();
     }
 
-    /// The one photo selected, which Use This Frame as Flat-Field takes; none while the selection holds more or none.
+    /// The one photo selected, which Use This Frame as Flat-Field takes, a frame of the roll prepared alone; none while
+    /// the selection holds more or none.
     pub fn flat_pick(&self) -> Option<String> {
         let mut picked = self.selected.iter();
-        match (picked.next(), picked.next()) {
-            (Some(&i), None) => self.paths.get(i).cloned(),
-            _ => None,
-        }
+        let one = match (picked.next(), picked.next()) {
+            (Some(&i), None) => self.paths.get(i)?,
+            _ => return None,
+        };
+        (self.in_roll(one) && !self.others().contains(one)).then(|| one.clone())
     }
 
     /// Use This Frame as Flat-Field: the one photo selected decoded off this thread as the roll's mask at the whole

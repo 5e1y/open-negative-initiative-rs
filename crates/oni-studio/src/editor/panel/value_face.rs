@@ -6,6 +6,7 @@ use crate::ds::text_field::lines::Look;
 use crate::ds::icons::icon;
 use crate::ds::Told;
 use crate::ds::rail;
+use super::own::Own;
 use crate::studio::Studio;
 use crate::ds::theme::{self, c};
 use gpui::{AnyElement, AppContext, Context, Focusable, IntoElement, ParentElement, SharedString, Styled, Window, div, prelude::*};
@@ -49,6 +50,9 @@ impl Studio {
 
     /// One unit of the readout's last shown digit up or down, a notch on a notched slider.
     fn step_value(&mut self, id: &'static str, by: i32, cx: &mut Context<Self>) {
+        if let Some(own) = Own::of(id) {
+            return self.own_step(own, by, cx);
+        }
         let Some(k) = oni_params::get(id).and_then(|p| p.slider()) else { return };
         let s = self.settings();
         let next = k.shown_steps(s, k.knob.get(s), by);
@@ -58,8 +62,11 @@ impl Studio {
 
     /// The figure open to type over: Return or a press elsewhere lays it, Escape leaves the value.
     fn type_value(&mut self, id: &'static str, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(k) = oni_params::get(id).and_then(|p| p.slider()) else { return };
-        let readout = k.readout(k.knob.get(self.settings()), None);
+        let readout = match (Own::of(id), oni_params::get(id).and_then(|p| p.slider())) {
+            (Some(own), _) => self.own_readout(own),
+            (None, Some(k)) => k.readout(k.knob.get(self.settings()), None),
+            (None, None) => return,
+        };
         let field = cx.new(|cx| Field::new(oni_params::typed::figure(&readout), SharedString::default(), window, cx));
         field.update(cx, |f, _| f.look = Look::Bare);
         cx.subscribe(&field, move |this, _f, Committed(text), cx| this.value_typed(id, text, cx)).detach();
@@ -81,8 +88,8 @@ impl Studio {
 
     /// `text` typed over slider `id`'s value and laid, as a script's hand does.
     pub fn value_step(&mut self, id: &str, text: &str, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(p) = oni_params::get(id) else { return };
-        self.type_value(p.id, window, cx);
+        let Some(id) = Own::of(id).map(Own::id).or_else(|| oni_params::get(id).map(|p| p.id)) else { return };
+        self.type_value(id, window, cx);
         if let Some((_, field)) = self.editor.panel.typing.clone() {
             field.update(cx, |f, cx| f.typed(text, cx));
         }
@@ -90,6 +97,10 @@ impl Studio {
 
     fn value_typed(&mut self, id: &'static str, text: &str, cx: &mut Context<Self>) {
         self.editor.panel.typing = None;
+        if let Some(own) = Own::of(id) {
+            self.own_typed(own, text, cx);
+            return cx.notify();
+        }
         let Some(k) = oni_params::get(id).and_then(|p| p.slider()) else { return };
         let s = self.settings();
         let stored = k.knob.get(s);

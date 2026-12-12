@@ -24,10 +24,9 @@ pub enum Tone {
     Bare,
 }
 
-/// A key's height: within a line of words, regular, or on a brand screen.
+/// A key's height: regular, or on a brand screen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Height {
-    Small,
     Regular,
     Large,
 }
@@ -46,7 +45,6 @@ pub fn key_as(id: impl Into<SharedString>, label: impl Into<SharedString>, tone:
 pub fn key_when(id: impl Into<SharedString>, label: impl Into<SharedString>, tone: Tone, height: Height, enabled: bool) -> Stateful<Div> {
     let id = id.into();
     let (height, pad, words) = match height {
-        Height::Small => (theme::KEY_SMALL, theme::SPACE_SM, theme::CAPTION_SIZE),
         Height::Regular => (theme::KEY, theme::SPACE_MD, theme::LABEL_SIZE),
         Height::Large => (theme::KEY_LARGE, theme::SPACE_MD, theme::LABEL_SIZE),
     };
@@ -73,10 +71,14 @@ pub fn key_when(id: impl Into<SharedString>, label: impl Into<SharedString>, ton
 /// in capitals under its glyph where it has one; out of reach it takes the keycap's face and fades its legend. On the
 /// accent in a sheet it is the sheet's commit, holding the keyboard while nothing else does.
 pub fn cap(id: impl Into<SharedString>, glyph: Option<&str>, legend: &str, face: theme::Colour, enabled: bool) -> Stateful<Div> {
-    let id = id.into();
+    laid(id.into(), glyph, legend, face, enabled, glyph.is_some())
+}
+
+/// `cap`, its glyph over its legend at the bar's height where `stacked`, else before it at a cap's own.
+fn laid(id: SharedString, glyph: Option<&str>, legend: &str, face: theme::Colour, enabled: bool, stacked: bool) -> Stateful<Div> {
     let albedo = if enabled { face } else { theme::KEYCAP };
     let ink = on(albedo);
-    let (height, pad) = if glyph.is_some() { (theme::BAR_KEY, theme::BAR_CAP_PAD) } else { (theme::CAP_HEIGHT, theme::CAP_PAD) };
+    let (height, pad) = if stacked { (theme::BAR_KEY, theme::BAR_CAP_PAD) } else { (theme::CAP_HEIGHT, theme::CAP_PAD) };
     let touch = touch(&id, enabled);
     // A press shrinks the cap by its own width, the one it was laid out at.
     let width = geom::get(&id).map_or(height, |b| b.size.width.into());
@@ -86,7 +88,8 @@ pub fn cap(id: impl Into<SharedString>, glyph: Option<&str>, legend: &str, face:
     let key = key.pt(px(top)).pb(px(foot)).rounded(px(theme::KEY_RADIUS)).bg(c(theme::SOCKET)).text_color(c(ink));
     // A bare glyph lays no words row, so it stands centred on its cap.
     let words = (!legend.is_empty()).then(|| div().text_size(px(theme::CAPTION_SIZE)).font_weight(FontWeight::BOLD).whitespace_nowrap().child(legend.to_uppercase()));
-    let face = div().flex().flex_col().items_center().gap(px(theme::SPACE_XXS)).when(!enabled, |d| d.opacity(theme::DISABLED));
+    let face = div().flex().items_center().when(!enabled, |d| d.opacity(theme::DISABLED));
+    let face = if stacked { face.flex_col().gap(px(theme::SPACE_XXS)) } else { face.gap(px(theme::SPACE_XS)) };
     let face = face.children(glyph.map(|g| icon(g, theme::ICON, ink))).children(words);
     let relief = sunk(albedo, height, theme::KEY_RADIUS, (theme::KEY_WALL, theme::KEY_FOOT), press, touch.veil());
     let key = key.role(Role::Button).when(!legend.is_empty(), |d| d.aria_label(legend.to_string())).child(relief).child(face).child(probe(id.to_string()));
@@ -108,6 +111,11 @@ fn on(face: theme::Colour) -> theme::Colour {
 /// A wide action's keycap across its column, on the keycap's face or the accent's.
 pub fn button(id: impl Into<SharedString>, legend: &str, face: theme::Colour, enabled: bool) -> Stateful<Div> {
     cap(id, None, legend, face, enabled).w_full()
+}
+
+/// `button` with its glyph before its legend.
+pub fn button_glyph(id: impl Into<SharedString>, glyph: &str, legend: &str, face: theme::Colour, enabled: bool) -> Stateful<Div> {
+    laid(id.into(), Some(glyph), legend, face, enabled, false).w_full()
 }
 
 /// Wide actions side by side, sharing their column's width.

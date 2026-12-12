@@ -107,9 +107,10 @@ fn the_sheet_picks_a_rolls_stock_by_brand_and_words_and_done_takes_none_away() {
     let root = Root::new("stock-sheet");
     common::roll(&root, &["A.tif"]);
     let ektar = "kodak-ektar100";
-    let mut steps: Vec<String> = ["wait 2000", "select 0", "wait 600", "click info-stock-change 0.5 0.5", "wait 800", "state sheet", "click stock-brand-Kodak 0.5 0.5", "wait 400", "state kodak"]
-        .map(String::from)
-        .to_vec();
+    let opened = ["wait 2000", "select 0", "wait 600", "click info-stock-change 0.5 0.5", "wait 800", "state sheet"];
+    let branded = ["click stock-brands 0.5 0.5", "wait 400", "state dropped", "click stock-brands-1 0.5 0.5", "wait 400", "state one"];
+    let branded = [&branded[..], &["click stock-brands 0.5 0.5", "wait 400", "click stock-brands-0 0.5 0.5", "wait 400", "state every"]].concat();
+    let mut steps: Vec<String> = opened.iter().chain(&branded).map(|s| s.to_string()).collect();
     steps.extend(typed("ektar"));
     steps.extend(["wait 600".into(), "state sought".into(), format!("click stock-card-{ektar} 0.5 0.5"), "wait 1200".into(), "state picked".into()]);
     steps.extend(["click info-stock-change 0.5 0.5", "wait 800", "click stock-sheet-done 0.5 0.5", "wait 600", "state done", "click info-stock-change 0.5 0.5", "wait 800"].map(String::from));
@@ -119,10 +120,15 @@ fn the_sheet_picks_a_rolls_stock_by_brand_and_words_and_done_takes_none_away() {
     let sheet = |n: &str| root.state(n)["stock_menu"]["sheet"].clone();
     let every = sheet("sheet");
     assert!(every["brand"].is_null() && number(&every["brands"]) > 1.0, "the sheet opens on every brand: {every}");
-    let kodak = sheet("kodak");
-    assert_eq!(kodak["brand"], "Kodak");
+    // The brands' picker drops every brand then each; its second line shows the first brand alone.
+    let dropped = sheet("dropped");
+    assert!(dropped["dropped"] == true && dropped["brand"].is_null(), "the picker drops its brands, none shown yet: {dropped}");
+    assert!(every["dropped"] == false && sheet("one")["dropped"] == false, "twin: closed as the sheet opens and once a line is picked");
+    assert!(sheet("every")["brand"].is_null(), "the first line shows every brand again");
+    let one = sheet("one");
+    assert_eq!(one["brand"], every["names"][0], "the line picked names the brand shown");
     let shown = |v: &Value| v["shown"].as_array().map_or(0, Vec::len);
-    assert!(shown(&kodak) < shown(&every) && shown(&kodak) > 0, "one brand shows fewer stocks");
+    assert!(shown(&one) < shown(&every) && shown(&one) > 0, "one brand shows fewer stocks");
     assert!(sheet("sought")["shown"].as_array().is_some_and(|s| s.iter().any(|id| id == ektar)), "the words leave Ektar");
     assert!(root.state("picked")["stock_menu"]["list"].is_null(), "a card's key picks and closes the sheet");
     assert!(root.state("done")["stock_menu"]["list"].is_null(), "Done closes it");

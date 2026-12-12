@@ -18,7 +18,8 @@ impl Studio {
             let item = ds::segment(format!("film-type-{mode:?}"), crate::prepare::mode_name(mode), s.mode == mode);
             item.on_click(cx.listener(move |this, _e, _w, cx| this.film_type(mode, cx)))
         };
-        let types = ds::segmented().children(ConversionMode::ALL.map(picked));
+        let (live, taken) = (vec![true; ConversionMode::ALL.len()], ConversionMode::ALL.iter().position(|m| *m == s.mode));
+        let types = self.keyed(ds::segmented().children(ConversionMode::ALL.map(picked)), "film-type-tabs", live, taken, |this, i, _w, cx| this.film_type(ConversionMode::ALL[i], cx), cx);
         let mut out = vec![self.own_block(oni_i18n::marked("Film Type"), "roll", None, types, cx)];
         let film = self.info_film().filter(|_| !s.mode.is_digital());
         let stock = |f| div().pb(px(theme::SPACE_XS)).child(self.roll_stock(&f, Some(s.mode), cx));

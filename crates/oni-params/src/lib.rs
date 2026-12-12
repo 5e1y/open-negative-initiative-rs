@@ -200,10 +200,9 @@ pub fn get(id: &str) -> Option<&'static Param> {
 }
 
 /// The blocks that open folded, their settings one disclosure deeper until the hand opens them.
-pub const FOLDED: [&str; 11] = [
+pub const FOLDED: [&str; 10] = [
     oni_i18n::marked("More Colour Settings"),
     "Flat-Field",
-    "Lens Corrections",
     oni_i18n::marked("Filtration"),
     "Highlight Detail",
     oni_i18n::marked("Camera Matrix"),

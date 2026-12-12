@@ -220,10 +220,11 @@ pub fn all() -> &'static [Row] {
                 id: "flatField",
                 covers: &["flatField"],
                 sliders: vec![
-                    // The mask's id rides with the choice of mask, or a pasted Custom names nothing.
+                    // The mask's id and the mask its switch keeps ride with the choice of mask, or a pasted Custom names nothing.
                     slider("flatField.mask", |from, to| {
                         to.flat_field.mask = from.flat_field.mask;
                         to.flat_field.custom = from.flat_field.custom.clone();
+                        to.flat_field.kept = from.flat_field.kept;
                     }),
                     slider("flatField.amount", carry!(flat_field.amount)),
                 ],

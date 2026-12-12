@@ -52,6 +52,7 @@ impl Studio {
     /// The card and the column, in the editor's place or the gallery's.
     pub fn export_mode(&self, cx: &Context<Self>) -> AnyElement {
         let room = div().relative().flex_1().h_full().child(ds::geom::anchor("export-room")).children(self.export_card(cx));
+        let room = room.children(self.export_flight_view());
         // The export's column travels in from the window's right edge as the bar leaves.
         let arriving = ((1.0 - self.travel()) * theme::PANEL_WIDTH).round();
         let panel = div().relative().left(px(arriving)).size_full().child(self.export_panel(cx));
@@ -80,15 +81,8 @@ impl Studio {
         let open = self.editing && self.export_targets().first().is_some_and(|p| p == self.path());
         match self.on_contact_sheet() {
             true => self.sheet_drawn().map(|(size, _)| size),
-            false if open => self.export_kept_size(cx),
-            false => self.first_size(),
+            false => open.then(|| self.kept_size(cx)).flatten().or_else(|| self.first_size()),
         }
-    }
-
-    /// The open photo's pixels once framed.
-    fn export_kept_size(&self, cx: &Context<Self>) -> Option<(f64, f64)> {
-        let full = self.canvas.read(cx).shown.as_ref().map(|s| s.full)?;
-        Some(self.settings().geometry.kept_pixels(full))
     }
 
     /// The file's name under the title, or what a batch or a contact sheet asks next; while an export runs, that this one
@@ -102,6 +96,10 @@ impl Studio {
         match targets.len() {
             _ if self.export.running.is_some() => {
                 oni_i18n::tr!("An export is under way, {done} of {total}: this one can start once it ends.", done = done, total = total)
+            }
+            _ if self.export.stopped.is_some() => {
+                let n = self.export.stopped.unwrap_or_default() as u64;
+                oni_i18n::trn("Stopped after {n} file was written.", "Stopped after {n} files were written.", n)
             }
             n if n > 1 && self.on_contact_sheet() => oni_i18n::tr!("{count} photos on one contact sheet. You will be asked for its name.", count = n),
             n if n > 1 => oni_i18n::tr!("{count} photos. You will be asked for a folder; each file takes the name under its preview.", count = n),
@@ -120,7 +118,7 @@ impl Studio {
             this.preset_menu(at, cx);
         }));
         let presets = ds::section(oni_i18n::marked("Presets")).child(picker);
-        let several = (!self.editing && self.selected.len() > 1).then(|| {
+        let several = (self.export_targets().len() > 1).then(|| {
             let ways = [tr("Separate Photos"), tr("Contact Sheet")].map(str::to_string);
             ds::section(oni_i18n::marked("Export as")).child(segments("as", &ways, usize::from(self.export.sheet.contact), Studio::pick_as, cx))
         });
@@ -133,14 +131,15 @@ impl Studio {
             false => switch("zip", tr("ZIP, lossless"), s.compress_tiff, Studio::flip_zip, cx),
         });
         let size = ds::section(oni_i18n::marked("Size")).child(self.size_row(s.resize, cx));
+        // A TIFF keeps the choice made for the JPEG, shown out of reach.
         let hdr = ds::section(oni_i18n::marked("HDR")).child(match jpeg {
             true => switch("hdr", tr("Brighter on HDR screens"), s.hdr, Studio::flip_hdr, cx),
-            false => ds::switch::switch_as("hdr", tr("Brighter on HDR screens"), false, false).into_any_element(),
+            false => ds::switch::switch_as("hdr", tr("Brighter on HDR screens"), s.hdr, false).into_any_element(),
         });
         let pixels = self.export_full(cx).map(|(w, h)| oni_settings::geometry::pixel_label(s.resize.output_size(w, h)));
         let pixels = (SharedString::from(tr("Pixels")), SharedString::from(pixels.unwrap_or_else(|| "—".into())));
         let bits = (SharedString::from(tr("Bit depth")), SharedString::from(oni_engine::export::bits(s.format())));
-        let exif = ds::caption(tr("EXIF as set beside each photo; nothing of the scanner unless left there"));
+        let exif = ds::note(tr("EXIF as set beside each photo; nothing of the scanner unless left there"), false);
         let count = self.export_targets().len();
         // A contact sheet is one file.
         let files = if self.on_contact_sheet() { 1 } else { count };

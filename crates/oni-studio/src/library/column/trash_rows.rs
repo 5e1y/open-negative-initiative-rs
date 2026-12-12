@@ -86,7 +86,8 @@ impl Studio {
         let count = (count > 0).then(|| div().flex_none().text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_TERTIARY)).child(count.to_string()));
         let key = help.map(|help| {
             let key = ds::mini(SharedString::from(format!("{id}-restore")), None, Some(tr("Restore").into()), true);
-            let key = key.invisible().group_hover(SharedString::from(id.to_string()), |s| s.visible());
+            // Laid under the hand alone, so at rest the row's words run to its count.
+            let key = key.hidden().group_hover(SharedString::from(id.to_string()), |s| s.flex());
             let key = key.on_click(cx.listener(move |this, _e, window, cx| {
                 cx.stop_propagation();
                 this.library_chosen(choice.clone(), window, cx);
@@ -137,22 +138,24 @@ impl Studio {
         self.restore_paths(folder.to_string(), photos.unwrap_or_default(), cx);
     }
 
-    /// The trash's row's menu, Open then Restore All…, or a folder's, the trash opened, its photos restored or shown.
+    /// The trash's row's menu, Open then Restore All… while it holds a photo, or a folder's, the trash opened, its photos
+    /// restored, then the folder shown apart.
     pub(super) fn trash_menu(&mut self, folder: Option<String>, at: Point<Pixels>, cx: &mut Context<Self>) {
         let held = self.trash_held();
         let library = |c: Choice| Act::Library(c);
         let entries = match folder {
             None => {
                 let open = Entry::new(tr("Open"), library(Choice::OpenTrash)).glyph("folder-open");
-                vec![open, Entry::new(tr("Restore All…"), library(Choice::RestoreAll)).glyph("undo").enabled(!held.is_empty()).ruled(true)]
+                let all = (!held.is_empty()).then(|| Entry::new(tr("Restore All…"), library(Choice::RestoreAll)).glyph("undo"));
+                std::iter::once(open).chain(all).collect()
             }
             Some(folder) => {
                 let n = self.trash_groups().into_iter().find(|g| g.folder == folder).map_or(0, |g| g.entries.len());
                 let present = self.folder_presence(&folder).is_present();
                 vec![
-                    Entry::new(tr("Open the ONI Trash"), library(Choice::OpenTrash)).glyph("trash"),
-                    Entry::new(trn("Restore Photo", "Restore {n} Photos", n as u64), library(Choice::RestoreFolder(folder.clone()))).glyph("undo").ruled(true),
-                    Entry::new(platform::reveal(Platform::THIS), Act::RevealFolder(folder)).glyph("search").enabled(present),
+                    Entry::new(tr("Open the ONI Trash"), library(Choice::OpenTrash)).glyph("folder-open"),
+                    Entry::new(trn("Restore Photo", "Restore {n} Photos", n as u64), library(Choice::RestoreFolder(folder.clone()))).glyph("undo"),
+                    Entry::new(platform::reveal(Platform::THIS), Act::RevealFolder(folder)).glyph("folder-search").enabled(present).ruled(true),
                 ]
             }
         };

@@ -60,9 +60,17 @@ impl Studio {
         };
         let layout = ds::menu::picker(pill, ds::menu::Face::Pill, tr(named(self.tree_layout())), true, self.popup_under(pill), true).flex_1();
         let layout = layout.on_click(cx.listener(move |this, _e, _w, cx| this.layout_menu(which, cx)));
-        let words = if self.gallery.filter.cuts() { crate::gallery::filter::face(&self.gallery.filter) } else { tr("All").to_string() };
+        // Beside the projects the medals alone, as the bodies and lenses offered are the open folder's.
+        let words = match which {
+            Which::Projects => crate::gallery::filter::rating_face(&self.gallery.filter).to_string(),
+            Which::Archive if self.gallery.filter.cuts() => crate::gallery::filter::face(&self.gallery.filter),
+            Which::Archive => tr("All").to_string(),
+        };
         let kept = ds::menu::picker(filter, ds::menu::Face::Pill, words, true, self.popup_under(filter), true);
-        let kept = kept.on_click(cx.listener(move |this, _e, _w, cx| this.filter_menu(Spot::Under(filter.into()), cx)));
+        let kept = kept.on_click(cx.listener(move |this, _e, _w, cx| match which {
+            Which::Projects => this.rating_menu(Spot::Under(filter.into()), cx),
+            Which::Archive => this.filter_menu(Spot::Under(filter.into()), cx),
+        }));
         div().flex_none().px(px(theme::SPACE_MD)).py(px(theme::SPACE_SM)).flex().gap(px(theme::SPACE_SM)).child(layout).child(kept)
     }
 

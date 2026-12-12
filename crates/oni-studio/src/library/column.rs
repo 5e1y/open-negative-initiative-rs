@@ -15,7 +15,7 @@ use crate::ds::icons::icon;
 use crate::ds::motion;
 use crate::ds::theme::{self, c, px};
 use crate::studio::{self, Studio};
-use gpui::{AnyElement, Bounds, Context, Div, ObjectFit, Pixels, SharedString, Stateful, canvas, div, img, prelude::*};
+use gpui::{AnyElement, Bounds, Context, Div, Pixels, SharedString, Stateful, canvas, div, prelude::*};
 use oni_i18n::tr;
 
 /// Each level of the tree steps its row this far right.
@@ -137,16 +137,17 @@ impl Studio {
         div().size_full().flex().flex_col().children(filter).child(body)
     }
 
-    /// A photo's tile in a list: its picture three by two, faded while its original is out of reach, its medal and its
-    /// RGB seal as the gallery's tile wears them, ringed while open, its number and name under it.
+    /// A photo's tile in a list: its picture three by two, greyed and faded while its original is out of reach under its
+    /// state's disc, its medal and its RGB seal as the gallery's tile wears them and what holds it back said under the
+    /// hand, ringed while open, its number and name under it.
     pub(crate) fn tile_cell(&self, id: SharedString, path: &str, width: f32, open: bool, number: usize) -> Stateful<Div> {
         let picture = div().relative().w(px(width)).h(px((width * 2.0 / 3.0).round())).rounded(theme::radius_card()).bg(c(theme::TILE));
-        let faded = if self.gallery.away.contains_key(path) { ds::marks::FADED } else { 1.0 };
-        let shown = self.gallery.tiles.get(path).map(|t| img(t.clone()).size_full().rounded(theme::radius_card()).object_fit(ObjectFit::Contain).opacity(faded));
-        let picture = picture.children(shown).child(self.tile_watch(path)).children(self.tile_badge(path, None));
+        let (note, disc) = self.tile_absence(&id, path);
+        let shown = self.gallery.tiles.get(path).map(|t| self.tile_picture(t.clone(), path));
+        let picture = picture.children(shown).children(note).child(self.tile_watch(path)).children(self.tile_badge(path, None));
         let seal = self.gallery.seals.get(path).map(crate::gallery::tile_marks::seal_words);
         let seal = seal.map(|(words, metal, _)| div().absolute().right(px(ds::marks::INSET)).bottom(px(ds::marks::INSET)).child(ds::marks::seal(words, metal)));
-        let picture = picture.children(seal);
+        let picture = picture.children(seal).children(disc);
         let picture = picture.when(open, |d| d.child(ds::marks::selected()));
         let full = studio::name_of(path).to_string();
         let stem = full.rsplit_once('.').map_or(full.as_str(), |(s, _)| s).to_string();

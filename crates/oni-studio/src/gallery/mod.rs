@@ -56,6 +56,8 @@ pub struct Gallery {
     pub laid: Option<grid::Laid>,
     /// The photo the next grid laid shows, scrolled the least to reveal it.
     pub aim: Option<usize>,
+    /// The photo the editor showed last, which Show the Selected Photo finds first while the gallery shows it.
+    pub opened: Option<String>,
     /// The photos in view the drawer was last told to draw first.
     pub viewed: Vec<String>,
     /// The folder read under way, a newer one leaving an older one's landings unlaid.
@@ -114,6 +116,7 @@ impl Gallery {
             area: None,
             laid: None,
             aim: None,
+            opened: None,
             viewed: Vec::new(),
             reading: 0,
             seals: Default::default(),
@@ -203,13 +206,14 @@ impl Studio {
     }
 
     /// A press on a tile, where the keys then stand: it alone is selected and anchored, a double click opening it, read
-    /// ahead outside the ONI Trash; ⌘ takes it in or out, ⇧ adds the run from the anchor in the order shown (`keys::picked`).
+    /// ahead outside the ONI Trash; the command key (⌘ on a Mac, Ctrl elsewhere) takes it in or out, ⇧ adds the run from
+    /// the anchor in the order shown (`keys::picked`).
     pub fn pick(&mut self, i: usize, clicks: usize, m: Modifiers, cx: &mut Context<Self>) {
         let anchor = self.anchor();
         (self.gallery.kit_asked, self.gallery.let_go, self.gallery.cursor) = (false, false, Some(i));
         self.chosen_in_gallery();
         let order = self.gallery.laid.as_ref().map_or_else(|| self.shown(), |l| l.order.clone());
-        if let Some((selected, anchor)) = keys::picked(&self.selected, anchor, &order, i, m.platform, m.shift) {
+        if let Some((selected, anchor)) = keys::picked(&self.selected, anchor, &order, i, m.secondary(cx), m.shift) {
             (self.selected, self.index) = (selected, anchor);
         } else {
             self.selected = BTreeSet::from([i]);
@@ -252,12 +256,15 @@ impl Studio {
             return;
         }
         self.gallery.homing = self.homing(cx);
+        self.gallery.opened = Some(self.path().to_string());
         self.store.close();
         self.leave_together(cx);
         self.lay_split(None, cx);
         self.editing = false;
         self.canvas.update(cx, |c, _| c.standing.left());
         self.selected = BTreeSet::from([self.index]);
+        // A filter laid in the editor may have left the open photo out: the gallery lands on the next it shows.
+        self.keep_on_shown();
         self.editor.panel.drag = None;
         self.listing = None;
         self.gallery.aim = Some(self.index);

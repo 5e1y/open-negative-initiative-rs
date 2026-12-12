@@ -109,11 +109,14 @@ pub struct FlatField {
     pub amount: f32,
     pub temperature: f32,
     pub tint: f32,
+    /// The mask the switch lays again, kept while it is off.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub kept: Option<FlatFieldMask>,
 }
 
 impl Default for FlatField {
     fn default() -> Self {
-        FlatField { mask: FlatFieldMask::None, custom: None, amount: 1.0, temperature: 0.0, tint: 0.0 }
+        FlatField { mask: FlatFieldMask::None, custom: None, amount: 1.0, temperature: 0.0, tint: 0.0, kept: None }
     }
 }
 

@@ -1,12 +1,13 @@
 //! The paper profiles sheet: the makers and labs that publish ICC profiles, those listed here first; a
 //! maker's page read off the interface thread, each profile it offers installed or put in the Trash, any other opened.
 
-use crate::ds::self;
-use crate::studio::Studio;
-use crate::ds::theme::{self, c};
+use crate::ds::keycap;
 use crate::ds::text_field::Field;
-use gpui::{AnyElement, Context, Entity, FontWeight, SharedString, Window, div, prelude::*};
-use crate::ds::theme::px;
+use crate::ds::theme::{self, c, px};
+use crate::ds::{self, Height, Tone};
+use crate::library::column::{self, row};
+use crate::studio::Studio;
+use gpui::{AnyElement, Context, Div, Entity, FontWeight, MouseButton, SharedString, Window, div, prelude::*};
 use oni_engine::export_card::papers::Web;
 use oni_engine::export_card::{LAST_PROFILE, user_profiles};
 use oni_engine::preferences::Preferences;
@@ -111,6 +112,7 @@ impl Studio {
     pub fn install_paper(&mut self, row: usize, cx: &mut Context<Self>) {
         let Some(link) = self.export.sheet.papers.offered.get(row).cloned().filter(|_| self.export.sheet.papers.installing.is_none()) else { return };
         self.export.sheet.papers.installing = Some(link.clone());
+        self.export.sheet.papers.message = Some(oni_i18n::tr!("Downloading {source}", source = PaperSource::title(&link)));
         let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
         let scratch = self.support.join("Scratch").join(format!("paper-download-{:08x}", stamp as u32));
         let (download, folder) = (Web::system().download, scratch.clone());
@@ -176,58 +178,87 @@ impl Studio {
         cx.notify();
     }
 
-    /// The sheet over the export's while it is open.
+    /// The sheet over the export's while it is open: its title and Done over the makers' column and what the one
+    /// picked offers.
     pub fn papers_view(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let p = self.export.sheet.papers.shown.then_some(&self.export.sheet.papers)?;
-        let all = PaperSource::all();
-        let source = &all[p.source];
-        let heading = |t: &'static str| ds::caption(tr(t)).pt(px(theme::SPACE_SM));
-        let maker = |(i, s): (usize, &PaperSource)| {
-            let d = div().id(SharedString::from(format!("maker-{i}"))).px(px(theme::SPACE_SM)).py(px(theme::SPACE_XS)).rounded(theme::radius_badge());
-            d.when(i == p.source, |d| d.bg(c(theme::KEYCAP)).font_weight(FontWeight::SEMIBOLD)).cursor_pointer().child(s.name)
-                .on_click(cx.listener(move |this, _e, _w, cx| this.pick_paper_source(i, cx)))
-        };
-        let side = div().flex().flex_col().text_size(px(theme::LABEL_SIZE));
-        let side = side.child(heading(oni_i18n::marked("Download Here"))).children(all.iter().enumerate().filter(|(_, s)| direct(s)).map(maker));
-        let side = side.child(heading(oni_i18n::marked("On the Maker’s Site"))).children(all.iter().enumerate().filter(|(_, s)| !direct(s)).map(maker));
-        let side = ds::scroller::scrolled_on("makers", side).w(px(200.0));
-        let key = |id: SharedString, label: String| {
-            let d = div().id(id).h(px(26.0)).px(px(theme::SPACE_MD)).flex().items_center().rounded(theme::radius_badge()).bg(c(theme::KEYCAP));
-            d.font_weight(FontWeight::SEMIBOLD).cursor_pointer().child(label)
-        };
-        let note = |t: String| ds::caption(t);
-        let mut body = div().flex_1().flex().flex_col().gap(px(theme::SPACE_SM)).child(div().font_weight(FontWeight::SEMIBOLD).child(source.name)).child(note(tr(source.note).to_string()));
-        if !direct(source) {
-            let page = source.page;
-            body = body.child(div().flex().child(key("open-page".into(), tr("Open the Maker’s Page").into()).on_click(move |_e, _w, _cx| (Web::system().open)(page))));
-            body = body.child(note(tr("Download the profile for your printer and paper on the page, then choose Load a Profile… and pick the file you downloaded, zipped or not.").into()));
-        } else if p.reading {
-            body = body.child(note(tr("Reading the maker’s page…").into()));
-        } else if p.offered.is_empty() && p.message.is_none() {
-            body = body.child(note(tr("The page lists no profile right now. Open it to look by hand.").into()));
-        }
-        let row = |(i, u): (usize, Url)| {
-            let state = if p.installing.as_ref() == Some(&u) {
-                note(tr("Installing…").into()).into_any_element()
-            } else if p.installed.contains(&u) {
-                key(SharedString::from(format!("uninstall-{i}")), tr("Uninstall").into()).on_click(cx.listener(move |this, _e, _w, cx| this.uninstall_paper(i, cx))).into_any_element()
-            } else {
-                key(SharedString::from(format!("install-{i}")), tr("Install").into()).on_click(cx.listener(move |this, _e, _w, cx| this.install_paper(i, cx))).into_any_element()
-            };
-            div().flex().items_center().gap(px(theme::SPACE_SM)).child(div().flex_1().text_size(px(theme::LABEL_SIZE)).child(PaperSource::title(&u))).child(state)
-        };
-        let rows = div().flex().flex_col().gap(px(theme::SPACE_XS)).children(self.shown_links(cx).into_iter().map(row));
-        let rows = ds::scroller::scrolled_on("paper-rows", rows).flex_1().min_h_0();
-        let filter = (direct(source) && !p.offered.is_empty()).then(|| p.filter.clone()).flatten();
-        let body = body.children(filter).child(rows).children(p.message.clone().map(note));
         let done = ds::cap("papers-done", None, tr("Done"), theme::ACCENT, true).on_click(cx.listener(|this, _e, _w, cx| {
             this.export.sheet.papers.shown = false;
             cx.notify();
         }));
-        let title = div().text_size(px(theme::TITLE_SIZE)).font_weight(FontWeight::SEMIBOLD).child(tr("Paper Profiles").to_string());
-        let card = div().id("papers-card").w(px(760.0)).h(px(520.0)).flex().flex_col().gap(px(theme::SPACE_MD)).p(px(theme::SPACE_MD)).rounded(theme::radius_card());
-        let card = card.bg(c(theme::PANEL)).border_1().border_color(c(theme::SEPARATOR)).on_mouse_down(gpui::MouseButton::Left, |_e, _w, cx| cx.stop_propagation());
-        let card = card.child(title).child(div().flex_1().flex().gap(px(theme::SPACE_MD)).min_h_0().child(side).child(body)).child(div().flex().justify_end().child(done));
-        Some(crate::ds::veil("papers-veil", card).into_any_element())
+        let head = div().flex().items_center().justify_between().px(px(theme::SPACE_LG)).py(px(theme::SPACE_MD)).border_b_1().border_color(c(theme::SEPARATOR));
+        let head = head.child(ds::title(tr("Paper Profiles"))).child(done);
+        let source = PaperSource::all().into_iter().nth(p.source)?;
+        let body = div().flex_1().min_h_0().flex().child(self.paper_makers(cx)).child(self.paper_offer(&source, cx));
+        let (wide, tall) = theme::PAPER_SHEET;
+        let card = ds::outward(theme::PANEL, theme::radius_card(), 1.0).id("papers-card").w(px(wide)).h(px(tall)).max_h_full();
+        let card = card.flex().flex_col().child(head).child(body).on_mouse_down(MouseButton::Left, |_e, _w, cx| cx.stop_propagation());
+        Some(ds::veil("papers-veil", card).into_any_element())
+    }
+
+    /// The makers whose profiles download here, then those whose site opens, each a row of the column.
+    fn paper_makers(&self, cx: &Context<Self>) -> impl IntoElement {
+        let (all, picked) = (PaperSource::all(), self.export.sheet.papers.source);
+        let group = |title: &'static str, here: bool, glyph: &'static str| {
+            let heading = div().pb(px(theme::SPACE_XS)).text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT_TERTIARY)).child(tr(title));
+            let rows = all.iter().enumerate().filter(|(_, s)| direct(s) == here).map(|(i, s)| {
+                let words = div().flex_1().min_w_0().overflow_hidden().text_ellipsis().whitespace_nowrap().child(s.name);
+                let row = row(SharedString::from(format!("maker-{i}")), 0, i == picked).child(column::glyph(glyph)).child(words);
+                row.on_click(cx.listener(move |this, _e, _w, cx| this.pick_paper_source(i, cx)))
+            });
+            div().flex().flex_col().child(heading).children(rows)
+        };
+        let side = div().flex().flex_col().gap(px(theme::SPACE_MD)).pt(px(theme::SPACE_SM)).px(px(theme::SPACE_SM)).pb(px(theme::SPACE_MD));
+        let side = side.child(group(oni_i18n::marked("Download Here"), true, "archive")).child(group(oni_i18n::marked("On the Maker’s Site"), false, "arrow-right"));
+        ds::scroller::scrolled_on("makers", side).w(px(theme::PAPER_MAKERS)).flex_none()
+    }
+
+    /// What `source` offers in a well: its name and note, its page's key, then its profiles under their filter, each
+    /// installed or put in the Trash, or what keeps them from showing.
+    fn paper_offer(&self, source: &PaperSource, cx: &Context<Self>) -> Div {
+        let p = &self.export.sheet.papers;
+        let note = |t: &str| ds::note(t.to_string(), false);
+        let name = div().font_family(crate::wrapped::view::DISPLAY).font_weight(FontWeight::BLACK).text_size(px(theme::HEADLINE_SIZE));
+        let name = name.line_height(px(theme::HEADLINE_LINE)).text_color(c(theme::TEXT)).child(source.name);
+        let page = source.page;
+        let open = ds::key_when("open-page", tr("Open the Maker’s Page"), Tone::Keycap, Height::Regular, true).on_click(move |_e, _w, _cx| (Web::system().open)(page));
+        let well = div().flex_1().min_h_0().flex().flex_col().gap(px(theme::SPACE_MD)).p(px(theme::SPACE_LG)).rounded(theme::radius_card()).bg(c(theme::CANVAS));
+        let well = well.child(name).child(note(tr(source.note))).child(div().flex().child(open));
+        let shown = direct(source) && !p.reading && !p.offered.is_empty();
+        let said = if !direct(source) {
+            Some(tr("Download the profile for your printer and paper on the page, then choose Load a Profile… and pick the file you downloaded, zipped or not."))
+        } else if p.reading {
+            Some(tr("Reading the maker’s page…"))
+        } else {
+            p.offered.is_empty().then(|| tr("The page lists no profile right now. Open it to look by hand."))
+        };
+        let busy = p.installing.is_some();
+        // As tall installing as with its key, so the list never jumps.
+        let row = |(i, u): (usize, Url)| {
+            let title = div().flex_1().min_w_0().overflow_hidden().text_ellipsis().whitespace_nowrap().text_color(c(theme::TEXT_SECONDARY));
+            let state = match (p.installing.as_ref() == Some(&u), p.installed.contains(&u)) {
+                (true, _) => note(tr("Installing…")).into_any_element(),
+                (false, true) => {
+                    let id = format!("uninstall-{i}");
+                    let t = keycap::touch(&id, !busy);
+                    let reached = t.over || t.held || keycap::focus::holds(&id);
+                    let key = ds::key_when(SharedString::from(id), tr("Uninstall"), Tone::Keycap, Height::Regular, !busy);
+                    key.when(reached, |d| d.text_color(c(theme::DESTRUCTIVE))).on_click(cx.listener(move |this, _e, _w, cx| this.uninstall_paper(i, cx))).into_any_element()
+                }
+                (false, false) => {
+                    let key = ds::key_when(SharedString::from(format!("install-{i}")), tr("Install"), Tone::Keycap, Height::Regular, !busy);
+                    key.on_click(cx.listener(move |this, _e, _w, cx| this.install_paper(i, cx))).into_any_element()
+                }
+            };
+            let line = div().flex().items_center().gap(px(theme::SPACE_SM)).py(px(theme::SPACE_XS)).min_h(px(theme::KEY + 2.0 * theme::SPACE_XS));
+            line.child(title.child(PaperSource::title(&u))).child(state)
+        };
+        let rows = shown.then(|| {
+            let rows = div().flex().flex_col().children(self.shown_links(cx).into_iter().map(row));
+            ds::scroller::scrolled_on("paper-rows", rows).flex_1().min_h_0()
+        });
+        let filter = shown.then(|| p.filter.clone()).flatten();
+        let well = well.children(said.map(note)).children(filter).children(rows).children(p.message.as_deref().map(note));
+        div().flex_1().min_w_0().flex().flex_col().pt(px(theme::SPACE_SM)).pr(px(theme::SPACE_SM)).pb(px(theme::SPACE_SM)).child(well)
     }
 }

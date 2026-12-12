@@ -17,8 +17,9 @@ pub mod stock_sheet;
 pub mod details_band;
 mod automations;
 mod beside;
-mod folding;
 mod header;
+mod keyed;
+pub mod own;
 mod slider;
 mod proof;
 mod state;
@@ -49,15 +50,21 @@ pub fn block_frame(
     end: Option<AnyElement>,
     body: impl IntoElement,
 ) -> AnyElement {
-    let folding = folding::Fold::of(name, fold.as_ref().is_none_or(|(open, _)| *open));
+    let folding = ds::fold::Fold::of(name, fold.as_ref().is_none_or(|(open, _)| *open));
     let help = crate::help::notes::mark(format!("help-{name}"), name, Some(page));
     let head = ds::section_head(format!("block-{name}"), tr(name), fold.as_ref().map(|(open, _)| *open)).children(help).child(div().flex_1()).children(end);
     let head = match fold {
         Some((_, press)) => head.on_click(press),
         None => head,
     };
-    let block = div().flex().flex_col().p(px(theme::SPACE_MD)).border_b_1().border_color(c(theme::SEPARATOR)).child(head);
+    let block = div().flex().flex_col().p(px(theme::SPACE_MD)).child(head);
     block.when(folding.laid(), |d| d.child(folding.body(div().pt(px(theme::SPACE_SM)).child(body)))).into_any_element()
+}
+
+/// A pane's blocks a rule apart: none above the first, which the head's own rule tops, and none under the last.
+pub fn ruled(blocks: impl IntoIterator<Item = AnyElement>) -> Vec<AnyElement> {
+    let rule = |b: AnyElement| div().border_t_1().border_color(c(theme::SEPARATOR)).child(b).into_any_element();
+    blocks.into_iter().enumerate().map(|(i, b)| if i == 0 { b } else { rule(b) }).collect()
 }
 
 impl Studio {
@@ -74,9 +81,14 @@ impl Studio {
             Tab::Crop => list.child(self.crop_pane(cx)),
             Tab::Dedust => list.child(self.dedust_pane(cx)),
             tab => {
-                let list = if tab == Tab::Roll { list.children(self.prepared_block(cx)).children(self.roll_blocks(cx)) } else { list };
-                let list = list.children((tab == Tab::Colour).then(|| self.base_block(cx)).flatten());
-                list.children(oni_params::blocks(tab).into_iter().filter_map(|block| self.block(tab, block, cx)))
+                let mut blocks: Vec<AnyElement> = Vec::new();
+                if tab == Tab::Roll {
+                    blocks.extend(self.prepared_block(cx));
+                    blocks.extend(self.roll_blocks(cx));
+                }
+                blocks.extend((tab == Tab::Colour).then(|| self.base_block(cx)).flatten());
+                blocks.extend(oni_params::blocks(tab).into_iter().filter_map(|block| self.block(tab, block, cx)));
+                list.children(ruled(blocks))
             }
         };
         let (now, pane) = (motion::now(), &self.editor.panel.pane);
@@ -139,7 +151,7 @@ impl Studio {
         // While the photo waits on its film base, the Colour tab's blocks wait on it, out of reach.
         let locked = tab == Tab::Colour && crate::editor::film_base::awaited(s);
         let open = !self.block_folded(name);
-        let folding = folding::Fold::of(name, open);
+        let folding = ds::fold::Fold::of(name, open);
         let moved = self.block_off(tab, name);
         let reset = ds::mini(format!("reset-{name}"), None, Some(text("Reset")), true).on_click(cx.listener(move |this, _e, _w, cx| {
             cx.stop_propagation();
@@ -160,17 +172,18 @@ impl Studio {
         let laid = folding.laid();
         if laid {
             body = body.children(self.proof_key(name, cx)).children(self.block_rows(tab, name, cx));
+            let tucked = self.block_tucked(tab, name);
             let (tabs, laid) = self.channel_split(&shown, cx);
             body = body.children(tabs);
-            for p in laid {
+            for p in laid.into_iter().filter(|_| !tucked) {
                 let told = p.told.and_then(|told| told(s)).map(|words| ds::note(words, false).relative().child(ds::geom::probe(format!("told:{}", p.id))));
                 body = body.child(self.param(p, cx)).children(told);
             }
-            body = body.children(self.filtration_line(name));
+            body = body.children(self.block_foot(tab, name, cx)).children(self.filtration_line(name));
         }
         // The hand anywhere on the block brings its rails' hues out.
         let near = crate::ds::keycap::sense(format!("block:{name}").into(), false);
-        let block = div().relative().flex().flex_col().p(px(theme::SPACE_MD)).border_b_1().border_color(c(theme::SEPARATOR)).child(near).child(head);
+        let block = div().relative().flex().flex_col().p(px(theme::SPACE_MD)).child(near).child(head);
         let block = block.when(laid, |d| d.child(folding.body(body)));
         let veil = div().id(SharedString::from(format!("locked-{name}"))).absolute().inset_0().occlude().cursor(CursorStyle::OperationNotAllowed);
         Some(block.when(locked, |d| d.opacity(theme::LOCKED).child(veil)).into_any_element())
@@ -220,7 +233,11 @@ impl Studio {
                 segment.flex_1().on_click(cx.listener(move |this, _e, _w, cx| this.choose(id, key, cx)))
             });
             let label = div().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT)).child(text(p.label));
-            return div().flex().flex_col().gap(px(theme::SPACE_XS)).py(px(theme::SPACE_XS)).child(label).child(ds::segmented().children(keys)).into_any_element();
+            let taken = entries.iter().position(|e| e.key == chosen);
+            let picks: Vec<Option<&'static str>> = entries.iter().map(|e| e.key).collect();
+            let live = vec![true; picks.len()];
+            let row = self.keyed(ds::segmented().children(keys), format!("choice-{id}-tabs"), live, taken, move |this, i, _w, cx| this.choose(id, picks[i], cx), cx);
+            return div().flex().flex_col().gap(px(theme::SPACE_XS)).py(px(theme::SPACE_XS)).child(label).child(row).into_any_element();
         }
         let name = chosen_name(choice, s, self.prefs);
         let open = self.listing == Some(id);

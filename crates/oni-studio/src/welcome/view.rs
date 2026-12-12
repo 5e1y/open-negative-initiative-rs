@@ -7,8 +7,8 @@ use crate::ds::theme::{self, CANVAS, FAMILY, SELECTED, TEXT_SECONDARY, brand, c,
 use crate::welcome::OVERTURE_END;
 use crate::wrapped::view::DISPLAY;
 use gpui::{
-    AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ObjectFit, ParentElement, Pixels, ScrollEvent,
-    Size, StatefulInteractiveElement, Styled, StyledImage, div, img, linear_color_stop, linear_gradient,
+    AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ObjectFit, ParentElement, Pixels, Role, ScrollEvent,
+    SharedString, Size, StatefulInteractiveElement, Styled, StyledImage, div, img, linear_color_stop, linear_gradient,
     prelude::FluentBuilder,
 };
 use crate::ds::theme::px;
@@ -124,6 +124,7 @@ impl Studio {
         if !opened && !last && spot[2] > 0.0 {
             let (x, y, w, h) = (spot[0] * width, spot[1] * height, spot[2] * width, spot[3] * height);
             let gift = div().id("gift").absolute().left(px(x.round())).top(px(y.round())).w(px(w.round())).h(px(h.round())).cursor_pointer();
+            let gift = gift.role(Role::Button).aria_label(tags.get((page as usize).saturating_sub(1)).copied().unwrap_or_default());
             sheet = sheet.child(gift.child(crate::ds::geom::probe("gift")).on_click(cx.listener(|this, _e, _w, cx| this.welcome_open(cx))));
         }
         let welcome = self.welcome.as_ref()?;
@@ -144,6 +145,7 @@ impl Studio {
             let frame = div().absolute().left(px(left.round())).w(px(demo.round())).h(px(frame_h.round())).top(px(((height - frame_h) / 2.0 + (1.0 - told) * RISE).round())).opacity(told);
             let frame = frame.rounded(radius_card()).bg(c(CANVAS)).border_1().border_color(c(brand::FRAME_EDGE)).overflow_hidden();
             let frame = frame.children(film.map(|f| img(f).size_full().object_fit(ObjectFit::Cover)));
+            let frame = frame.id(SharedString::from(format!("welcome-film-{i}"))).role(Role::Image).aria_label(titles[i]);
             let (lead, text) = leads[i].clone();
             let mut said_here = block((1.0 - told) * RISE).gap(px(16.0)).opacity(told);
             said_here = said_here
@@ -203,6 +205,7 @@ impl Studio {
             let at = slot(page) as usize;
             let marks = (0..count).map(|s| div().w(px(RAIL.0)).h(px(if s == at { RAIL.1 } else { RAIL.2 })).rounded_full().bg(c(if s == at { SELECTED } else { brand::INK_FAINT })));
             let rail = div().absolute().right(px(theme::SPACE_LG)).top_0().bottom_0().flex().flex_col().justify_center().gap(px(theme::SPACE_XS));
+            let rail = rail.id("welcome-rail").role(Role::Label).aria_label(rail_label(at, count));
             sheet = sheet.child(rail.children(marks));
         }
         let commit = if last && !said {
@@ -256,5 +259,22 @@ impl Studio {
         let mark = mark.child(face(div().child(oni_i18n::marked("ONI")))).child(roller);
         let veil = div().id("overture").absolute().left_0().right_0().top(px((-gone * height).round())).h(px(height.round())).bg(ground).flex().items_center().justify_center();
         veil.on_click(cx.listener(|this, _e, _w, cx| this.welcome_key("escape", cx))).child(mark)
+    }
+}
+
+/// What a reader says of the rail: the screen shown among them.
+fn rail_label(at: usize, count: usize) -> String {
+    tr("Screen {} of {}").replacen("{}", &(at + 1).to_string(), 1).replacen("{}", &count.to_string(), 1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The rail counts its screens from one; twin: the screen shown is never read as its place from zero.
+    #[test]
+    fn the_rail_says_which_screen_stands_among_how_many() {
+        assert_eq!(rail_label(1, 4), "Screen 2 of 4");
+        assert_ne!(rail_label(0, 3), "Screen 0 of 3");
     }
 }

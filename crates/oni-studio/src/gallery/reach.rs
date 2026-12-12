@@ -1,5 +1,5 @@
 //! A folder opened that lands no roll: one there holding no photo shows an empty gallery; one out of reach shows the
-//! photos the library kept of it, faded or greyed, under a banner saying why with the keys that bring it back or forget it.
+//! photos the library kept of it, greyed and faded, under a banner saying why with the keys that bring it back or forget it.
 
 use crate::ds::geom::probe;
 use crate::ds::icons::icon;
@@ -97,20 +97,9 @@ fn glyph(presence: Presence) -> &'static str {
     }
 }
 
-/// Each pixel its Rec. 709 luma, its alpha kept, as a missing original's picture shows.
-fn greyed(rgba: &mut [u8]) {
-    for p in rgba.chunks_exact_mut(4) {
-        let luma = (0.2126 * f32::from(p[0]) + 0.7152 * f32::from(p[1]) + 0.0722 * f32::from(p[2])).round() as u8;
-        (p[0], p[1], p[2]) = (luma, luma, luma);
-    }
-}
-
-/// The thumbnail the support folder keeps for `print`, greyed when `grey`.
-fn kept(support: &Path, print: &str, grey: bool) -> Option<Arc<RenderImage>> {
-    let (mut rgba, w, h) = oni_engine::thumbnails::load(support, print, Screen::DisplayP3)?;
-    if grey {
-        greyed(&mut rgba);
-    }
+/// The thumbnail the support folder keeps for `print`, in colour: its tile greys it as it lays it (`tile_picture`).
+fn kept(support: &Path, print: &str) -> Option<Arc<RenderImage>> {
+    let (rgba, w, h) = oni_engine::thumbnails::load(support, print, Screen::DisplayP3)?;
     super::picture(rgba, w, h)
 }
 
@@ -138,12 +127,12 @@ impl Studio {
         self.gallery.away = self.paths.iter().map(|p| (p.clone(), presence)).collect();
         self.gallery.unreached = Some((folder.to_string_lossy().into_owned(), presence));
         self.keep_on_shown();
-        let (support, grey, generation) = (self.support.clone(), presence == Presence::Missing, self.gallery.reading);
+        let (support, generation) = (self.support.clone(), self.gallery.reading);
         let (tx, mut rx) = futures::channel::mpsc::unbounded();
         cx.background_executor()
             .spawn(async move {
                 for (path, print) in rows {
-                    let tile = kept(&support, &print, grey);
+                    let tile = kept(&support, &print);
                     if tile.is_some_and(|tile| tx.unbounded_send((path, Some(tile))).is_err()) {
                         return;
                     }
@@ -258,14 +247,5 @@ mod tests {
         assert!(banner_keys(Presence::Offline(Away::Disconnected), false, true, true).is_empty());
         assert!(banner_keys(Presence::Offline(Away::Denied), false, true, true).is_empty());
         assert_eq!(banner_keys(Presence::Offline(Away::Disconnected), true, true, true), [Key::Follow]);
-    }
-
-    #[test]
-    fn a_missing_picture_is_its_luma_its_alpha_kept() {
-        let mut rgba = vec![200, 40, 10, 255, 9, 9, 9, 128];
-        greyed(&mut rgba);
-        assert_eq!(rgba, [72, 72, 72, 255, 9, 9, 9, 128]);
-        // Twin: a channel's mean instead of the luma reads otherwise.
-        assert_ne!(rgba[0], ((200 + 40 + 10) / 3) as u8);
     }
 }

@@ -136,6 +136,13 @@ fn every_block_opening_folded_is_laid() {
     assert!(!laid.contains(&"More Colour Setting"));
 }
 
+/// A digital photo's Lens Corrections open with its sliders in view; twin, Filtration still opens folded.
+#[test]
+fn lens_corrections_open_and_filtration_folds() {
+    assert!(!FOLDED.contains(&"Lens Corrections"), "{FOLDED:?}");
+    assert!(FOLDED.contains(&"Filtration"));
+}
+
 #[test]
 fn the_camera_matrix_switch_turns_and_its_block_rests_it() {
     let p = get("camera.matrix").unwrap();
@@ -237,6 +244,13 @@ fn what_the_panel_tells_and_leaves_idle() {
     let idle = |id: &str, s: &PipelineSettings| get(id).is_some_and(|p| (p.idle)(s));
     assert!(["sharpen.amount", "sharpen.radius", "sharpen.halo", "denoise.amount", "denoise.radius"].iter().all(|id| idle(id, &sheet)));
     assert!(!idle("sharpen.amount", &s) && !idle("texture.amount", &sheet), "twin: one frame, and Texture, stay live");
+    let flat = ["flat.amount", "flat.temperature", "flat.tint"];
+    let mut masked = s.clone();
+    masked.flat_field = oni_settings::frame::FlatField { mask: oni_settings::frame::FlatFieldMask::Custom, custom: Some("rig".into()), ..Default::default() };
+    let mut choosing = masked.clone();
+    choosing.flat_field.custom = None;
+    assert!(flat.iter().all(|id| idle(id, &s) && idle(id, &choosing)), "no mask laid, or one yet to choose: the flat-field's sliders idle");
+    assert!(flat.iter().all(|id| !idle(id, &masked)), "twin: a mask laid takes them");
     assert_eq!((Tab::Roll.label_on(&PipelineSettings::rest(ConversionMode::Digital, true)), Tab::Roll.label_on(&s)), ("Source", "Roll"));
 }
 

@@ -33,8 +33,7 @@ pub const SMALL_FOOT: f32 = 3.0;
 /// A keycap's legend from its edges: a word alone, and a word under its glyph in the bar.
 pub const CAP_PAD: f32 = 16.0;
 pub const BAR_CAP_PAD: f32 = 12.0;
-/// A key's height: within a line of words, regular, and on a brand screen.
-pub const KEY_SMALL: f32 = 22.0;
+/// A key's height: regular, and on a brand screen.
 pub const KEY: f32 = 28.0;
 pub const KEY_LARGE: f32 = 32.0;
 /// A mini key: a row's, a block head's or the canvas's.

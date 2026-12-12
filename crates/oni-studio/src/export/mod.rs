@@ -13,6 +13,7 @@ pub mod presets;
 pub mod profiles;
 pub mod papers;
 pub mod invite;
+pub mod flight;
 
 use crate::app::asking::Ask;
 use crate::ds::ask::Role;
@@ -39,6 +40,10 @@ pub struct Export {
     pub asking: bool,
     /// The photos the batch under way has written, and how many it writes.
     pub written: (usize, usize),
+    /// The files a batch stopped while the sheet stood had written, which its subtitle says until the sheet closes.
+    pub stopped: Option<usize>,
+    /// The open photo flying onto the lone preview as the sheet opens.
+    pub flight: Option<flight::Flying>,
     /// The engine the batches render on, apart from the canvas's, made by the first.
     pub engine: std::sync::Arc<std::sync::OnceLock<oni_engine::render::Shared>>,
 }
@@ -98,16 +103,36 @@ pub fn proof(support: &Path) -> oni_engine::proof::Wanted {
 }
 
 impl Studio {
-    /// The photos the export writes: those the sheet opened on while it stands, else the ones the gestures reach.
+    /// The photos the export writes: those the sheet opened on while it stands, else `export_scope`'s.
     pub fn export_targets(&self) -> Vec<String> {
         match self.export.sheet.open {
             true => self.export.sheet.line.paths.iter().map(|p| p.to_string_lossy().into_owned()).collect(),
-            false => self.targets(),
+            false => self.export_scope(),
         }
     }
 
-    /// The photos the export writes, the open one as the editor holds it, written to its sidecar first, every other as
-    /// its sidecar keeps it, each on its line as the sheet shows it, a line not yet read read now.
+    /// The photos the gestures reach; in the editor, the open one and the frames edited together with it, in the folder's
+    /// order, as the selection the editor works on.
+    pub(crate) fn export_scope(&self) -> Vec<String> {
+        if self.scope.is_some() || !self.editing || !self.together() {
+            return self.targets();
+        }
+        let mut frames: Vec<String> = std::iter::once(self.path().to_string()).chain(self.store.together().iter().cloned()).collect();
+        frames.sort_by_key(|p| self.paths.iter().position(|q| q == p));
+        frames
+    }
+
+    /// The settings the editor holds and its sidecars may not yet: the open photo's and each frame's edited together.
+    pub(crate) fn held_live(&self) -> Vec<(PathBuf, PipelineSettings)> {
+        if !self.editing {
+            return Vec::new();
+        }
+        let together = self.store.together_live().into_iter().map(|(p, s)| (PathBuf::from(p), s));
+        std::iter::once((PathBuf::from(self.path()), self.settings().clone())).chain(together).collect()
+    }
+
+    /// The photos the export writes, those the editor holds as it holds them, written to their sidecars first, every other
+    /// as its sidecar keeps it, each on its line as the sheet shows it, a line not yet read read now.
     pub fn prepared(&mut self, cx: &mut Context<Self>) -> Batch {
         let prefs = Preferences::load(&self.support);
         let export = kept(&self.support);
@@ -119,12 +144,13 @@ impl Studio {
         let shown = |i: usize| l.rows.get(i).cloned().flatten().filter(|_| lined);
         let line = |i: usize, p: &Path| shown(i).unwrap_or_else(|| export::opening_line(p, None, &artist, &copyright, &defaults));
         let lines: Vec<Line> = paths.iter().enumerate().map(|(i, p)| line(i, p)).collect();
-        let open = self.editing.then(|| PathBuf::from(self.path()));
-        if open.is_some() {
+        let live = self.held_live();
+        if !live.is_empty() {
             self.flush(cx);
         }
         let kept = |p: &PathBuf| oni_settings::sidecar::read(p, oni_decode::decodes_via_mosaic(p)).map(|l| l.settings).unwrap_or_default();
-        let settings: Vec<PipelineSettings> = paths.iter().map(|p| if open.as_ref() == Some(p) { self.settings().clone() } else { kept(p) }).collect();
+        let held = |p: &PathBuf| live.iter().find(|(o, _)| o == p).map(|(_, s)| s.clone());
+        let settings: Vec<PipelineSettings> = paths.iter().map(|p| held(p).unwrap_or_else(|| kept(p))).collect();
         let photos: Vec<Photo> = paths.into_iter().zip(settings).zip(lines).map(|((path, settings), line)| Photo { path, settings, line }).collect();
         // The first line's artist and copyright are the ones remembered, which every line's own is told from.
         let first = photos.first().filter(|_| lined).map(|p| (p.line.row.metadata.artist.clone(), p.line.row.metadata.copyright.clone()));
@@ -293,6 +319,7 @@ impl Studio {
     /// An export's end told, Show in Finder on `first` once a file is written; a batch written whole invites a word.
     fn export_told(&mut self, end: Ended, done: usize, first: Option<String>) {
         let whole = matches!(end, Ended::Done) && done > 0;
+        self.export.stopped = matches!(end, Ended::Stopped).then_some(done).filter(|_| self.export.sheet.open);
         let (title, said) = match end {
             Ended::Done => (tr("Export"), oni_i18n::trn("{n} photo exported", "{n} photos exported", done as u64)),
             Ended::Stopped => (tr("Export"), oni_i18n::trn("Stopped after {n} file was written.", "Stopped after {n} files were written.", done as u64)),

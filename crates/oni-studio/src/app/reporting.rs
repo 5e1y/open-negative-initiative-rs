@@ -24,7 +24,8 @@ pub struct Report {
 
 impl Studio {
     pub fn open_report(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let field = cx.new(|cx| Field::lines("", SharedString::from(tr("Report a Bug or Give Feedback")), 6, window, cx).limited(report::MESSAGE_LIMIT));
+        // The sheet's title names the message, so the well shows no words of its own.
+        let field = cx.new(|cx| Field::lines("", SharedString::default(), 6, window, cx).limited(report::MESSAGE_LIMIT));
         window.focus(&field.focus_handle(cx), cx);
         // The field's edits followed while it lives, so Send takes a press as soon as a word is typed.
         cx.subscribe(&field, |_, _, _: &Edited, cx| cx.notify()).detach();
@@ -93,7 +94,9 @@ impl Studio {
         let field = self.report.message.clone()?;
         let r = &self.report;
         let title = if r.sent { tr("Thank You") } else { tr("Report a Bug or Give Feedback") };
-        let mut card = ds::sheet().w(px(theme::NOTICE_WIDTH)).id("report-card").child(ds::title(title));
+        // A notice's gauge and a sheet's margins, so a long title wraps as it does on every sheet asking a message.
+        let card = ds::sheet().relative().w(px(theme::NOTICE_WIDTH)).p(px(theme::SPACE_LG)).gap(px(theme::SPACE_MD)).id("report-card");
+        let mut card = card.child(crate::ds::geom::probe("report-card")).child(ds::title(title));
         if r.sent {
             card = card.child(ds::note(tr("Your message is on its way to the people who make ONI. It shows with the others on GitHub, where you can follow it."), false));
         } else {

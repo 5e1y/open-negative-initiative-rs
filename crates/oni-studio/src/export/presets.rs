@@ -1,11 +1,10 @@
 //! The person's own export presets: each a name and every setting it writes, after the
 //! built-in ones; the picker's last lines save the settings under a name a sheet asks, or rename or remove the one lit.
 
-use crate::ds::text_field::Field;
+use crate::ds::text_field::{Commit, Field, Revert};
 use crate::studio::Studio;
 use crate::ds::theme::{self, c};
 use crate::ds;
-use crate::ds::text_field::Committed;
 use gpui::{AnyElement, Context, FontWeight, MouseButton, SharedString, Window, div, prelude::*};
 use crate::ds::theme::px;
 use oni_engine::export_card::kept::{self, KEPT, Kept};
@@ -30,11 +29,10 @@ impl Studio {
         kept.iter().position(|k| k.settings == *s).map(|i| Preset::ALL.len() + i).or_else(built_in)
     }
 
-    /// The name field, made once a window holds the sheet; Return commits the sheet.
+    /// The name field, made once a window holds the sheet.
     pub fn lay_preset_name(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.export.sheet.name.is_none() {
             let field = cx.new(|cx| Field::new("", SharedString::from(tr("e.g. Client TIFF").to_string()), window, cx));
-            cx.subscribe(&field, |this, _f, Committed(_), cx| this.preset_named(cx)).detach();
             self.export.sheet.name = Some(field);
         }
     }
@@ -89,6 +87,14 @@ impl Studio {
         cx.notify();
     }
 
+    /// The hand's commit or leave; once the sheet is gone its field's keys go back to the window, as no frame lays it.
+    fn naming_left(&mut self, commit: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if commit { self.preset_named(cx) } else { self.close_naming(cx) }
+        if self.export.sheet.naming.is_none() {
+            window.focus(&self.focus, cx);
+        }
+    }
+
     /// The saved preset `i` taken out of the picker; the settings it wrote stay as they are.
     pub fn remove_export_preset(&mut self, i: usize, cx: &mut Context<Self>) {
         let mut kept = self.kept_presets();
@@ -109,14 +115,23 @@ impl Studio {
             None => (tr("Save as Preset"), tr("Save"), oni_i18n::tr!("Keeps every export setting as it stands: {summary}.", summary = kept::summary(&s))),
         };
         let typed = self.preset_name(cx).is_some();
-        let cancel = ds::cap("naming-cancel", None, tr("Cancel"), theme::KEYCAP, true).on_click(cx.listener(|this, _e, _w, cx| this.close_naming(cx)));
-        let commit = ds::cap("naming-commit", None, commit, theme::ACCENT, typed).on_click(cx.listener(|this, _e, _w, cx| this.preset_named(cx)));
+        let cancel = ds::cap("naming-cancel", None, tr("Cancel"), theme::KEYCAP, true).on_click(cx.listener(|this, _e, w, cx| this.naming_left(false, w, cx)));
+        let commit = ds::cap("naming-commit", None, commit, theme::ACCENT, typed).on_click(cx.listener(|this, _e, w, cx| this.naming_left(true, w, cx)));
         let head = div().text_size(px(theme::TITLE_SIZE)).font_weight(FontWeight::SEMIBOLD).text_color(c(theme::TEXT)).child(title);
         let name = div().flex().flex_col().gap(px(theme::SPACE_XS)).child(ds::caption(tr("Preset name"))).child(field);
         let foot = div().flex().justify_end().gap(px(theme::SPACE_SM)).pt(px(theme::SPACE_SM)).child(cancel).child(commit);
         let card = ds::sheet().id("naming-card").on_mouse_down(MouseButton::Left, |_e, _w, cx| cx.stop_propagation());
+        // Return alone saves and Escape alone leaves: a field left by Tab or a press on Cancel commits nothing.
+        let card = card.capture_action(cx.listener(|this, _: &Commit, w, cx| {
+            cx.stop_propagation();
+            this.naming_left(true, w, cx);
+        }));
+        let card = card.capture_action(cx.listener(|this, _: &Revert, w, cx| {
+            cx.stop_propagation();
+            this.naming_left(false, w, cx);
+        }));
         let card = card.child(head).child(ds::caption(note)).child(name).child(foot);
         let veil = crate::ds::veil("naming-veil", card);
-        Some(veil.on_mouse_down(MouseButton::Left, cx.listener(|this, _e, _w, cx| this.close_naming(cx))).into_any_element())
+        Some(veil.on_mouse_down(MouseButton::Left, cx.listener(|this, _e, w, cx| this.naming_left(false, w, cx))).into_any_element())
     }
 }

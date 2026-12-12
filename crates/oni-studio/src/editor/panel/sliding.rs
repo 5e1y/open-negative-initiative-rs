@@ -93,12 +93,12 @@ impl Studio {
 
     /// A press on a track: a double click lays the rest, a single one takes the knob where it lands.
     pub fn press_track(&mut self, id: &'static str, e: &MouseDownEvent, cx: &mut Context<Self>) {
+        if self.rest_on_double(id, e, cx) {
+            return;
+        }
         if oni_params::get(id).is_none() {
             self.editor.panel.drag = Some(id);
             return self.drag_to(e.position.x, cx);
-        }
-        if self.rest_on_double(id, e, cx) {
-            return;
         }
         self.store.hold();
         self.editor.panel.drag = Some(id);
@@ -161,9 +161,17 @@ impl Studio {
         Grip { start, origin: if fine || over { x } else { knob }, fine, ..Grip::default() }
     }
 
-    /// A double click on a slider's track or label lays its rest; whether it was one.
+    /// A double click on a slider's track or label lays its rest, a pane's own slider's too; whether it was one.
     pub fn rest_on_double(&mut self, id: &'static str, e: &MouseDownEvent, cx: &mut Context<Self>) -> bool {
-        let Some(p) = oni_params::get(id).filter(|_| e.click_count >= 2) else { return false };
+        if e.click_count < 2 {
+            return false;
+        }
+        if let Some(own) = super::own::Own::of(id) {
+            self.editor.panel.drag = None;
+            self.own_rest(own, cx);
+            return true;
+        }
+        let Some(p) = oni_params::get(id) else { return false };
         self.editor.panel.drag = None;
         if let Some(rest) = p.rest(self.settings(), Modes::current()) {
             self.lay_rest(id, rest, cx);

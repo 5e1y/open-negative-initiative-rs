@@ -60,7 +60,13 @@ impl Studio {
             (false, Some(fields)) => Some(self.fields_card(at, fields, cx)),
             (false, None) => None,
         };
-        let picture = div().w(px(shown)).h(px(tall)).flex_none().child(self.line_picture(at, slot));
+        // The lone photo's picture, where it flies in and out from.
+        let lone = l.paths.len() == 1;
+        if lone && matches!(slot, Some(Slot::Drawn(_) | Slot::Failed)) {
+            self.lone_ready();
+        }
+        let picture = div().relative().w(px(shown)).h(px(tall)).flex_none().child(self.line_picture(at, slot));
+        let picture = picture.when(lone, |d| d.child(ds::geom::probe(crate::export::flight::LONE)));
         let picture = div().relative().w(px(room.0.max(0.0).round())).h(px(tall)).flex().justify_center().child(picture);
         let picture = picture.child(ds::geom::anchor(format!("export-line-{at}")));
         let size = l.sizes.get(at).copied().flatten().map(|(w, h)| oni_settings::geometry::pixel_label(self.export_kept().resize.output_size(w, h)));
@@ -152,6 +158,7 @@ impl Studio {
         let id = format!("line-{at}-{}", LINE[i]);
         let chevron = div().id(SharedString::from(id.clone())).absolute().right(px(theme::SPACE_MD)).top_0().bottom_0().flex().items_center();
         let chevron = chevron.cursor_pointer().child(ds::icons::icon("chevron-down", theme::CHEVRON, theme::TEXT_SECONDARY)).child(ds::geom::probe(id));
+        let chevron = chevron.when(LINE[i] == "film", |d| d.told(tr("Every film stock, or type to find one")));
         let chevron = chevron.on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| {
             cx.stop_propagation();
             this.export.sheet.line.picking = at;

@@ -35,6 +35,9 @@ pub const PEEK: f32 = 16.0;
 pub const COLUMN_INSET: f32 = 16.0;
 /// A sheet's width over the window.
 pub const SHEET_WIDTH: f32 = 560.0;
+/// The paper profiles' sheet over the export's, and its column of makers.
+pub const PAPER_SHEET: (f32, f32) = (760.0, 540.0);
+pub const PAPER_MAKERS: f32 = 220.0;
 /// A notice's card over the canvas.
 pub const NOTICE_WIDTH: f32 = 420.0;
 /// A popover holding a form, as the canvas's colour-space chooser.

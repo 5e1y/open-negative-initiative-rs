@@ -61,7 +61,7 @@ pub fn replace_readable(path: &std::path::Path, bytes: &[u8]) -> std::io::Result
     match std::fs::read(path) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
             let file = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-            Err(std::io::Error::new(e.kind(), oni_i18n::tr!("{file} cannot be read, so it is kept as it is: {error}", file = file, error = e)))
+            Err(std::io::Error::new(e.kind(), oni_i18n::tr!("{file} cannot be read, so it is kept as it is: {error}", file = oni_i18n::named(&file), error = e)))
         }
         _ => oni_settings::atomic::write_atomically(path, bytes),
     }

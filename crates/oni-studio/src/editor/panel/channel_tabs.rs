@@ -36,6 +36,11 @@ impl Studio {
         });
         let picked = Channel::ALL[self.editor.panel.channel_tab.min(2)];
         let laid = shown.iter().copied().filter(|p| channel_of(p).is_none_or(|ch| ch == picked)).collect();
-        (Some(ds::segmented().children(tabs).into_any_element()), laid)
+        let pick = |this: &mut Studio, i: usize, _w: &mut gpui::Window, cx: &mut Context<Studio>| {
+            this.editor.panel.channel_tab = i;
+            cx.notify();
+        };
+        let tabs = self.keyed(ds::segmented().children(tabs), "channel-tabs", vec![true; 3], Some(self.editor.panel.channel_tab.min(2)), pick, cx);
+        (Some(tabs.into_any_element()), laid)
     }
 }

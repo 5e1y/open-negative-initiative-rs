@@ -57,14 +57,14 @@ pub fn drag(from: (f32, f32), to: (f32, f32), cx: &mut AsyncApp) {
 pub fn drag_on(name: &str, from: (f32, f32), to: (f32, f32), cx: &mut AsyncApp) {
     let Some(b) = crate::ds::geom::get(name) else { return };
     let at = |(x, y): (f32, f32)| gpui::point(b.origin.x + b.size.width * x, b.origin.y + b.size.height * y);
-    pressed_across(at(from), at(to), 1, cx);
+    pressed_across(at(from), at(to), (1, gpui::Modifiers::default()), cx);
 }
 
 /// A click on the element probed as `name`, at fractions of it, the system counting it the `n`-th of a run.
-pub fn click_on(name: &str, (x, y): (f32, f32), n: usize, cx: &mut AsyncApp) {
+pub fn click_on(name: &str, (x, y): (f32, f32), n: usize, held: gpui::Modifiers, cx: &mut AsyncApp) {
     let Some(b) = crate::ds::geom::get(name) else { return };
     let at = gpui::point(b.origin.x + b.size.width * x, b.origin.y + b.size.height * y);
-    pressed_across(at, at, n, cx);
+    pressed_across(at, at, (n, held), cx);
 }
 
 /// The pointer moved onto the element probed as `name`, at fractions of its size, and left there.
@@ -83,15 +83,15 @@ pub fn hover_on(name: &str, (x, y): (f32, f32), cx: &mut AsyncApp) {
 /// The press dragged from the middle of the element probed as `from` to the middle of `to`.
 pub fn drag_between(from: &str, to: &str, cx: &mut AsyncApp) {
     if let (Some(a), Some(b)) = (crate::ds::geom::get(from), crate::ds::geom::get(to)) {
-        pressed_across(a.center(), b.center(), 1, cx);
+        pressed_across(a.center(), b.center(), (1, gpui::Modifiers::default()), cx);
     }
 }
 
 /// A press at `from`, moved through the middle to `to` and released there, each event where the pointer is, the
-/// `click_count`-th of a run.
-fn pressed_across(from: gpui::Point<gpui::Pixels>, to: gpui::Point<gpui::Pixels>, click_count: usize, cx: &mut AsyncApp) {
-    use gpui::{Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PlatformInput};
-    let (button, modifiers) = (MouseButton::Left, Modifiers::default());
+/// `click_count`-th of a run, `modifiers` held.
+fn pressed_across(from: gpui::Point<gpui::Pixels>, to: gpui::Point<gpui::Pixels>, (click_count, modifiers): (usize, gpui::Modifiers), cx: &mut AsyncApp) {
+    use gpui::{MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PlatformInput};
+    let button = MouseButton::Left;
     let moved = |position, pressed| PlatformInput::MouseMove(MouseMoveEvent { position, pressed_button: pressed, modifiers });
     let middle = gpui::point((from.x + to.x) / 2.0, (from.y + to.y) / 2.0);
     let events = [

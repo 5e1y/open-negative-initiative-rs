@@ -63,9 +63,10 @@ pub struct Prepare {
     pub others: Option<(String, Option<BTreeSet<String>>)>,
     /// PREPARE ROLL pressed while those frames are read: the Prepare goes on once they are, however many presses.
     pub goes_on: bool,
-    /// The automatic modes laid on the roll measured, done of total; its frames being written once measured.
+    /// The automatic modes laid on the roll measured, done of total; its frames being written once measured, the count
+    /// done read off the writing thread, of the total.
     pub laying: Option<(usize, usize)>,
-    pub writing: bool,
+    pub writing: Option<(Arc<std::sync::atomic::AtomicUsize>, usize)>,
     /// What the measure's screens hold.
     pub floor: crate::prepare::floor::Floor,
     pub exposures: differ::Exposures,
@@ -86,7 +87,7 @@ impl Default for Prepare {
         let (film, digitised, landed) = (ConversionMode::Negative, Default::default(), None);
         let (unprepared, marks_read) = (Default::default(), false);
         let (others, laying, floor, exposures) = (None, None, Default::default(), Default::default());
-        let (progress, stop, placing, asked, writing) = (None, Arc::default(), None, false, false);
+        let (progress, stop, placing, asked, writing) = (None, Arc::default(), None, false, None);
         let (goes_on, fell_back, stock, tutorial, from_editor, laid) = (false, None, None, Default::default(), false, None);
         Prepare {
             film, stock, progress, stop, placing, digitised, asked, drawn, draft_id, written, landed, unprepared, marks_read, others, goes_on, laying,
@@ -98,7 +99,7 @@ impl Default for Prepare {
 impl Prepare {
     /// Whether a roll is measured or written, which no choice may change.
     pub fn busy(&self) -> bool {
-        self.progress.is_some() || self.writing
+        self.progress.is_some() || self.writing.is_some()
     }
 
     /// The roll the window step stands on, which no selection moves while it does.
@@ -150,7 +151,7 @@ impl Prepare {
     /// The choices let go for other photos; a measure under way is kept, as it lands on the roll it was started on.
     pub fn clear(&mut self) {
         let fell_back = self.fell_back.take().filter(|_| self.busy());
-        let (progress, stop, laying, writing) = (self.progress.take(), self.stop.clone(), self.laying, self.writing);
+        let (progress, stop, laying, writing) = (self.progress.take(), self.stop.clone(), self.laying, self.writing.take());
         *self = Prepare { progress, stop, laying, writing, fell_back, floor: std::mem::take(&mut self.floor), ..Default::default() };
     }
 }

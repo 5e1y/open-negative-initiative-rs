@@ -83,6 +83,11 @@ fn auto_dedust_finds_a_speck_and_removes_it_in_one_correction() {
         "wait 200",
         "until dust 30000",
         "state detected",
+        "tab colour",
+        "wait 300",
+        "state left",
+        "arm dedust.paint",
+        "wait 300",
         "remove-found",
         "wait 1500",
         "back",
@@ -93,6 +98,8 @@ fn auto_dedust_finds_a_speck_and_removes_it_in_one_correction() {
     let opened = root.state("opened");
     assert!(opened["editing"] == true && opened["armed"].is_null(), "the roll prepared and its base skipped: {opened}");
     assert!(root.state("detected")["dust_found"].as_u64().is_some_and(|n| n >= 1), "the speck found: {}", root.state("detected")["dust_found"]);
+    // The reading's veil lies on De-dust's canvas alone; twin: it stood there before the tab changed.
+    assert_eq!((root.state("detected")["dust_veil"].clone(), root.state("left")["dust_veil"].clone()), (true.into(), false.into()));
     assert_eq!(common::sidecar(&photo).corrections.len(), 1, "one correction laid for the speck");
 }
 

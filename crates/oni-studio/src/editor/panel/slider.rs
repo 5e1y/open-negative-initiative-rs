@@ -49,17 +49,9 @@ impl Studio {
                 })
             }
         };
-        let (name, notched, step) = (tr(p.label_on(s)), k.levels(s).is_some(), pressed(&shown, PRESS));
+        let (name, notched) = (tr(p.label_on(s)), k.levels(s).is_some());
         let key = |up: bool| {
-            let words = match (notched, step.is_empty(), up) {
-                (true, _, false) => marked("{} −: one level lower"),
-                (true, _, true) => marked("{} +: one level higher"),
-                (false, true, false) => marked("{} −: lower"),
-                (false, true, true) => marked("{} +: higher"),
-                (false, false, false) => marked("{} −: lower by {}"),
-                (false, false, true) => marked("{} +: higher by {}"),
-            };
-            let key = rail::nudge(id, up).told(tr(words).replacen("{}", name, 1).replacen("{}", &step, 1));
+            let key = rail::nudge(id, up).told(key_tip(name, &shown, notched, up));
             match idle {
                 true => key.opacity(theme::DISABLED),
                 false => key.on_click(cx.listener(move |this, _e, _w, cx| this.nudge(id, up, cx))),
@@ -84,18 +76,38 @@ impl Studio {
     /// An arrow on the slider holding the keyboard: a unit of its readout's last digit its way, `BIG` with ⇧, a notch
     /// on a notched one; any other key, or one under ⌘, ⌃ or ⌥, left to the window.
     fn arrowed(&mut self, id: &'static str, e: &KeyDownEvent, cx: &mut Context<Self>) {
-        let m = e.keystroke.modifiers;
-        let by = match e.keystroke.key.as_str() {
-            "right" | "up" => 1,
-            "left" | "down" => -1,
-            _ => 0,
-        };
-        if by == 0 || m.control || m.platform || m.alt {
-            return;
+        if let Some(by) = arrow(e) {
+            cx.stop_propagation();
+            self.step_slider(id, by, cx);
         }
-        cx.stop_propagation();
-        self.step_slider(id, if m.shift { by * BIG } else { by }, cx);
     }
+}
+
+/// The steps an arrow asks of the slider holding the keyboard, a unit its way and `BIG` with ⇧; none for any other key,
+/// or for one under ⌘, ⌃ or ⌥, which the window keeps.
+pub(super) fn arrow(e: &KeyDownEvent) -> Option<i32> {
+    let m = e.keystroke.modifiers;
+    let by = match e.keystroke.key.as_str() {
+        "right" | "up" => 1,
+        "left" | "down" => -1,
+        _ => return None,
+    };
+    (!(m.control || m.platform || m.alt)).then_some(if m.shift { by * BIG } else { by })
+}
+
+/// The tip of a slider's `−` or `+`, `up` for `+`: the slider `name`d, the way, and what a press moves read off its
+/// `readout`, a level where it is `notched`.
+pub(super) fn key_tip(name: &str, readout: &str, notched: bool, up: bool) -> String {
+    let step = pressed(readout, PRESS);
+    let words = match (notched, step.is_empty(), up) {
+        (true, _, false) => marked("{} −: one level lower"),
+        (true, _, true) => marked("{} +: one level higher"),
+        (false, true, false) => marked("{} −: lower"),
+        (false, true, true) => marked("{} +: higher"),
+        (false, false, false) => marked("{} −: lower by {}"),
+        (false, false, true) => marked("{} +: higher by {}"),
+    };
+    tr(words).replacen("{}", name, 1).replacen("{}", &step, 1)
 }
 
 /// A readout on a notched track: its number, then the name of the notch it stands on.
@@ -109,6 +121,15 @@ fn named(readout: String, notch: Option<&str>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_key_s_tip_names_the_slider_the_way_and_three_units_of_its_readout() {
+        assert_eq!(key_tip("Brush size", "40 px", false, true), "Brush size +: higher by 3 px");
+        assert_eq!(key_tip("Sensitivity", "12%", false, false), "Sensitivity −: lower by 3%");
+        assert_eq!(key_tip("Grain", "25%", true, true), "Grain +: one level higher");
+        // Twin: a press is never read as a whole unit of the readout's last digit.
+        assert_ne!(key_tip("Brush size", "40 px", false, true), "Brush size +: higher by 1 px");
+    }
 
     #[test]
     fn a_notched_readout_names_its_notch_after_its_number() {

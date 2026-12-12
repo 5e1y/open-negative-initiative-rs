@@ -66,6 +66,7 @@ settings: PipelineSettings {
         amount: 1.0,
         temperature: 0.0,
         tint: 0.0,
+        kept: None,
     },
     corrections: [
         Correction {

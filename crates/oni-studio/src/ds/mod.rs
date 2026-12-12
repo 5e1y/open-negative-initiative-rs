@@ -25,7 +25,7 @@ pub mod ask;
 
 pub use tabs::{segment, segmented, tabs};
 pub use tip::{Told, told_last};
-pub use keycap::{Height, Tone, button, button_group, cap, key, key_as, key_when, mini, plate, small_key};
+pub use keycap::{Height, Tone, button, button_glyph, button_group, cap, key, key_as, key_when, mini, plate, small_key};
 pub use switch::switch;
 pub use scroller::scrolled;
 
@@ -266,9 +266,9 @@ pub fn pill(id: impl Into<SharedString>, words: impl Into<SharedString>) -> Stat
     menu::picker(id, menu::Face::Pill, words, true, false, true)
 }
 
-/// A section of a pane: its title with its help mark, no fold, a rule under it.
+/// A section of a pane: its title engraved as a block's, with its help mark, no fold, a rule under it.
 pub fn section(title: &'static str) -> Div {
-    let words = div().text_size(px(theme::TITLE_SIZE)).font_weight(FontWeight::SEMIBOLD).text_color(c(theme::TEXT)).child(oni_i18n::tr(title));
+    let words = engraved(oni_i18n::tr(title).into());
     let help = crate::help::notes::mark(format!("help-{title}"), title, None);
     let head = div().flex().items_center().gap(px(theme::SPACE_SM)).h(px(theme::TITLE_LINE)).child(words.line_height(px(theme::TITLE_LINE))).children(help);
     div().flex().flex_col().gap(px(theme::SPACE_SM)).p(px(theme::SPACE_MD)).border_b_1().border_color(c(theme::SEPARATOR)).child(head)

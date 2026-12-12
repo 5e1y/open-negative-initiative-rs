@@ -11,7 +11,7 @@ use crate::studio::Studio;
 use gpui::prelude::FluentBuilder;
 use gpui::{
     AnyElement, Context, Div, InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent, ObjectFit, ParentElement,
-    Pixels, Point, SharedString, Stateful, Styled, StyledImage, div, img,
+    Pixels, Point, SharedString, Stateful, StatefulInteractiveElement, Styled, StyledImage, div, img,
 };
 use oni_settings::cg::Rect;
 use oni_settings::geometry::handles::{self, Handle};
@@ -214,14 +214,17 @@ impl Studio {
         self.with_status(card.child(room), cx)
     }
 
-    /// The card's stop on Tab's walk, over its room: a press of the hand never takes it; holding the keyboard it rings the
-    /// card, gives the arrows to the window and says so under the frame while no hand holds the window.
+    /// The card's stop on Tab's walk, over its room, read by assistive tools as the frame shown: a press of the hand never
+    /// takes it; holding the keyboard it rings the card, gives the arrows to the window and says so under the frame while
+    /// no hand holds the window.
     fn card_keys(&self, p: Placing, cx: &Context<Self>) -> Option<Stateful<Div>> {
         let room = geom::get(ROOM)?.size;
         let k = oni_engine::platform::keys(oni_engine::platform::Platform::THIS);
         let told = oni_i18n::tr!("Arrows move the measuring window, {option}-arrows its right or bottom edge, {shift} ten times as far.", option = k.option, shift = k.shift);
         let foot = (f64::from(room.width) / 2.0, f64::from(room.height) - f64::from(theme::SPACE_SM));
-        let keys = div().id(KEYS).absolute().inset_0().opacity(0.0).focus(|s| s.opacity(1.0)).when(p.held.is_none(), |k| k.child(badge(told, foot)));
+        let name = self.measured_frames().get(p.shown).map(|f| oni_library::paths::name(f)).unwrap_or_default();
+        let keys = div().id(KEYS).role(gpui::Role::Image).aria_label(name).aria_description(told.clone());
+        let keys = keys.absolute().inset_0().opacity(0.0).focus(|s| s.opacity(1.0)).when(p.held.is_none(), |k| k.child(badge(told, foot)));
         let keys = keys.on_key_down(cx.listener(|this, e: &KeyDownEvent, _w, cx| {
             let m = e.keystroke.modifiers;
             if !m.platform && this.arrow_window(&e.keystroke.key, m.shift, m.alt, cx) {

@@ -49,11 +49,12 @@ impl Studio {
         let preparing = self.prepare_status();
         let rated = !self.targets().is_empty() && (self.editing || !self.gallery.trash_open) && preparing.is_none();
         let line = line.gap(px(theme::SPACE_LG)).overflow_hidden().when(rated, |d| d.child(self.medal_keys(cx)));
-        if let Some(busy) = self.busy_line(cx) {
-            return line.child(busy);
-        }
+        // Its words stand for any load under way, as its own writing does.
         if let Some(said) = preparing {
             return line.child(small(said, theme::TEXT_SECONDARY));
+        }
+        if let Some(busy) = self.busy_line(cx) {
+            return line.child(busy);
         }
         let alone = named_alone(self.editing, self.together(), self.gallery.trash_open, &self.selected, self.index);
         let seal = alone.and_then(|i| self.paths.get(i)).filter(|p| leads(self.gallery.seals.get(*p)));

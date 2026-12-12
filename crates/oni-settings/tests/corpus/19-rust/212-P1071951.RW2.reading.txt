@@ -13,7 +13,7 @@ exif: ExifMetadata {
 }
 draft: 030C0F4C-874C-41FC-BDD4-5817ABF1FEE6 window Negative camera
   passes: Some(Bgr) None
-  flat field: Some(FlatField { mask: ValoiEasy35V1, custom: None, amount: 0.26845777, temperature: 0.39604414, tint: -0.008775294 })
+  flat field: Some(FlatField { mask: ValoiEasy35V1, custom: None, amount: 0.26845777, temperature: 0.39604414, tint: -0.008775294, kept: None })
   window: Some(Rect { x: 0.1, y: 0.1, width: 0.8, height: 0.8 })
   ticked true
 settings: PipelineSettings {
@@ -72,6 +72,7 @@ settings: PipelineSettings {
         amount: 0.26845777,
         temperature: 0.39604414,
         tint: -0.008775294,
+        kept: None,
     },
     corrections: [
         Correction {

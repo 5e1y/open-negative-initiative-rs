@@ -49,7 +49,7 @@ fn linked(id: &str, p: &Piece, cx: &Context<Studio>) -> Stateful<Div> {
     let arrow = icon("arrow-up-right", theme::LINK_ARROW, theme::TEXT_TERTIARY).group_hover(group.clone(), |s| s.text_color(c(theme::TEXT)));
     let link = div().id(group.clone()).group(group).flex().items_center().gap(px(theme::SPACE_XXS)).min_w_0().cursor_pointer();
     let url = p.url.clone();
-    let link = link.child(words).child(arrow).told(tr("See {} on The Lens DB").replace("{}", &p.name));
+    let link = link.child(words).child(arrow).role(gpui::Role::Button).told(tr("See {} on The Lens DB").replace("{}", &p.name));
     link.on_click(cx.listener(move |s, _e, _w, _cx| s.kit_page(|service| service.page(&url))))
 }
 

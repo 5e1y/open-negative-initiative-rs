@@ -40,14 +40,14 @@ impl Studio {
         let roll = ds::flat("paste-crop-roll", None, tr("Paste Crop to Roll"), false, can).told(tr("Pastes the copied crop on every photo prepared with this roll."));
         let roll = roll.when(can, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.paste_framing(true, cx))));
         let row = div().flex().gap(px(theme::SPACE_SM)).child(copy).child(paste);
-        let board = div().flex().flex_col().gap(px(theme::SPACE_SM)).px(px(theme::SPACE_MD)).py(px(theme::SPACE_MD)).child(head).child(row).child(roll);
-        board.border_b_1().border_color(c(theme::SEPARATOR))
+        div().flex().flex_col().gap(px(theme::SPACE_SM)).px(px(theme::SPACE_MD)).py(px(theme::SPACE_MD)).child(head).child(row).child(roll)
     }
 
     /// The open photo's size kept in whole pixels, its own scan cut as its framing cuts it, which the crop's readout and
     /// its badge say; none until a render of that photo lands.
     pub fn kept_size(&self, cx: &Context<Self>) -> Option<(f64, f64)> {
-        let scan = self.canvas.read(cx).shown.as_ref().filter(|l| l.path == self.path()).map(|l| l.scan)?;
+        // A contact sheet's landing carries the open photo's path and the sheet's size.
+        let scan = self.canvas.read(cx).shown.as_ref().filter(|l| l.path == self.path() && l.contact.is_none()).map(|l| l.scan)?;
         Some(self.settings().geometry.kept_pixels(scan))
     }
 

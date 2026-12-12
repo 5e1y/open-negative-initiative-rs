@@ -283,7 +283,6 @@ impl Studio {
             _ if crate::ds::text_field::typing(window) => cx.propagate(),
             // The colour-space chooser closes on Escape wherever the keyboard lies, as a popover does.
             ("escape", false, _, _) if self.export.sheet.chooser.is_some() => self.close_space_chip(window, cx),
-            // The colour-space chooser closes on Escape wherever the keyboard lies, as a popover does.
             // Save a Preset saves on Return and puts itself away on Escape.
             ("enter", false, _, _) if self.shelf.saving.is_some() => self.confirm_save(window, cx),
             ("escape", false, _, _) if self.shelf.saving.is_some() => self.cancel_save(window, cx),
@@ -345,6 +344,9 @@ impl Studio {
         self.editor.tab = tab;
         self.listing = None;
         self.arm_for_tab();
+        if tab == Tab::Crop {
+            self.adopt_framing(cx);
+        }
         self.offer();
         cx.notify();
     }

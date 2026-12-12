@@ -174,9 +174,22 @@ impl Studio {
         let free = !d.taking && !d.loading;
         let take = ds::flat("photo-flat-take", None, label, false, free).w_full();
         rows.push(take.when(free, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.photo_flat("take", cx)))).into_any_element());
-        if !d.photo_options {
-            return rows;
+        rows
+    }
+
+    /// Whether a block's sliders wait under its options key: the Flat-Field's Amount and Colour while it is shut.
+    pub fn block_tucked(&self, tab: Tab, name: &str) -> bool {
+        tab == Tab::Roll && name == "Flat-Field" && !self.prepare.digitised.photo_options
+    }
+
+    /// The rows a block lays under its parameters: the Flat-Field's masks and Apply to Selection, its options open.
+    pub fn block_foot(&self, tab: Tab, name: &str, cx: &Context<Self>) -> Vec<AnyElement> {
+        if tab != Tab::Roll || name != "Flat-Field" || self.block_tucked(tab, name) {
+            return Vec::new();
         }
+        let d = &self.prepare.digitised;
+        let flat = self.settings().flat_field.clone();
+        let (on, free) = (flat.mask != FlatFieldMask::None, !d.taking && !d.loading);
         let label = if d.loading { tr("Loading…") } else { tr("Load…") };
         let load = ds::flat("photo-flat-load", None, label, false, free).when(free, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.load_mask(false, cx))));
         let own = match masks::chosen(&flat) {
@@ -186,11 +199,10 @@ impl Studio {
         let rename = ds::flat("photo-flat-rename", None, tr("Rename"), false, own.is_some());
         let rename = rename.on_click(cx.listener(move |this, _e, window, cx| own.clone().into_iter().for_each(|id| this.rename_mask(id, window, cx))));
         let folder = ds::flat("photo-flat-folder", None, tr("Folder"), false, true).on_click(cx.listener(|this, _e, _w, _cx| this.mask_folder()));
-        rows.push(ds::button_group([load, rename, folder]).into_any_element());
         let picked = !self.flat_picked().is_empty();
         let apply = ds::flat("photo-flat-apply", None, tr("Apply to Selection"), false, picked).w_full();
-        rows.push(apply.when(picked, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.apply_flat(cx)))).into_any_element());
-        rows
+        let apply = apply.when(picked, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.apply_flat(cx))));
+        vec![ds::button_group([load, rename, folder]).into_any_element(), apply.into_any_element()]
     }
 
     /// The gallery's selection but the open photo, which Apply to Selection writes the flat-field on.

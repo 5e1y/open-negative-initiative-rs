@@ -13,7 +13,7 @@ exif: ExifMetadata {
 }
 draft: E718B6A2-7EC2-484C-833A-1D84D83E2A1C base Negative camera
   passes: Some(Bgr) None
-  flat field: Some(FlatField { mask: None, custom: None, amount: 1.0, temperature: 0.0, tint: 0.0 })
+  flat field: Some(FlatField { mask: None, custom: None, amount: 1.0, temperature: 0.0, tint: 0.0, kept: None })
   window: Some(Rect { x: 0.1, y: 0.1, width: 0.8, height: 0.8 })
   ticked true
 settings: PipelineSettings {
@@ -72,6 +72,7 @@ settings: PipelineSettings {
         amount: 1.0,
         temperature: 0.0,
         tint: 0.0,
+        kept: None,
     },
     corrections: [],
     levels: LevelsSet {

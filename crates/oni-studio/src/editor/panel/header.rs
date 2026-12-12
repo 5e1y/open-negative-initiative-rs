@@ -27,11 +27,14 @@ impl Studio {
             return row.child(self.mode_head(cx)).child(history);
         }
         let s = self.settings();
-        let tabs = [Tab::Roll, Tab::Colour, Tab::Details].into_iter().map(|tab| {
+        const TABS: [Tab; 3] = [Tab::Roll, Tab::Colour, Tab::Details];
+        let tabs = TABS.into_iter().map(|tab| {
             let item = ds::segment(format!("tab-{}", tab.name()), tr(tab.label_on(s)), self.editor.tab == tab);
             item.on_click(cx.listener(move |this, _e, _w, cx| this.tab_to(tab, cx)))
         });
-        row.child(ds::segmented().flex_1().children(tabs)).child(history)
+        let taken = TABS.iter().position(|t| *t == self.editor.tab);
+        let tabs = self.keyed(ds::segmented().flex_1().children(tabs), "panel-tabs", vec![true; 3], taken, |this, i, _w, cx| this.tab_to(TABS[i], cx), cx);
+        row.child(tabs).child(history)
     }
 
     /// The tool's name and its help, Cancel and DONE at their right, or under it sharing their line where the three

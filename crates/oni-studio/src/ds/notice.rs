@@ -197,6 +197,8 @@ impl Studio {
         let keys = div().flex().justify_end().gap(px(theme::SPACE_SM)).child(dismiss).children(action);
         let card = crate::ds::outward(theme::PANEL, theme::radius_card(), 1.0).p(px(theme::SPACE_SM)).flex().flex_col().gap(px(theme::SPACE_SM));
         let card = card.w(px(width)).occlude().child(words).child(keys).child(crate::ds::geom::probe("notice"));
+        let (label, help) = spoken(&n.title, &n.message);
+        let card = card.id("notice-card").role(gpui::Role::Alert).aria_label(label).when_some(help, |d, help| d.aria_description(help));
         let invite = told.invited().then(|| self.invite_view(cx)).flatten();
         let invite = invite.map(|i| crate::ds::outward(theme::PANEL, theme::radius_card(), 1.0).w(px(width)).p(px(theme::SPACE_SM)).occlude().child(i));
         // Slid in from the view's edge and faded in as it comes, back out as it leaves.
@@ -231,9 +233,27 @@ impl Studio {
     }
 }
 
+/// What a reader hears of a notice: its title, else its message, which a title leaves as its help.
+fn spoken(title: &str, message: &str) -> (String, Option<String>) {
+    let (title, message) = (oni_i18n::spoken(title), oni_i18n::spoken(message));
+    match title.is_empty() {
+        true => (message, None),
+        false => (title, Some(message).filter(|m| !m.is_empty())),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A notice is heard by its title with its message as help, by its message alone where it has no title; twin: a
+    /// notice with no title never speaks an empty name.
+    #[test]
+    fn a_notice_is_heard_by_its_title_then_its_message() {
+        assert_eq!(spoken("Paste to Roll", "Settings pasted."), ("Paste to Roll".into(), Some("Settings pasted.".into())));
+        assert_eq!(spoken("Exported", ""), ("Exported".into(), None));
+        assert_eq!(spoken("", "Settings pasted."), ("Settings pasted.".into(), None));
+    }
 
     fn told() -> (Told, Instant) {
         let mut t = Told::default();

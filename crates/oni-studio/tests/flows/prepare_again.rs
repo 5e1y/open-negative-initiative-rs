@@ -52,6 +52,7 @@ fn a_prepared_roll_asked_again_holds_its_window_step_shut_to_the_editor_until_le
         "hit tab",
         "hit tab",
         "hit tab",
+        "hit tab",
         "wait 300",
         "state carded",
         "stroke right",

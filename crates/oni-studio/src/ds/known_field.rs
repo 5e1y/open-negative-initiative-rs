@@ -135,8 +135,10 @@ struct Hands {
     closed: Option<Hand>,
 }
 
-pub fn disc_of(image: &Arc<Image>) -> gpui::Img {
-    img(ImageSource::Image(image.clone())).size(px(DISC)).flex_none()
+/// The Lens DB's disc before a name it gives, which a reader names as the name's source.
+pub fn disc_of(image: &Arc<Image>) -> gpui::Stateful<gpui::Div> {
+    let disc = img(ImageSource::Image(image.clone())).size(px(DISC)).flex_none();
+    div().id("tldb-disc").flex_none().role(gpui::Role::Image).aria_label(oni_i18n::tr("From The Lens DB")).child(disc)
 }
 
 /// The list under the face `under`, as wide, kept inside the window over everything, closed by a press beside both.

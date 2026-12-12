@@ -1,5 +1,5 @@
 //! The gallery's column while a photo of the roll waits on a Prepare: the film step's sections, the roll's stock on its
-//! card and PREPARE ROLL across the foot; from the window step on, the step's own panel.
+//! card and PREPARE ROLL under them; from the window step on, the step's own panel.
 
 use crate::ds::theme::{self, c, px};
 use crate::ds::{self, tip::Told};
@@ -19,7 +19,7 @@ impl Studio {
         let column = column.border_l_1().border_color(c(theme::SEPARATOR));
         match self.prepare.placing.is_some() || self.prepare.busy() {
             true => column.children(self.roll_panel(cx)),
-            false => column.child(ds::scroller::scrolled_on("prepare-film", div().children(self.film_step(cx))).flex_1().min_h_0()).child(self.film_foot(cx)),
+            false => column.child(ds::scroller::scrolled_on("prepare-film", div().children(self.film_step(cx)).child(self.film_go(cx))).flex_1().min_h_0()),
         }
     }
 
@@ -38,11 +38,10 @@ impl Studio {
         out
     }
 
-    /// The film step's one commit, across the column's foot whatever its sections scroll.
-    fn film_foot(&self, cx: &Context<Self>) -> impl IntoElement {
+    /// The film step's one commit, across the column under its last section, scrolled with them.
+    fn film_go(&self, cx: &Context<Self>) -> impl IntoElement {
         let go = ds::button("prepare-roll", tr("PREPARE ROLL"), theme::ACCENT, !self.prepare.busy()).told(tr("Prepare the Roll"));
-        let foot = div().flex_none().p(px(theme::SPACE_MD)).border_t_1().border_color(c(theme::SEPARATOR));
-        foot.child(go.on_click(cx.listener(|this, _e, _w, cx| this.prepare_pressed(cx))))
+        div().p(px(theme::SPACE_MD)).child(go.on_click(cx.listener(|this, _e, _w, cx| this.prepare_pressed(cx))))
     }
 
     /// The roll's stock on its card, folding as a section: the one picked, else its film type's default, said so;

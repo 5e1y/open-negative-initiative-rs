@@ -4,7 +4,7 @@
 use crate::ds::marks;
 use crate::ds::theme::{self, c, px};
 use crate::studio::Studio;
-use gpui::{AnyElement, Bounds, Context, IntoElement, Modifiers, MouseButton, MouseDownEvent, ObjectFit, Pixels, ScrollEvent, SharedString, Window, canvas, div, img, prelude::*};
+use gpui::{AnyElement, Bounds, Context, IntoElement, Modifiers, MouseButton, MouseDownEvent, Pixels, ScrollEvent, SharedString, Window, canvas, div, prelude::*};
 use oni_engine::gallery::{Layout, Metrics};
 use std::ops::Range;
 
@@ -156,9 +156,7 @@ impl Studio {
             .on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| {
                 cx.stop_propagation();
                 let plain = e.modifiers == Modifiers::default();
-                if e.modifiers.control {
-                    this.tile_menu(i, e.position, cx)
-                } else if this.press_kept(i, e.click_count, plain) {
+                if this.press_kept(i, e.click_count, plain) {
                     this.gallery.cursor = Some(i);
                 } else {
                     this.pick(i, e.click_count, e.modifiers, cx)
@@ -167,6 +165,7 @@ impl Studio {
             .on_mouse_up(MouseButton::Left, cx.listener(move |this, _e, _w, cx| this.released(i, cx)))
             .when_some(ghost, |d, ghost| d.on_drag(crate::gallery::tile_drag::Dragged(i), move |_d, at, _w, cx| cx.new(|_| ghost.clone().held(at))))
             .child(crate::ds::geom::probe(format!("tile-{i}")))
+            // A Mac hands a ⌃-click on as a right click: both open the tile's menu.
             .on_mouse_down(MouseButton::Right, cx.listener(move |this, e: &MouseDownEvent, _w, cx| {
                 cx.stop_propagation();
                 this.tile_menu(i, e.position, cx);
@@ -175,9 +174,7 @@ impl Studio {
         let covered = self.gallery.homing.as_ref().is_some_and(|h| h.index == i && h.travel.gone().is_some());
         if let Some(t) = self.gallery.tiles.get(path).filter(|_| !covered) {
             self.gallery.tiles.seen(path);
-            // An image paints its own corners: the cell's rounding clips nothing.
-            let faded = if self.gallery.away.contains_key(path) { marks::FADED } else { 1.0 };
-            tile = tile.child(img(t.clone()).size_full().rounded(theme::radius_card()).object_fit(ObjectFit::Contain).opacity(faded));
+            tile = tile.child(self.tile_picture(t.clone(), path));
         }
         tile = tile.children(self.tile_marks(i, (w, h), group.clone(), cx));
         if self.selected.contains(&i) {

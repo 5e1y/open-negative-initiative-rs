@@ -127,6 +127,35 @@ impl Studio {
         (free && self.store.can_undo(), free && self.store.can_redo())
     }
 
+    /// What Export opens on with nothing picked in the gallery: every photo its filter shows, none while it keeps them
+    /// all, in the ONI Trash or on the export's sheet, which holds its own.
+    pub(crate) fn filter_exports(&self) -> Vec<String> {
+        let idle = !self.editing && self.selected.is_empty() && !self.gallery.trash_open && !self.export.sheet.open;
+        if !idle || !self.gallery.filter.cuts() {
+            return Vec::new();
+        }
+        self.shown().into_iter().filter_map(|i| self.paths.get(i).cloned()).collect()
+    }
+
+    /// The photos Export reaches: its targets, else the filter's (`filter_exports`).
+    pub(crate) fn export_reach(&self) -> Vec<String> {
+        let targets = self.export_targets();
+        if targets.is_empty() { self.filter_exports() } else { targets }
+    }
+
+    /// Export pressed: the sheet opened, or on it confirmed when `confirm`, a filter's photos the scope it reads them in.
+    pub(crate) fn export_pressed(&mut self, confirm: bool, cx: &mut Context<Self>) {
+        let filtered = self.filter_exports();
+        let laid = self.scope.is_none() && !filtered.is_empty();
+        if laid {
+            self.scope = Some(filtered);
+        }
+        if confirm { self.export_act(cx) } else { self.toggle_export_sheet(cx) }
+        if laid {
+            self.scope = None;
+        }
+    }
+
     /// The targets standing in a roll's group, in the gallery alone: what the menu's Ungroup takes out and counts.
     pub fn roll_members(&self) -> Vec<String> {
         if self.editing {
@@ -167,11 +196,12 @@ impl Studio {
             .on_action(cx.listener(|this, _: &OpenFolder, window, cx| this.ask_folder(window, cx)))
             .when(self.loading.reading.is_none(), |d| d.on_action(cx.listener(|this, _: &Refresh, _w, cx| this.refresh(cx))))
             .on_action(cx.listener(|this, _: &Stripes, _w, cx| this.toggle_stripes(cx)));
-        // On the export surface ⌘E confirms, out of reach while it writes; elsewhere it opens on what is picked, a roll
-        // being prepared holding none.
+        // On the export surface ⌘E confirms, out of reach while it writes or asks where; elsewhere it opens on what is
+        // picked or a filter shows, a roll being prepared holding none.
         let (exporting, placing) = (self.export.sheet.open, self.window_up());
-        let exports = !placing && !self.export_targets().is_empty() && (!exporting || self.export.running.is_none());
-        let root = root.when(exports, |d| d.on_action(cx.listener(|this, _: &Export, _w, cx| this.export_act(cx))));
+        let free = !exporting || (self.export.running.is_none() && !self.export.asking);
+        let exports = !placing && !self.export_reach().is_empty() && free;
+        let root = root.when(exports, |d| d.on_action(cx.listener(|this, _: &Export, _w, cx| this.export_pressed(true, cx))));
         if exporting {
             return root;
         }
@@ -211,7 +241,7 @@ impl Studio {
         let (copied, (undo, redo)) = (self.store.has_copied_settings(), self.history_reach());
         let medal = |key: &'static str| move |this: &mut Studio, cx: &mut Context<Studio>| this.lay_medal(crate::gallery::medals::of_key(key).unwrap_or_default(), cx);
         let (none, gold, silver, bronze) = (medal("0"), medal("1"), medal("2"), medal("3"));
-        root.when(gallery && !self.selected.is_empty(), |d| d.on_action(cx.listener(|this, _: &Reveal, _w, cx| this.show_selected(cx))))
+        root.when(gallery && self.selected_shown().is_some(), |d| d.on_action(cx.listener(|this, _: &Reveal, _w, cx| this.show_selected(cx))))
             .when(editing || !self.paths.is_empty(), |d| d.on_action(cx.listener(|this, _: &Mode, _w, cx| if this.editing { this.back(cx) } else { this.edit(cx) })))
             .when(editing, |d| d.on_action(cx.listener(|this, _: &Compare, _w, cx| this.toggle_compare(cx))))
             .on_action(cx.listener(|this, _: &History, _w, cx| this.toggle_history(cx)))
@@ -248,7 +278,7 @@ impl Studio {
             .when(roll, |d| d.on_action(cx.listener(|this, _: &PrepareRoll, _w, cx| this.ask_prepare(cx))))
             .when(gallery && roll, |d| d.on_action(cx.listener(|this, _: &ResetRoll, window, cx| this.ask_reset_roll(window, cx))))
             .when(gallery && n > 0, |d| d.on_action(cx.listener(|this, _: &NewRoll, window, cx| this.ask_new_roll(window, cx))))
-            .when(!self.roll_members().is_empty(), |d| d.on_action(cx.listener(|this, _: &Ungroup, _w, cx| this.ungroup_members(cx))))
+            .when(!self.roll_members().is_empty(), |d| d.on_action(cx.listener(|this, _: &Ungroup, _w, cx| this.ungroup(this.roll_members(), cx))))
             .when(n > 0 && held, |d| d.on_action(cx.listener(|this, _: &Remove, _w, cx| this.move_to_trash(cx))))
             .when(gallery && self.gallery.trash_open && n > 0 && held, |d| d.on_action(cx.listener(|this, _: &Restore, _w, cx| this.restore(cx))))
             .on_action(cx.listener(|this, _: &ToggleTrash, _w, cx| this.toggle_trash(cx)))
@@ -257,21 +287,6 @@ impl Studio {
             .when((editing || n == 1) && held, |d| d.on_action(cx.listener(|this, _: &CopySettings, _w, cx| this.copy_settings(cx))))
             .when(n > 0 && held && copied, |d| d.on_action(cx.listener(|this, _: &PasteSettings, window, cx| this.paste_settings(window, cx))))
             .when(editing || !self.shown().is_empty(), |d| d.on_action(cx.listener(|this, _: &SelectAll, _w, cx| if this.editing { this.show_sheet(cx) } else { this.select_all(cx) })))
-    }
-
-    /// Ungroup: the gallery's targets standing in a group taken out of it, one step, their rows read again from what it
-    /// wrote, so the item and its count follow them.
-    fn ungroup_members(&mut self, cx: &mut Context<Self>) {
-        if self.moving_said(oni_i18n::tr("Ungroup")) {
-            return cx.notify();
-        }
-        let members = self.roll_members();
-        let changed = self.store.apply_film(&members, None, oni_i18n::tr("Ungroup")) > 0;
-        self.failure_told(oni_i18n::tr("Ungroup"));
-        if changed {
-            self.gallery.gear.extend(crate::gallery::medals::read(&members).2);
-            self.pasted(cx);
-        }
     }
 
     fn toggle_panel(&mut self, cx: &mut Context<Self>) {

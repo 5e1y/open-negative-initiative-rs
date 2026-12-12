@@ -162,7 +162,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                 crate::app::menus::stroke("", focus, cx);
             }
             Step::Mouse(from, to) => crate::app::menus::drag(from, to, cx),
-            Step::Click(name, at, n) => crate::app::menus::click_on(&name, at, n, cx),
+            Step::Click(name, at, n, held) => crate::app::menus::click_on(&name, at, n, held, cx),
             Step::DragOn(name, from, to) => crate::app::menus::drag_on(&name, from, to, cx),
             Step::HoldOn(name, from, to) => pointer::held(&name, from, to, cx),
             Step::LetGo => pointer::let_go(cx),

@@ -53,3 +53,25 @@ fn ungroup_counts_the_photos_in_a_group_not_the_selection() {
     assert_ne!(titled(&laid(5, 3), &Ungroup), Some("Ungroup 5 Photos"), "twin: the selection's count is not the group's");
     assert_eq!(titled(&laid(5, 1), &Ungroup), Some("Ungroup"), "one member is named bare");
 }
+
+#[test]
+fn export_counts_what_it_reaches_not_the_selection() {
+    let laid = |count, exports| menus(&Titles { front: true, count, exports, ..Titles::default() });
+    assert_eq!(titled(&laid(0, 4), &Export), Some("Export 4 Photos…"), "nothing picked, a filter showing four");
+    assert_ne!(titled(&laid(0, 4), &Export), Some("Export…"), "twin: the selection's none is not what Export reaches");
+    assert_eq!(titled(&laid(3, 1), &Export), Some("Export…"), "one photo is named bare");
+}
+
+#[test]
+fn the_bar_holds_no_line_2_0_5_never_had() {
+    let laid = menus(&Titles { front: true, ..Titles::default() });
+    for gone in [&SelectAll as &dyn gpui::Action, &History, &ToggleTrash, &RemoveFromProject, &DeleteProject] {
+        assert_eq!(titled(&laid, gone), None, "{} stands in no menu", gone.name());
+    }
+    let submenus: Vec<&str> = laid.iter().flat_map(|m| &m.items).filter_map(|i| if let MenuItem::Submenu(m) = i { Some(m.name.as_ref()) } else { None }).collect();
+    assert!(!submenus.contains(&"Add to Project"), "{submenus:?}");
+    // Twin: the lines it had stand.
+    for kept in [&Undo as &dyn gpui::Action, &Compare, &ToggleLibrary, &Reveal, &Remove] {
+        assert!(titled(&laid, kept).is_some(), "{} stands", kept.name());
+    }
+}

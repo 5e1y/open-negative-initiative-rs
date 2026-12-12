@@ -112,6 +112,30 @@ fn the_open_photos_export_line_shows_its_render_at_its_size() {
     assert!(side > TILE && side <= 1600, "rendered past a tile's side, under the export's preview: {side}");
 }
 
+/// The editor exports the frames together as the gallery's selection: a line each, or one contact sheet at the sheet's
+/// size, never the open frame alone sized as the sheet it lands on.
+#[test]
+fn the_frames_together_export_from_the_editor_each_on_its_line_or_on_one_sheet() {
+    let root = Root::new("sheet-export-together");
+    large(&root, &["A.tif", "B.tif", "C.tif"], true);
+    let steps = [
+        "wait 2500", "select 0 1 2", "edit", "until shown 8000", "wait 1500", "export-sheet", "wait 2500", "state apart", "export-set as 1", "wait 3000",
+        "state sheet", "export-sheet", "wait 800", "back", "wait 1000", "select 0", "edit", "until shown 8000", "wait 800", "export-sheet", "wait 2500",
+        "state alone",
+    ];
+    common::run(&root, &steps, &[]);
+
+    let rows = |s: &Value| s["export"]["lines"]["rows"].as_array().map_or(0, Vec::len);
+    let apart = root.state("apart");
+    assert_eq!(rows(&apart), 3, "every frame together on its line: {}\n{}", apart["export"], root.said());
+    let sheet = root.state("sheet");
+    let size = sheet["export"]["lines"]["sheet"].as_array().and_then(|s| Some((s.first()?.as_f64()?, s.get(1)?.as_f64()?)));
+    assert!(size.is_some_and(|(w, h)| w > 2.0 * h), "one sheet, its frames side by side: {}", sheet["export"]["lines"]);
+    // Twin: one photo open exports itself alone, no sheet offered.
+    let alone = root.state("alone");
+    assert!(rows(&alone) == 1 && alone["export"]["lines"]["sheet"].is_null(), "{}", alone["export"]["lines"]);
+}
+
 /// A list longer than the pictures kept asks only the lines it shows, so its pictures settle: a line out of sight is
 /// never drawn, and none is drawn again while the list rests.
 #[test]

@@ -49,7 +49,12 @@ impl Studio {
             }))
         });
         let sliders = (0..3).map(|field| self.band_slider(band, field, cx));
-        div().flex().flex_col().gap(px(theme::SPACE_SM)).child(self.wheel(cx)).child(ds::segmented().children(tabs)).children(sliders).into_any_element()
+        let pick = |this: &mut Studio, i: usize, _w: &mut gpui::Window, cx: &mut Context<Studio>| {
+            this.editor.panel.plots.band = i;
+            cx.notify();
+        };
+        let tabs = self.keyed(ds::segmented().children(tabs), "mixer-tabs", vec![true; Band::ALL.len()], Some(band.index()), pick, cx);
+        div().flex().flex_col().gap(px(theme::SPACE_SM)).child(self.wheel(cx)).child(tabs).children(sliders).into_any_element()
     }
 
     /// The ring, its dashed rest, a spoke per band and its two points, the chosen band's spoke whole.
@@ -106,23 +111,13 @@ impl Studio {
         let near = oni_params::get("mixer.bands").is_some_and(|p| crate::ds::keycap::touch(&format!("block:{}", p.block), true).over);
         let look = rail::Look { near, ..rail::grounded(&r) };
         let track = rail::lit(id, r, look).on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.band_press(field, e, cx)));
-        let key = |up: bool| {
-            rail::nudge(id, up).on_click(cx.listener(move |this, _e, _w, cx| {
-                let band = Band::ALL[this.editor.panel.plots.band.min(7)];
-                let next = mixer::nudged(this.settings(), band, field, up);
-                this.editor_write(next, cx);
-            }))
-        };
-        let value = div().text_color(c(theme::TEXT_SECONDARY)).child(mixer::readout(field, mixer::value(s, band, field)));
-        rail::row(id, tr(mixer::FIELDS[field]), value, key(false), track, key(true)).into_any_element()
+        self.own_row(super::own::Own::Band(field), mixer::FIELDS[field], track, cx).into_any_element()
     }
 
     /// A press on a band's slider takes the knob under the pointer; a double click lays its rest.
     fn band_press(&mut self, field: usize, e: &MouseDownEvent, cx: &mut Context<Self>) {
-        let band = Band::ALL[self.editor.panel.plots.band.min(7)];
         if e.click_count >= 2 {
-            let next = mixer::with_value(self.settings(), band, field, 0.0);
-            return self.editor_write(next, cx);
+            return self.own_rest(super::own::Own::Band(field), cx);
         }
         self.editor_hold(Held::Band(field), cx);
         self.editor_drag(e.position, cx);

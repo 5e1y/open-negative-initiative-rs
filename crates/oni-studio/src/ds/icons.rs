@@ -12,9 +12,9 @@ macro_rules! icons {
 }
 
 icons![
-    "archive", "archive-open", "arrow-down", "arrow-expand-vertical", "arrow-left", "arrow-up", "arrow-up-right",
+    "archive", "archive-open", "arrow-down", "arrow-expand", "arrow-expand-vertical", "arrow-left", "arrow-right", "arrow-up", "arrow-up-right",
     "bandage", "bug", "camera-rangefinder", "check", "chevron-down", "chevron-left", "chevron-right", "copy", "crop", "cross",
-    "download", "film", "film-roll", "folder", "folder-open", "folder-plus", "gear", "history", "menu-left",
+    "download", "film", "film-roll", "folder", "folder-open", "folder-plus", "folder-search", "gear", "history", "menu-left",
     "menu-right", "minus", "mirror", "mirror-vertical", "more-horiz", "offline", "oni-logo", "orthographic-view", "paste", "pause", "pencil",
     "pin", "play", "plus", "question", "redo", "rotate-90", "search", "share-ios", "sliders-horizontal", "sticky-note", "trash", "undo",
     "warning",

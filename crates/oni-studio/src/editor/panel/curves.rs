@@ -54,7 +54,12 @@ impl Studio {
         let over = [self.editor.panel.plots.curve_plot.clone().into_any_element(), plot::overlay(strokes, discs).into_any_element()];
         let plot = screen(SIDE, SIDE, true, over).cursor_crosshair().child(geom::probe("plot:curves"));
         let plot = plot.on_mouse_down(MouseButton::Left, cx.listener(|this, e: &MouseDownEvent, _w, cx| this.curve_press(e, cx)));
-        div().flex().flex_col().gap(px(theme::SPACE_SM)).child(ds::segmented().children(tabs)).child(plot).into_any_element()
+        let pick = |this: &mut Studio, i: usize, _w: &mut gpui::Window, cx: &mut Context<Studio>| {
+            this.editor.panel.plots.curve_tab = i;
+            cx.notify();
+        };
+        let tabs = self.keyed(ds::segmented().children(tabs), "curves-tabs", vec![true; curves::NAMES.len()], Some(tab_on), pick, cx);
+        div().flex().flex_col().gap(px(theme::SPACE_SM)).child(tabs).child(plot).into_any_element()
     }
 
     /// A press on the curve: a double click removes the point under it, a press takes the point within reach or adds one.

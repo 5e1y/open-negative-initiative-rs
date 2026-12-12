@@ -15,7 +15,7 @@ impl Studio {
         match what {
             "written" => !self.store.deferring(),
             "prepared" => self.prepare.unprepared.is_empty() && self.prepare.progress.is_none() && self.prepare.placing.is_none(),
-            "landing" => self.prepare.writing,
+            "landing" => self.prepare.writing.is_some(),
             "shown" => self.canvas.read(cx).shown.is_some(),
             "dust" => !self.editor.finder.busy(),
             "tiles" => self.dust_drawn(),
@@ -91,7 +91,7 @@ impl Studio {
             },
         });
         (state["kit"]["typed"], state["kit"]["known"]) = (json!([self.kit.collection.bodies, self.kit.collection.lenses]), self.known_state());
-        state["settings_page"] = self.settings_sheet.page.into();
+        (state["settings_page"], state["dust_veil"]) = (self.settings_sheet.page.into(), self.found_veil(cx).is_some().into());
         state["split_names"] = json!(self.editor.split.map(|_| self.split_names()));
         let (title, key) = self.notice.heading().unzip();
         (state["notice_title"], state["notice_key"]) = (json!(title.map(|t| oni_i18n::spoken(&t))), json!(key.flatten()));
@@ -102,9 +102,10 @@ impl Studio {
         state["load_bar"] = json!(self.load_state().map(|(title, count, fraction)| json!({ "title": oni_i18n::spoken(&title), "count": count, "fraction": fraction })));
         let off = self.popup.as_ref().map(|p| p.entries.iter().filter(|e| e.line.off).map(|e| e.line.words.to_string()).collect::<Vec<_>>());
         state["popup_off"] = json!(off);
+        state["popup_lines"] = self.popup.as_ref().map_or(Value::Null, crate::app::popup::Popup::lines_state);
         state["bar_key"] = crate::ds::geom::get("paste-all").map(|b| f32::from(b.size.width)).into();
         state["chrome"] = self.chrome_state();
-        state["loupe"] = loupe;
+        (state["loupe"], state["own"]) = (loupe, self.own_state());
         let presets: Vec<String> = self.kept_presets().into_iter().map(|k| k.name).collect();
         let quality = self.export_kept().jpeg_quality;
         state["export"] = json!({ "presets": presets, "quality": quality, "weight": self.export.sheet.weight.weighed, "naming": self.export.sheet.naming.is_some() });
@@ -160,11 +161,12 @@ impl Studio {
         state["prepare_window"] = json!(self.prepare.placing.map(|p| p.window));
         let floor = &self.prepare.floor;
         let screens = json!({ "name": floor.name, "voted": floor.voted, "negatives": floor.negatives.iter().flatten().count() });
-        state["prepare"] = json!({ "left_out": self.others().len(), "writing": self.prepare.writing, "floor": screens, "order": self.prepare.digitised.order.map(|o| o.label()) });
+        state["prepare"] = json!({ "left_out": self.others().len(), "writing": self.prepare.writing.is_some(), "floor": screens, "order": self.prepare.digitised.order.map(|o| o.label()) });
         let shown = self.prepare.placing.map(|p| self.measured_frames().get(p.shown).map(|f| oni_library::paths::name(f)));
         let (p, name) = (&self.prepare, |f: &String| oni_library::paths::name(f));
         let frames: Vec<String> = self.measured_frames().iter().map(name).collect();
-        let (roll, flat) = (p.on.as_ref().map(name), json!({ "mask": self.flat().mask, "amount": self.flat().amount }));
+        let (roll, flat) = (p.on.as_ref().map(name), json!({ "mask": self.flat().mask, "amount": self.flat().amount, "custom": self.flat().custom }));
+        state["flat_field"] = json!(self.settings().flat_field);
         state["prepare_step"] = json!({ "asked": p.asked, "shown": shown, "status": self.prepare_status(), "demo": p.tutorial.shown.is_some(), "roll": roll,
             "frames": frames, "flat": flat, "from_editor": p.from_editor });
         state["readings"] = json!(oni_engine::measuring::READINGS.load(std::sync::atomic::Ordering::SeqCst));

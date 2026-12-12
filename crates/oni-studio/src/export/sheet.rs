@@ -51,6 +51,7 @@ impl Studio {
         if self.export.sheet.open {
             return self.leave_export(cx);
         }
+        self.fly_into_export(cx);
         (self.export.sheet.open, self.export.sheet.contact) = (true, false);
         self.export.sheet.edited_in = Some(self.export_kept().space().clone());
         self.read_lines(cx);
@@ -67,8 +68,9 @@ impl Studio {
 
     /// Back where the sheet was opened from, its profile list gone with it; an export under way goes on.
     pub fn leave_export(&mut self, cx: &mut Context<Self>) {
+        self.fly_out_of_export(cx);
         self.export.sheet.open = false;
-        self.export.sheet.edited_in = None;
+        (self.export.sheet.edited_in, self.export.stopped) = (None, None);
         self.close_profiles(cx);
         cx.notify();
     }
@@ -198,9 +200,9 @@ impl Studio {
         self.export_saved(s, cx);
     }
 
-    /// Whether the export writes one contact sheet: asked, from the gallery, on two photos or more.
+    /// Whether the export writes one contact sheet: asked, on two photos or more.
     pub fn on_contact_sheet(&self) -> bool {
-        self.export.sheet.contact && !self.editing && self.selected.len() > 1
+        self.export.sheet.contact && self.export_targets().len() > 1
     }
 
     pub(crate) fn pick_as(&mut self, i: usize, cx: &mut Context<Self>) {

@@ -2,9 +2,9 @@
 //! De-dust's brush and the film base's picker, each kept for every photo and launch.
 
 use crate::ds::rail::{self, Rail};
+use crate::editor::panel::own::Own;
 use crate::studio::Studio;
-use gpui::{Context, Div, MouseButton, MouseDownEvent, SharedString, prelude::*};
-use oni_i18n::tr;
+use gpui::{Context, Div, MouseButton, MouseDownEvent, prelude::*};
 
 /// What a bracket key moves a disc by, in its pixels.
 pub const BRUSH_STEP: f64 = 4.0;
@@ -45,12 +45,26 @@ impl Disc {
         }
     }
 
-    /// A press of its rail's keys: four pixels of a brush, one of a picker.
-    fn notch(self) -> f64 {
+    /// Its first radius, which a double click on its rail lays again.
+    pub fn rest(self) -> f64 {
         match self {
-            Disc::Brush => BRUSH_STEP,
-            Disc::Picker => 1.0,
+            Disc::Brush => oni_settings::frame::Correction::DEFAULT_RADIUS,
+            Disc::Picker => oni_measure::roll::BASE_RADIUS,
         }
+    }
+
+    /// Its radius in pixels, kept for every photo.
+    pub fn size(self, prefs: &oni_params::Prefs) -> f64 {
+        match self {
+            Disc::Brush => prefs.brush,
+            Disc::Picker => prefs.base_radius,
+        }
+    }
+
+    /// Its knob's place along its rail.
+    pub fn place(self, prefs: &oni_params::Prefs) -> f32 {
+        let (least, most) = self.sizes();
+        ((self.size(prefs) - least) / (most - least)).clamp(0.0, 1.0) as f32
     }
 
     fn radius(self, prefs: &mut oni_params::Prefs) -> &mut f64 {
@@ -89,19 +103,10 @@ impl Studio {
         self.resize_disc(disc, least + f64::from(at) * (most - least) - radius, cx);
     }
 
-    /// The disc's size on its rail.
+    /// The disc's size on its rail, a pixel a unit of its `−`, `+` and arrows.
     pub fn disc_row(&self, disc: Disc, cx: &Context<Self>) -> Div {
-        let (least, most) = disc.sizes();
-        let radius = *disc.radius(&mut self.prefs.clone());
-        let at = ((radius - least) / (most - least)).clamp(0.0, 1.0) as f32;
-        let id = disc.id();
-        let key = |up: bool| {
-            let by = if up { disc.notch() } else { -disc.notch() };
-            rail::nudge(id, up).on_click(cx.listener(move |this, _e, _w, cx| this.resize_disc(disc, by, cx)))
-        };
-        let area = rail::rail(id, Rail { at, rest: Vec::new(), levels: Vec::new(), ground: None });
-        let area = area.on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.press_track(id, e, cx)));
-        let value = rail::value(id, format!("{radius:.0} px").into());
-        rail::row(id, SharedString::from(tr(disc.label())), value, key(false), area, key(true))
+        let (id, r) = (disc.id(), Rail { at: disc.place(&self.prefs), rest: Vec::new(), levels: Vec::new(), ground: None });
+        let track = rail::rail(id, r).on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.press_track(id, e, cx)));
+        self.own_row(Own::Disc(disc), disc.label(), track, cx)
     }
 }

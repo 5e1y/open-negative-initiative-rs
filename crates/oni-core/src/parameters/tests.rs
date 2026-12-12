@@ -94,6 +94,19 @@ fn the_reset_lays_a_slide_on_oni_flat() {
 }
 
 #[test]
+fn the_mask_pasted_brings_the_mask_its_switch_keeps() {
+    use oni_settings::frame::FlatFieldMask;
+    let mut donor = PipelineSettings::default();
+    donor.flat_field.kept = Some(FlatFieldMask::ValoiEasy35V1);
+    let target = PipelineSettings::default();
+    let mask = apply(&BTreeSet::from(["flatField.mask".to_string()]), &donor, &target);
+    assert_eq!(mask.flat_field.kept, Some(FlatFieldMask::ValoiEasy35V1), "the photo pasted on lays the same mask once on");
+    // Twin: the amount's slider carries its value alone, so the check sees a paste that leaves the kept mask.
+    let amount = apply(&BTreeSet::from(["flatField.amount".to_string()]), &donor, &target);
+    assert_eq!(amount.flat_field.kept, None);
+}
+
+#[test]
 fn changed_names_the_rows_off_rest() {
     let mut s = PipelineSettings::rest(ConversionMode::Negative, false);
     assert!(changed(&s).is_empty());

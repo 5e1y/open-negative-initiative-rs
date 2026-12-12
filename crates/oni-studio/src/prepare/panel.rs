@@ -33,33 +33,22 @@ impl Studio {
         let title = div().flex().items_center().gap(px(theme::SPACE_SM)).child(heading).child(ds::help_mark("help-prepare-window", help));
         let head = div().flex().flex_col().gap(px(theme::SPACE_XS)).p(px(theme::SPACE_MD)).border_b_1().border_color(c(theme::SEPARATOR));
         let detail = measuring.is_none().then(|| ds::note(tr(Step::Window.detail(self.prepare.film)), false));
-        let head = head.child(title).children(detail).children(self.measure_bar());
+        let head = head.child(title).children(detail);
         let free = measuring.is_none();
         let frames = ds::section(oni_i18n::marked("Frames")).child(self.frames_slider(free, cx)).child(self.pager(free, cx));
         let body = ds::scroller::scrolled("prepare-panel", div().child(frames).children(self.tutorial_section(cx))).flex_1().min_h_0();
         vec![head.into_any_element(), body.into_any_element(), self.panel_foot(cx).into_any_element()]
     }
 
-    /// The measure's share done, whole once it lays the automatic modes or writes the roll.
-    fn measure_bar(&self) -> Option<Div> {
-        let (done, total) = self.prepare.progress?;
-        let whole = self.prepare.writing || self.prepare.laying.is_some();
-        let share = if whole { 1.0 } else { done as f32 / total.max(1) as f32 };
-        Some(div().pt(px(theme::SPACE_SM)).child(ds::progress(share)))
-    }
-
-    /// The status line's words while a roll is prepared: what its measure does now, counted, else nothing said; none
-    /// off the window step and the measure.
+    /// The status line's words while a roll is prepared; none off the window step and the measure.
     pub fn prepare_status(&self) -> Option<String> {
         if self.prepare.placing.is_none() && !self.prepare.busy() {
             return None;
         }
-        Some(match (self.prepare.laying, self.prepare.progress) {
-            _ if self.prepare.writing => String::new(),
-            (Some((done, total)), _) => oni_i18n::tr!("Automatic modes · {done} of {total}", done = done, total = total),
-            (None, Some((done, total))) => oni_i18n::tr!("Measuring the roll · {done} of {total}", done = done, total = total),
-            (None, None) => String::new(),
-        })
+        let writing = self.prepare.writing.as_ref().map(|(done, total)| (done.load(Ordering::Relaxed), *total));
+        let frames = self.measured_frames();
+        let settled = frames.iter().filter(|f| self.gallery.tiles.made(f)).count();
+        Some(said(writing, self.prepare.laying, self.prepare.progress, (settled, frames.len())))
     }
 
     /// The slider through the roll's measured frames, a tick a frame, its knob on the frame the card shows.
@@ -110,10 +99,10 @@ impl Studio {
     fn panel_foot(&self, cx: &Context<Self>) -> Div {
         let measuring = self.prepare.progress.is_some();
         let words = (if measuring { tr("Stop") } else { tr("Cancel") }, tr("Back"), if measuring { tr("Measuring…") } else { tr("PREPARE ROLL") });
-        let cancel = ds::cap("prepare-cancel", None, words.0, theme::KEYCAP, !self.prepare.writing);
+        let cancel = ds::cap("prepare-cancel", None, words.0, theme::KEYCAP, self.prepare.writing.is_none());
         let cancel = cancel.told(tr("Escape")).on_click(cx.listener(|this, _e, _w, cx| this.roll_cancel(cx)));
         let back = (!measuring).then(|| ds::cap("window-back", None, words.1, theme::KEYCAP, true).on_click(cx.listener(|this, _e, _w, cx| this.window_back(cx))));
-        // The film step's key lies under this one: a double click there laid this step, its second press no measure.
+        // A double click's second press measures nothing: its first laid this step from the film step's key.
         let go = ds::cap("prepare-roll", None, words.2, theme::ACCENT, !measuring && !self.measured_frames().is_empty());
         let go = go.on_click(cx.listener(|this, e: &gpui::ClickEvent, _w, cx| if e.click_count() < 2 { this.prepare_roll(cx) }));
         let widths: Vec<f32> = [Some(words.0), back.is_some().then_some(words.1), Some(words.2)].into_iter().flatten().map(|w| cap_width(cx, w)).collect();
@@ -177,6 +166,18 @@ fn cap_width(cx: &App, legend: &str) -> f32 {
     (words.ceil() + 2.0 * theme::CAP_PAD).max(theme::CAP_HEIGHT)
 }
 
+/// What the status line says of a roll prepared, the first work under way counted: its frames written, its automatic
+/// modes, its measure, else the thumbnails its frames still wait on; nothing once every one stands.
+fn said(writing: Option<(usize, usize)>, laying: Option<(usize, usize)>, measuring: Option<(usize, usize)>, (settled, frames): (usize, usize)) -> String {
+    match (writing, laying, measuring) {
+        (Some((done, total)), ..) => tr!("Writing the roll · {done} of {total}", done = done.min(total), total = total),
+        (None, Some((done, total)), _) => tr!("Automatic modes · {done} of {total}", done = done, total = total),
+        (None, None, Some((done, total))) => tr!("Measuring the roll · {done} of {total}", done = done, total = total),
+        _ if settled < frames => tr!("Loading the roll's thumbnails · {settled} of {total}", settled = settled, total = frames),
+        _ => String::new(),
+    }
+}
+
 /// Whether keys of `widths` take two rows in `room`: each a gap apart, the first two two gaps, as what leaves never reads
 /// as one group with what commits.
 fn stacked(widths: &[f32], room: f32) -> bool {
@@ -185,7 +186,17 @@ fn stacked(widths: &[f32], room: f32) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::stacked;
+    use super::{said, stacked};
+
+    /// The writing counts before all, then the modes, the measure, the thumbnails; twin: every thumbnail made says nothing.
+    #[test]
+    fn the_status_says_the_first_work_under_way_counted() {
+        assert_eq!(said(Some((12, 10)), Some((3, 10)), Some((10, 10)), (0, 10)), "Writing the roll · 10 of 10", "a count never passes its total");
+        assert_eq!(said(None, Some((3, 10)), Some((10, 10)), (0, 10)), "Automatic modes · 3 of 10");
+        assert_eq!(said(None, None, Some((4, 10)), (0, 10)), "Measuring the roll · 4 of 10");
+        assert_eq!(said(None, None, None, (7, 10)), "Loading the roll's thumbnails · 7 of 10");
+        assert_eq!(said(None, None, None, (10, 10)), "");
+    }
 
     /// Three keys fitting the room stay on one row; twin: a commit a point too wide takes the second row.
     #[test]

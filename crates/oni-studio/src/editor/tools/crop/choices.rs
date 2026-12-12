@@ -8,7 +8,7 @@ use gpui::{AnyElement, Context, div, prelude::*};
 use oni_core::Command;
 use oni_i18n::tr;
 use oni_settings::frame::{AspectRatio, Geometry};
-use oni_settings::geometry::Driving;
+use oni_settings::geometry::{Driving, Framing};
 
 const RATIOS: [(&str, Option<AspectRatio>); 6] = [
     (oni_i18n::marked("Free"), None),
@@ -65,6 +65,12 @@ impl Choice {
     }
 }
 
+/// The framing the hand chose on another photo than `open`, which Crop hands a frame not already cut to it.
+fn handed(remembered: Option<&(Framing, String)>, open: &str, g: &Geometry) -> Option<Framing> {
+    let other = remembered.filter(|(_, on)| on != open).map(|(f, _)| *f);
+    other.filter(|f| (g.ratio, g.portrait) != (Some(f.ratio), f.portrait))
+}
+
 /// A ratio or an orientation chosen: the frame cut to it about its centre and fitted inside the photo.
 fn cut(g: &mut Geometry, scan: (f64, f64), change: impl FnOnce(&mut Geometry)) {
     change(g);
@@ -78,9 +84,22 @@ impl Studio {
         let Some(scan) = self.scan(cx) else { return };
         let mut next = self.settings().clone();
         next.geometry = choice.laid(next.geometry, scan);
+        if matches!(choice, Choice::Ratio(_) | Choice::Vertical) {
+            self.editor.crop.remembered = Framing::new(next.geometry.ratio, next.geometry.portrait).map(|f| (f, self.path().to_string()));
+        }
         if next != *self.settings() {
             self.command(Command::Write(Box::new(next)), cx);
         }
+    }
+
+    /// Crop opened: the ratio the hand last chose on another photo cut on this one, one step its Cancel takes back.
+    pub fn adopt_framing(&mut self, cx: &mut Context<Self>) {
+        // Cut on this photo's own scan alone, never on the photo left on the canvas while its render comes.
+        let Some(scan) = self.canvas.read(cx).shown.as_ref().filter(|l| l.path == self.path()).map(|l| l.scan) else { return };
+        let Some(framing) = handed(self.editor.crop.remembered.as_ref(), self.path(), &self.settings().geometry) else { return };
+        let mut next = self.settings().clone();
+        next.geometry.adopt(framing, scan);
+        self.command(Command::Write(Box::new(next)), cx);
     }
 
     /// Aspect Ratio: the ratios as tabs, and Vertical's switch where the ratio stands either way, as a square does not.
@@ -90,7 +109,9 @@ impl Studio {
         let ratios = RATIOS.iter().map(|&(label, r)| ds::segment(format!("crop-ratio-{label}"), tr(label), g.ratio == r).on_click(press(Choice::Ratio(r))));
         let orientable = g.ratio.is_some_and(|r| r != AspectRatio::Square);
         let vertical = orientable.then(|| ds::switch("crop-vertical", tr("Vertical"), g.portrait).on_click(press(Choice::Vertical)));
-        let body = div().flex().flex_col().gap(px(theme::SPACE_SM)).child(ds::segmented().children(ratios)).children(vertical);
+        let (live, taken) = (vec![true; RATIOS.len()], RATIOS.iter().position(|&(_, r)| g.ratio == r));
+        let ratios = self.keyed(ds::segmented().children(ratios), "crop-ratio-tabs", live, taken, |this, i, _w, cx| this.choose_crop(Choice::Ratio(RATIOS[i].1), cx), cx);
+        let body = div().flex().flex_col().gap(px(theme::SPACE_SM)).child(ratios).children(vertical);
         self.own_block(oni_i18n::marked("Aspect Ratio"), "crop", None, body, cx)
     }
 
@@ -128,6 +149,17 @@ mod tests {
         // Twin: Free lays no ratio, and a label no choice holds names none.
         assert_eq!(Choice::Ratio(None).laid(four, SCAN).ratio, None);
         assert_eq!(Choice::of("2:1"), None);
+    }
+
+    #[test]
+    fn a_ratio_chosen_is_handed_to_another_photo_not_already_cut_to_it() {
+        let three = (Framing { ratio: AspectRatio::ThreeTwo, portrait: true }, "A.NEF".to_string());
+        let g = Geometry::default();
+        assert_eq!(handed(Some(&three), "B.NEF", &g), Some(three.0));
+        // Twins: the photo it was chosen on, and a frame already cut to it, take nothing.
+        assert_eq!(handed(Some(&three), "A.NEF", &g), None);
+        let cut = Geometry { ratio: Some(AspectRatio::ThreeTwo), portrait: true, ..g };
+        assert_eq!(handed(Some(&three), "B.NEF", &cut), None);
     }
 
     #[test]

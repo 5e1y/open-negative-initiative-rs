@@ -47,7 +47,7 @@ impl Studio {
         }
         let head = div().flex().items_center().gap(px(theme::SPACE_SM)).pb(px(theme::SPACE_SM)).child(ds::title(tr("My Kit")).flex_1());
         let credit = mark(&format!("{place}-credit"), (theme::TLDB_MARK_HEAD, theme::LABEL_SIZE), Some(tr("provided by")), cx);
-        let search = (!in_sheet).then(|| ds::button("kit-search", tr("Search Gear"), theme::KEYCAP, true).on_click(cx.listener(|s, _e, w, cx| s.kit_open_search(0, w, cx))));
+        let search = (!in_sheet).then(|| ds::button_glyph("kit-search", "search", tr("Search Gear"), theme::KEYCAP, true).on_click(cx.listener(|s, _e, w, cx| s.kit_open_search(0, w, cx))));
         let top = div().flex().flex_col().gap(px(theme::SPACE_SM)).p(px(theme::SPACE_MD)).child(head.child(credit)).children(search);
         let note = self.kit_caution().map(|note| div().px(px(theme::SPACE_MD)).pb(px(theme::SPACE_MD)).child(note));
         let bodies = self.pieces(Kind::Camera, in_sheet, cx).child(geom::probe(format!("{place}-bodies")));

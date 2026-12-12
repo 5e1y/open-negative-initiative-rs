@@ -20,6 +20,8 @@ pub struct Crop {
     pub copied_window: Option<oni_settings::cg::Rect>,
     /// Where the hand took Straighten's dial and the angle it held then.
     pub dial: Option<(gpui::Pixels, f32)>,
+    /// The ratio and its way up the hand last chose, and the photo it chose them on.
+    pub remembered: Option<(oni_settings::geometry::Framing, String)>,
 }
 
 impl Studio {
@@ -27,6 +29,7 @@ impl Studio {
     /// Mirror and the measuring window.
     pub fn crop_pane(&self, cx: &Context<Self>) -> Div {
         let params = oni_params::blocks(Tab::Crop).into_iter().filter_map(|b| self.block(Tab::Crop, b, cx));
-        div().flex().flex_col().child(self.crop_board(cx)).child(self.ratio_block(cx)).children(params).child(self.turns_block(cx)).child(self.window_block(cx))
+        let blocks = [self.crop_board(cx).into_any_element(), self.ratio_block(cx)].into_iter().chain(params).chain([self.turns_block(cx), self.window_block(cx)]);
+        div().flex().flex_col().children(crate::editor::panel::ruled(blocks))
     }
 }

@@ -38,7 +38,15 @@ impl Studio {
         // While a reading is under way the keys keep their words, faded and deaf to the hand.
         let busy = self.editor.reading.is_some();
         let veil = busy.then(|| div().absolute().inset_0().block_mouse_except_scroll());
-        let row = ds::segmented().children(keys).when(busy, |r| r.opacity(theme::DISABLED)).children(veil);
+        let (live, taken) = (vec![!busy; p.automations.len()], p.automations.iter().position(|a| a.shown(s)));
+        let pick = move |this: &mut Studio, i: usize, window: &mut gpui::Window, cx: &mut Context<Studio>| {
+            let a: &'static dyn Automation = &*p.automations[i];
+            if this.editor.reading.is_none() && !this.balance_several(a.id(), window, cx) {
+                this.automate(a, cx);
+            }
+        };
+        let row = self.keyed(ds::segmented().children(keys), format!("auto-{}-tabs", p.id), live, taken, pick, cx);
+        let row = row.when(busy, |r| r.opacity(theme::DISABLED)).children(veil);
         let label = div().flex_1().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(super::text(p.label));
         let balance = p.id == "colour.auto-balance";
         let default = balance.then(|| {

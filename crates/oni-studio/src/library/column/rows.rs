@@ -223,7 +223,7 @@ impl Studio {
         }
     }
 
-    /// A right click on a row: its tree's menu for it.
+    /// A right click on a row, a ⌃-click on a Mac: its tree's menu for it.
     fn tree_menu(&mut self, which: Which, i: usize, e: &MouseDownEvent, cx: &mut Context<Self>) {
         match which {
             Which::Archive => self.archive_menu(i, e, cx),

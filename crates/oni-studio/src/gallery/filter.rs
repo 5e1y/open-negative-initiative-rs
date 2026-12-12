@@ -1,5 +1,6 @@
 //! The gallery's one filter: a menu in three parts, the medals, then the bodies and the lenses the folder's
-//! photos were shot with, one pick a part under All Photos; the tiles, the arrows, ⌘A and the walk follow what it keeps.
+//! photos were shot with, one pick a part under All Photos, the projects' its medals alone; the tiles, the arrows, ⌘A
+//! and the walk follow what it keeps.
 
 use crate::app::popup::{Act, Entry, Popup, Spot};
 use crate::studio::Studio;
@@ -16,6 +17,8 @@ pub enum Pick {
     Medal(Medal),
     Body(String),
     Lens(String),
+    /// The projects' rating line: this medal kept, or every photo, the body and the lens left as they are.
+    Rated(Option<Medal>),
 }
 
 /// The next medal ⌃L lays: none, bronze, silver, gold, then none again, one medal and never a tier above.
@@ -37,6 +40,11 @@ fn medal_word(medal: Medal) -> &'static str {
     }
 }
 
+/// The projects' filter's face beside the layouts' pill, whose words leave it little room: All, or the medal kept.
+pub(crate) fn rating_face(filter: &Filter) -> &'static str {
+    filter.medal.map_or_else(|| tr("All"), medal_word)
+}
+
 /// What the filter keeps: All Photos, else its medal, body and lens one after the other.
 pub(crate) fn face(filter: &Filter) -> String {
     let parts: Vec<String> = [filter.medal.map(|m| medal_word(m).to_string()), filter.body.clone(), filter.lens.clone()].into_iter().flatten().collect();
@@ -52,6 +60,7 @@ pub fn picked(filter: &Filter, pick: Pick) -> Filter {
         Pick::Medal(m) => next.medal = (filter.medal != Some(m)).then_some(m),
         Pick::Body(name) => next.body = (!same(&filter.body, &name)).then_some(name),
         Pick::Lens(name) => next.lens = (!same(&filter.lens, &name)).then_some(name),
+        Pick::Rated(medal) => next.medal = medal,
     }
     next
 }
@@ -86,16 +95,27 @@ impl Studio {
         self.filter_laid(cx);
     }
 
-    /// The selection kept to the photos the filter shows.
+    /// The selection kept to the photos the filter shows, none picked in their place, so Export reaches all it shows; the
+    /// open photo and Prepare's roll stay, as only an opening moves them, and `back` lands on a photo it shows.
     fn filter_laid(&mut self, cx: &mut Context<Self>) {
         let shown = self.shown();
         self.selected.retain(|i| shown.contains(i));
-        if !shown.contains(&self.index) {
+        if self.editing {
+            self.selected.insert(self.index);
+        } else if self.prepare.placing.is_none() && !shown.contains(&self.index) {
             self.index = shown.first().copied().unwrap_or(self.index);
         }
-        if self.selected.is_empty() && !shown.is_empty() {
-            self.selected.insert(self.index);
-        }
+        cx.notify();
+    }
+
+    /// The projects' filter's menu under its pill: All Photos, then the three medals, the one kept checked; the bodies
+    /// and lenses are the archive's folder's, so none is offered beside the projects.
+    pub fn rating_menu(&mut self, spot: Spot, cx: &mut Context<Self>) {
+        let kept = self.gallery.filter.medal;
+        let all = Entry::new(tr("All Photos"), Act::Filter(Pick::Rated(None))).checked(kept.is_none());
+        let medals = [Medal::Gold, Medal::Silver, Medal::Bronze].into_iter().enumerate();
+        let medals = medals.map(|(i, m)| Entry::new(medal_word(m), Act::Filter(Pick::Rated(Some(m)))).checked(kept == Some(m)).medal(i + 1));
+        self.popup = Some(Popup::new(spot, std::iter::once(all).chain(medals).collect(), cx));
         cx.notify();
     }
 
@@ -159,5 +179,20 @@ mod tests {
         // Twin: another body takes its place rather than letting it go.
         assert_eq!(picked(&leica, Pick::Body("Nikon FM2".into())).body.as_deref(), Some("Nikon FM2"));
         assert_eq!(picked(&leica, Pick::All), Filter::default());
+    }
+
+    #[test]
+    fn the_projects_rating_line_lays_its_medal_and_keeps_the_gear() {
+        let leica = Filter { medal: Some(Medal::Gold), body: Some("Leica M6".into()), ..Filter::default() };
+        let silver = picked(&leica, Pick::Rated(Some(Medal::Silver)));
+        assert_eq!((silver.medal, silver.body.as_deref()), (Some(Medal::Silver), Some("Leica M6")));
+        let again = picked(&silver, Pick::Rated(Some(Medal::Silver)));
+        assert_eq!(again.medal, Some(Medal::Silver), "the medal kept picked again stays, as a select's line does");
+        let all = picked(&leica, Pick::Rated(None));
+        assert_eq!((all.medal, all.body.as_deref()), (None, Some("Leica M6")), "All Photos lets the medal go alone");
+        // Twin: the archive's All Photos lets every part go.
+        assert_eq!(picked(&leica, Pick::All).body, None);
+        assert_eq!(super::rating_face(&silver), "Silver");
+        assert_eq!(super::rating_face(&all), "All");
     }
 }

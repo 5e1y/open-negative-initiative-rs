@@ -153,6 +153,12 @@ impl Popup {
         self.entries.iter().map(|e| e.line.words.to_string()).collect()
     }
 
+    /// Each line as a check reads it: its words, its glyph, whether a rule stands above it and whether it is in reach.
+    pub fn lines_state(&self) -> serde_json::Value {
+        let line = |e: &Entry| serde_json::json!({ "words": e.line.words.to_string(), "glyph": e.line.glyph, "rule": e.line.rule, "live": !e.line.off });
+        serde_json::Value::Array(self.entries.iter().map(line).collect())
+    }
+
     /// The submenu shown, its opener's lines.
     pub(crate) fn sub(&self) -> Option<&[Entry]> {
         self.open.and_then(|o| self.entries.get(o)).map(|e| e.sub.as_slice()).filter(|s| !s.is_empty())
@@ -234,7 +240,7 @@ impl Studio {
             Act::RemovePreset(i) => self.remove_export_preset(i, cx),
             Act::Line(i, choice) => self.line_typed(i, &choice, cx),
             Act::NewRoll => self.ask_new_roll(window, cx),
-            Act::Ungroup => self.ungroup(cx),
+            Act::Ungroup => self.ungroup(self.targets(), cx),
             Act::NewProject => self.new_project_named(false, window, cx),
             Act::AddTo | Act::Heading => {}
             Act::AddToProject(i) => self.add_to_project(i, cx),

@@ -34,9 +34,9 @@ pub fn chosen(flat: &FlatField) -> MaskLine {
     }
 }
 
-/// The shipped mask, none yet chosen, or a loaded one.
+/// The shipped mask, none yet chosen, or a loaded one, laid at once so no other is kept for the switch.
 pub fn chose(flat: &FlatField, line: MaskLine) -> FlatField {
-    let mut next = flat.clone();
+    let mut next = FlatField { kept: None, ..flat.clone() };
     match line {
         MaskLine::Shipped => next.mask = FlatFieldMask::ValoiEasy35V1,
         MaskLine::None => {
@@ -51,17 +51,14 @@ pub fn chose(flat: &FlatField, line: MaskLine) -> FlatField {
     next
 }
 
-/// On takes a custom mask yet to be chosen at the whole amount; off keeps the rest.
+/// The switch alone: off lays no mask and keeps the one laid, the shipped one included, on lays it again, a loaded one
+/// by its id or one yet to choose where none was kept; the amount and colour stay as dialled.
 pub fn toggled(flat: &FlatField, on: bool) -> FlatField {
-    let mut next = flat.clone();
-    if on {
-        next.mask = FlatFieldMask::Custom;
-        next.custom = None;
-        next.amount = FlatField::default().amount;
-    } else {
-        next.mask = FlatFieldMask::None;
+    match (on, flat.mask) {
+        (false, FlatFieldMask::None) | (true, FlatFieldMask::ValoiEasy35V1 | FlatFieldMask::Custom) => flat.clone(),
+        (false, laid) => FlatField { mask: FlatFieldMask::None, kept: Some(laid), ..flat.clone() },
+        (true, FlatFieldMask::None) => FlatField { mask: flat.kept.unwrap_or(FlatFieldMask::Custom), kept: None, ..flat.clone() },
     }
-    next
 }
 
 /// The mask's decode, through the photographs' own path and the reading its sidecar asks for.
@@ -76,13 +73,40 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_toggle_takes_a_mask_to_choose_at_the_whole_amount_and_off_keeps_the_rest() {
-        let dialled = FlatField { mask: FlatFieldMask::ValoiEasy35V1, custom: Some("abc".into()), amount: 0.4, temperature: 0.3, tint: -0.2 };
-        let on = toggled(&dialled, true);
-        assert_eq!((on.mask, on.custom.as_deref(), on.amount), (FlatFieldMask::Custom, None, 1.0));
-        assert_eq!((on.temperature, on.tint), (0.3, -0.2), "the colour stays as the hand left it");
+    fn off_keeps_the_mask_chosen_and_on_lays_it_again_as_it_was() {
+        let dialled = FlatField { mask: FlatFieldMask::Custom, custom: Some("abc".into()), amount: 0.4, temperature: 0.3, tint: -0.2, kept: None };
         let off = toggled(&dialled, false);
-        assert_eq!(off, FlatField { mask: FlatFieldMask::None, ..dialled.clone() }, "twin: off touches nothing else");
+        let kept = FlatField { mask: FlatFieldMask::None, kept: Some(FlatFieldMask::Custom), ..dialled.clone() };
+        assert_eq!(off, kept, "off touches nothing but the switch, the mask laid kept");
+        assert!(off.is_neutral(), "off renders no mask");
+        assert_eq!(toggled(&off, true), dialled, "on lays the mask kept, its amount and colour with it");
+        assert_eq!(chosen(&toggled(&off, true)), MaskLine::Custom("abc".into()));
+        // Twin: the mask forgotten on the way back, its id and amount dropped, is not what on lays.
+        let forgotten = FlatField { custom: None, amount: 1.0, ..dialled.clone() };
+        assert_ne!(toggled(&off, true), forgotten);
+        let never = toggled(&FlatField::default(), true);
+        assert_eq!((never.mask, never.custom.as_deref()), (FlatFieldMask::Custom, None), "with none kept, one is yet to choose");
+        let shipped = FlatField { mask: FlatFieldMask::ValoiEasy35V1, ..dialled.clone() };
+        assert_eq!(toggled(&shipped, true), shipped, "on over a mask laid changes nothing");
+        assert_eq!(toggled(&toggled(&off, false), true), dialled, "off twice keeps the mask laid");
+    }
+
+    /// The shipped mask, which the picker offers only while it is laid, comes back on as it went off, through the stored
+    /// form too; twin: a choice lays its own mask and keeps none for the switch.
+    #[test]
+    fn the_shipped_mask_switched_off_is_laid_again_on_even_stored() {
+        let shipped = FlatField { mask: FlatFieldMask::ValoiEasy35V1, custom: Some("abc".into()), amount: 0.6, ..FlatField::default() };
+        let off = toggled(&shipped, false);
+        assert!(off.is_neutral() && !mask_options(&off, &[]).iter().any(|(l, _)| *l == MaskLine::Shipped), "off lays and offers no shipped mask");
+        let stored: FlatField = serde_json::from_value(serde_json::to_value(&off).unwrap()).unwrap();
+        assert_eq!(serde_json::to_value(&off).unwrap()["kept"], "Valoi Easy35 V1");
+        assert_eq!(toggled(&stored, true), shipped, "on lays the shipped mask again, not the loaded one its id names");
+        assert_ne!(toggled(&stored, true).mask, FlatFieldMask::Custom);
+        let read: FlatField = serde_json::from_str(r#"{"mask": "None", "custom": "abc", "amount": 1.0, "temperature": 0.0, "tint": 0.0}"#).unwrap();
+        assert_eq!((toggled(&read, true).mask, chosen(&toggled(&read, true))), (FlatFieldMask::Custom, MaskLine::Custom("abc".into())), "an earlier off keeps its id");
+        let picked = chose(&off, MaskLine::Custom("rig".into()));
+        assert_eq!((picked.mask, picked.kept), (FlatFieldMask::Custom, None));
+        assert_eq!(toggled(&toggled(&picked, false), true), picked, "the mask picked is the one the switch lays again");
     }
 
     #[test]

@@ -33,14 +33,14 @@
 //! load <file>` loads an ICC profile as Load a Profile… does, `export-set answer <file, folder or none>` answers the
 //! panel the export's key asked. `wrapped 0` opens WRAPPED, `wrapped <n>` moves it
 //! n scenes, `wrapped-clock <ms>` holds its clock that long after its last move (`run` lets it go).
-//! `click <probe> <x> <y> [n]` clicks the element probed under that name, at fractions of it, the n-th of a run. `welcome`
+//! `click <probe> <x> <y> [n] [shift] [cmd] [ctrl]` clicks the element probed under that name, at fractions of it, the n-th of a run. `welcome`
 //! opens the welcome, its gifts wrapped. `presets` opens Edit Presets…, `preset-name <name>` names the preset
 //! saved or picked, `log` shows the Diagnostic Log. `nav <folder name>` presses the library column's row of that name
 //! (`library` its heading) and `nav-fold <folder name>` its chevron. `mouse <x> <y> <x2> <y2>` drags a press
 //! across the canvas, in fractions of it, through the system's own mouse events, and `viewport` writes the
 //! canvas's viewport to stderr. `hold-on <probe> <x0> <y0> <x1> <y1>` presses and drags as `drag-on` without letting
 //! go, and `let-go` lets the button go where the pointer is.
-//! `tap <i> [shift] [cmd]` presses photo `i`'s tile with those keys held.
+//! `tap <i> [shift] [cmd] [ctrl]` presses photo `i`'s tile with those keys held.
 
 use std::path::PathBuf;
 
@@ -58,7 +58,7 @@ pub enum Step {
     Sweep(String, f32, f32, u32),
     Export(PathBuf),
     Select(Vec<usize>),
-    /// A press on photo `i`'s tile as the hand's, held with ⇧ (`shift`) or ⌘ (`cmd`).
+    /// A press on photo `i`'s tile as the hand's, held with ⇧ (`shift`), ⌘ (`cmd`) or ⌃ (`ctrl`).
     Tap(usize, gpui::Modifiers),
     Tab(oni_params::Tab),
     Frame(i32, f32, f32),
@@ -125,8 +125,9 @@ pub enum Step {
     Presets,
     Log,
     PresetName(String),
-    /// A press on the element probed as the name, at fractions of its size, the system counting it the click'th.
-    Click(String, (f32, f32), usize),
+    /// A press on the element probed as the name, at fractions of its size, the system counting it the click'th, with
+    /// those keys held.
+    Click(String, (f32, f32), usize, gpui::Modifiers),
     /// A press on the element probed as the name, dragged between two fractions of its size.
     DragOn(String, (f32, f32), (f32, f32)),
     /// The same press dragged, held there until a `LetGo`.
@@ -193,6 +194,11 @@ pub fn asked() -> Vec<Step> {
     steps
 }
 
+/// The keys a press holds, named after it: `shift`, `cmd`, `ctrl`.
+fn held(keys: &[&str]) -> gpui::Modifiers {
+    gpui::Modifiers { shift: keys.contains(&"shift"), platform: keys.contains(&"cmd"), control: keys.contains(&"ctrl"), ..Default::default() }
+}
+
 fn read(text: &str) -> Option<Step> {
     let words: Vec<&str> = text.split_whitespace().collect();
     let number = |i: usize| words.get(i).and_then(|w| w.parse::<f32>().ok());
@@ -209,7 +215,7 @@ fn read(text: &str) -> Option<Step> {
         ["sweep", id, _, _, n] => number(2).zip(number(3)).zip(n.parse().ok()).map(|((a, b), n)| Step::Sweep(id.to_string(), a, b, n)),
         ["export", to] => Some(Step::Export(PathBuf::from(to))),
         ["select", ..] => Some(Step::Select(words[1..].iter().filter_map(|w| w.parse().ok()).collect())),
-        ["tap", i, held @ ..] => i.parse().ok().map(|i| Step::Tap(i, gpui::Modifiers { shift: held.contains(&"shift"), platform: held.contains(&"cmd"), ..Default::default() })),
+        ["tap", i, keys @ ..] => i.parse().ok().map(|i| Step::Tap(i, held(keys))),
         ["tab", name] => oni_params::Tab::ALL.into_iter().find(|t| t.name().eq_ignore_ascii_case(name)).map(Step::Tab),
         ["frame", h, _, _] => h.parse().ok().zip(number(2).zip(number(3))).map(|(h, (dx, dy))| Step::Frame(h, dx, dy)),
         ["choose", ..] => Some(Step::Choose(words[1..].join(" "))),
@@ -259,8 +265,11 @@ fn read(text: &str) -> Option<Step> {
             n.map(|n| Step::HoldOn(name.to_string(), (n[0], n[1]), (n[2], n[3])))
         }
         ["let-go"] => Some(Step::LetGo),
-        ["click", name, x, y] => x.parse().ok().zip(y.parse().ok()).map(|at| Step::Click(name.to_string(), at, 1)),
-        ["click", name, x, y, n] => x.parse().ok().zip(y.parse().ok()).zip(n.parse().ok()).map(|(at, n)| Step::Click(name.to_string(), at, n)),
+        ["click", name, x, y] => x.parse().ok().zip(y.parse().ok()).map(|at| Step::Click(name.to_string(), at, 1, gpui::Modifiers::default())),
+        ["click", name, x, y, n, keys @ ..] => {
+            let at = x.parse().ok().zip(y.parse().ok());
+            at.zip(n.parse().ok()).map(|(at, n)| Step::Click(name.to_string(), at, n, held(keys)))
+        }
         ["hover", name, x, y] => x.parse().ok().zip(y.parse().ok()).map(|at| Step::Hover(name.to_string(), at)),
         ["export-set", name, value @ ..] => Some(Step::ExportSet(name.to_string(), value.join(" "))),
         ["stroke", key] => Some(Step::Stroke(key.to_string(), 1)),

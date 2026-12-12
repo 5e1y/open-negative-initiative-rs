@@ -171,7 +171,7 @@ impl Studio {
     }
 
     fn export_help(&self) -> String {
-        let (n, chord) = (self.targets().len(), format!("{}E", keys().command));
+        let (n, chord) = (self.export_reach().len(), format!("{}E", keys().command));
         let words = if n > 1 { tr("Export {} photos ({})").replacen("{}", &n.to_string(), 1) } else { tr("Export ({})").to_string() };
         words.replacen("{}", &chord, 1)
     }
@@ -223,9 +223,9 @@ impl Studio {
     }
 
     /// The roll's steps while it is prepared, the history at their head past a rule: its film type, done, and its window,
-    /// shown; out of reach while it measures.
+    /// shown; out of reach while it measures or writes, or under a sheet; ← and → walk them as a tab row's.
     fn step_keys(&self, fold: Fold, cx: &Context<Self>) -> Div {
-        let free = self.live(self.prepare.progress.is_none());
+        let free = self.live(!self.prepare.busy());
         // The window is the step on screen, the film type behind it, done.
         const WINDOW: usize = 2;
         let step = |n: usize, words: &str| {
@@ -233,7 +233,9 @@ impl Studio {
             tab.w(px(theme::STEP_TAB)).flex_none()
         };
         let film = step(1, tr("Film Type")).when(free, |t| t.on_click(cx.listener(|this, _e, _w, cx| this.window_back(cx))));
-        let tabs = crate::ds::segmented().flex_none().child(held(film)).child(held(step(WINDOW, tr("Window"))));
+        let hollow = crate::ds::segmented().flex_none().child(held(film)).child(held(step(WINDOW, tr("Window"))));
+        let back = std::rc::Rc::new(cx.listener(|this, i: &usize, _w, cx| if *i + 1 < WINDOW { this.window_back(cx) }));
+        let tabs = crate::ds::tabs::keyed(hollow, "steps", vec![free; WINDOW], Some(WINDOW - 1), back).flex_none();
         let rule = (fold == Fold::Whole).then(|| div().flex().child(rule()).child(gap()));
         div().flex().items_center().flex_none().child(self.history_keys(fold, cx)).child(gap()).children(rule).child(tabs)
     }
@@ -304,12 +306,13 @@ impl Studio {
         let face = if !first && !tool { theme::ACCENT } else { theme::KEYCAP };
         let free = self.live(self.exportable());
         let key = cap("export", Some("share-ios"), tr("Export"), face, free).w(px(theme::EXPORT_WIDTH)).text_ellipsis().told(self.export_help());
-        held(key.when(free, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.toggle_export_sheet(cx))))).into_any_element()
+        held(key.when(free, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.export_pressed(false, cx))))).into_any_element()
     }
 
-    /// Something to export: the open photo, or the gallery's selection; else Add Folder takes the accent.
+    /// Something to export: the open photo, the gallery's selection, the sheet's own, or with none picked the photos the
+    /// gallery's filter shows (`export_reach`).
     fn exportable(&self) -> bool {
-        !self.paths.is_empty() && (self.editing || !self.selected.is_empty())
+        !self.paths.is_empty() && !self.export_reach().is_empty()
     }
 
     /// ⌘A from the editor: every photo of the roll shown together, as film; pressed again, the open photo alone.

@@ -1,4 +1,4 @@
-//! The grid's picks: a press with ⌘ or ⇧; the arrows walking its cells and rows band by band, ⇧ selecting the run from
+//! The grid's picks: a press with the command key (⌘ on a Mac, Ctrl elsewhere) or ⇧; the arrows walking its cells and rows band by band, ⇧ selecting the run from
 //! the anchor to the tile reached, each step scrolled into view; Return opens the tile the keys stand on; ⌘A completes
 //! the bands the selection touches, or every photo a filter shows.
 

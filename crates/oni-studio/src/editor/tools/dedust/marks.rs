@@ -38,7 +38,7 @@ impl Studio {
     /// Each correction's ring over the box its stroke spans and its number off the ring's top right; the one under
     /// the hand alone while a tile holds it.
     pub fn correction_marks(&self, cx: &Context<Self>) -> Vec<AnyElement> {
-        let (Some((full, _, backing)), Some(scan)) = (self.frame(cx).filter(|_| self.editor.tab == oni_params::Tab::Dedust), self.scan(cx)) else {
+        let (Some((full, _, backing)), Some(scan)) = (self.dust_frame(cx), self.scan(cx)) else {
             return Vec::new();
         };
         let Some((x, y, w, h)) = self.canvas.read(cx).shown.as_ref().map(|l| l.placed) else { return Vec::new() };

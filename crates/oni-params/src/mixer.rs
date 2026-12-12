@@ -207,11 +207,10 @@ pub fn with_value(s: &PipelineSettings, band: Band, field: usize, v: f32) -> Pip
     with_band(s, band, h, sat, l)
 }
 
-/// A `−` or `+` key: three steps of the field's travel.
-pub fn nudged(s: &PipelineSettings, band: Band, field: usize, up: bool) -> PipelineSettings {
-    let (low, high) = range(field, band);
-    let by = 3.0 * Spectrogram::DEFAULT_STEP * (high - low) * if up { 1.0 } else { -1.0 };
-    with_value(s, band, field, (value(s, band, field) + by).clamp(low, high))
+/// The band's `field` moved `by` units of its readout's last digit, a degree of hue or a percent, from where it shows.
+pub fn stepped(s: &PipelineSettings, band: Band, field: usize, by: i32) -> PipelineSettings {
+    let ((low, high), unit) = (range(field, band), if field == 0 { 1.0 } else { 0.01 });
+    with_value(s, band, field, (((value(s, band, field) / unit).round() + by as f32) * unit).clamp(low, high))
 }
 
 /// The hue in degrees, the others in percent, signed.
@@ -263,10 +262,14 @@ mod tests {
         let s = slid(&PipelineSettings::default(), Band::Purple, 1, 0.75);
         assert!((value(&s, Band::Purple, 1) - 0.5).abs() < 1e-6 && (place(&s, Band::Purple, 1) - 0.75).abs() < 1e-6);
         assert_eq!(readout(1, 0.5), "+50%");
-        let up = nudged(&s, Band::Purple, 2, true);
-        assert!((value(&up, Band::Purple, 2) - 0.12).abs() < 1e-6);
-        // Twin: a nudge down from the floor stays on it.
+        let up = stepped(&s, Band::Purple, 2, 3);
+        assert!((value(&up, Band::Purple, 2) - 0.03).abs() < 1e-6, "three units of a percent");
+        let half = slid(&s, Band::Purple, 0, 0.5);
+        let turned = stepped(&half, Band::Purple, 0, -3);
+        assert_eq!(value(&turned, Band::Purple, 0), value(&half, Band::Purple, 0).round() - 3.0, "three degrees of hue");
+        // Twins: a step down from the floor stays on it, and a step is no share of the travel.
         let floor = slid(&s, Band::Purple, 2, 0.0);
-        assert_eq!(value(&nudged(&floor, Band::Purple, 2, false), Band::Purple, 2), -1.0);
+        assert_eq!(value(&stepped(&floor, Band::Purple, 2, -3), Band::Purple, 2), -1.0);
+        assert!((value(&up, Band::Purple, 2) - 0.12).abs() > 1e-3);
     }
 }

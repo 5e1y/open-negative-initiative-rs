@@ -7,7 +7,7 @@ use crate::ds::dropdown::{Chosen, Closed, Dropped, dropdown};
 use crate::ds::menu::Line;
 use crate::app::settings::switch;
 use crate::studio::Studio;
-use crate::ds::theme::{self, px};
+use crate::ds::theme::{self, c, px};
 use gpui::{AnyElement, Context, FontWeight, KeyDownEvent, MouseDownEvent, PathPromptOptions, Window, anchored, deferred, div, point, prelude::*};
 use std::rc::Rc;
 use oni_engine::export_card::{LAST_PROFILE, PROOF_COLOUR_ONLY, user_profiles};
@@ -201,7 +201,9 @@ impl Studio {
         }));
         // Side by side across the column, each on a line of its own once their words no longer fit beside each other.
         let keys = div().flex().flex_wrap().gap(px(theme::SPACE_SM)).children([load, papers].map(|k| k.flex_grow_1().whitespace_nowrap()));
-        let field = ds::field(tr("Profile"), picker, "");
+        // A field's label as every form sets it, in the secondary ink at a label's weight.
+        let label = div().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(tr("Profile"));
+        let field = div().flex().flex_col().gap(px(theme::SPACE_XS)).child(label).child(picker);
         Some(div().flex().flex_col().gap(px(theme::SPACE_MD)).child(field).children(only).child(keys).into_any_element())
     }
 

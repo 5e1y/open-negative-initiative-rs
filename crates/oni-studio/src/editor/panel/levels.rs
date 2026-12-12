@@ -76,7 +76,8 @@ impl Studio {
             cell.child(div().text_color(c(theme::TEXT_SECONDARY)).child(tr(name))).child(div().text_color(c(theme::TEXT)).child(value))
         });
         let lane = div().flex().flex_col().gap(px(theme::SPACE_XXS)).child(screen).child(self.levels_track(xs, cx));
-        let body = div().px(px(theme::KNOB_WIDTH / 2.0)).flex().flex_col().gap(px(theme::SPACE_SM)).child(ds::segmented().children(tabs)).child(lane);
+        let tabs = self.keyed(ds::segmented().children(tabs), "levels-tabs", vec![true; 3], Some(self.editor.panel.levels.tab), |this, i, _w, cx| this.levels_tab(i, cx), cx);
+        let body = div().px(px(theme::KNOB_WIDTH / 2.0)).flex().flex_col().gap(px(theme::SPACE_SM)).child(tabs).child(lane);
         let body = body.child(div().flex().gap(px(theme::SPACE_XXS)).children(readouts)).children(self.low_precision().then(badge));
         body.children(moving.then(motion::next_frame)).into_any_element()
     }
