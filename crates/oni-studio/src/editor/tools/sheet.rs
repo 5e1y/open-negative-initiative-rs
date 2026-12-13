@@ -2,9 +2,11 @@
 //! store laying every step on all of them; the canvas renders the sheet as it renders a photo.
 
 use crate::editor::canvas::{Job, Together};
+use crate::editor::reader::Reader;
 use crate::gallery::Moves;
 use crate::studio::Studio;
 use gpui::Context;
+use oni_params::Opening;
 use std::collections::{BTreeSet, HashMap};
 
 /// What the editor keeps of the frames together: each slider's span over them, read once a frame is laid out.
@@ -15,12 +17,12 @@ pub struct Sheet {
 
 impl Studio {
     pub fn together(&self) -> bool {
-        !self.store.together().is_empty()
+        self.store.several()
     }
 
-    /// The status line's words while frames are edited together: how many, the open one included.
+    /// The status line's words while frames are edited together: how many.
     pub fn together_words(&self) -> Option<String> {
-        self.together().then(|| oni_i18n::tr!("{count} frames together", count = self.store.together().len() + 1))
+        self.together().then(|| oni_i18n::tr!("{count} frames together", count = self.store.paths().len()))
     }
 
     /// The frames together whose source the canvas decoded, and how many there are, while some still decode.
@@ -29,12 +31,12 @@ impl Studio {
         (self.together() && done < all).then_some((done, all))
     }
 
-    /// Each slider's span over the frames together, from the open frame's value; none where every frame reads it.
+    /// Each slider's span over the frames together, from the value the panel shows; none where every frame reads it.
     pub fn together_spans(&self) -> HashMap<&'static str, (f32, f32)> {
         if !self.together() {
             return HashMap::new();
         }
-        let (live, open) = (self.store.together_live(), self.settings());
+        let (live, open) = (self.store.frames_live(), self.settings());
         let span = |p: &'static oni_params::Param| {
             let k = p.slider()?;
             let at = k.knob.get(open);
@@ -44,12 +46,12 @@ impl Studio {
         oni_params::all().iter().filter_map(span).collect()
     }
 
-    /// The photos `picked` edited together around the open photo, which stays among them; it alone leaves the sheet. The
-    /// selection says what the canvas shows: while files move or writes wait the store refuses frames, said, nothing laid.
+    /// The photos `picked` open together, the one the hand stands on first so the panel reads it, the rest in the folder's
+    /// order, each new one taking the automations an opening lays and reading those it waits on; that photo alone leaves
+    /// the sheet. The selection says what the canvas shows: while files move or writes wait the store refuses frames.
     pub fn join_selection(&mut self, picked: BTreeSet<usize>, cx: &mut Context<Self>) {
         let open = self.index;
-        let others: Vec<String> = picked.iter().filter(|&&i| i != open).filter_map(|&i| self.paths.get(i).cloned()).collect();
-        if others.is_empty() {
+        if picked.iter().all(|&i| i == open) {
             if self.leave_together(cx) {
                 self.offer();
             }
@@ -59,10 +61,25 @@ impl Studio {
         if self.moving_said(oni_i18n::tr("Sheet")) {
             return cx.notify();
         }
-        if self.store.set_together(others) {
-            self.select(picked.into_iter().chain([open]).collect(), Some(open), open, Moves::NONE);
+        let picked: BTreeSet<usize> = picked.into_iter().chain([open]).filter(|&i| i < self.paths.len()).collect();
+        let order = picked.iter().copied().filter(|&i| i == open).chain(picked.iter().copied().filter(|&i| i != open));
+        let paths: Vec<String> = order.map(|i| self.paths[i].clone()).collect();
+        let mut waiting = Vec::new();
+        let joined = self.store.open_frames(&paths, |path, s| {
+            for a in oni_params::automations() {
+                match a.opening(&Reader, path, s) {
+                    Opening::Lays(next) => *s = next,
+                    Opening::Reads => waiting.push((path.to_string(), a)),
+                    Opening::Stays => {}
+                }
+            }
+        });
+        if joined == oni_core::store::Joined::Joined {
+            self.redraw_written();
+            self.select(picked, Some(open), open, Moves::NONE);
             self.lay_split(None, cx);
             self.editor.viewport.fit();
+            self.read_for_joining(waiting, cx);
             self.offer();
         }
         cx.notify();
@@ -74,7 +91,8 @@ impl Studio {
         self.prepare.landed = None;
         let left = self.together();
         if left {
-            self.store.set_together(Vec::new());
+            self.store.open_frames(&[self.path().to_string()], |_, _| {});
+            self.redraw_written();
             // A sheet is the selection shown together: once left, the photo open is all that is picked.
             self.select_alone(self.index, Moves::NONE);
             self.editor.viewport.fit();
@@ -83,11 +101,12 @@ impl Studio {
         left
     }
 
-    /// The canvas's job while frames are edited together: every frame on the settings it shows, the open one's preview
-    /// included, in the roll's order, each numbered by its place in its folder.
+    /// The canvas's job while frames are edited together: every frame on the settings it shows, the panel's frame on its
+    /// preview, in the folder's order, each numbered by its place in its folder.
     pub fn sheet_job(&self) -> Job {
-        let mut frames = self.store.together_live();
-        frames.push((self.path().to_string(), self.previewed()));
+        let (path, settings) = (self.store.path().unwrap_or_default().to_string(), self.previewed());
+        let mut frames: Vec<(String, oni_settings::PipelineSettings)> =
+            self.store.frames_live().into_iter().map(|(p, s)| if p == path { (p, settings.clone()) } else { (p, s) }).collect();
         let at = |p: &String| self.paths.iter().position(|q| q == p).unwrap_or(usize::MAX);
         frames.sort_by_key(|(p, _)| at(p));
         let paths: Vec<String> = frames.iter().map(|(p, _)| p.clone()).collect();
@@ -98,7 +117,7 @@ impl Studio {
         }
         let numbers = oni_engine::contact::ranks(&paths, &folders);
         let sheet = Some(Together { frames, numbers, compare: self.editor.split.is_some() });
-        let (path, settings, size, viewport, coarse) = (self.path().to_string(), self.previewed(), self.size.get().0, self.editor.viewport, self.editor.gesture.coarse());
+        let (size, viewport, coarse) = (self.size.get().0, self.editor.viewport, self.editor.gesture.coarse());
         Job { path, settings, size, viewport, reference: None, levels: false, loupe: None, coarse, sheet }
     }
 }

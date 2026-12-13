@@ -84,8 +84,8 @@ impl Studio {
         cx.notify();
     }
 
-    /// The photos a gesture reaches, every one alike: a menu's own, else the editor's, the open photo and the frames of
-    /// its sheet in the folder's order, else the gallery's selection.
+    /// The photos a gesture reaches, every one alike: a menu's own, else the editor's, the photos open in the folder's
+    /// order, else the gallery's selection.
     pub fn reach(&self) -> Vec<String> {
         if let Some(scope) = &self.scope {
             return scope.clone();
@@ -93,10 +93,8 @@ impl Studio {
         if !self.editing {
             return self.selected.iter().map(|&i| self.paths[i].clone()).collect();
         }
-        let mut frames: Vec<String> = std::iter::once(self.path().to_string()).chain(self.store.together().iter().cloned()).collect();
-        if frames.len() > 1 {
-            frames.sort_by_key(|p| self.paths.iter().position(|q| q == p));
-        }
+        let mut frames = self.store.paths();
+        frames.sort_by_key(|p| self.paths.iter().position(|q| q == p));
         frames
     }
 

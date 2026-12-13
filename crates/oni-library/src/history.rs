@@ -89,8 +89,8 @@ pub struct History {
     made: u64,
     cursor: usize,
     ceiling: usize,
-    /// The frame, the setting and the time of the edit on top, which an edit continuing it joins.
-    last: Option<(String, Class, f64)>,
+    /// The frames open, the setting and the time of the edit on top, which an edit continuing it joins.
+    last: Option<(Vec<String>, Class, f64)>,
     /// Bumped by every change of the steps or of the state shown among them, which a list of them reads again on.
     revision: u64,
 }
@@ -190,18 +190,16 @@ impl History {
         self.record_with(before, after, label, None, marker, None);
     }
 
-    /// Records an edit of the open frame `path`, with the other frames it wrote; it joins the step on
-    /// top while the same gesture goes on there, never one an undo left, so the past is never rewritten.
-    /// An edit of the open frame, joining the edit on top where it continues it; the mark of the step it laid or
-    /// joined, `None` where it moved nothing.
-    pub fn record_edit(&mut self, path: &str, before: Settings, after: Settings, now: f64) -> Option<u64> {
-        let class = match (before.get(path), after.get(path)) {
-            (Some(was), Some(is)) => Class::between(was, is),
-            _ => Class::Several,
-        };
+    /// Records an edit of the frames open, `selection`, with the other frames it wrote; it joins the edit on top while
+    /// the same gesture goes on over the same frames, never one an undo left, so the past is never rewritten. The mark of
+    /// the step it laid or joined, `None` where it moved nothing.
+    pub fn record_edit<S: AsRef<str>>(&mut self, selection: &[S], before: Settings, after: Settings, now: f64) -> Option<u64> {
+        let mut selection: Vec<String> = selection.iter().map(|p| p.as_ref().to_owned()).collect();
+        selection.sort();
+        let class = Class::of(selection.iter().filter_map(|p| before.get(p).zip(after.get(p))));
         let joins = self.cursor == self.steps.len()
             && class != Class::Several
-            && self.last.as_ref().is_some_and(|(p, c, t)| p == path && *c == class && now - t < COALESCE_WINDOW);
+            && self.last.as_ref().is_some_and(|(p, c, t)| *p == selection && *c == class && now - t < COALESCE_WINDOW);
         if joins {
             let top = self.steps.last_mut().expect("the edit on top");
             for (p, was) in before {
@@ -214,7 +212,7 @@ impl History {
         } else if !self.record_with(&before, &after, "", None, None, None) {
             return None;
         }
-        self.last = Some((path.to_owned(), class, now));
+        self.last = Some((selection, class, now));
         self.kept.last().map(|k| k.mark)
     }
 

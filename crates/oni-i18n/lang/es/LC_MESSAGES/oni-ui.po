@@ -1125,6 +1125,12 @@ msgstr "Un preajuste nunca lleva el recorte, el enderezado, la rotación ni el t
 msgid "A copy never carries the roll's settings, the crop, straightening, rotation or the film type."
 msgstr "Una copia nunca lleva los ajustes del rollo, el recorte, el enderezado, la rotación ni el tipo de película."
 
+#: crates/oni-core/src/store/commands.rs
+msgid "{n} read-only photo was left as it is."
+msgid_plural "{n} read-only photos were left as they are."
+msgstr[0] "{n} foto de solo lectura se ha dejado como estaba."
+msgstr[1] "{n} fotos de solo lectura se han dejado como estaban."
+
 #: crates/oni-core/src/store/oni_trash.rs crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/gallery/trash.rs
 msgid "Move to ONI Trash"
 msgid_plural "Move {n} Photos to ONI Trash"

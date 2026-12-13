@@ -1,5 +1,5 @@
-//! The open frame's settings, the one place a gesture writes them. A notch is one write and
-//! reports the fields it moved; the sidecar stays the truth and is written through `oni-settings`.
+//! The open frames' settings, the one place a gesture writes them: one photo, or several open together, each step laid
+//! on every one alike. A notch reports the fields it moved; the sidecars stay the truth, written through `oni-settings`.
 
 use crate::balance::{self, Measure, Strategy};
 use crate::command::Command;
@@ -28,13 +28,14 @@ mod posting;
 pub use deferred::{Deferred, Mosaic, Rewritten};
 pub use posting::Heard;
 pub use paste::RollPaste;
-pub use together::Joined;
+pub use frames::Joined;
 use deferred::Finish;
 mod undo;
 mod paste;
 mod several;
 mod oni_trash;
-mod together;
+mod frames;
+mod step;
 
 use writes::{Written, gather};
 pub use writes::Writing;
@@ -74,7 +75,7 @@ impl Archive {
 /// What one command did.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Applied {
-    /// The open frame's fields it moved.
+    /// The fields it moved, on any frame open.
     pub changed: FieldSet,
     /// A walk the host performs, the store holding no list of frames.
     pub walk: Option<i8>,
@@ -95,8 +96,8 @@ pub enum PasteCheck {
     AnotherRoll,
 }
 
+/// What a frame opened on.
 struct Open {
-    path: String,
     writable: bool,
     /// What the disk holds, so a write of the same settings is skipped.
     persisted: Option<PipelineSettings>,
@@ -114,11 +115,29 @@ struct Open {
     versions: Vec<oni_settings::Version>,
 }
 
-pub struct EditorStore {
-    open: Option<Open>,
-    settings: PipelineSettings,
-    /// The open frame as its last step left it, where its next step starts.
+/// A photo open, alone or with others: what it opened on, its settings as its last step left them, where its next step
+/// starts, and as they show, the step under way laid.
+struct Frame {
+    path: String,
+    open: Open,
     recorded: PipelineSettings,
+    live: PipelineSettings,
+}
+
+impl Frame {
+    /// Whether a step reaches it: its original in sight and its sidecar one this version writes.
+    fn takes(&self) -> bool {
+        self.open.writable && !self.open.absent
+    }
+}
+
+pub struct EditorStore {
+    /// The photos open, in the order the host gave, each step laid on every one alike; one for a photo alone.
+    frames: Vec<Frame>,
+    /// The step under way, as each frame takes it from its own recorded settings.
+    took: Vec<step::Took>,
+    /// The settings shown with no photo open.
+    blank: PipelineSettings,
     /// The session's one undo history, every frame's steps, in the gallery as in the editor.
     history: History,
     archive: Archive,
@@ -132,8 +151,8 @@ pub struct EditorStore {
     /// Whether the host runs the gesture under way's rewrite off its thread, and the one it parked for it.
     defers: bool,
     parked: Option<Deferred>,
-    /// Frames edited together with the open one, every step laid on them too.
-    together: together::Together,
+    /// The reads of frames to open together asked and answered.
+    joins: frames::Joins,
     measured: HashMap<RollKey, BTreeSet<String>>,
     pending: FieldSet,
     revision: u64,
@@ -161,9 +180,9 @@ pub struct EditorStore {
 impl EditorStore {
     pub fn new(archive: Archive) -> EditorStore {
         EditorStore {
-            open: None,
-            settings: PipelineSettings::default(),
-            recorded: PipelineSettings::default(),
+            frames: Vec::new(),
+            took: Vec::new(),
+            blank: PipelineSettings::default(),
             history: History::default(),
             archive,
             board: Board::default(),
@@ -172,7 +191,7 @@ impl EditorStore {
             deferring: None,
             defers: false,
             parked: None,
-            together: together::Together::default(),
+            joins: frames::Joins::default(),
             measured: HashMap::new(),
             pending: FieldSet::EMPTY,
             revision: 0,
@@ -192,58 +211,94 @@ impl EditorStore {
         self.epoch.elapsed().as_secs_f64()
     }
 
+    /// Shim: the panel's frame's settings (`reference`), shown until the panel shows the selection's mixed values.
     pub fn settings(&self) -> &PipelineSettings {
-        &self.settings
+        self.reference().map_or(&self.blank, |f| &f.live)
     }
 
+    /// Shim: the panel's frame's path.
     pub fn path(&self) -> Option<&str> {
-        self.open.as_ref().map(|o| o.path.as_str())
+        self.reference().map(|f| f.path.as_str())
     }
 
+    /// The photos open, in the order the host gave.
+    pub fn paths(&self) -> Vec<String> {
+        self.frames.iter().map(|f| f.path.clone()).collect()
+    }
+
+    /// Whether more than one photo is open.
+    pub fn several(&self) -> bool {
+        self.frames.len() > 1
+    }
+
+    /// An open photo's settings as they show.
+    pub fn live(&self, path: &str) -> Option<&PipelineSettings> {
+        self.frame(path).map(|f| &f.live)
+    }
+
+    /// Every open photo with its settings as they show, in the order the host gave.
+    pub fn frames_live(&self) -> Vec<(String, PipelineSettings)> {
+        self.frames.iter().map(|f| (f.path.clone(), f.live.clone())).collect()
+    }
+
+    fn frame(&self, path: &str) -> Option<&Frame> {
+        self.frames.iter().find(|f| f.path == path)
+    }
+
+    /// The frame the panel shows and a structured edit is read off: the first open that takes writes, else the first.
+    fn reference(&self) -> Option<&Frame> {
+        self.frames.iter().find(|f| f.takes()).or(self.frames.first())
+    }
+
+    fn is_open(&self, path: &str) -> bool {
+        self.frame(path).is_some()
+    }
+
+    /// Whether an open photo's sidecar takes a write.
     pub fn writable(&self) -> bool {
-        self.open.as_ref().is_some_and(|o| o.writable)
+        self.frames.iter().any(|f| f.open.writable)
     }
 
-    /// The versions the open photo keeps, oldest first.
+    /// Shim: the versions the panel's photo keeps, oldest first.
     pub fn versions(&self) -> &[oni_settings::Version] {
-        self.open.as_ref().map_or(&[], |o| &o.versions)
+        self.reference().map_or(&[], |f| &f.open.versions)
     }
 
-    /// The open photo's versions as the hand left them, written with its settings as they stand over the original it
-    /// opened on (`posting::post_versions`); a photo read-only keeps its own.
+    /// Shim: the panel's photo's versions as the hand left them, written with its settings as they stand over the
+    /// original it opened on (`posting::post_versions`); a photo read-only keeps its own.
     pub fn set_versions(&mut self, versions: Vec<oni_settings::Version>) {
-        if self.open.as_ref().is_some_and(|o| o.writable && !o.absent) {
+        if self.reference().is_some_and(Frame::takes) {
             self.post_versions(versions);
         }
     }
 
-    /// The open frame's settings are those its sidecar holds, written since or read as it opened.
+    /// Every open frame's settings are those its sidecar holds, written since or read as it opened.
     pub fn kept(&self) -> bool {
-        self.open.as_ref().is_some_and(|o| o.writable && o.persisted.as_ref() == Some(&self.settings))
+        !self.frames.is_empty() && self.frames.iter().all(|f| f.open.writable && f.open.persisted.as_ref() == Some(&f.live))
     }
 
-    /// Why the open frame's last write was refused, while none of its later ones is on its way.
+    /// Why an open frame's last write was refused, while none of its later ones is on its way.
     pub fn refused(&self) -> Option<&str> {
-        let open = self.open.as_ref()?;
-        open.refused.as_deref().filter(|_| !sidecar::pending::waits_as(Path::new(&open.path), open.stamp))
+        let waits = |f: &Frame| sidecar::pending::waits_as(Path::new(&f.path), f.open.stamp);
+        self.frames.iter().find_map(|f| f.open.refused.as_deref().filter(|_| !waits(f)))
     }
 
-    /// The open frame's original cannot be seen, so no hand moves its settings.
+    /// No open frame's original can be seen, so no hand moves their settings.
     pub fn inert(&self) -> bool {
-        self.open.as_ref().is_some_and(|o| o.absent)
+        !self.frames.is_empty() && self.frames.iter().all(|f| f.open.absent)
     }
 
-    /// Whether a gesture may change the open frame: its original in sight, its sidecar one this version writes and
-    /// no gesture's frames being rewritten, or the change would show and never be saved, or land before that gesture.
+    /// Whether a gesture may change an open frame: its original in sight, its sidecar one this version writes and no
+    /// gesture's frames being rewritten, or the change would show and never be saved, or land before that gesture.
     pub fn takes_hands(&self) -> bool {
-        self.writable() && !self.inert() && !self.rewriting()
+        self.frames.iter().any(Frame::takes) && !self.rewriting()
     }
 
     /// Why a gesture refused by `takes_hands` changed nothing, in English for the screen to translate.
     pub fn no_hand_why(&self) -> &'static str {
         if self.inert() {
             oni_i18n::marked("Nothing was changed: the open photo's original cannot be found.")
-        } else if !self.writable() {
+        } else if !self.frames.iter().any(Frame::takes) {
             oni_i18n::marked("Nothing was changed: the open photo is read-only.")
         } else {
             oni_i18n::marked("Nothing was changed: the photos are still being written.")

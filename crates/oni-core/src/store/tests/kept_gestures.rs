@@ -207,13 +207,13 @@ fn a_discard_drops_the_open_photo_s_edits_from_the_store_too() {
     }
 }
 
-/// Discarding a frame together's kept edits drops the store's copy of them too: the next step together leaves that frame
-/// until the frames are read again, so it never lays the dropped edits again.
+/// Discarding the kept edits of a frame open with others drops the store's copy of them too: the next step leaves that
+/// frame until it opens again, so it never lays the dropped edits again.
 #[test]
 fn a_discard_drops_a_frame_together_s_edits_from_the_store_too() {
     for writer_alone in [false, true] {
         let (mut store, dir, [_, b, ..], writer, steer) = roll(if writer_alone { "discard-together-twin" } else { "discard-together" });
-        assert!(store.set_together(vec![b.clone()]));
+        assert!(joined(&mut store, std::slice::from_ref(&b)));
         steer.refusing.lock().unwrap().insert(b.clone());
         store.apply_at(Command::Set { knob: Knob::Vignette, value: 0.4 }, 0.0);
         store.flush();

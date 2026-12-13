@@ -112,10 +112,17 @@ impl Studio {
         self.renderer.offer(Job { path, settings, size, viewport, reference, levels: self.levels_wanted(), loupe: self.loupe_wanted(), coarse, sheet: None });
     }
 
+    /// `c` laid on the photos open, what the store refused of it told under its name.
     pub fn command(&mut self, c: Command, cx: &mut Context<Self>) {
         // A medal moves only through the history: a slider's step leaves it, and the sidecar unread.
         let history = matches!(c, Command::Undo | Command::Redo);
+        let title = match c {
+            Command::Undo => oni_i18n::tr("Undo"),
+            Command::Redo => oni_i18n::tr("Redo"),
+            _ => oni_i18n::tr("Edit"),
+        };
         let applied = self.store.apply(c);
+        self.failure_told(title);
         if history {
             self.medal_reread();
         }
@@ -201,7 +208,7 @@ impl Studio {
             for a in oni_params::automations() {
                 match a.opening(&Reader, &path, s) {
                     Opening::Lays(next) => *s = next,
-                    Opening::Reads => waiting.push(a),
+                    Opening::Reads => waiting.push((path.clone(), a)),
                     Opening::Stays => {}
                 }
             }

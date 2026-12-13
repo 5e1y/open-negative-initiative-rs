@@ -111,13 +111,12 @@ impl Studio {
         }
     }
 
-    /// The settings the editor holds and its sidecars may not yet: the open photo's and each frame's edited together.
+    /// The settings the editor holds and its sidecars may not yet: each photo open's.
     pub(crate) fn held_live(&self) -> Vec<(PathBuf, PipelineSettings)> {
         if !self.editing {
             return Vec::new();
         }
-        let together = self.store.together_live().into_iter().map(|(p, s)| (PathBuf::from(p), s));
-        std::iter::once((PathBuf::from(self.path()), self.settings().clone())).chain(together).collect()
+        self.store.frames_live().into_iter().map(|(p, s)| (PathBuf::from(p), s)).collect()
     }
 
     /// The photos the export writes, those the editor holds as it holds them, written to their sidecars first, every other

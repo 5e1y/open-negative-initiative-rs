@@ -159,6 +159,32 @@ fn a_photo_keeps_the_balance_it_took_when_settings_change() {
 }
 
 #[test]
+fn a_photo_never_balanced_opened_with_others_rests_on_settings_balance_as_alone() {
+    use oni_settings::blocks::filter_balance::Auto;
+    let opened = |name: &str, picked: &str| {
+        let root = Root::new(name);
+        let first = warm(&root);
+        for copy in ["B.tif", "C.tif"] {
+            std::fs::copy(&first, root.scans().join(copy)).unwrap();
+        }
+        common::run(&root, &["wait 1500", "prepare digital", "wait 300", "prepare digital", "until prepared 20000", "wait 600"], &[]);
+        assert_eq!(common::sidecar(&root.scans().join("B.tif")).balance_mode, None, "twin: B prepared, never opened, holds no choice");
+        // C holds a choice of its own.
+        let c = root.scans().join("C.tif");
+        let mut own = common::sidecar(&c);
+        own.balance_mode = Some(Auto::Warm);
+        oni_settings::sidecar::write(&own, &c, oni_settings::sidecar::WriteOptions::default()).unwrap();
+        common::run(&root, &["wait 1500", picked, "edit", "until shown 20000", "wait 3000", "back", "wait 600"], &[]);
+        ["A.tif", "B.tif", "C.tif"].map(|n| common::sidecar(&root.scans().join(n)).balance_mode)
+    };
+    let together = opened("balance-opened-together", "select 0 1 2");
+    assert_eq!(together[1], Some(Auto::Soft), "B, never balanced, opened beside A rests on Settings' Auto Soft");
+    assert_eq!(together[2], Some(Auto::Warm), "twin: C keeps the choice it holds");
+    let alone = opened("balance-opened-alone", "select 1");
+    assert_eq!((alone[1], alone[2]), (Some(Auto::Soft), Some(Auto::Warm)), "twin: B opened alone rests on it too");
+}
+
+#[test]
 fn a_levels_handle_moves_its_channel_alone_and_rests_on_a_double_click() {
     use oni_settings::levels::{LevelsChannel, LevelsSet};
     let root = Root::new("levels");

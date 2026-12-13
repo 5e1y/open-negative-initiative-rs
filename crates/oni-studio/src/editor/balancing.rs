@@ -1,5 +1,5 @@
 //! Auto White Balance over several photos: every photo read off the interface thread, the mean of their balances laid on
-//! all as one step, the photos other than the open one rewritten off it too.
+//! all as one step, the photos not open rewritten off it too.
 
 use crate::studio::Studio;
 use gpui::Context;
@@ -39,7 +39,7 @@ impl Studio {
         true
     }
 
-    /// Every target's balance, the reading kept for it or one made here, the open photo on its live settings, the
+    /// Every target's balance, the reading kept for it or one made here, the photos open on their live settings, the
     /// others on their sidecars; laid as one step once all are read.
     pub fn run_balance(&mut self, targets: Vec<String>, strategy: Strategy, auto: Auto, cx: &mut Context<Self>) {
         if self.editor.reading.is_some() || self.store.deferring() {
@@ -51,7 +51,7 @@ impl Studio {
         let counted = run.read.clone();
         self.loading.balance = Some(run);
         cx.notify();
-        let open = (self.path().to_string(), self.settings().clone());
+        let open = self.store.frames_live();
         let (tx, rx) = futures::channel::oneshot::channel();
         let read = targets.clone();
         let _ = std::thread::Builder::new().name("balance".into()).spawn(move || drop(tx.send(found(&read, &open, auto, &counted))));
@@ -102,15 +102,15 @@ impl Studio {
 }
 
 /// Each path's balance as `auto` reads it, `read` counting the photos done; Original reads none, its filters at rest.
-fn found(targets: &[String], (open, live): &(String, oni_settings::PipelineSettings), auto: Auto, read: &AtomicUsize) -> HashMap<String, Outcome> {
+fn found(targets: &[String], open: &[(String, oni_settings::PipelineSettings)], auto: Auto, read: &AtomicUsize) -> HashMap<String, Outcome> {
     let rest = Outcome { reference: None, filters: [0.0; 3] };
     let outcome = |path: &String| {
         if auto == Auto::Original {
             return Some(rest.clone());
         }
-        let s = match path == open {
-            true => live.clone(),
-            false => {
+        let s = match open.iter().find(|(p, _)| p == path) {
+            Some((_, live)) => live.clone(),
+            None => {
                 let mosaic = oni_decode::decodes_via_mosaic(Path::new(path));
                 oni_settings::sidecar::read(Path::new(path), mosaic).map(|l| l.settings).unwrap_or_default()
             }

@@ -1,4 +1,4 @@
-//! What an edit of the open frame changed, at the grain of a setting: the next edit of the same one
+//! What an edit of the frames open changed, at the grain of a setting: the next edit of the same one
 //! within the window continues its gesture.
 
 use oni_settings::PipelineSettings;
@@ -36,5 +36,13 @@ impl Class {
             }
         }
         found.unwrap_or(Class::Several)
+    }
+
+    /// The class every frame's edit shares, each from its settings before to after; `Several` where they differ or
+    /// none moved.
+    pub fn of<'a>(edits: impl Iterator<Item = (&'a PipelineSettings, &'a PipelineSettings)>) -> Class {
+        let mut classes = edits.filter(|(was, is)| was != is).map(|(was, is)| Class::between(was, is));
+        let first = classes.next().unwrap_or(Class::Several);
+        if classes.all(|c| c == first) { first } else { Class::Several }
     }
 }

@@ -5,9 +5,9 @@ use crate::preset_parameters;
 
 /// What Paste to Roll laid at once.
 pub enum RollPaste {
-    /// The open frame takes no hand: read-only, its original out of sight, or frames being written.
+    /// No open frame takes a hand: read-only, its original out of sight, or frames being written.
     Refused,
-    /// Laid whole at once: the open frame on no roll, or nothing copied.
+    /// Laid whole at once: the first open frame on no roll, or nothing copied.
     Laid,
     /// The roll's other frames, to rewrite off the host's thread.
     Off(Deferred),
@@ -50,12 +50,17 @@ fn board_text(settings: &PipelineSettings, carries: &BTreeSet<String>) -> Result
 }
 
 impl EditorStore {
-    /// Copy Settings on `from`, else the open frame, read off its sidecar when not open, carrying
+    /// Copy Settings on `from`, else the panel's frame, read off its sidecar when not open, carrying
     /// the look's `carries` alone.
     pub fn copy_settings(&mut self, from: Option<&str>, carries: &BTreeSet<String>) {
-        let read = match from.filter(|p| self.path() != Some(*p)) {
-            None => Ok(self.settings.clone()),
-            Some(path) => {
+        let live = match from {
+            Some(path) => self.live(path),
+            None => self.reference().map(|f| &f.live),
+        };
+        let read = match (live, from) {
+            (Some(live), _) => Ok(live.clone()),
+            (None, None) => Ok(self.blank.clone()),
+            (None, Some(path)) => {
                 let original = Path::new(path);
                 sidecar::original_present(original).and_then(|()| sidecar::read(original, self.mosaic(path))).map(|l| l.settings).map_err(|e| refusal::said(&e))
             }
@@ -82,10 +87,10 @@ impl EditorStore {
     }
 
     pub(super) fn reference_of(&self, path: &str) -> Option<Id> {
-        if self.path() == Some(path) {
-            return self.settings.roll_reference.as_ref().map(|r| r.id);
+        match self.live(path) {
+            Some(live) => live.roll_reference.as_ref().map(|r| r.id),
+            None => self.archive.reference(path),
         }
-        self.archive.reference(path)
     }
 
     /// Whether pasting onto `targets` lays one roll's look on another, which the hand confirms first.
@@ -101,16 +106,17 @@ impl EditorStore {
     /// Lays the copied Color and Details tabs, or the rows the copy carries of them, on every target, one step.
     pub fn paste_settings(&mut self, targets: &[String]) -> usize {
         let Some(copied) = self.paste_source() else { return 0 };
-        // The open frame counts among the targets whether or not the paste moved it.
-        let open_unmoved = self.path().is_some_and(|p| targets.iter().any(|t| t == p)) && copied.laid(&self.settings) == self.settings;
+        // An open frame counts among the targets whether or not the paste moved it.
+        let open = self.frames.iter().filter(|f| f.takes() && targets.contains(&f.path));
+        let open_unmoved = open.filter(|f| copied.laid(&f.live) == f.live).count();
         let laid = self.lay_on(targets, move |_, s| copied.laid(s), |n| {
             trn("Paste settings", "Paste settings to {n} photos", n as u64)
         });
-        laid + usize::from(open_unmoved)
+        laid + open_unmoved
     }
 
-    /// The open frame in memory, then every other frame of its roll as part of that one step; a
-    /// frame on no roll takes the paste alone.
+    /// The open frames of the first one's roll in memory, then every other frame of that roll as part of that one step;
+    /// a first open frame on no roll takes the paste alone.
     pub fn paste_to_roll(&mut self) {
         if let Some(deferred) = self.paste_to_roll_begun().off() {
             let done = self.run_here(deferred);
@@ -118,8 +124,8 @@ impl EditorStore {
         }
     }
 
-    /// `paste_to_roll` begun: the open frame laid in memory, the roll's other frames to rewrite by `Deferred::run`,
-    /// off the host's thread, and to land as the one step; a frame on no roll takes the paste at once, alone.
+    /// `paste_to_roll` begun: the open frames on the roll laid in memory, its other frames to rewrite by `Deferred::run`,
+    /// off the host's thread, and to land as the one step; a first open frame on no roll takes the paste at once, alone.
     pub fn paste_to_roll_begun(&mut self) -> RollPaste {
         self.release();
         if !self.takes_hands() || self.deferring() {
@@ -131,29 +137,29 @@ impl EditorStore {
             self.paste_settings(&open);
             return RollPaste::Laid;
         };
-        let open = self.lay_open(copied.laid(&self.settings), &[]);
-        // Every photo of the open one's folder, read on the rewrite's thread for its roll: none scanned here.
+        let on_roll = |p: &str, s: &PipelineSettings| RollKey::of(p, s).as_ref() == Some(&key);
+        let open = self.lay_open(&self.paths(), |p, s| on_roll(p, s).then(|| copied.laid(s)));
+        // Every photo of the open ones' folder, read on the rewrite's thread for its roll: none scanned here.
         let others = self.beside_open();
         // A look pasted on the roll is a gesture of its own: it never joins the edit on top, nor an edit after it.
         let roll = move |p: &str, loaded: &PipelineSettings| (RollKey::of(p, loaded).as_ref() == Some(&key)).then(|| copied.laid(loaded));
         RollPaste::Off(self.deferred(open, &others, Finish::named(|_| String::new(), Vec::new()), roll).candidates())
     }
 
+    /// Shim: the first open frame's framing on the board.
     pub fn copy_framing(&mut self) {
-        self.board.framing = Some(self.settings.geometry);
+        self.board.framing = Some(self.settings().geometry);
     }
 
-    /// The copied framing on every target, one step; fitting it inside each image is the
-    /// host's, which knows the sizes.
-    /// `pasteFraming(to:)`: only the open frame is fitted, to `open_size`, its own full size.
-    pub fn paste_framing(&mut self, targets: &[String], open_size: Option<(f64, f64)>) -> usize {
+    /// The copied framing on every target, one step, fitted inside each image whose full size `size` gives, those the
+    /// host knows.
+    pub fn paste_framing(&mut self, targets: &[String], size: impl Fn(&str) -> Option<(f64, f64)> + Send + Sync + 'static) -> usize {
         let Some(framing) = self.board.framing else { return 0 };
-        let open = self.path().map(str::to_string);
         self.lay_on(
             targets,
             move |path, s| {
                 let mut geometry = framing;
-                if let (Some(size), true) = (open_size, open.as_deref() == Some(path)) {
+                if let Some(size) = size(path) {
                     geometry.fit_crop_inside_image(size);
                 }
                 PipelineSettings { geometry, ..s.clone() }
@@ -162,8 +168,7 @@ impl EditorStore {
         )
     }
 
-    /// One step for a gesture on several frames: the open one in memory, the frames together with it,
-    /// the others on disk; the targets it changed.
+    /// One step for a gesture on several frames: those open in memory, the others on disk; the targets it changed.
     pub(super) fn lay_on(
         &mut self,
         targets: &[String],
@@ -184,14 +189,8 @@ impl EditorStore {
         if self.deferring() {
             return 0;
         }
-        let mut step = Written::default();
-        let open = self.path().map(str::to_string);
-        if let Some(open) = open.as_ref().filter(|p| targets.contains(p) && self.takes_hands()) {
-            let next = transform(open, &self.settings);
-            step = self.lay_open(next, targets);
-        }
-        let others: Vec<String> = targets.iter().filter(|p| Some(*p) != open.as_ref()).cloned().collect();
-        let deferred = self.deferred(step, &others, finish, move |p, s| Some(transform(p, s)));
+        let step = self.lay_open(targets, |p, s| Some(transform(p, s)));
+        let deferred = self.deferred(step, targets, finish, move |p, s| Some(transform(p, s)));
         self.launched(deferred)
     }
 }

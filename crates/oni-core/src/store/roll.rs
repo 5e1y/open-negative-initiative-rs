@@ -2,7 +2,7 @@
 //! read, and Reset the Roll, its inverse, reaching whole rolls.
 
 use super::deferred::Finish;
-use super::{EditorStore, Writing, Written};
+use super::{EditorStore, Writing};
 use oni_library::history::Marker;
 use crate::parameters;
 use oni_i18n::trn;
@@ -52,7 +52,7 @@ pub fn reset_label(frames: usize) -> String {
 }
 
 impl EditorStore {
-    /// `landRoll`: the open frame in memory, the others written, a triplet's passes joined to their
+    /// `landRoll`: the open frames in memory, the others written, a triplet's passes joined to their
     /// lead, the roll's frames `beside` the measure laid as it says; one step.
     pub fn land_roll(&mut self, written: &[WrittenFrame], marker: Option<Marker>, beside: Option<Beside>) -> Result<usize, Writing> {
         self.landing()?;
@@ -68,23 +68,11 @@ impl EditorStore {
                 }
             }
         }
-        let open = self.path().map(str::to_string);
         let (rest, lay_rest) = beside.unzip();
         let rest: BTreeSet<String> = rest.unwrap_or_default().into_iter().filter(|p| !written.iter().any(|(w, _, _)| w == p)).collect();
-        let handled: Vec<String> = written.iter().map(|(p, _, _)| p.clone()).chain(rest.iter().cloned()).collect();
-        let mut open_step = Written::default();
-        let mut laid: HashMap<String, PipelineSettings> = HashMap::new();
-        for (path, _, now) in written {
-            if Some(path) != open.as_ref() {
-                laid.insert(path.clone(), now.clone());
-            } else if self.takes_hands() {
-                open_step = self.lay_open(now.clone(), &handled);
-            }
-        }
-        if let Some(lay) = lay_rest.as_ref().filter(|_| open.as_ref().is_some_and(|p| rest.contains(p)) && self.takes_hands()) {
-            let next = lay(&self.settings);
-            open_step = self.lay_open(next, &handled);
-        }
+        let laid: HashMap<String, PipelineSettings> = written.iter().map(|(path, _, now)| (path.clone(), now.clone())).collect();
+        let handled: Vec<String> = laid.keys().chain(rest.iter()).cloned().collect();
+        let open_step = self.lay_open(&handled, |p, s| laid.get(p).cloned().or_else(|| lay_rest.as_ref().map(|lay| lay(s))));
         // A frame of passes: its two other files name their lead, in the same step so one undo takes it back.
         let mut passes: HashMap<String, (String, Geometry)> = HashMap::new();
         for (lead, _, now) in written {
@@ -95,7 +83,6 @@ impl EditorStore {
         }
         // The frames landed, never counting the passes riding with them.
         let counted: Vec<String> = written.iter().filter(|(_, _, now)| now.pass_of.is_none()).map(|(p, _, _)| p.clone()).collect();
-        let rest: BTreeSet<String> = rest.into_iter().filter(|p| Some(p) != open.as_ref()).collect();
         let others: Vec<String> = laid.keys().chain(passes.keys()).chain(rest.iter()).cloned().collect();
         let deferred = self.deferred(open_step, &others, Finish::named(measure_label, counted).marked(marker), move |p, loaded| {
             let lead = passes.get(p);
@@ -123,12 +110,8 @@ impl EditorStore {
         if self.deferring() {
             return 0;
         }
-        let open = self.path().map(str::to_string);
-        let mut step = Written::default();
-        if open.as_ref().is_some_and(|p| reach.files.contains(p)) && self.takes_hands() {
-            step = self.lay_open(defaulted(&self.settings), &reach.files);
-        }
-        let others: Vec<String> = reach.files.iter().filter(|p| Some(*p) != open.as_ref()).cloned().collect();
+        let step = self.lay_open(&reach.files, |_, s| Some(defaulted(s)));
+        let others = reach.files.clone();
         for id in &reach.references {
             self.measured.remove(&oni_library::roll_membership::RollKey::Measured(*id));
         }

@@ -3,10 +3,10 @@
 use super::*;
 
 impl EditorStore {
-    /// Before a mark runs off the host's thread: the open frame among `paths` written, and closed
-    /// when it goes to the ONI Trash, so no edit lands on it meanwhile; a refused write keeps its edits.
+    /// Before a mark runs off the host's thread: the open frames written where one is among `paths`, and closed when it
+    /// goes to the ONI Trash, so no edit lands on it meanwhile; a refused write keeps its edits.
     pub fn mark_begun(&mut self, paths: &[String], date: Option<Date>) {
-        if !self.path().is_some_and(|p| paths.iter().any(|t| t == p)) {
+        if !paths.iter().any(|p| self.is_open(p)) {
             return;
         }
         if date.is_some() {
@@ -31,11 +31,11 @@ impl EditorStore {
         frames
     }
 
-    /// A step's ONI Trash marks to lay back, the open frame saved first where they mark it: the files and the date.
+    /// A step's ONI Trash marks to lay back, the open frames saved first where they mark one: the files and the date.
     pub(super) fn trash_back(&mut self, marks: &Trash, undoing: bool) -> (Vec<String>, Option<Date>) {
         let date = (marks.marked != undoing).then(Date::now);
         let files: Vec<String> = marks.paths.iter().cloned().collect();
-        if date.is_some() && self.path().is_some_and(|p| marks.paths.contains(p)) {
+        if date.is_some() && marks.paths.iter().any(|p| self.is_open(p)) {
             self.flush();
         }
         (files, date)
@@ -45,7 +45,7 @@ impl EditorStore {
         if let Some(message) = trash::report(outcome, !marked) {
             self.failure = Some(message);
         }
-        if marked && self.path().is_some_and(|p| outcome.done.iter().any(|d| d == p)) {
+        if marked && outcome.done.iter().any(|p| self.is_open(p)) {
             self.close();
         }
     }

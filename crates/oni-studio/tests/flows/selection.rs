@@ -24,14 +24,14 @@ fn two_photos_edited_together_both_take_the_move() {
 fn while_writes_wait_no_frame_joins_the_sheet_said_and_the_selection_says_what_shows() {
     let root = Root::new("together-waits");
     let frames = common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
-    // B's own flat-field, which Apply to Selection rewrites from A's, each file held 3 s.
-    let mut b = common::sidecar(&frames[1]);
-    b.flat_field.amount = 0.5;
-    oni_settings::sidecar::write(&b, &frames[1], oni_settings::sidecar::WriteOptions::default()).unwrap();
+    // C's own exposure, which Paste to Roll rewrites from A's off the sheet, its read held 3 s and the drive let go then.
+    let mut c = common::sidecar(&frames[2]);
+    c.print.exposure = 0.5;
+    oni_settings::sidecar::write(&c, &frames[2], oni_settings::sidecar::WriteOptions::default()).unwrap();
     let steps = [
-        "wait 2000", "select 0 1", "edit", "until shown 6000", "wait 1500", "state sheet", "slow-drive 3000", "flat-apply", "wait 300",
-        "context library pick 3 cmd", "wait 300", "state picked", "keys cmd-a", "wait 300", "keys cmd-a", "wait 300", "state whole",
-        "until written 40000", "slow-drive 0", "wait 800", "keys cmd-a", "wait 1500", "state joined", "back", "wait 1000",
+        "wait 2000", "select 0", "edit", "until shown 6000", "copy", "select 0 1", "wait 1500", "state sheet", "slow-drive 3000", "keys cmd-alt-v", "wait 100",
+        "slow-drive 0", "wait 200", "context library pick 3 cmd", "wait 300", "state picked", "keys cmd-a", "wait 300", "keys cmd-a", "wait 300",
+        "state whole", "until written 40000", "wait 800", "keys cmd-a", "wait 1500", "state joined", "back", "wait 1000",
     ];
     common::run(&root, &steps, &[]);
 
@@ -45,6 +45,7 @@ fn while_writes_wait_no_frame_joins_the_sheet_said_and_the_selection_says_what_s
     assert_eq!(held(&whole), (false.into(), serde_json::json!([0])), "⌘A left the sheet, then joined nothing: {}", root.said());
     // Twin: once the writes end, the same key shows every frame together and the selection holds them.
     assert_eq!(held(&joined), (true.into(), serde_json::json!([0, 1, 2])), "{}", root.said());
+    assert_eq!(common::sidecar(&frames[2]).print.exposure, 0.0, "the paste reached C off the sheet");
 }
 
 #[test]

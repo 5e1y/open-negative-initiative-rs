@@ -124,11 +124,12 @@ fn an_eight_bit_source_is_flagged_under_the_levels_and_a_deeper_one_not() {
     let jpeg = root.scans().join("A.jpg");
     image::RgbImage::from_fn(96, 64, |x, y| image::Rgb([(x * 2) as u8, (y * 3) as u8, 128])).save(&jpeg).unwrap();
     warm(&root, &["B.tif"]);
-    let opened = |i: &str, n: &str| [format!("select {i}"), "edit".into(), "until shown 20000".into(), format!("state {n}"), "back".into(), "wait 800".into()];
-    let mut steps: Vec<String> = PREPARED.map(String::from).to_vec();
-    steps.extend(opened("0", "jpeg"));
-    steps.extend(opened("1", "tiff"));
-    common::run(&root, &steps.iter().map(String::as_str).collect::<Vec<_>>(), &[]);
-    assert_eq!(root.state("jpeg")["low_precision"], true, "a JPEG's 256 levels a channel are flagged");
-    assert_eq!(root.state("tiff")["low_precision"], false, "twin: a 16-bit TIFF is not");
+    // The roll prepared lands in the editor on its first photo, A, which walks to B.
+    let edited = ["until editing 20000", "until shown 20000", "state jpeg", "walk 1", "until shown 20000", "wait 800", "state tiff"];
+    let steps: Vec<&str> = PREPARED.into_iter().chain(edited).collect();
+    common::run(&root, &steps, &[]);
+    let (jpeg, tiff) = (root.state("jpeg"), root.state("tiff"));
+    assert!(jpeg["photo"] == "A.jpg" && tiff["photo"] == "B.tif" && tiff["together"] == false, "each alone: {tiff}");
+    assert_eq!(jpeg["low_precision"], true, "a JPEG's 256 levels a channel are flagged");
+    assert_eq!(tiff["low_precision"], false, "twin: a 16-bit TIFF is not");
 }

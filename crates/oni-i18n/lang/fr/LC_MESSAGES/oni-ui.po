@@ -1125,6 +1125,12 @@ msgstr "Un préréglage n’emporte jamais le recadrage, le redressement, la rot
 msgid "A copy never carries the roll's settings, the crop, straightening, rotation or the film type."
 msgstr "Une copie n’emporte jamais les réglages de la pellicule, le recadrage, le redressement, la rotation ni le type de film."
 
+#: crates/oni-core/src/store/commands.rs
+msgid "{n} read-only photo was left as it is."
+msgid_plural "{n} read-only photos were left as they are."
+msgstr[0] "{n} photo en lecture seule est restée telle quelle."
+msgstr[1] "{n} photos en lecture seule sont restées telles quelles."
+
 #: crates/oni-core/src/store/oni_trash.rs crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/gallery/trash.rs
 msgid "Move to ONI Trash"
 msgid_plural "Move {n} Photos to ONI Trash"

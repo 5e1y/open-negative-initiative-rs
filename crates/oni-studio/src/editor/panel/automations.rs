@@ -72,11 +72,10 @@ impl Studio {
 }
 
 impl Studio {
-    /// An automation pressed: the open photo and each frame shown with it read off the interface thread, what it found
-    /// on each laid on that photo alone, unless another photo opened since.
+    /// An automation pressed: each photo open read off the interface thread, what it found on each laid on that photo
+    /// alone, unless another photo opened since.
     pub fn automate(&mut self, a: &'static dyn Automation, cx: &mut Context<Self>) {
-        let frames: Vec<(String, PipelineSettings)> =
-            std::iter::once((self.path().to_string(), self.settings().clone())).chain(self.store.together_live()).filter(|(_, s)| a.serves(s)).collect();
+        let frames: Vec<(String, PipelineSettings)> = self.store.frames_live().into_iter().filter(|(_, s)| a.serves(s)).collect();
         if self.editor.reading.is_some() || frames.is_empty() {
             return;
         }

@@ -88,7 +88,7 @@ fn a_digital_frame_beside_keeps_its_own_film_as_the_open_frame_turns_digital() {
         }
     });
     let [a, b, c] = [&paths[0], &paths[1], &paths[2]];
-    store.set_together(vec![b.clone(), c.clone()]);
+    assert!(joined(&mut store, &[b.clone(), c.clone()]));
     let before = store.settings().clone();
     store.apply(Command::Mode(ConversionMode::Digital));
     store.flush();

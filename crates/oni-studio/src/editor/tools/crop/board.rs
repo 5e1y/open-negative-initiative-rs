@@ -60,8 +60,8 @@ impl Studio {
             let members = self.store.roll_key().map(|k| self.store.measured_with(k)).unwrap_or_default();
             targets.extend(members.into_iter().filter(|m| *m != open));
         }
-        let size = self.scan(cx).filter(|_| self.editing);
-        let rewritten = self.store.paste_framing(&targets, size);
+        let (shown, size) = (self.path().to_string(), self.scan(cx).filter(|_| self.editing));
+        let rewritten = self.store.paste_framing(&targets, move |p| size.filter(|_| p == shown));
         // Its count is said unless the paste failed, whose failure it would otherwise replace.
         let failed = self.store.failure.is_some();
         self.pasted(cx);

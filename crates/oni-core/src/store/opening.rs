@@ -1,4 +1,4 @@
-//! Opening a frame on its sidecar and writing it back.
+//! Opening frames on their sidecars and writing them back.
 
 use super::*;
 
@@ -47,8 +47,8 @@ impl Read {
 }
 
 impl EditorStore {
-    /// Opens a frame on its sidecar, writing the previous one first; the one history goes on, so an
-    /// edit of the frame left stays within reach of undo.
+    /// Opens a frame alone on its sidecar, writing those open first; the one history goes on, so an edit of a frame left
+    /// stays within reach of undo.
     pub fn open(&mut self, path: &str) -> Result<(), sidecar::Error> {
         self.open_adjusted(path, |_| {})
     }
@@ -58,7 +58,11 @@ impl EditorStore {
     pub fn open_adjusted(&mut self, path: &str, adjust: impl FnOnce(&mut PipelineSettings)) -> Result<(), sidecar::Error> {
         self.leave_for_opening();
         let read = Read::of(path, self.mosaic(path));
-        self.opened(path, read, adjust)
+        let (frame, result) = self.frame_of(path, read, adjust);
+        self.frames = vec![frame];
+        self.pending = FieldSet::all();
+        self.revision += 1;
+        result
     }
 
     fn leave_for_opening(&mut self) {
@@ -66,7 +70,8 @@ impl EditorStore {
         self.leave();
     }
 
-    fn opened(&mut self, path: &str, read: Read, adjust: impl FnOnce(&mut PipelineSettings)) -> Result<(), sidecar::Error> {
+    /// The frame `path` as `read` found it, the edits kept for the hand on it coming back; what its opening says.
+    pub(super) fn frame_of(&mut self, path: &str, read: Read, adjust: impl FnOnce(&mut PipelineSettings)) -> (Frame, Result<(), sidecar::Error>) {
         let Read { stamp: original, mosaic, loaded } = read;
         let absent = original.is_none();
         let (mut settings, writable, persisted, fresh, result, versions) = match sidecar::served_as(loaded, Path::new(path), original) {
@@ -90,10 +95,8 @@ impl EditorStore {
             None => adjust(&mut settings),
         }
         let shown = kept.is_some() && !taken;
-        self.open = Some(Open { path: path.to_string(), writable, persisted, absent, fresh, kept: shown, refused: None, stamp: original, versions });
-        self.recorded = settings.clone();
-        self.replace(settings);
-        self.pending = FieldSet::all();
+        let open = Open { writable, persisted, absent, fresh, kept: shown, refused: None, stamp: original, versions };
+        let frame = Frame { path: path.to_string(), open, recorded: settings.clone(), live: settings };
         self.roll_touched = false;
         if taken {
             match &self.writer {
@@ -101,30 +104,36 @@ impl EditorStore {
                 None => self.unsaved.retain(|u| u.path != path),
             }
         }
-        result
+        (frame, result)
     }
 
     pub fn close(&mut self) {
         self.leave();
-        self.open = None;
-        self.recorded = PipelineSettings::default();
-        self.replace(PipelineSettings::default());
+        self.frames.clear();
         self.pending = FieldSet::all();
+        self.revision += 1;
     }
 
-    /// The open frame's last step recorded and its sidecar written; a write refused keeps its edits for the hand, so
-    /// leaving a frame on a disk gone never drops them: the writer keeps them, or `unsaved` where the store writes.
-    fn leave(&mut self) {
+    /// The open frames' last step recorded and their sidecars written (`written_out`).
+    pub(super) fn leave(&mut self) {
         self.release();
-        let Some(message) = self.flush() else { return };
-        let Some(open) = self.open.as_ref() else { return };
-        let kept = Unsaved { path: open.path.clone(), settings: self.settings.clone(), persisted: open.persisted.clone(), stamp: open.stamp, message };
-        self.unsaved.retain(|u| u.path != kept.path);
-        self.unsaved.push(kept);
+        self.written_out();
     }
 
-    /// Every path the store holds goes where the disk moved it: the open frame, the edits kept for
-    /// a refused write and the frames together; the files are the same ones.
+    /// The open frames' sidecars written, a hand still down holding on; a write refused keeps its edits for the hand, so
+    /// leaving a frame on a disk gone never drops them: the writer keeps them, or `unsaved` where the store writes.
+    pub(super) fn written_out(&mut self) {
+        for at in 0..self.frames.len() {
+            let Some(message) = self.flush_frame(at) else { continue };
+            let f = &self.frames[at];
+            let kept = Unsaved { path: f.path.clone(), settings: f.live.clone(), persisted: f.open.persisted.clone(), stamp: f.open.stamp, message };
+            self.unsaved.retain(|u| u.path != kept.path);
+            self.unsaved.push(kept);
+        }
+    }
+
+    /// Every path the store holds goes where the disk moved it: the open frames and the edits kept for a refused write;
+    /// the files are the same ones.
     pub fn follow(&mut self, moves: &[history::Move]) {
         let moved = |path: &str| {
             moves.iter().find(|m| oni_library::paths::holds(&m.from, path)).map(|m| oni_library::paths::moved(path, &m.from, &m.to))
@@ -132,10 +141,10 @@ impl EditorStore {
         // The answers of writes ended before the move are laid while their paths still name the frames: a move waits for
         // the writes under it to land, and none is posted under it meanwhile.
         self.hear();
-        if let Some(open) = self.open.as_mut()
-            && let Some(to) = moved(&open.path)
-        {
-            open.path = to;
+        for frame in &mut self.frames {
+            if let Some(to) = moved(&frame.path) {
+                frame.path = to;
+            }
         }
         for kept in &mut self.unsaved {
             if let Some(to) = moved(&kept.path) {
@@ -145,7 +154,6 @@ impl EditorStore {
         if let Some(writer) = &self.writer {
             writer.follow(&|p: &Path| moved(&p.to_string_lossy()).map(std::path::PathBuf::from));
         }
-        self.together.follow(&moved);
         self.measured.clear();
     }
 
@@ -202,7 +210,7 @@ impl EditorStore {
     }
 
     /// The edits kept for the frames `named` names, dropped at the hand's word with every write of them on its way;
-    /// whether the open frame was among them, which then opens again on its sidecar.
+    /// whether an open frame was among them, which then opens again on its sidecar.
     pub fn discard_unsaved(&mut self, named: &[String]) -> bool {
         self.retried = None;
         let dropped: Vec<Unsaved> = self.unsaved().into_iter().filter(|u| named.contains(&u.path)).collect();
@@ -213,34 +221,42 @@ impl EditorStore {
             }
         }
         let dropped: Vec<String> = dropped.into_iter().map(|u| u.path).collect();
-        // What the store holds of a photo dropped goes too, so nothing writes those edits again: the open frame takes no
-        // hand until it opens again on its sidecar, a frame together no step until the frames are read again.
-        let open = self.open.as_mut().filter(|o| dropped.contains(&o.path));
-        let shown = open.is_some();
-        if let Some(open) = open {
-            open.writable = false;
+        // What the store holds of a photo dropped goes too, so nothing writes those edits again: an open frame takes no
+        // hand until it opens again on its sidecar.
+        let mut shown = false;
+        for frame in self.frames.iter_mut().filter(|f| dropped.contains(&f.path)) {
+            (frame.open.writable, shown) = (false, true);
         }
-        self.together.forget(&dropped);
         shown
     }
 
-    /// Writes what the store shows, a step still under a hand left alone; the failure's message. With a writer the
-    /// settings are posted, and its answers say how it went (`take_heard`).
+    /// Writes what the store shows of every open frame, a step still under a hand left alone; the first failure's message.
+    /// With a writer the settings are posted, and its answers say how it went (`take_heard`).
     pub fn flush(&mut self) -> Option<String> {
+        let mut failure = None;
+        for at in 0..self.frames.len() {
+            let refused = self.flush_frame(at);
+            failure = failure.or(refused);
+        }
+        failure
+    }
+
+    /// The open frame at `at` written, or posted to the writer; the failure's message.
+    fn flush_frame(&mut self, at: usize) -> Option<String> {
         if let Some(writer) = self.writer.clone() {
-            self.post_open(&writer);
+            self.post_frame(at, &writer);
             return None;
         }
-        let open = self.open.as_ref()?;
+        let f = &mut self.frames[at];
         // Another file at the original's path, a disk of the same name, never takes the frame's settings.
-        let another = open.stamp.is_some() && stamp(Path::new(&open.path)).is_some_and(|now| Some(now) != open.stamp);
+        let another = f.open.stamp.is_some() && stamp(Path::new(&f.path)).is_some_and(|now| Some(now) != f.open.stamp);
         let failure = if another {
-            (open.persisted.as_ref() != Some(&self.settings)).then(|| tr(ANOTHER).to_string())
+            (f.open.persisted.as_ref() != Some(&f.live)).then(|| tr(ANOTHER).to_string())
         } else {
-            sidecar::flush(&self.settings, Some(Path::new(&open.path)), open.persisted.as_ref(), open.writable)
+            sidecar::flush(&f.live, Some(Path::new(&f.path)), f.open.persisted.as_ref(), f.open.writable)
         };
-        if failure.is_none() && open.writable && sidecar::should_write(&self.settings, Path::new(&open.path)) {
-            self.open.as_mut().expect("open frame").persisted = Some(self.settings.clone());
+        if failure.is_none() && f.open.writable && sidecar::should_write(&f.live, Path::new(&f.path)) {
+            f.open.persisted = Some(f.live.clone());
         }
         if let Some(message) = &failure {
             self.failure = Some(message.clone());
@@ -248,29 +264,18 @@ impl EditorStore {
         failure
     }
 
-    /// The balance a reading lays on the open photo as it opens, in its settings and the state its next step starts from:
-    /// a reading adds no step of its own.
+    /// The balance a reading lays on the open photo `path` as it opens, in its settings and the state its next step starts
+    /// from: a reading adds no step of its own.
     pub fn lay_read_balance(&mut self, path: &str, laid: &PipelineSettings) {
-        if self.path() != Some(path) {
-            return;
-        }
         let balanced = |s: &mut PipelineSettings| {
             (s.balance_filters, s.balance_mode, s.balance_method) = (laid.balance_filters, laid.balance_mode, laid.balance_method.clone());
             s.print.set_filters(laid.print.filters());
         };
-        let mut next = self.settings.clone();
-        balanced(&mut next);
-        balanced(&mut self.recorded);
-        self.replace(next);
-    }
-
-    pub(super) fn replace(&mut self, next: PipelineSettings) -> FieldSet {
-        let changed = FieldSet::between(&self.settings, &next);
-        if !changed.is_empty() {
-            self.settings = next;
-            self.pending = self.pending.union(changed);
-            self.revision += 1;
-        }
-        changed
+        let Some(frame) = self.frames.iter_mut().find(|f| f.path == path) else { return };
+        let was = frame.live.clone();
+        balanced(&mut frame.live);
+        balanced(&mut frame.recorded);
+        let changed = FieldSet::between(&was, &frame.live);
+        self.moved(changed);
     }
 }

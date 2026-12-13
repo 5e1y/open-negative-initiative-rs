@@ -1,4 +1,4 @@
-//! The commands a hand or a key lands on the open frame, and their steps.
+//! The commands a hand or a key lands on the open frames, and their steps.
 
 use super::*;
 
@@ -35,7 +35,7 @@ impl EditorStore {
         self.apply_at(command, now)
     }
 
-    /// Applies a command as at `now`, seconds on the store's own clock.
+    /// Applies a command on every open frame that takes a hand, as at `now`, seconds on the store's own clock.
     pub fn apply_at(&mut self, command: Command, now: f64) -> Applied {
         // While a gesture's frames are rewritten off the host's thread, no step is taken or walked back and no other
         // photo opens: a step would land out of its order, and a frame opened before its rewrite would miss it.
@@ -47,29 +47,23 @@ impl EditorStore {
             Command::Redo => return Applied { changed: self.redo(), walk: None },
             _ => {}
         }
-        if self.open.is_none() {
+        if self.frames.is_empty() {
             return Applied::default();
         }
         if let Command::Walk { by } = command {
             return Applied { changed: FieldSet::EMPTY, walk: Some(by) };
         }
-        if self.inert() {
+        if !self.frames.iter().any(Frame::takes) {
+            self.failure = Some(tr(self.no_hand_why()).to_string());
             return Applied::default();
         }
         let by_hand = !matches!(command, Command::Reset);
-        // The frames together take what the command did, read once the open frame has taken it, even
-        // where the open frame stood already.
-        let taking = (!self.together().is_empty()).then(|| (command.clone(), self.settings.clone()));
-        let together = taking.is_some();
-        let next = self.commanded(command);
-        let changed = self.replace(next);
-        match taking {
-            Some((command, was)) => self.take_together(&command, &was),
-            None if changed.is_empty() => return Applied::default(),
-            None => {}
-        }
-        // A hand's step may move what a roll shares on the open frame or on any frame together, each carried to its roll.
-        if by_hand && (together || changed.intersects(FieldSet::of_family(Family::Roll))) {
+        let changed = match self.took_of(command) {
+            Some(took) => self.lay_took(took, by_hand),
+            None => FieldSet::EMPTY,
+        };
+        // A hand's step may move what a roll shares on any frame, each carried to its roll.
+        if by_hand && changed.intersects(FieldSet::of_family(Family::Roll)) {
             self.roll_touched = true;
         }
         if !self.held {
@@ -78,58 +72,78 @@ impl EditorStore {
         Applied { changed, walk: None }
     }
 
-    pub(super) fn commanded(&self, command: Command) -> PipelineSettings {
-        let s = &self.settings;
-        match command {
-            Command::Set { knob, value } => knob.set(s, value),
-            Command::Step { knob, by } => knob.set(s, knob.get(s) + by),
-            Command::Write(next) => *next,
-            Command::Each(each) => each.on(self.path().unwrap_or_default(), s),
-            Command::Mode(mode) => s.carried(mode),
-            Command::Reset => parameters::reset_blank(s),
+    /// What `command` asks of each frame open; a structured edit is the panel's frame's, which takes writes.
+    fn took_of(&self, command: Command) -> Option<step::Took> {
+        use step::Took;
+        Some(match command {
+            Command::Set { knob, value } => Took::Set(knob, value),
+            Command::Step { knob, by } => Took::Moved(knob, by),
+            Command::Write(now) => {
+                let from = self.reference().filter(|f| f.takes())?;
+                Took::Laid { from: from.path.clone(), was: Box::new(from.live.clone()), now }
+            }
+            Command::Each(each) => Took::Each(each),
+            Command::Mode(mode) => Took::Mode(mode),
+            Command::Reset => Took::Each(crate::command::Each::new(|_, s| parameters::reset_blank(s))),
             // Taken before: a walk handed on, an undo or a redo laid, never commanded.
-            Command::Walk { .. } | Command::Undo | Command::Redo => s.clone(),
-        }
+            Command::Walk { .. } | Command::Undo | Command::Redo => return None,
+        })
     }
 
-    /// Records the open frame's step, with the step on the frames together and a Roll Settings gesture on
-    /// the roll, as that one step.
+    /// Records the step every open frame took, with what their rolls share on the frames of those rolls not open, as that
+    /// one step; a frame that takes no hand left as it was, and said.
     pub(super) fn settle(&mut self, now: f64) {
         let touched = std::mem::take(&mut self.roll_touched);
-        let took = self.step_taken();
-        let Some(path) = self.path().map(str::to_string) else { return };
-        let (before, after) = (self.recorded.clone(), self.settings.clone());
+        let took = std::mem::take(&mut self.took);
         let mut step = Written::default();
-        if before != after {
-            step.0.insert(path.clone(), before.clone());
-            step.1.insert(path.clone(), after.clone());
+        for f in self.frames.iter().filter(|f| f.recorded != f.live) {
+            step.0.insert(f.path.clone(), f.recorded.clone());
+            step.1.insert(f.path.clone(), f.live.clone());
         }
-        if let Some((reached, transform)) = self.step_planned(&before, &after, &took, touched, &[]) {
+        if touched && let Some((reached, transform)) = self.roll_planned() {
             gather(&mut step, self.modify(&reached, |p, s| transform(p, s)));
         }
-        self.recorded = after;
-        self.history.record_edit(&path, step.0, step.1, now);
+        for f in &mut self.frames {
+            f.recorded = f.live.clone();
+        }
+        if !took.is_empty() && !step.0.is_empty() {
+            self.passed_said(self.frames.iter().filter(|f| !f.takes()).count());
+        }
+        let selection = self.paths();
+        self.history.record_edit(&selection, step.0, step.1, now);
     }
 
-    /// The open frame laid as part of a gesture's own step, after the gesture's `release`; the frames
-    /// together take it too, but those of `handled`, which the gesture writes itself.
-    pub(super) fn lay_open(&mut self, next: PipelineSettings, handled: &[String]) -> Written {
-        let Some(path) = self.path().map(str::to_string) else { return Written::default() };
-        let before = self.settings.clone();
-        if next == before {
-            return Written::default();
+    /// `passed` frames open that take no write, left as they were by a step the others took, said.
+    pub(super) fn passed_said(&mut self, passed: usize) {
+        if passed > 0 {
+            self.failure = Some(trn("{n} read-only photo was left as it is.", "{n} read-only photos were left as they are.", passed as u64));
         }
-        self.replace(next.clone());
-        let mut step = (Settings::from([(path.clone(), before.clone())]), Settings::from([(path, next.clone())]));
-        let took = [together::Took::Wrote(Box::new(before.clone()), Box::new(next.clone()))];
-        gather(&mut step, self.lay_step(&before, &next, &took, false, handled));
-        self.recorded = next;
+    }
+
+    /// The open frames among `targets` laid by `transform` in memory as part of a gesture's own step, after its
+    /// `release`, each its sidecar written at rest; a frame that takes no hand left; what they were and became.
+    pub(super) fn lay_open(&mut self, targets: &[String], transform: impl Fn(&str, &PipelineSettings) -> Option<PipelineSettings>) -> Written {
+        let mut step = Written::default();
+        let mut changed = FieldSet::EMPTY;
+        for f in self.frames.iter_mut().filter(|f| f.takes() && targets.contains(&f.path)) {
+            let Some(next) = transform(&f.path, &f.live).filter(|next| *next != f.live) else { continue };
+            changed = changed.union(FieldSet::between(&f.live, &next));
+            step.0.insert(f.path.clone(), f.live.clone());
+            step.1.insert(f.path.clone(), next.clone());
+            (f.live, f.recorded) = (next.clone(), next);
+        }
+        self.moved(changed);
         step
     }
 
-    /// The roll the open frame stands on, as its settings in memory say.
+    /// `targets` but the frames open, which a gesture lays in memory.
+    pub(super) fn not_open(&self, targets: &[String]) -> Vec<String> {
+        targets.iter().filter(|p| !self.is_open(p)).cloned().collect()
+    }
+
+    /// Shim: the roll the first open frame stands on, as its settings in memory say.
     pub fn roll_key(&self) -> Option<RollKey> {
-        RollKey::of(self.path()?, &self.settings)
+        RollKey::of(self.path()?, self.settings())
     }
 
     /// Whether Copy Settings and the framing's Copy have filled the board.
@@ -141,25 +155,25 @@ impl EditorStore {
         self.board.framing.is_some()
     }
 
-    /// The frames on roll `key` beside the open frame, scanned once per roll: a copy of the roll
-    /// elsewhere is not reached. The open frame counts by its settings in memory.
+    /// The frames on roll `key` beside the first open frame, scanned once per roll: a copy of the roll elsewhere is not
+    /// reached. The open frames count by their settings in memory.
     pub fn measured_with(&mut self, key: impl Into<RollKey>) -> BTreeSet<String> {
         let key = key.into();
-        match self.open.as_ref().map(|o| o.path.clone()) {
+        match self.path().map(str::to_string) {
             Some(open) => self.members_beside(&key, &open),
             None => self.scanned(&key),
         }
     }
 
-    /// The frames on roll `key` in `beside`'s folder, the open frame counted by its settings in memory.
+    /// The frames on roll `key` in `beside`'s folder, the open frames counted by their settings in memory.
     pub(super) fn members_beside(&mut self, key: &RollKey, beside: &str) -> BTreeSet<String> {
         let folder = oni_library::paths::parent(beside);
         let mut found = self.scanned(key);
         found.retain(|p| oni_library::paths::parent(p) == folder);
-        if let Some(open) = &self.open {
-            match RollKey::of(&open.path, &self.settings).as_ref() == Some(key) && oni_library::paths::parent(&open.path) == folder {
-                true => found.insert(open.path.clone()),
-                false => found.remove(&open.path),
+        for f in &self.frames {
+            match RollKey::of(&f.path, &f.live).as_ref() == Some(key) && oni_library::paths::parent(&f.path) == folder {
+                true => found.insert(f.path.clone()),
+                false => found.remove(&f.path),
             };
         }
         found
@@ -175,15 +189,10 @@ impl EditorStore {
         scanned
     }
 
-    /// The archive's photos in the open photo's folder but itself, read from no file.
+    /// The archive's photos in the first open photo's folder but those open, read from no file.
     pub(super) fn beside_open(&self) -> Vec<String> {
         let Some(open) = self.path() else { return Vec::new() };
         let folder = oni_library::paths::parent(open);
-        self.archive.paths.iter().filter(|p| p.as_str() != open && oni_library::paths::parent(p) == folder).cloned().collect()
-    }
-
-    pub(super) fn others_on_roll(&mut self, key: &RollKey) -> Vec<String> {
-        let open = self.path().map(str::to_string);
-        self.measured_with(key.clone()).into_iter().filter(|p| Some(p) != open.as_ref()).collect()
+        self.archive.paths.iter().filter(|p| !self.is_open(p) && oni_library::paths::parent(p) == folder).cloned().collect()
     }
 }

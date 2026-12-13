@@ -51,9 +51,10 @@ impl EditorStore {
         self.lay_on(&members, based, move |_| label.clone())
     }
 
-    /// The conversion mode on every target; the open frame alone takes it as its own edit.
+    /// The conversion mode on every target; the frames open, every one targeted, take it as their own edit.
     pub fn apply_mode(&mut self, mode: ConversionMode, targets: &[String]) -> usize {
-        if targets.len() == 1 && self.path() == Some(targets[0].as_str()) {
+        let open: BTreeSet<&String> = self.frames.iter().map(|f| &f.path).collect();
+        if !open.is_empty() && open == targets.iter().collect() {
             return usize::from(!self.apply(Command::Mode(mode)).changed.is_empty());
         }
         self.lay_on(targets, move |_, s| s.carried(mode), |n| {
@@ -80,28 +81,20 @@ impl EditorStore {
     pub fn auto_balance(&mut self, targets: &[String], strategy: Strategy, auto: balance::Auto, measure: &dyn Measure) -> Option<String> {
         let lay = |o: &balance::Outcome, s: &PipelineSettings| balance::pressed(o, s, auto);
         self.release();
-        let open = self.path().map(str::to_string);
         let frames: Vec<(String, PipelineSettings)> = targets
             .iter()
             .map(|path| {
-                let settings = if Some(path) == open.as_ref() {
-                    self.settings.clone()
-                } else {
-                    sidecar::read(Path::new(path), self.mosaic(path)).map(|l| l.settings).unwrap_or_default()
+                let settings = match self.live(path) {
+                    Some(live) => live.clone(),
+                    None => sidecar::read(Path::new(path), self.mosaic(path)).map(|l| l.settings).unwrap_or_default(),
                 };
                 (path.clone(), settings)
             })
             .collect();
         let (landed, failure) = balance::run(&frames, strategy, measure);
         let outcomes: HashMap<String, balance::Outcome> = landed.into_iter().collect();
-        let mut step = Written::default();
-        if let Some(outcome) = open.as_ref().and_then(|p| outcomes.get(p))
-            && self.writable()
-        {
-            let next = lay(outcome, &self.settings);
-            step = self.lay_open(next, targets);
-        }
-        let others: Vec<String> = outcomes.keys().filter(|p| Some(*p) != open.as_ref()).cloned().collect();
+        let mut step = self.lay_open(targets, |p, s| outcomes.get(p).map(|o| lay(o, s)));
+        let others: Vec<String> = outcomes.keys().cloned().collect();
         gather(&mut step, self.modify(&others, |p, s| outcomes.get(p).map(|o| lay(o, s))));
         let n = step.0.keys().filter(|p| outcomes.contains_key(*p)).count();
         let label = trn("Balance {n} photo", "Balance {n} photos", n as u64);
@@ -127,15 +120,8 @@ impl EditorStore {
         let frames: Vec<(String, PipelineSettings)> = targets.iter().map(|p| (p.clone(), PipelineSettings::default())).collect();
         let (landed, failure) = balance::run(&frames, strategy, &read);
         let outcomes: HashMap<String, balance::Outcome> = landed.into_iter().collect();
-        let open = self.path().map(str::to_string);
-        let mut step = Written::default();
-        if let Some(outcome) = open.as_ref().and_then(|p| outcomes.get(p))
-            && self.writable()
-        {
-            let next = balance::pressed(outcome, &self.settings, auto);
-            step = self.lay_open(next, targets);
-        }
-        let others: Vec<String> = outcomes.keys().filter(|p| Some(*p) != open.as_ref()).cloned().collect();
+        let step = self.lay_open(targets, |p, s| outcomes.get(p).map(|o| balance::pressed(o, s, auto)));
+        let others: Vec<String> = outcomes.keys().cloned().collect();
         let label = |n: usize| trn("Balance {n} photo", "Balance {n} photos", n as u64);
         let finish = Finish::named(label, outcomes.keys().cloned().collect());
         let deferred = self.deferred(step, &others, finish, move |p, s| outcomes.get(p).map(|o| balance::pressed(o, s, auto)));
@@ -143,35 +129,33 @@ impl EditorStore {
         Ok(failure.map(|f| f.to_string()))
     }
 
-    /// `applyFlatField(to:)`: the open frame's flat-field written on others, one step.
+    /// `applyFlatField(to:)`: shim, the first open frame's flat-field written on the others, one step.
     pub fn apply_flat_field(&mut self, paths: &[String]) -> usize {
         self.release();
         if self.deferring() {
             return 0;
         }
-        let wanted = self.settings.flat_field.clone();
-        let open = self.path().map(str::to_string);
-        let others: Vec<String> = paths.iter().filter(|p| Some(*p) != open.as_ref()).cloned().collect();
+        let wanted = self.settings().flat_field.clone();
+        let flat = move |_: &str, loaded: &PipelineSettings| Some(PipelineSettings { flat_field: wanted.clone(), ..loaded.clone() });
+        let step = self.lay_open(paths, &flat);
         let label = |n: usize| trn("Flat-field on {n} photo", "Flat-field on {n} photos", n as u64);
-        let deferred = self.deferred(Written::default(), &others, Finish::named(label, Vec::new()).when_changed(), move |_, loaded| {
-            Some(PipelineSettings { flat_field: wanted.clone(), ..loaded.clone() })
-        });
+        let deferred = self.deferred(step, paths, Finish::named(label, Vec::new()).when_changed(), flat);
         self.launched(deferred)
     }
 
-    /// The open frame's roll, its preparation and settings, on the frames among `paths` standing on no roll, one step: a
-    /// frame its sidecar says is on a roll, this one or another, is that roll's and is left as it is.
+    /// Shim: the first open frame's roll, its preparation and settings, on the frames among `paths` standing on no roll,
+    /// one step: a frame its settings say is on a roll, this one or another, is that roll's and is left as it is.
     pub fn join_roll(&mut self, paths: &[String]) -> usize {
         self.release();
         if self.deferring() {
             return 0;
         }
-        let Some(reference) = self.settings.roll_reference.clone() else { return 0 };
-        let donor = self.settings.clone();
+        let Some(reference) = self.settings().roll_reference.clone() else { return 0 };
+        let donor = self.settings().clone();
         let all: BTreeSet<roll_settings::Field> = roll_settings::Field::ALL.into_iter().collect();
         let label = |n: usize| trn("Join the roll", "Join the roll with {n} photos", n as u64);
         let finish = Finish::named(label, Vec::new()).when_changed().joining(RollKey::Measured(reference.id));
-        let deferred = self.deferred(Written::default(), paths, finish, move |path, loaded| {
+        let join = move |path: &str, loaded: &PipelineSettings| {
             if RollKey::of(path, loaded).is_some() {
                 return None;
             }
@@ -180,7 +164,9 @@ impl EditorStore {
             // The windows were placed on the decode the roll read; a joining RAW keeps no primaries.
             joined.primaries_converted = donor.primaries_converted && !loaded.decoded_from_mosaic;
             Some(joined)
-        });
+        };
+        let step = self.lay_open(paths, &join);
+        let deferred = self.deferred(step, paths, finish, join);
         self.launched(deferred)
     }
 
@@ -244,21 +230,15 @@ impl EditorStore {
             }
             self.marked = Some((m.folder.clone(), m.after.clone()));
         }
-        let open = self.path().map(str::to_string);
-        let mut step = Written::default();
-        // The open frame joins the step, as `applyFilm`'s.
-        if open.as_ref().is_some_and(|p| paths.contains(p)) && self.takes_hands() {
-            let mut next = self.settings.clone();
-            edit(&mut next);
-            step = self.lay_open(next, paths);
-        }
-        let others: Vec<String> = paths.iter().filter(|p| Some(*p) != open.as_ref()).cloned().collect();
-        let finish = Finish::named(label, paths.to_vec()).marked(marker);
-        let deferred = self.deferred(step, &others, finish, move |_, s| {
+        let edited = move |_: &str, s: &PipelineSettings| {
             let mut next = s.clone();
             edit(&mut next);
             Some(next)
-        });
+        };
+        // The open frames join the step, as `applyFilm`'s.
+        let step = self.lay_open(paths, &edited);
+        let finish = Finish::named(label, paths.to_vec()).marked(marker);
+        let deferred = self.deferred(step, paths, finish, edited);
         let deferred = deferred.preserving();
         self.launched(deferred)
     }

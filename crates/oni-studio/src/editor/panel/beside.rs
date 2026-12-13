@@ -30,18 +30,18 @@ impl Studio {
         oni_params::blocks(tab).into_iter().filter(|b| self.block_off(tab, b)).collect()
     }
 
-    /// Whether the block's reset would move a frame shown beside the open one; none while it stands alone.
+    /// Whether the block's reset would move a frame open beside the one the panel shows; none while it stands alone.
     fn beside_moved(&self, tab: Tab, name: &'static str) -> bool {
         if !self.together() {
             return false;
         }
-        let (prefs, read) = (self.prefs, (self.store.together_generation(), self.store.roll_key(), self.prefs, Modes::current()));
+        let (prefs, read) = (self.prefs, (self.store.revision(), self.store.roll_key(), self.prefs, Modes::current()));
         let mut beside = self.editor.beside.borrow_mut();
         if beside.read.as_ref() != Some(&read) {
             *beside = Beside { read: Some(read), blocks: HashMap::new() };
         }
         let off = |s: &PipelineSettings| oni_params::rest::off(tab, name, prefs, s);
-        let rests = || self.store.together_moved_by(&crate::editor::reset::block_rest(tab, name, prefs, Unread), off);
+        let rests = || self.store.frames_moved_by(&crate::editor::reset::block_rest(tab, name, prefs, Unread), off);
         *beside.blocks.entry(name).or_insert_with(rests)
     }
 }

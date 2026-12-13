@@ -1,8 +1,7 @@
-//! Frames edited together: each takes the step the open frame takes, a knob moved by its distance,
-//! a value set or written as it lands, and nothing the step left alone.
+//! Frames open together: each takes every step, a knob moved by its distance, a value set or written as it lands, and
+//! nothing the step left alone; each is written at rest.
 
 use super::*;
-use crate::store::together::read_together;
 use oni_settings::tone::Print;
 
 #[test]
@@ -21,19 +20,21 @@ fn a_step_sets_the_same_value_on_the_frames_together_keeps_their_own_and_undoes_
     }
     let mut store = EditorStore::new(Archive::new(vec![a.clone(), b.clone(), c.clone()], |_: &Path| false));
     store.open(&a).unwrap();
-    store.set_together(vec![b.clone()]);
+    assert!(joined(&mut store, std::slice::from_ref(&b)));
     let mut next = store.settings().clone();
     next.vignette.stops = 0.5;
     next.manual_order = Some(9.0);
     store.apply_at(Command::Write(Box::new(next)), 0.0);
     let read = |p: &str| sidecar::read(Path::new(p), false).unwrap().settings;
-    assert_eq!(store.together_live()[0].1.vignette.stops, 0.5, "shown as written");
+    assert_eq!(store.live(&b).unwrap().vignette.stops, 0.5, "shown as written");
+    store.flush();
     assert_eq!(read(&b).vignette.stops, 0.5, "the value set, not the difference");
     assert_eq!(read(&b).manual_order, Some(4.0), "a frame's own field stays its own");
     assert_eq!(read(&c).vignette.stops, -0.7, "twin: a frame left out keeps its value");
     store.undo();
+    store.flush();
     assert_eq!(read(&b).vignette.stops, -0.7, "one undo takes the others back");
-    assert_eq!(store.together_live()[0].1.vignette.stops, -0.7, "and shows them back");
+    assert_eq!(store.live(&b).unwrap().vignette.stops, -0.7, "and shows them back");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -62,13 +63,18 @@ fn read(p: &str) -> PipelineSettings {
 fn a_paste_on_frames_together_is_one_step_undone_to_each_one_s_own_settings() {
     let own = |stops| PipelineSettings { vignette: oni_settings::blocks::Vignette { stops }, ..PipelineSettings::default() };
     let (mut store, dir, [a, b, c]) = three("together-paste", own(-0.7), own(-0.4));
-    store.set_together(vec![b.clone(), c.clone()]);
+    assert!(joined(&mut store, &[b.clone(), c.clone()]));
     store.board.settings = Some(oni_settings::document::encode_settings(&own(0.2)).unwrap());
-    store.paste_settings(&[a.clone(), b.clone()]);
-    assert_eq!((read(&b).vignette.stops, read(&c).vignette.stops), (0.2, 0.2), "a frame together left out of the targets takes the step");
+    assert_eq!(store.paste_settings(&[a.clone(), b.clone()]), 2);
+    store.flush();
+    assert_eq!(read(&b).vignette.stops, 0.2, "every target takes the paste");
+    // Twin: c, open but no target, keeps its own, the paste's value another.
+    assert_eq!((read(&c).vignette.stops, store.live(&c).map(|s| s.vignette.stops)), (-0.4, Some(-0.4)), "a frame open left out of the targets");
+    assert!(!store.history().undo_paths().contains(&c), "and stays out of its step");
     store.undo();
+    store.flush();
     assert_eq!(read(&b).vignette.stops, -0.7, "the undo lays its own settings back, not a mix");
-    assert_eq!(read(&c).vignette.stops, -0.4, "and the frame no target named, in the same step");
+    assert_eq!((read(&c).vignette.stops, store.live(&c).map(|s| s.vignette.stops)), (-0.4, Some(-0.4)), "the frame left out untouched by it");
     assert!(!store.can_undo(), "one step");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -81,11 +87,12 @@ fn a_roll_field_moved_together_stays_on_the_frames_of_that_roll() {
     let (mut store, dir, [_, b, c]) = three("together-rolls", on(r2), on(r1));
     let mut next = PipelineSettings { roll_reference: Some(roll(r1)), ..store.settings().clone() };
     store.apply_at(Command::Write(Box::new(next.clone())), 0.0);
-    store.set_together(vec![b.clone(), c.clone()]);
+    assert!(joined(&mut store, &[b.clone(), c.clone()]));
     next.levels.red.black = 0.2;
     next.vignette.stops = 0.5;
     store.apply_at(Command::Write(Box::new(next)), 5.0);
-    let live: Vec<f32> = store.together_live().iter().map(|(_, s)| s.levels.red.black).collect();
+    let live: Vec<f32> = [&b, &c].map(|p| store.live(p).unwrap().levels.red.black).to_vec();
+    store.flush();
     assert_eq!(read(&b).levels.red.black, 0.0, "another roll keeps its own windows");
     assert_eq!(read(&b).vignette.stops, 0.5, "and takes the look");
     assert_eq!(live[0], 0.0, "shown as written");
@@ -107,13 +114,14 @@ fn near(a: f32, b: f32) -> bool {
 #[test]
 fn a_temperature_drag_moves_each_frame_by_its_distance_and_leaves_its_tint() {
     let (mut store, dir, [_, b, c]) = three("together-drag", balanced(0.6, -0.3), balanced(-0.4, 0.2));
-    store.set_together(vec![b.clone(), c.clone()]);
+    assert!(joined(&mut store, &[b.clone(), c.clone()]));
     store.hold();
     store.apply_at(Command::Step { knob: Knob::Temperature, by: 0.25 }, 0.0);
     store.apply_at(Command::Step { knob: Knob::Temperature, by: 0.25 }, 0.1);
-    let live = store.together_live();
-    assert!(near(Knob::Temperature.get(&live[0].1), 1.1), "shown under the hand: {}", Knob::Temperature.get(&live[0].1));
+    let live = Knob::Temperature.get(store.live(&b).unwrap());
+    assert!(near(live, 1.1), "shown under the hand: {live}");
     store.release_at(0.2);
+    store.flush();
     let (rb, rc) = (read(&b), read(&c));
     assert!(near(Knob::Temperature.get(&rb), 1.1) && near(Knob::Temperature.get(&rc), 0.1), "each moved 0.5 from its own");
     assert!(near(Knob::Tint.get(&rb), -0.3) && near(Knob::Tint.get(&rc), 0.2), "the tint no hand moved stays each frame's");
@@ -123,6 +131,7 @@ fn a_temperature_drag_moves_each_frame_by_its_distance_and_leaves_its_tint() {
     Field::Print.carry(store.settings(), &mut whole);
     assert!(!near(Knob::Tint.get(&whole), -0.3));
     store.undo();
+    store.flush();
     assert!(near(Knob::Temperature.get(&read(&b)), 0.6), "one undo takes every frame back");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -130,12 +139,13 @@ fn a_temperature_drag_moves_each_frame_by_its_distance_and_leaves_its_tint() {
 #[test]
 fn a_frame_held_at_a_knob_s_end_finds_its_offset_again_within_the_drag() {
     let (mut store, dir, [_, b, _]) = three("together-end", balanced(3.6, 0.0), balanced(0.0, 0.0));
-    store.set_together(vec![b.clone()]);
+    assert!(joined(&mut store, std::slice::from_ref(&b)));
     store.hold();
     store.apply_at(Command::Step { knob: Knob::Temperature, by: 0.6 }, 0.0);
-    assert!(near(Knob::Temperature.get(&store.together_live()[0].1), Print::TEMPERATURE_RANGE.1), "held at the end");
+    assert!(near(Knob::Temperature.get(store.live(&b).unwrap()), Print::TEMPERATURE_RANGE.1), "held at the end");
     store.apply_at(Command::Step { knob: Knob::Temperature, by: -0.4 }, 0.1);
     store.release_at(0.2);
+    store.flush();
     assert!(near(Knob::Temperature.get(&read(&b)), 3.8), "0.2 past its own");
     // Twin: each notch laid on the last, the end ate the frame's offset.
     let notched = Knob::Temperature.set(&balanced(Print::TEMPERATURE_RANGE.1, 0.0), Print::TEMPERATURE_RANGE.1 - 0.4);
@@ -147,13 +157,15 @@ fn a_frame_held_at_a_knob_s_end_finds_its_offset_again_within_the_drag() {
 fn a_value_set_lands_on_every_frame_and_moves_nothing_else() {
     let (mut store, dir, [_, b, c]) = three("together-set", balanced(0.6, -0.3), balanced(0.6, -0.3));
     store.apply_at(Command::Step { knob: Knob::Temperature, by: 0.4 }, 0.0);
-    store.set_together(vec![b.clone()]);
+    assert!(joined(&mut store, std::slice::from_ref(&b)));
     store.apply_at(Command::Set { knob: Knob::Temperature, value: 0.0 }, 5.0);
+    store.flush();
     assert!(near(Knob::Temperature.get(&read(&b)), 0.0) && near(Knob::Tint.get(&read(&b)), -0.3));
     // Twin: the same distance as a move leaves a frame at its own value, never at the one set.
-    store.set_together(vec![c.clone()]);
+    assert!(joined(&mut store, std::slice::from_ref(&c)));
     store.apply_at(Command::Step { knob: Knob::Temperature, by: 0.4 }, 10.0);
     store.apply_at(Command::Step { knob: Knob::Temperature, by: -0.4 }, 15.0);
+    store.flush();
     assert!(near(Knob::Temperature.get(&read(&c)), 0.6));
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -165,10 +177,11 @@ fn a_written_edit_lays_the_fields_it_moved_whole_and_no_other() {
     let mut own = PipelineSettings { vignette: oni_settings::blocks::Vignette { stops: -0.7 }, ..PipelineSettings::default() };
     own.manual_curves.red.add(Point::new(0.5, 0.6));
     let (mut store, dir, [_, b, _]) = three("together-written", own.clone(), own.clone());
-    store.set_together(vec![b.clone()]);
+    assert!(joined(&mut store, std::slice::from_ref(&b)));
     let (was, mut next) = (store.settings().clone(), store.settings().clone());
     next.manual_curves.linked.add(Point::new(0.5, 0.4));
     store.apply_at(Command::Write(Box::new(next.clone())), 0.0);
+    store.flush();
     assert_eq!(read(&b).manual_curves, next.manual_curves, "the open frame's curves, b's own red given up");
     assert_eq!(read(&b).vignette.stops, -0.7, "a field the edit left stays b's own");
     // Twin: laid leaf by leaf, b would keep its own red curve beside the one drawn.
@@ -183,10 +196,11 @@ fn a_filter_moved_as_c_m_or_y_moves_each_frame_together_by_its_distance() {
     let mut own = PipelineSettings::default();
     own.print.set_filters([0.0, 0.0, 0.2]);
     let (mut store, dir, [_, b, _]) = three("together-filtration", own.clone(), own);
-    store.set_together(vec![b.clone()]);
+    assert!(joined(&mut store, std::slice::from_ref(&b)));
     let knob = Knob::Filtration(crate::knob::Channel::Blue);
     let (open, theirs) = (knob.get(store.settings()), knob.get(&read(&b)));
     store.apply_at(Command::Step { knob, by: 0.2 }, 0.0);
+    store.flush();
     assert!((knob.get(&read(&b)) - theirs - 0.2).abs() < 1e-4, "a fifth of a stop more Y on its own {theirs}");
     // Twin: the open frame's own Y is another, which a value laid whole would have copied.
     assert!((knob.get(store.settings()) - open - 0.2).abs() < 1e-4 && (open - theirs).abs() > 0.1);
@@ -198,33 +212,35 @@ fn a_filter_moved_as_c_m_or_y_moves_each_frame_together_by_its_distance() {
 #[test]
 fn frames_read_to_join_while_they_are_written_join_on_what_the_writes_laid() {
     let own = |stops| PipelineSettings { vignette: oni_settings::blocks::Vignette { stops }, ..PipelineSettings::default() };
-    let (mut store, dir, [_, b, _]) = three("together-joining", own(-0.7), own(-0.4));
+    let (mut store, dir, [a, b, _]) = three("together-joining", own(-0.7), own(-0.4));
     store.board.settings = Some(oni_settings::document::encode_settings(&own(0.2)).unwrap());
+    let both = [a.clone(), b.clone()];
     let answered = |store: &mut EditorStore| {
-        let (ticket, mosaic) = store.together_asked();
-        (ticket, read_together(std::slice::from_ref(&b), &*mosaic))
+        let (ticket, mosaic) = store.frames_asked();
+        (ticket, vec![(b.clone(), Read::of(&b, mosaic(Path::new(&b))))])
     };
+    let held = |reads: &[(String, Read)]| reads[0].1.loaded.as_ref().unwrap().settings.vignette.stops;
     // The paste's rewrite of b parked, as the host parks a gesture's to run it off its thread.
     store.defer_rewrites(true);
     store.paste_settings(std::slice::from_ref(&b));
     store.defer_rewrites(false);
     let parked = store.parked().expect("b's rewrite parked");
-    let (ticket, held) = answered(&mut store);
-    assert_eq!(held[0].settings.vignette.stops, -0.7, "twin: read while its rewrite waits, b holds what the paste replaces");
-    assert_eq!(store.set_together_read(ticket, vec![b.clone()], held), Joined::Waits, "answered while b is written");
-    let (ticket, held) = answered(&mut store);
+    let (ticket, reads) = answered(&mut store);
+    assert_eq!(held(&reads), -0.7, "twin: read while its rewrite waits, b holds what the paste replaces");
+    assert_eq!(store.open_frames_read(ticket, &both, reads, |_, _| {}), Joined::Waits, "answered while b is written");
+    let (ticket, reads) = answered(&mut store);
     store.land_rewrite(parked.run());
     assert_eq!(read(&b).vignette.stops, 0.2, "the paste written");
-    assert_eq!(store.set_together_read(ticket, vec![b.clone()], held), Joined::Waits, "asked while b was written, answered after");
-    assert!(store.together().is_empty(), "b never joins on what the paste replaced");
+    assert_eq!(store.open_frames_read(ticket, &both, reads, |_, _| {}), Joined::Waits, "asked while b was written, answered after");
+    assert_eq!(store.paths(), std::slice::from_ref(&a), "b never joins on what the paste replaced");
     // A write landing between a read and its answer lets it wait too, the open frame unmoved.
     store.board.settings = Some(oni_settings::document::encode_settings(&own(0.5)).unwrap());
-    let (ticket, held) = answered(&mut store);
+    let (ticket, reads) = answered(&mut store);
     store.paste_settings(std::slice::from_ref(&b));
-    assert_eq!(held[0].settings.vignette.stops, 0.2, "twin: the read holds what the second paste replaced");
-    assert_eq!(store.set_together_read(ticket, vec![b.clone()], held), Joined::Waits);
+    assert_eq!(held(&reads), 0.2, "twin: the read holds what the second paste replaced");
+    assert_eq!(store.open_frames_read(ticket, &both, reads, |_, _| {}), Joined::Waits);
     // Read again with no write under way, b joins on its sidecar as written.
-    assert!(store.set_together(vec![b.clone()]), "a read with no write under way joins at once");
-    assert_eq!(store.together_live()[0].1.vignette.stops, 0.5);
+    assert!(joined(&mut store, std::slice::from_ref(&b)), "a read with no write under way joins at once");
+    assert_eq!(store.live(&b).unwrap().vignette.stops, 0.5);
     let _ = std::fs::remove_dir_all(&dir);
 }

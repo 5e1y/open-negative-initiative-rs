@@ -135,6 +135,25 @@ fn a_film_picked_on_one_digital_photo_leaves_the_folders_others_on_their_own_fil
 }
 
 #[test]
+fn an_edit_written_on_digital_photos_open_together_leaves_each_on_its_own_film_s_windows() {
+    let (mut store, dir, [a, b, _]) = on_stocks("written", VirtualStock::of("kodak-portra-800"), VirtualStock::of("kodak-gold-200"));
+    assert!(joined(&mut store, std::slice::from_ref(&b)));
+    let mut next = store.settings().clone();
+    next.levels.red.white += 0.1;
+    next.vignette.stops = 0.5;
+    store.apply_at(Command::Write(Box::new(next.clone())), 0.0);
+    store.flush();
+    let s = read(&b);
+    assert_eq!(s.vignette.stops, 0.5, "the look written reaches b");
+    assert!(on_own_reference(&s), "b keeps its own film's windows: {:?}", s.levels);
+    assert_eq!(read(&a).levels, next.levels, "the photo written on takes them");
+    // Twin: the windows written whole stand b on Portra 800's, off its own film.
+    let copied = PipelineSettings { levels: next.levels, ..s };
+    assert!(!on_own_reference(&copied));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn a_roll_dose_moved_on_one_digital_photo_still_reaches_its_folder_on_each_films_own() {
     let (mut store, dir, [_, b, _]) = on_stocks("dose", VirtualStock::of("kodak-portra-800"), VirtualStock::of("kodak-ultramax-400"));
     let mut next = store.settings().clone();

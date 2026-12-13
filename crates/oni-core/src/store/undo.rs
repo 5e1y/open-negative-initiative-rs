@@ -45,15 +45,15 @@ impl EditorStore {
     }
 
     /// A step that moved files is handed to the host as a walk, which runs it off its interface's
-    /// thread, the open frame written first; the rest is laid here.
+    /// thread, the open frames written first; the rest is laid here.
     pub(super) fn take_back(&mut self, step: Step, undoing: bool) -> FieldSet {
         if let Some(disk) = step.disk {
-            // A write refused here keeps the files where they are, or the open frame's edits would stay behind; one posted
+            // A write refused here keeps the files where they are, or an open frame's edits would stay behind; one posted
             // lands before the move, which waits for it, or follows the photo kept in memory.
-            let open = self.path().map(str::to_string);
-            let moved = |p: &str| disk.moves.iter().any(|m| oni_library::paths::holds(&m.from, p) || oni_library::paths::holds(&m.to, p));
+            let open = self.paths();
+            let moved = |p: &String| disk.moves.iter().any(|m| oni_library::paths::holds(&m.from, p) || oni_library::paths::holds(&m.to, p));
             if let Some(error) = self.flush()
-                && open.as_deref().is_some_and(moved)
+                && open.iter().any(moved)
             {
                 self.history.give_back(undoing);
                 self.failure = Some(oni_i18n::tr!("Nothing was moved, as the open photo's settings could not be saved: {error}", error = error));
@@ -90,19 +90,26 @@ impl EditorStore {
         self.history.give_back(undoing);
     }
 
-    /// Lays restored settings back: the open frame in memory, so the panel never lags, its next step
-    /// starting there; the others through their sidecars, by the rewrite it returns.
+    /// Lays restored settings back: the open frames in memory, so the panel never lags, each one's next step
+    /// starting there, one that takes no write left and said; the others through their sidecars, by the rewrite it returns.
     pub(super) fn written_back(&mut self, restored: &Settings) -> (FieldSet, Deferred) {
         for id in restored.values().filter_map(|s| s.roll_reference.as_ref().map(|r| r.id)) {
             self.measured.remove(&RollKey::Measured(id));
         }
-        let open = self.path().map(str::to_string);
         let mut changed = FieldSet::EMPTY;
-        if let Some(wanted) = open.as_ref().and_then(|p| restored.get(p)) {
-            changed = self.replace(wanted.clone());
-            self.recorded = wanted.clone();
+        let mut passed = 0;
+        for f in self.frames.iter_mut() {
+            let Some(wanted) = restored.get(&f.path).filter(|wanted| **wanted != f.live) else { continue };
+            if !f.takes() {
+                passed += 1;
+                continue;
+            }
+            changed = changed.union(FieldSet::between(&f.live, wanted));
+            (f.live, f.recorded) = (wanted.clone(), wanted.clone());
         }
-        let others: Vec<String> = restored.keys().filter(|p| Some(*p) != open.as_ref()).cloned().collect();
+        self.passed_said(passed);
+        self.moved(changed);
+        let others: Vec<String> = self.not_open(&restored.keys().cloned().collect::<Vec<_>>());
         let restored = restored.clone();
         let deferred = self.deferred(Written::default(), &others, Finish::silent(), move |path, _| restored.get(path).cloned());
         (changed, deferred)

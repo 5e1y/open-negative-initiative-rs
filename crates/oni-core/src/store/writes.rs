@@ -1,10 +1,9 @@
-//! The sidecars a gesture writes beside the open frame: each read, laid and written side by side.
+//! The sidecars a gesture writes beside the open frames: each read, laid and written side by side.
 
 use super::deferred::{Deferred, Finish, Landing, Rewritten, rewrite};
 use super::*;
 use oni_library::history::Medals;
 use oni_settings::Medal;
-use oni_settings::sidecar::writer::Snapshot;
 use std::sync::atomic::AtomicUsize;
 
 /// A landing refused while a gesture's frames or a roll's are written off the host's thread, or wait to be.
@@ -24,7 +23,7 @@ pub(super) fn gather(step: &mut Written, part: Written) {
 
 impl EditorStore {
     /// Reads each frame's sidecar, lays `transform` and writes what moved; a sidecar from a newer
-    /// version is left alone. The before and after of every frame written.
+    /// version is left alone, a frame open never reached. The before and after of every frame written.
     pub(super) fn modify(
         &mut self,
         paths: &[String],
@@ -40,24 +39,9 @@ impl EditorStore {
         preserving: bool,
         transform: impl Fn(&str, &PipelineSettings) -> Option<PipelineSettings>,
     ) -> Written {
-        let paths = once_each(paths);
+        let paths = once_each(&self.not_open(paths));
         let writer = self.writer.clone();
-        // With a writer, the frames together are laid on the settings the store holds for them, read from no disk; one whose
-        // sidecar took no write as they were read is left until they are read again.
-        let (together, read): (Vec<String>, Vec<String>) = match &writer {
-            Some(_) => paths.into_iter().partition(|p| self.together.paths.contains(p)),
-            None => (Vec::new(), paths),
-        };
-        let mut done = rewrite(&read, &*self.mosaic_rule(), (preserving, false), &transform, (&AtomicUsize::new(0), writer.as_ref().map(|w| (w, true))));
-        let laid = together.iter().filter_map(|p| self.together.held(p).map(|(was, stamp)| (p, was.clone(), stamp)));
-        for (path, was, stamp) in laid.collect::<Vec<_>>() {
-            let Some(next) = transform(path, &was) else { continue };
-            done.reached.push(path.clone());
-            let Some(writer) = writer.as_ref().filter(|_| next != was) else { continue };
-            writer.post(Snapshot::new(path.into(), next.clone()).preserving(preserving).made_over(stamp));
-            done.written.0.insert(path.clone(), was);
-            done.written.1.insert(path.clone(), next);
-        }
+        let done = rewrite(&paths, &*self.mosaic_rule(), (preserving, false), &transform, (&AtomicUsize::new(0), writer.as_ref().map(|w| (w, true))));
         self.rewritten(done)
     }
 
@@ -81,11 +65,13 @@ impl EditorStore {
             .flatten()
             .collect();
         moved.iter().for_each(|k| _ = self.measured.remove(k));
-        self.shown_together(&after);
+        if !after.is_empty() {
+            self.joins.written();
+        }
         (before, after)
     }
 
-    /// A gesture's frames on disk laid off the host's thread: the open frame's part laid in memory and kept here,
+    /// A gesture's frames on disk laid off the host's thread: the open frames' part laid in memory and kept here,
     /// the others rewritten by `Deferred::run`, the whole one step once `land_rewrite` lays it. No hand moves the
     /// store meanwhile, or its step would land before the gesture's.
     pub(super) fn deferred(
@@ -95,7 +81,7 @@ impl EditorStore {
         finish: Finish,
         transform: impl Fn(&str, &PipelineSettings) -> Option<PipelineSettings> + Send + Sync + 'static,
     ) -> Deferred {
-        let paths = once_each(others);
+        let paths = once_each(&self.not_open(others));
         self.deferring = Some(Landing { open, finish });
         Deferred { writer: self.writer.clone(), ..Deferred::of(paths, self.mosaic_rule(), Box::new(transform)) }
     }
@@ -145,7 +131,7 @@ impl EditorStore {
         (count, reached.into_iter().collect())
     }
 
-    /// A deferred gesture whose run never came back: the store takes hands again, the open frame's part recorded as
+    /// A deferred gesture whose run never came back: the store takes hands again, the open frames' part recorded as
     /// its step, the others' writes unknown until the folder is read again.
     pub fn abandoned(&mut self) {
         let Some(landing) = self.deferring.take() else { return };
@@ -192,13 +178,6 @@ impl EditorStore {
     pub fn landing(&mut self) -> Result<(), Writing> {
         self.settle_under_way();
         if self.deferring() { Err(Writing) } else { Ok(()) }
-    }
-
-    /// Sidecars just written, kept for the frames together: one that moved changes what the editor shows.
-    pub(super) fn shown_together(&mut self, written: &Settings) {
-        if self.together.landed(written) {
-            self.revision += 1;
-        }
     }
 }
 

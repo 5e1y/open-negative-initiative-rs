@@ -19,6 +19,13 @@ mod together;
 mod unwritten;
 mod written_off;
 
+/// The first frame open with `others` beside it, every frame in the folder's order; whether they joined.
+fn joined(store: &mut EditorStore, others: &[String]) -> bool {
+    let mut paths: Vec<String> = store.path().map(str::to_string).into_iter().chain(others.iter().cloned()).collect();
+    paths.sort();
+    store.open_frames(&paths, |_, _| {}) == Joined::Joined
+}
+
 fn fresh(label: &str) -> (EditorStore, std::path::PathBuf) {
     let dir = std::env::temp_dir().join(format!("oni-core-store-{label}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);

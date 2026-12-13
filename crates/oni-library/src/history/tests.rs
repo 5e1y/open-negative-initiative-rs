@@ -272,7 +272,7 @@ fn exposed(by: f32) -> PipelineSettings {
 
 /// An edit of `path` from `from` to `to`, at `at` seconds.
 fn edit(h: &mut History, path: &str, from: &PipelineSettings, to: &PipelineSettings, at: f64) {
-    h.record_edit(path, map(&[(path, from)]), map(&[(path, to)]), at);
+    h.record_edit(&[path], map(&[(path, from)]), map(&[(path, to)]), at);
 }
 
 /// How many steps the stack holds, each undone to count it.
@@ -357,14 +357,30 @@ fn an_edit_joins_only_its_own_frame_and_a_gesture_between_cuts_it() {
 fn the_frames_an_edit_wrote_keep_their_first_before_and_their_last_after() {
     let mut h = History::default();
     let with = |open: f32, other: f32| map(&[("/a", &exposed(open)), ("/b", &exposed(other))]);
-    h.record_edit("/a", with(0.0, 0.0), with(0.1, 0.1), 0.0);
-    h.record_edit("/a", with(0.1, 0.1), with(0.2, 0.2), 0.1);
+    h.record_edit(&["/a"], with(0.0, 0.0), with(0.1, 0.1), 0.0);
+    h.record_edit(&["/a"], with(0.1, 0.1), with(0.2, 0.2), 0.1);
     let step = h.undo_step().unwrap();
     assert_eq!((step.before, step.after), (with(0.0, 0.0), with(0.2, 0.2)));
     assert!(!h.can_undo(), "one step");
     // Twin: an edit that wrote other frames alone, the open one unchanged, never joins.
     let mut alone = History::default();
-    alone.record_edit("/a", map(&[("/b", &exposed(0.0))]), map(&[("/b", &exposed(0.1))]), 0.0);
-    alone.record_edit("/a", map(&[("/b", &exposed(0.1))]), map(&[("/b", &exposed(0.2))]), 0.1);
+    alone.record_edit(&["/a"], map(&[("/b", &exposed(0.0))]), map(&[("/b", &exposed(0.1))]), 0.0);
+    alone.record_edit(&["/a"], map(&[("/b", &exposed(0.1))]), map(&[("/b", &exposed(0.2))]), 0.1);
     assert_eq!(depth(&mut alone), 2);
+}
+
+#[test]
+fn an_edit_of_several_frames_joins_the_same_selection_alone() {
+    let both = |a: f32, b: f32| map(&[("/a", &exposed(a)), ("/b", &exposed(b))]);
+    let mut h = History::default();
+    h.record_edit(&["/a", "/b"], both(0.0, 0.5), both(0.1, 0.6), 0.0);
+    h.record_edit(&["/b", "/a"], both(0.1, 0.6), both(0.2, 0.7), 0.1);
+    let step = h.undo_step().unwrap();
+    assert_eq!((step.before, step.after), (both(0.0, 0.5), both(0.2, 0.7)), "one step over both, each from its own");
+    assert!(!h.can_undo(), "the selection named in another order is the same");
+    // Twin: the same notch on a selection grown by a frame is a step of its own.
+    let mut grown = History::default();
+    grown.record_edit(&["/a", "/b"], both(0.0, 0.5), both(0.1, 0.6), 0.0);
+    grown.record_edit(&["/a", "/b", "/c"], both(0.1, 0.6), both(0.2, 0.7), 0.1);
+    assert_eq!(depth(&mut grown), 2);
 }

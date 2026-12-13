@@ -24,10 +24,11 @@ fn a_balance_over_the_selection_keeps_its_keys_out_of_reach_across_a_walk() {
     let root = Root::new("balance-walk");
     let frames = graded(&root, &["A.tif", "B.tif", "C.tif", "D.tif", "E.tif", "F.tif", "G.tif", "H.tif"]);
     let steps = [
-        "wait 2000", "select 0 1 2 3 4 5 6 7", "edit", "until shown 6000", "wait 1500", "state before",
-        // A card's pace, so the run reads its eight photos well past the walk.
-        "slow-drive 150", "balance neutral", "walk 1", "state walked", "balance warm",
-        "until balanced 40000", "until written 40000", "slow-drive 0", "wait 1000", "state landed", "back", "wait 1000",
+        // A card's pace from the opening, so the photos' first readings are still under way and the run makes those left
+        // itself, well past the walk.
+        "wait 2000", "slow-drive 300", "select 0 1 2 3 4 5 6 7", "edit", "until shown 20000", "state before",
+        "balance neutral", "walk 1", "state walked", "balance warm",
+        "until balanced 60000", "until written 60000", "slow-drive 0", "wait 1000", "state landed", "back", "wait 1000",
     ];
     common::run(&root, &steps, &[]);
 
@@ -43,24 +44,25 @@ fn a_balance_over_the_selection_keeps_its_keys_out_of_reach_across_a_walk() {
 #[test]
 fn a_balance_landing_while_another_gesture_writes_waits_for_it_then_lands() {
     let root = Root::new("balance-disk");
-    let frames = graded(&root, &["A.tif", "B.tif"]);
-    // B's own flat-field, which Apply to Selection rewrites from A's.
-    let mut b = common::sidecar(&frames[1]);
-    b.flat_field.amount = 0.5;
-    oni_settings::sidecar::write(&b, &frames[1], oni_settings::sidecar::WriteOptions::default()).unwrap();
+    let frames = graded(&root, &["A.tif", "B.tif", "C.tif", "D.tif"]);
     let steps = [
-        "wait 2000", "select 0 1", "edit", "until shown 6000", "wait 4000", "state before",
-        // Both readings kept ahead, the run reads B's sidecar alone, in 3 s; the flat-field's rewrite of B takes 6.
-        "slow-drive 3000", "balance neutral", "flat-apply", "wait 4500", "state held",
-        "until written 40000", "slow-drive 0", "wait 1500", "state landed", "back", "wait 1500",
+        "wait 2000", "select 2", "edit", "until shown 6000", "set lighting.exposure 0.5", "wait 600", "copy", "back", "wait 1500",
+        "select 0 1", "edit", "until shown 6000", "wait 1500", "state before",
+        // The paste lays C's exposure on A and B as the run reads them, and writes the roll's others off this thread, each
+        // file's read and write held 3 s: the readings come in while the roll is written, and land once it is.
+        "slow-drive 3000", "balance neutral", "menu PasteToRoll", "wait 4000", "state held",
+        "until balanced 40000", "slow-drive 0", "until written 40000", "wait 1500", "state landed", "back", "wait 1500",
     ];
     common::run(&root, &steps, &[]);
 
     assert_eq!(reading(&root, "held"), "balance", "the readings in, the run waits for the disk, its keys held\n{}", root.said());
     assert!(reading(&root, "before").is_null() && reading(&root, "landed").is_null(), "twins: none before the press, none once laid");
     let modes: Vec<_> = frames.iter().map(|f| common::sidecar(f).balance_mode).collect();
-    assert_eq!(modes, vec![Some(Auto::Neutral); 2], "the balance lands on both once the writes end\n{}", root.said());
-    assert_eq!(common::sidecar(&frames[1]).flat_field.amount, 1.0, "and the flat-field written before it holds");
+    assert_eq!(modes[..2], [Some(Auto::Neutral); 2], "the balance lands on both once the writes end\n{}", root.said());
+    assert_ne!(modes[3], Some(Auto::Neutral), "twin: D, which the run never read, takes none");
+    let exposure = |f: &PathBuf| common::kept(f, "lighting.exposure");
+    assert_eq!([exposure(&frames[0]), exposure(&frames[1]), exposure(&frames[3])], [0.5; 3], "the paste laid as the run read holds\n{}", root.said());
+    assert_ne!(root.state("before")["values"]["lighting.exposure"], 0.5, "twin: the paste moved A and B");
 }
 
 #[test]

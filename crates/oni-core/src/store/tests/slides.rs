@@ -105,8 +105,9 @@ fn paste_to_roll_right_after_an_edit_is_a_step_of_its_own() {
 fn a_slide_together_takes_a_gain_move_once_on_its_own_measure() {
     let (mut store, dir, paths) = slides("together");
     store.open(&paths[0]).unwrap();
-    store.set_together(vec![paths[1].clone()]);
+    assert!(joined(&mut store, &[paths[1].clone()]));
     store.apply(Command::Step { knob: Knob::Gain(Channel::Blue), by: 0.1 });
+    store.flush();
     let (b, sheet) = (written(&paths[1]), written(&paths[4]));
     assert!((b.gains.stops[2] - 0.2).abs() < 1e-6, "0.1 up from its own 0.1: {:?}", b.gains);
     assert!((sheet.gains.stops[2] - 0.2).abs() < 1e-6, "the roll's frame not together takes it on its measure too: {:?}", sheet.gains);

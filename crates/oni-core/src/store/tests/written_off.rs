@@ -185,7 +185,7 @@ pub(super) fn landing() -> Writer {
     Writer::on(Arc::new(land), |_| None, || {})
 }
 
-/// A frame together whose sidecar takes no write, a newer format's, is read again by each step and left alone.
+/// A frame open with others whose sidecar takes no write, a newer format's, is left alone by each step.
 #[test]
 fn a_step_together_leaves_a_frame_whose_sidecar_takes_no_write() {
     let (dir, paths) = photos("together-newer", &["A.tif", "B.tif", "C.tif"]);
@@ -202,7 +202,7 @@ fn a_step_together_leaves_a_frame_whose_sidecar_takes_no_write() {
     let writer = landing();
     store.attach_writer(writer.clone());
     store.open(a).unwrap();
-    store.set_together(vec![b.clone(), c.clone()]);
+    assert!(joined(&mut store, &[b.clone(), c.clone()]));
     let mut next = store.settings().clone();
     next.vignette.stops = 0.4;
     store.apply_at(Command::Write(Box::new(next)), 0.0);
