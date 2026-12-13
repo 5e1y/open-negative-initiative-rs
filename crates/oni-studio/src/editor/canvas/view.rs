@@ -65,9 +65,11 @@ impl CanvasView {
     pub fn landed(&mut self, mut l: Landed, now: Viewport, cx: &mut Context<Self>) -> Option<oni_measure::histogram::Histogram> {
         let counted = l.histogram.take();
         crate::scripting::records::rec("landed", l.seq);
-        if l.path == self.standing.open {
-            self.walk_ready();
+        // A render of a photo left, landing late, never shows over the photo open.
+        if !self.standing.open.is_empty() && l.path != self.standing.open {
+            return None;
         }
+        self.walk_ready();
         self.standing.landed(&l.path);
         let ((w, h), _) = self.size.get();
         let view = (now, (f64::from(w), f64::from(h)));

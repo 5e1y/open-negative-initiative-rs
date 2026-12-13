@@ -145,6 +145,7 @@ impl Studio {
         state["invite"] = json!(self.invite_shown());
         let standing = &self.canvas.read(cx).standing;
         state["stand_in"] = json!(standing.standing().map(|(s, _)| s.kind));
+        state["canvas_photo"] = json!(self.canvas.read(cx).shown.as_ref().map(|l| name(&l.path)));
         let scans = self.renderer.engine.get().and_then(|e| e.lock().ok()).map(|e| (e.scans_made(), e.provisional()));
         state["scans"] = json!(scans.map(|(made, provisional)| json!({ "made": made, "provisional": provisional })));
         state["stood"] = json!(standing.stood);

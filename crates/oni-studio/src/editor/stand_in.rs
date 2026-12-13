@@ -1,5 +1,5 @@
-//! What a photo opens on: its tile from the gallery, its RAW's own JPEG framed as the photo is, read off the interface
-//! thread with its neighbours', until ONI's render lands and dissolves over it; in the editor the photo left is held.
+//! What a photo opens on: its RAW's own JPEG framed as the photo is, read off the interface thread with its neighbours',
+//! else its tile, until ONI's render lands and dissolves over it; never another photo.
 
 use crate::ds::motion;
 use crate::editor::canvas::walk::Flight;
@@ -165,8 +165,8 @@ impl Studio {
         self.look_absent(cx);
     }
 
-    /// The open photo's opening on the canvas: from the gallery its tile, its RAW's JPEG where one is kept under its
-    /// framing, else read off this thread with its neighbours'; in the editor the photo left steps aside the walk's way.
+    /// The open photo's opening on the canvas: its RAW's JPEG where one is kept under its framing, else its tile, the JPEG
+    /// read off this thread with its neighbours'; in the editor the photo left steps aside the walk's way.
     pub fn stand_in(&mut self, cx: &mut Context<Self>) {
         let (path, geometry) = (self.path().to_string(), self.settings().geometry);
         let (tile, viewport) = (self.gallery.tiles.get(&path).cloned(), self.editor.viewport);
@@ -195,15 +195,15 @@ impl Studio {
                 }
             }
             let kept = s.kept.get(&path).filter(|(g, _)| *g == geometry).map(|(_, j)| j.clone());
-            match (kept, tile) {
-                (Some(jpeg), _) => s.lay(jpeg),
-                (None, Some(image)) if from_gallery => {
-                    let size = image.size(0);
-                    s.lay(Stand { path: path.clone(), image, size: (f64::from(size.width.0), f64::from(size.height.0)), kind: "tile" });
-                }
-                // From the gallery a photo with no tile yet opens on an empty canvas, never on the photo edited before.
-                (None, _) if from_gallery && c.shown.as_ref().is_some_and(|l| l.path != path) => c.shown = None,
-                _ => {}
+            let tile = tile.map(|image| {
+                let size = image.size(0);
+                Stand { path: path.clone(), image, size: (f64::from(size.width.0), f64::from(size.height.0)), kind: "tile" }
+            });
+            match kept.or(tile) {
+                Some(stand) => s.lay(stand),
+                // A photo with no picture yet opens on an empty canvas, never on another photo.
+                None if c.shown.as_ref().is_some_and(|l| l.path != path) => (c.shown, c.walk) = (None, None),
+                None => {}
             }
             // From the gallery what stands for the photo flies there from its tile.
             s.flight = if from_gallery && s.stand.is_some() { tile_at.and_then(Flight::from) } else { None };

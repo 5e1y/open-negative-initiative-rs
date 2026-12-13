@@ -22719,5 +22719,12 @@
     "status": "done",
     "title": "The gallery turns between Projects and Archive at once, its marks read off the interface thread",
     "detail": "Turning the gallery from Archive to Projects and back read every photo's sidecar two or three times on the interface thread (medals, ONI Trash, gear, seals, Prepare waits), so the window froze on a large library. The tab now lays the photos at once: going to Projects, the archive's marks stand for the photos both share; coming back, the archive's marks as the tab found them are laid again. Both are then read again off the interface thread (`read_marks`), and laid unless the photos changed meanwhile. Until they land, whether a photo waits on a Prepare is read from its own sidecar when it is opened (`marks_read` false). The projects, organise and project flows pass.\n\nOwner's report."
+  },
+  {
+    "id": 6172,
+    "type": "fix",
+    "status": "done",
+    "title": "A walk in the editor shows the photo picked at once, and the column rings it on the ground",
+    "detail": "Walking between a scan roll's TIFFs, the canvas kept the photo left until the next decode landed (a TIFF carries no JPEG to stand for it), and a render of the photo left landing late could show again, so the photo shown was often not the one ringed in the column. Now an opening stands on its JPEG, else on its tile, in a walk as from the gallery, and the canvas drops any landing of a photo other than the one open (`CanvasView::landed`); with no picture at all it shows none rather than another photo. A walk also makes the photo walked to the selection, which stayed on the first photo opened. In the library column, the open photo's ring lies on the ground round its tile, where the hand's ring lies under the pointer (`marks::selected_round`), so a scan's own white border no longer reads as a selection. Flow `gallery::a_photo_opened_or_walked_to_stands_on_its_tile_until_its_render_dissolves_over_it` with its twin; gallery, context and walk flows pass; checked on a copy of six frames of the owner's roll.\n\nOwner's report."
   }
 ]

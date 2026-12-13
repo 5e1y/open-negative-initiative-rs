@@ -162,7 +162,7 @@ fn select_all_under_the_medal_filter_picks_what_it_shows_and_export_takes_them()
 }
 
 #[test]
-fn a_photo_opened_from_the_gallery_stands_on_its_tile_until_its_render_dissolves_over_it() {
+fn a_photo_opened_or_walked_to_stands_on_its_tile_until_its_render_dissolves_over_it() {
     let root = Root::new("stand-in");
     common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
     let steps = ["wait 3000", "state tiled", "edit", "state opened", "until shown 8000", "wait 600", "state landed", "walk 1", "wait 50", "state walked", "wait 2000", "state rested"];
@@ -173,9 +173,13 @@ fn a_photo_opened_from_the_gallery_stands_on_its_tile_until_its_render_dissolves
     assert_eq!(opened["stand_in"], "tile", "the photo opens on its tile: {}", opened["stood"]);
     let landed = root.state("landed");
     assert!(landed["stand_in"].is_null() && landed["shown"] == true, "its render dissolved over it: {landed}");
-    // Twin: a walk in the editor holds the photo left, a TIFF carrying no JPEG to stand for the next.
-    assert_eq!(root.state("walked")["stood"], serde_json::json!(["tile"]), "no tile stands for a photo walked to");
-    assert_eq!(root.state("rested")["stood"], serde_json::json!(["tile"]));
+    // A walk in the editor stands on the tile of the photo walked to, a TIFF carrying no JPEG, never on the photo left.
+    let walked = root.state("walked");
+    assert_eq!((&walked["photo"], &walked["stand_in"], &walked["selected"]), (&serde_json::json!("B.tif"), &serde_json::json!("tile"), &serde_json::json!([1])), "{walked}");
+    // Twin: holding the photo left, as a walk did before, would lay the opening's tile alone.
+    assert_eq!(walked["stood"], serde_json::json!(["tile", "tile"]));
+    let rested = root.state("rested");
+    assert!(rested["stand_in"].is_null() && rested["canvas_photo"] == "B.tif", "B's render dissolved over its tile: {rested}");
 }
 
 #[test]

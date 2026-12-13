@@ -244,10 +244,11 @@ the code; a costly trap keeps its constraint and its number in two lines.
   (`cache::Flight`), never LibRaw twice. The full resolution is built only once it serves (owner's call, 2026-11-29): De-dust, Details'
   loupe, the whole decode Settings asks, a view showing more pixels than the preview holds, and at fit past the preview only after the
   neighbours.
-- **No empty frame between two photos** (owner's calls, 2026-11-29 and 30): an opening stands on its RAW's own embedded JPEG, framed as the
-  photo is (`geometry::scan_from`), read ahead for the neighbours, then ONI's render dissolves over it (`Motion.dissolve-in`, 240 ms, none
-  under Reduce Motion); until its first picture comes the canvas keeps the photo left, never a thumbnail between, and a file carrying no
-  JPEG goes from the photo left to its render. From the gallery or zoomed, an opening lays its thumbnail as the flight lands.
+- **No empty frame between two photos, and never another photo** (owner's calls, 2026-11-29, 30 and 2026-12-13): an opening stands on its
+  RAW's own embedded JPEG, framed as the photo is (`geometry::scan_from`), read ahead for the neighbours, else on its tile (a scan's TIFF
+  carries no JPEG), then ONI's render dissolves over it (`Motion.dissolve-in`, 240 ms, none under Reduce Motion); the canvas never shows a
+  photo other than the one picked, a render of the photo left landing late included. From the gallery or zoomed, an opening lays its
+  thumbnail as the flight lands.
 - **wgpu-core is vendored** (`vendor/wgpu-core`, 30.0.2, `[patch.crates-io]`) for upstream's fix gfx-rs/wgpu#9958, on trunk for wgpu 31 and
   in no wgpu 30 release (30.0.2 included) (`ONI:` comment in `src/device/resource.rs`): a poll's wait that ran out while another thread emptied the queue
   panicked on an assert, killing the render thread when the canvas waited on the GPU in slices as others submitted. The copy goes with wgpu

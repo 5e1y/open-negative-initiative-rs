@@ -166,7 +166,8 @@ impl Studio {
         if self.writes_said() {
             return cx.notify();
         }
-        self.index = next;
+        // The photo walked to is all that is picked, as the column's ring and the canvas show.
+        (self.index, self.selected) = (next, std::collections::BTreeSet::from([next]));
         if self.waits_on_prepare(next) {
             // A photo whose roll waits on a Prepare opens nothing: the gallery comes back on it, its column on the film
             // saying what to do, so no notice says it twice.

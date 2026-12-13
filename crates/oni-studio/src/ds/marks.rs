@@ -39,9 +39,19 @@ pub fn selected() -> Div {
 
 /// The hand's ring, a step out from a tile's bounds on the ground round it, covering none of the photo.
 pub fn hovered() -> Div {
+    round(MARKER)
+}
+
+/// The selection's ring where the hand's lies, on the ground round the tile: it reads apart from a scan's own white
+/// border, which a ring on the photo melts into.
+pub fn selected_round() -> Div {
+    round(theme::WHITE)
+}
+
+fn round(ink: Colour) -> Div {
     let out = theme::SPACE_XS;
     let ring = div().absolute().top(px(-out)).left(px(-out)).right(px(-out)).bottom(px(-out));
-    ring.rounded(px(f32::from(theme::radius_card()) + out)).border_2().border_color(c(MARKER))
+    ring.rounded(px(f32::from(theme::radius_card()) + out)).border_2().border_color(c(ink))
 }
 
 /// The keyboard's ring round the tile its keys act on, in the accent, a hair further out than the hand's.

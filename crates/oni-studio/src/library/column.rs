@@ -148,12 +148,14 @@ impl Studio {
         let seal = self.gallery.seals.get(path).map(crate::gallery::tile_marks::seal_words);
         let seal = seal.map(|(words, metal, _)| div().absolute().right(px(ds::marks::INSET)).bottom(px(ds::marks::INSET)).child(ds::marks::seal(words, metal)));
         let picture = picture.children(seal).children(disc);
-        let picture = picture.when(open, |d| d.child(ds::marks::selected()));
+        let group = SharedString::from(format!("{id}-group"));
+        let hand = ds::marks::hovered().invisible().group_hover(group.clone(), |s| s.visible());
+        let picture = picture.child(if open { ds::marks::selected_round() } else { hand });
         let full = studio::name_of(path).to_string();
         let stem = full.rsplit_once('.').map_or(full.as_str(), |(s, _)| s).to_string();
         let name = div().min_w_0().overflow_hidden().text_ellipsis().text_color(c(if open { theme::TEXT } else { theme::TEXT_SECONDARY })).child(stem);
         let caption = div().h(px(theme::CAPTION_LINE)).mt(px(theme::SPACE_XXS)).flex().justify_center().gap(px(theme::SPACE_XS)).text_size(px(theme::CAPTION_SIZE)).whitespace_nowrap();
         let caption = caption.child(div().flex_none().text_color(c(theme::TEXT_TERTIARY)).child(number.to_string())).child(name);
-        div().id(id).relative().w(px(width)).flex().flex_col().cursor_pointer().child(picture).child(caption)
+        div().id(id).group(group).relative().w(px(width)).flex().flex_col().cursor_pointer().child(picture).child(caption)
     }
 }
