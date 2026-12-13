@@ -35,37 +35,25 @@ impl Travel {
     }
 }
 
-/// The photo left, where the canvas showed it, the way the walk goes (1 forward, −1 back) and its travel, set off once
-/// what comes is ready.
+/// The photo left, where the canvas showed it, the way the walk goes (1 forward, −1 back) and its travel, set off as
+/// what comes stands.
 pub struct Walk {
     pub left: Shown,
     pub way: f64,
-    travel: Option<Travel>,
+    travel: Travel,
 }
 
 impl Walk {
-    /// A walk from `left` the way `way` goes, waiting on what comes; none under Reduce Motion.
-    pub fn pending(left: Shown, way: f64) -> Option<Walk> {
-        (!motion::WALK.get().is_zero()).then_some(Walk { left, way, travel: None })
+    /// A walk from `left` the way `way` goes setting off now, `Motion.walk` on a firm spring; none under Reduce Motion.
+    pub fn start(left: Shown, way: f64) -> Option<Walk> {
+        Travel::start(motion::WALK, 0.0).map(|travel| Walk { left, way, travel })
     }
 
-    /// What comes is ready: the walk sets off, `Motion.walk` on a firm spring.
-    pub fn ready(&mut self) {
-        if self.travel.is_none() {
-            self.travel = Travel::start(motion::WALK, 0.0);
-        }
-    }
-
-    /// Its way and how far it has gone, a frame asked for the next step; none while it waits or once it has settled.
+    /// Its way and how far it has gone, a frame asked for the next step; none once it has settled.
     pub fn going(&self, window: &mut Window) -> Option<(f64, f64)> {
-        let gone = self.travel?.gone()?;
+        let gone = self.travel.gone()?;
         window.request_animation_frame();
         Some((self.way, gone))
-    }
-
-    /// It has set off and settled.
-    pub fn over(&self) -> bool {
-        self.travel.is_some_and(|t| t.gone().is_none())
     }
 }
 

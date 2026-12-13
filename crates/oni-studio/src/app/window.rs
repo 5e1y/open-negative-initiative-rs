@@ -225,6 +225,11 @@ pub fn run() {
                     while let Some(l) = landed_rx.next().await {
                         match l {
                             Ok(mut l) => {
+                                // A render of a photo no longer open, landing late, is dropped before anything reads it.
+                                let Ok(open) = failed.update(cx, |s, _| s.editing && s.path() == l.path) else { break };
+                                if !open {
+                                    continue;
+                                }
                                 let _ = failed.update(cx, |s, cx| s.landing(&mut l, cx));
                                 let Ok(h) = failed.update(cx, |s, cx| s.canvas_landed(l, cx)) else { break };
                                 if let Some(h) = h {

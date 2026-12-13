@@ -12,11 +12,9 @@ use std::rc::Rc;
 /// Called on the interface thread when the canvas's size changes; the view the picture is then laid by.
 pub type Resized = Rc<dyn Fn((u32, u32), &mut gpui::App) -> Option<Viewport>>;
 
-/// A picture to paint: its render's sequence, its buffer, where it lies under the view it was laid by, that view and its
-/// image's size.
+/// A picture to paint: its buffer, where it lies under the view it was laid by, that view and its image's size.
 #[derive(Clone)]
 pub(crate) struct Shown {
-    pub(crate) seq: u64,
     pub(crate) buffer: Buffer,
     pub(crate) placed: Rect,
     pub(crate) view: (Viewport, (f64, f64)),
@@ -27,7 +25,7 @@ pub(crate) struct Shown {
 
 impl Shown {
     pub(crate) fn of(l: &Landed) -> Shown {
-        Shown { seq: l.seq, buffer: l.buffer.clone(), placed: l.placed, view: l.view, full: l.full, ground: l.contact.as_ref().map(|_| super::marks::sheet_box(l)) }
+        Shown { buffer: l.buffer.clone(), placed: l.placed, view: l.view, full: l.full, ground: l.contact.as_ref().map(|_| super::marks::sheet_box(l)) }
     }
 
     /// Where it lies on a canvas of `size` drawable pixels under `viewport`, its own view's when none is given.
@@ -41,8 +39,9 @@ impl Shown {
     }
 }
 
-/// The view showing the latest render landed, at its place on the canvas.
+/// The view showing the open photo's latest render landed, at its place on the canvas.
 pub struct CanvasView {
+    /// The open photo's latest render, none from its opening until its first lands.
     pub shown: Option<Landed>,
     /// The canvas in drawable pixels as last laid out, and the scale it was laid at.
     pub size: Rc<Cell<((u32, u32), f32)>>,
@@ -54,63 +53,66 @@ pub struct CanvasView {
     pub standing: Standing,
     /// The photo left as the editor walks to the next, stepping aside and fading.
     pub walk: Option<super::walk::Walk>,
+    /// The view the open photo is laid by as the hand last moved it, which lays what stands for it too.
+    pub viewport: Viewport,
+    /// The full size of the photo rendered last, which a picture standing for the next is sized on.
+    pub last_full: Option<viewport::Size>,
 }
 
 impl CanvasView {
     pub fn new(size: Rc<Cell<((u32, u32), f32)>>, resized: Resized) -> CanvasView {
-        CanvasView { shown: None, size, resized, landings: Vec::new(), split: None, standing: Default::default(), walk: None }
+        let standing = Standing::default();
+        CanvasView { shown: None, size, resized, landings: Vec::new(), split: None, standing, walk: None, viewport: Viewport::default(), last_full: None }
     }
 
     /// A render landed, laid where the view `now` puts it: the hand may have moved the view since it was asked.
     pub fn landed(&mut self, mut l: Landed, now: Viewport, cx: &mut Context<Self>) -> Option<oni_measure::histogram::Histogram> {
         let counted = l.histogram.take();
         crate::scripting::records::rec("landed", l.seq);
-        // A render of a photo left, landing late, never shows over the photo open.
-        if !self.standing.open.is_empty() && l.path != self.standing.open {
-            return None;
-        }
-        self.walk_ready();
-        self.standing.landed(&l.path);
+        self.standing.landed();
         let ((w, h), _) = self.size.get();
         let view = (now, (f64::from(w), f64::from(h)));
         l.placed = viewport::moved(l.placed, l.full, l.view, view);
         l.view = view;
+        (self.viewport, self.last_full) = (now, Some(l.full));
         self.shown = Some(l);
         self.landings.push(std::time::Instant::now());
         cx.notify();
         counted
     }
 
-    /// The photo walked to is ready to show: the walk waiting on it sets off.
-    pub fn walk_ready(&mut self) {
-        if let Some(w) = self.walk.as_mut() {
-            w.ready();
-        }
-    }
-
     /// The picture shown moved to where the view `now` on a canvas of `size` puts it, its texture as it is.
     pub fn follow(&mut self, now: Viewport, size: (u32, u32)) {
         let view = (now, (f64::from(size.0), f64::from(size.1)));
+        self.viewport = now;
         if let Some(l) = self.shown.as_mut() {
             l.placed = viewport::moved(l.placed, l.full, l.view, view);
             l.view = view;
         }
     }
+
+    /// The open photo let go of, its picture, its walk and what stands for it, a JPEG landing late laid no more; the next
+    /// opening flies from its tile where the gallery draws one.
+    pub fn leave(&mut self, cx: &mut Context<Self>) {
+        (self.shown, self.walk) = (None, None);
+        let s = &mut self.standing;
+        s.open.clear();
+        (s.stand, s.flight) = (None, None);
+        cx.notify();
+    }
 }
 
 impl Render for CanvasView {
     fn render(&mut self, window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
-        if self.walk.as_ref().is_some_and(super::walk::Walk::over) {
+        let walk = self.walk.as_ref().and_then(|w| w.going(window));
+        if walk.is_none() {
             self.walk = None;
         }
-        let walk = self.walk.as_ref().and_then(|w| w.going(window));
         let left = self.walk.as_ref().map(|w| w.left.clone()).zip(walk);
-        // The photo left shows as it steps aside alone; a photo flying from its tile covers the canvas's own.
+        // A photo flying from its tile covers the canvas's own picture.
         let flying = self.standing.flying().is_some();
-        let gone_by = |l: &Landed| left.as_ref().is_some_and(|(s, _)| s.seq == l.seq);
-        let shown = self.shown.as_ref().filter(|l| !self.standing.hides(&l.path) && !flying && !gone_by(l)).map(|l| (Shown::of(l), l.before.clone()));
-        let last = self.shown.as_ref().map(|l| l.full);
-        let over = self.standing.element(self.size.get(), last, walk, window);
+        let shown = self.shown.as_ref().filter(|_| !flying).map(|l| (Shown::of(l), l.before.clone()));
+        let over = self.standing.element(self.size.get(), self.last_full, self.viewport, walk, window);
         let marks = self.shown.as_ref().filter(|_| shown.is_some()).map(|l| super::marks::marks(l, window)).unwrap_or_default();
         let seq = self.shown.as_ref().map(|l| l.seq);
         let split = self.split;

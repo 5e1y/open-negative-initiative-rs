@@ -95,8 +95,8 @@ pub struct Loading {
     pub balance: Option<Run>,
     pub reading: Option<Read>,
     pulsing: bool,
-    /// The job the bar showed last.
-    job: Option<String>,
+    /// What the bar shows busy, read once a frame as the window is laid.
+    busy: Option<Busy>,
 }
 
 /// A line of the bar: what loads, and its count when the work has one.
@@ -162,11 +162,11 @@ impl Studio {
             (None, _) => None,
         };
         // A new job's bar rises from its own share.
-        let job = self.busy(now).map(|b| b.job);
-        if job.is_some() && self.loading.job != job {
+        let busy = self.busy(now);
+        if busy.as_ref().is_some_and(|b| self.loading.busy.as_ref().is_none_or(|last| last.job != b.job)) {
             crate::ds::motion::forget(TWEEN);
         }
-        self.loading.job = job;
+        self.loading.busy = busy;
         if self.loading.pulsing || !self.load_moves(now) {
             return;
         }
@@ -205,10 +205,12 @@ impl Studio {
         if let Some(bar) = balance_bar(self.loading.balance.as_ref(), now) {
             return Some(bar);
         }
-        let shown = self.shown();
-        let drawn = shown.iter().filter(|&&i| self.gallery.tiles.made(&self.paths[i])).count();
-        if !self.editing && drawn < shown.len() {
-            return Some(LoadBar::counted(tr("Creating thumbnails"), drawn, shown.len()));
+        if !self.editing {
+            let shown = self.shown();
+            let drawn = shown.iter().filter(|&&i| self.gallery.tiles.made(&self.paths[i])).count();
+            if drawn < shown.len() {
+                return Some(LoadBar::counted(tr("Creating thumbnails"), drawn, shown.len()));
+            }
         }
         if let Some(bar) = reading_bar(self.loading.reading.as_ref(), self.gallery.reading, now) {
             return Some(bar);
@@ -245,13 +247,13 @@ impl Studio {
         Some(Busy { title, count: String::new(), fraction: if total > 0 { done as f32 / total as f32 } else { -1.0 }, job: "migrating".into() })
     }
 
-    /// The bar's busy line, Stop beside it while the export runs; none while nothing runs.
+    /// The bar's busy line, as the window's frame read it, Stop beside it while the export runs; none while nothing runs.
     pub fn busy_line(&self, cx: &Context<Self>) -> Option<Div> {
-        let b = self.busy(Instant::now())?;
+        let b = self.loading.busy.as_ref()?;
         let words = div().min_w_0().overflow_hidden().text_ellipsis().whitespace_nowrap();
-        let words = words.text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(b.title);
+        let words = words.text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_SECONDARY)).child(b.title.clone());
         let busy = div().flex_1().min_w_0().flex().items_center().gap(px(theme::SPACE_SM)).child(words);
-        let busy = busy.when(!b.count.is_empty(), |d| d.child(ds::readout(b.count).flex_none()));
+        let busy = busy.when(!b.count.is_empty(), |d| d.child(ds::readout(b.count.clone()).flex_none()));
         let busy = busy.child(div().flex_1().min_w(px(theme::SPACE_LG)).child(ds::progress_of(TWEEN, b.fraction)));
         let stop = self.export.running.clone().filter(|_| b.job == EXPORT).map(|stop| {
             let stopping = stop.load(Ordering::Relaxed);

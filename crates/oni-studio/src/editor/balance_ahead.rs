@@ -3,8 +3,12 @@
 
 use crate::editor::reader::Reader;
 use crate::studio::Studio;
+use futures::StreamExt;
 use gpui::Context;
+use oni_engine::render::Reading;
 use oni_params::{Automation, Opening, Tab};
+use std::path::Path;
+use std::sync::atomic::Ordering;
 
 /// The tabs whose strokes, frame and fields the balance is read again for only once they are left.
 pub fn read_on_leaving(tab: Tab) -> bool {
@@ -12,12 +16,12 @@ pub fn read_on_leaving(tab: Tab) -> bool {
 }
 
 impl Studio {
-    /// The open photo, the frames together, then its neighbours, the next first; a newer list replaces this one.
-    pub fn balance_ahead(&self) {
+    /// The open photo, the frames together, then its neighbours in `around`, the next first; a newer list replaces this one.
+    pub fn balance_ahead(&self, around: &[String]) {
         if !self.editing {
             return;
         }
-        let mut around = self.around().into_iter();
+        let mut around = around.iter().cloned();
         let open = around.next().unwrap_or_default();
         let mut frames = vec![(open.clone(), Some(self.settings().clone()), true)];
         frames.extend(self.store.together().iter().filter(|p| **p != open).map(|p| (p.clone(), None, false)));
@@ -28,7 +32,7 @@ impl Studio {
     /// A gesture at rest reads ahead again, unless on a tab read once it is left.
     pub fn balance_at_rest(&self) {
         if !read_on_leaving(self.editor.tab) {
-            self.balance_ahead();
+            self.balance_ahead(&self.around());
         }
     }
 
@@ -37,32 +41,52 @@ impl Studio {
         oni_engine::measuring::ahead(vec![(self.path().to_string(), None, false)], |_, _| {});
     }
 
-    /// `a`'s reading for the photo just opened, laid unrecorded once it lands on the photo still open as it was read.
-    pub(crate) fn read_for_opening(&mut self, a: &'static dyn Automation, cx: &mut Context<Self>) {
-        let (path, s) = (self.path().to_string(), self.settings().clone());
-        let (tx, rx) = futures::channel::oneshot::channel();
+    /// The readings the photo just opened waits on, made in turn on one thread that stops before each once another photo
+    /// opened; each laid unrecorded as it lands on the photo still open as it was read.
+    pub(crate) fn read_for_opening(&mut self, waiting: Vec<&'static dyn Automation>, cx: &mut Context<Self>) {
+        let opening = self.editor.openings.fetch_add(1, Ordering::Relaxed) + 1;
+        if waiting.is_empty() {
+            return;
+        }
+        let openings = self.editor.openings.clone();
+        let current = move || openings.load(Ordering::Relaxed) == opening;
+        let (path, read_on) = (self.path().to_string(), self.settings().clone());
+        let (p, s, still) = (path.clone(), read_on.clone(), current.clone());
+        let (tx, mut rx) = futures::channel::mpsc::unbounded();
         std::thread::Builder::new()
             .name("opening".into())
             .spawn(move || {
-                // The canvas's decode of the photo, run once: the reading waits for it, or makes it for the canvas.
-                oni_engine::render::keep(std::path::Path::new(&path), &oni_engine::render::Reading::of(&s));
-                let _ = tx.send(a.read(&Reader, &path, &s).map(|_| (path, s)));
+                // A decode still waiting for its place gives it up once another photo opened.
+                oni_engine::decode_gate::only_while(still.clone());
+                // The canvas's decode of the photo, run once: the readings wait for it, or make it for the canvas.
+                if still() {
+                    oni_engine::render::keep(Path::new(&p), &Reading::of(&s));
+                }
+                for a in waiting {
+                    if !still() || (a.read(&Reader, &p, &s).is_some() && tx.unbounded_send(a).is_err()) {
+                        return;
+                    }
+                }
             })
             .expect("opening thread");
         cx.spawn(async move |this, cx| {
-            let Ok(Some((path, read_on))) = rx.await else { return };
-            let _ = this.update(cx, |this, cx| {
-                if this.path() != path || *this.settings() != read_on {
+            while let Some(a) = rx.next().await {
+                let laid = this.update(cx, |this, cx| {
+                    if !current() || *this.settings() != read_on {
+                        return;
+                    }
+                    // What an opening lays is no step; a White point read is only kept, for the rests.
+                    if let Opening::Lays(next) = a.opening(&Reader, &path, &read_on) {
+                        this.store.lay_read_balance(&path, &next);
+                        this.offer();
+                        this.write_at_rest(cx);
+                        cx.notify();
+                    }
+                });
+                if laid.is_err() {
                     return;
                 }
-                // What an opening lays is no step; a White point read is only kept, for the rests.
-                if let Opening::Lays(next) = a.opening(&Reader, &path, &read_on) {
-                    this.store.lay_read_balance(&path, &next);
-                    this.offer();
-                    this.write_at_rest(cx);
-                    cx.notify();
-                }
-            });
+            }
         })
         .detach();
     }

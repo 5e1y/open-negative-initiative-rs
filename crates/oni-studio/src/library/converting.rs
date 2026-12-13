@@ -87,11 +87,7 @@ impl Studio {
         let name = Path::new(&path).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         let failure = if error == oni_engine::render::cut_short() { tr!("{name}: cut short", name = name) } else { tr!("{name}: could not be decoded", name = name) };
         let convertible = adobe_dng::is_nikon_he(Path::new(&path));
-        self.canvas.update(cx, |canvas, cx| {
-            canvas.shown = None;
-            canvas.standing.stand = None;
-            cx.notify();
-        });
+        self.canvas.update(cx, |c, cx| c.leave(cx));
         self.converting.failure = Some(Failure { path, title: failure, detail: None, folder: None, convertible });
         cx.notify();
     }

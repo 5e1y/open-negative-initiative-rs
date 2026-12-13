@@ -57,6 +57,8 @@ pub struct Editor {
     pub floating: crate::app::floating::Floating,
     /// The blocks whose reset would move a frame shown beside the open one.
     pub beside: std::cell::RefCell<panel::Beside>,
+    /// The photos opened, counted: an opening's readings stop once another photo opened.
+    pub openings: std::sync::Arc<std::sync::atomic::AtomicU64>,
 }
 
 impl Editor {
@@ -89,6 +91,7 @@ impl Editor {
             library_hidden: false,
             floating: Default::default(),
             beside: Default::default(),
+            openings: Default::default(),
         }
     }
 }

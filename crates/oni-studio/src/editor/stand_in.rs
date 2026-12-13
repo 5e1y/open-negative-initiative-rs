@@ -2,7 +2,8 @@
 //! else its tile, until ONI's render lands and dissolves over it; never another photo.
 
 use crate::ds::motion;
-use crate::editor::canvas::walk::Flight;
+use crate::editor::canvas::Shown;
+use crate::editor::canvas::walk::{Flight, Walk};
 use crate::studio::Studio;
 use gpui::{AnyElement, App, Bounds, Context, Div, IntoElement, ParentElement, Pixels, RenderImage, Styled, Window, div, point, size};
 use oni_engine::display::Screen;
@@ -34,8 +35,6 @@ pub struct Stand {
 pub struct Standing {
     pub open: String,
     pub stand: Option<(Stand, Option<Instant>)>,
-    /// The view the open photo's render will be laid by, which lays what stands for it.
-    pub viewport: Viewport,
     pub kept: HashMap<String, (Geometry, Stand)>,
     pub stood: Vec<&'static str>,
     /// A photo opened from the gallery flying from its tile, the canvas's own picture standing back under it.
@@ -49,11 +48,8 @@ impl Standing {
         self.stand = Some((stand, None));
     }
 
-    /// A render of `path` landed: the stand-in dissolves over it, at once under Reduce Motion.
-    pub fn landed(&mut self, path: &str) {
-        if path != self.open {
-            return;
-        }
+    /// A render of the open photo landed: the stand-in dissolves over it, at once under Reduce Motion.
+    pub fn landed(&mut self) {
         // A flight under way lands first, the render dissolving in once it has.
         let now = motion::now();
         let from = self.flight.map_or(now, |f| f.travel.arrives().max(now));
@@ -86,15 +82,12 @@ impl Standing {
         Some((stand.clone(), opacity))
     }
 
-    /// Whether a landing of `path` stays hidden: one of another photo while a stand-in stands.
-    pub fn hides(&self, path: &str) -> bool {
-        self.stand.is_some() && path != self.open
-    }
-
-    /// The stand-in over a canvas `pixels` wide and high at `scale`, where the view will lay the render on the screen's
-    /// own pixels, its size guessed from `last`, the photo shown before; while a walk goes, stepping in from its side.
-    pub fn element(&mut self, (pixels, scale): ((u32, u32), f32), last: Option<Size>, walk: Option<(f64, f64)>, window: &mut Window) -> Option<Div> {
+    /// The stand-in over a canvas `pixels` wide and high at `scale`, where `viewport` will lay the render on the screen's
+    /// own pixels, its size guessed from `last`, the photo rendered last; while a walk goes, stepping in from its side.
+    pub fn element(&mut self, (pixels, scale): ((u32, u32), f32), last: Option<Size>, viewport: Viewport, walk: Option<(f64, f64)>, window: &mut Window) -> Option<Div> {
         if self.flying().is_some() {
+            // The canvas is cached: drawn again each frame of the flight, it shows its own picture once the flight lands.
+            window.request_animation_frame();
             return None;
         }
         let (s, opacity) = self.over()?;
@@ -102,18 +95,11 @@ impl Standing {
             window.request_animation_frame();
         }
         let full = guessed_full(s.size, last);
-        let (x, y, w, h) = self.viewport.placement(full, (f64::from(pixels.0), f64::from(pixels.1))).image;
+        let (x, y, w, h) = viewport.placement(full, (f64::from(pixels.0), f64::from(pixels.1))).image;
         let (shift, faded) = walk.map_or((0.0, 1.0), |(way, gone)| (way * crate::editor::canvas::walk::step(f64::from(scale)) * (1.0 - gone), gone));
         let at = |v: f64| gpui::px((v / f64::from(scale)) as f32);
         let d = div().absolute().left(at(x + shift)).top(at(y)).w(at(w)).h(at(h)).opacity(opacity * faded as f32);
         Some(d.child(gpui::img(s.image).size_full()))
-    }
-
-    /// The editor left for the gallery: the next opening is one from it.
-    pub fn left(&mut self) {
-        self.open.clear();
-        self.stand = None;
-        self.flight = None;
     }
 }
 
@@ -152,6 +138,18 @@ fn flown(image: Arc<RenderImage>, laid: Bounds<Pixels>, seen: Bounds<Pixels>) ->
     seen.child(picture).child(motion::next_frame()).into_any_element()
 }
 
+/// The photos either side of `index` among `shown` as `AROUND` orders them, each once and never `index`: near either end
+/// of the roll several steps land on the same photo.
+fn neighbours(shown: &[usize], index: usize) -> Vec<usize> {
+    let mut near = Vec::new();
+    for i in AROUND.iter().filter_map(|&by| crate::gallery::filter::stepped(shown, index, by)) {
+        if i != index && !near.contains(&i) {
+            near.push(i);
+        }
+    }
+    near
+}
+
 /// `path`'s JPEG framed as `geometry` frames it, on the canvas's screen; none for a file carrying none.
 fn read(path: &str, side: usize, geometry: &Geometry) -> Option<(Vec<u8>, usize, usize)> {
     oni_engine::scans::stand_in(Path::new(path), side, Screen::DisplayP3, geometry)
@@ -159,37 +157,29 @@ fn read(path: &str, side: usize, geometry: &Geometry) -> Option<(Vec<u8>, usize,
 
 impl Studio {
     /// What the canvas shows as a photo opens: what stands for it until its render lands, and why its original is out
-    /// of reach.
-    pub fn opening_shown(&mut self, cx: &mut Context<Self>) {
-        self.stand_in(cx);
+    /// of reach; `around` is the open photo and its neighbours, as `around` lists them.
+    pub fn opening_shown(&mut self, around: &[String], cx: &mut Context<Self>) {
+        self.stand_in(around, cx);
         self.look_absent(cx);
     }
 
     /// The open photo's opening on the canvas: its RAW's JPEG where one is kept under its framing, else its tile, the JPEG
-    /// read off this thread with its neighbours'; in the editor the photo left steps aside the walk's way.
-    pub fn stand_in(&mut self, cx: &mut Context<Self>) {
+    /// read off this thread with its neighbours' in `around`; in the editor the photo left steps aside the walk's way.
+    pub fn stand_in(&mut self, around: &[String], cx: &mut Context<Self>) {
         let (path, geometry) = (self.path().to_string(), self.settings().geometry);
         let (tile, viewport) = (self.gallery.tiles.get(&path).cloned(), self.editor.viewport);
-        let wanted = self.around();
         let place = |p: &str| self.paths.iter().position(|q| q == p);
         let tile_at = place(&path).and_then(|i| crate::ds::geom::get(&format!("tile-{i}")));
         let reading = self.canvas.update(cx, |c, cx| {
-            let s = &mut c.standing;
+            // The canvas shows the open photo alone: the photo left's render goes, its walk keeping its own picture.
+            let (was, s) = (c.shown.take(), &mut c.standing);
+            c.viewport = viewport;
             let from_gallery = s.open.is_empty();
             let left = std::mem::replace(&mut s.open, path.clone());
-            s.viewport = viewport;
-            // The photo left steps aside once what comes is ready: a walk never lands on an empty canvas.
-            if !from_gallery && left != path {
-                let way = if place(&path) < place(&left) { -1.0 } else { 1.0 };
-                let shown = c.shown.as_ref().filter(|l| !c.standing.hides(&l.path)).map(crate::editor::canvas::Shown::of);
-                c.walk = shown.and_then(|l| crate::editor::canvas::walk::Walk::pending(l, way));
-            }
-            let s = &mut c.standing;
-            if s.stand.as_ref().is_some_and(|(_, since)| since.is_some()) {
-                s.stand = None;
-            }
+            // What stands for another photo, or dissolves over a render already, goes with it.
+            s.stand = s.stand.take().filter(|(st, since)| since.is_none() && st.path == path);
             // A JPEG no longer near the open photo leaves GPUI's atlas too, which keeps a picture until told.
-            for p in s.kept.keys().filter(|p| !wanted.contains(p)).cloned().collect::<Vec<_>>() {
+            for p in s.kept.keys().filter(|p| !around.contains(p)).cloned().collect::<Vec<_>>() {
                 if let Some((_, j)) = s.kept.remove(&p) {
                     cx.drop_image(j.image, None);
                 }
@@ -199,19 +189,19 @@ impl Studio {
                 let size = image.size(0);
                 Stand { path: path.clone(), image, size: (f64::from(size.width.0), f64::from(size.height.0)), kind: "tile" }
             });
-            match kept.or(tile) {
-                Some(stand) => s.lay(stand),
-                // A photo with no picture yet opens on an empty canvas, never on another photo.
-                None if c.shown.as_ref().is_some_and(|l| l.path != path) => (c.shown, c.walk) = (None, None),
-                None => {}
+            if let Some(stand) = kept.or(tile) {
+                s.lay(stand);
             }
-            // From the gallery what stands for the photo flies there from its tile.
+            // From the gallery what stands for the photo flies there from its tile; in the editor the photo left steps
+            // aside as it is laid, a photo with no picture yet opening on an empty canvas, never on another photo.
             s.flight = if from_gallery && s.stand.is_some() { tile_at.and_then(Flight::from) } else { None };
-            if s.stand.is_some() {
-                c.walk_ready();
-            }
+            let way = if place(&path) < place(&left) { -1.0 } else { 1.0 };
+            let walks = !from_gallery && left != path && s.stand.is_some();
+            c.walk = was.filter(|_| walks).and_then(|l| Walk::start(Shown::of(&l), way));
             cx.notify();
-            wanted.into_iter().filter(|p| oni_decode::route(Path::new(p)) == oni_decode::Branch::Mosaic && !c.standing.kept.contains_key(p)).collect::<Vec<_>>()
+            // The open photo's JPEG kept under another framing is read again under its own.
+            let fresh = |p: &String| c.standing.kept.get(p).is_some_and(|(g, _)| *p != path || *g == geometry);
+            around.iter().filter(|p| !fresh(p)).cloned().collect::<Vec<_>>()
         });
         self.read_jpegs(reading, geometry, cx);
     }
@@ -249,8 +239,8 @@ impl Studio {
         let (stand, _) = c.standing.standing()?;
         let room = crate::ds::geom::get("canvas")?;
         let ((w, h), scale) = c.size.get();
-        let full = guessed_full(stand.size, c.shown.as_ref().map(|l| l.full));
-        let (x, y, pw, ph) = c.standing.viewport.placement(full, (f64::from(w), f64::from(h))).image;
+        let full = guessed_full(stand.size, c.last_full);
+        let (x, y, pw, ph) = self.editor.viewport.placement(full, (f64::from(w), f64::from(h))).image;
         // The photo lies on the screen's own pixels, finer than the points every other length keeps to.
         let at = |v: f64| gpui::px((v / f64::from(scale)) as f32);
         let to = Bounds { origin: point(room.origin.x + at(x), room.origin.y + at(y)), size: size(at(pw), at(ph)) };
@@ -261,8 +251,7 @@ impl Studio {
     /// The open photo's path, then its neighbours' in the order their JPEGs are read.
     pub(crate) fn around(&self) -> Vec<String> {
         let mut paths = vec![self.path().to_string()];
-        paths.extend(AROUND.iter().filter_map(|&by| self.shown_from(self.index, by)).filter(|&i| i != self.index).filter_map(|i| self.paths.get(i).cloned()));
-        paths.dedup();
+        paths.extend(neighbours(&self.shown(), self.index).into_iter().filter_map(|i| self.paths.get(i).cloned()));
         paths
     }
 
@@ -278,6 +267,10 @@ impl Studio {
         cx.background_executor()
             .spawn(async move {
                 for p in paths {
+                    // A file LibRaw does not read carries no JPEG.
+                    if oni_decode::route(Path::new(&p)) != oni_decode::Branch::Mosaic {
+                        continue;
+                    }
                     let framing = if p == open { geometry } else { oni_settings::sidecar::read(Path::new(&p), true).map_or(geometry, |l| l.settings.geometry) };
                     let made = read(&p, side, &framing).and_then(|(rgba, w, h)| Some((crate::gallery::picture(rgba, w, h)?, w, h)));
                     if tx.unbounded_send((p, framing, made)).is_err() {
@@ -293,10 +286,9 @@ impl Studio {
                 let Some((image, w, h)) = made else { continue };
                 let stand = Stand { path: path.clone(), image, size: (w as f64, h as f64), kind: "jpeg" };
                 let laid = canvas.update(cx, |c, cx| {
-                    let waiting = c.standing.open == path && c.shown.as_ref().is_none_or(|l| l.path != path) && c.standing.stand.as_ref().is_none_or(|(s, _)| s.kind != "jpeg" || s.path != path);
+                    let waiting = c.standing.open == path && c.shown.is_none() && c.standing.stand.as_ref().is_none_or(|(s, _)| s.kind != "jpeg" || s.path != path);
                     if waiting {
                         c.standing.lay(stand.clone());
-                        c.walk_ready();
                         cx.notify();
                     }
                     if let Some((_, old)) = c.standing.kept.insert(path, (framing, stand)) {
@@ -327,5 +319,18 @@ mod tests {
         // Twin: the JPEG's own size, zoomed, would show a tiny picture.
         assert_ne!(zoomed.placement((960.0, 640.0), view).image, zoomed.placement(full, view).image);
         assert_eq!(guessed_full((960.0, 640.0), None), (960.0, 640.0));
+    }
+
+    #[test]
+    fn each_neighbour_is_read_once_the_next_first() {
+        assert_eq!(neighbours(&[0, 1, 2, 3, 4], 2), [3, 1, 4, 0]);
+        // In a roll of three the steps either side of the middle land twice on each end.
+        assert_eq!(neighbours(&[0, 1, 2], 1), [2, 0]);
+        assert_eq!(neighbours(&[0, 2, 4], 2), [4, 0], "among the photos shown alone");
+        assert_eq!(neighbours(&[0, 1], 0), [1]);
+        // Twin: consecutive duplicates alone taken away, the middle of three still reads each end twice.
+        let mut deduped: Vec<usize> = AROUND.iter().filter_map(|&by| crate::gallery::filter::stepped(&[0, 1, 2], 1, by)).collect();
+        deduped.dedup();
+        assert_eq!(deduped, [2, 0, 2, 0]);
     }
 }

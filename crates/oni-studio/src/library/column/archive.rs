@@ -184,7 +184,7 @@ impl Studio {
                 picked.extend(shown[a.min(b)..=a.max(b)].iter().copied());
             }
             self.selected = picked;
-            if self.selected.len() > 1 { self.join_selection(cx) } else { self.leave_together(cx) }
+            if self.selected.len() > 1 { self.join_selection(cx) } else if self.leave_together(cx) { self.offer() }
             return cx.notify();
         }
         self.walk_to(at, cx);

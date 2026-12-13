@@ -51,7 +51,6 @@ impl Studio {
             return;
         }
         if self.store.set_together(others) {
-            self.prepare.landed = None;
             self.lay_split(None, cx);
             self.editor.viewport.fit();
             self.offer();
@@ -59,17 +58,19 @@ impl Studio {
         cx.notify();
     }
 
-    /// The open photo alone again, the frame a roll prepared landed on left, the frames drawn let go.
-    pub fn leave_together(&mut self, cx: &mut Context<Self>) {
+    /// The open photo alone again, the frame a roll prepared landed on left, the frames drawn let go; whether a sheet was
+    /// left, which the caller renders once the photo it shows is read.
+    pub fn leave_together(&mut self, cx: &mut Context<Self>) -> bool {
         self.prepare.landed = None;
-        if self.together() {
+        let left = self.together();
+        if left {
             self.store.set_together(Vec::new());
             // A sheet is the selection shown together: once left, the photo open is all that is picked.
             self.selected = std::collections::BTreeSet::from([self.index]);
             self.editor.viewport.fit();
-            self.offer();
         }
         cx.notify();
+        left
     }
 
     /// The canvas's job while frames are edited together: every frame on the settings it shows, the open one's preview

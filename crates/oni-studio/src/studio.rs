@@ -212,13 +212,12 @@ impl Studio {
             Err(e) => self.say_in_status(reader::said(&e.to_string()), cx),
         }
         self.arm_for_tab();
-        self.opening_shown(cx);
+        let around = self.around();
+        self.opening_shown(&around, cx);
         self.read_scope();
-        self.balance_ahead();
-        self.decode_neighbours();
-        for a in waiting {
-            self.read_for_opening(a, cx);
-        }
+        self.balance_ahead(&around);
+        self.decode_neighbours(&around);
+        self.read_for_opening(waiting, cx);
         self.offer();
         cx.notify();
     }
@@ -340,7 +339,7 @@ impl Studio {
             self.editor.tool_entry = self.editing.then(|| (self.editor.tab, self.index, self.settings().clone()));
         }
         if crate::editor::balance_ahead::read_on_leaving(self.editor.tab) && tab != self.editor.tab {
-            self.balance_ahead();
+            self.balance_ahead(&self.around());
         }
         self.editor.tab = tab;
         self.listing = None;

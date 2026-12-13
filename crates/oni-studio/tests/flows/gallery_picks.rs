@@ -141,6 +141,27 @@ fn leaving_the_editor_flies_the_photo_back_into_its_tile() {
     assert!(root.state("editing")["homing"].is_null());
 }
 
+/// A render landed while the photo flew from its tile is painted once the flight lands, though nothing lands after it.
+#[test]
+fn a_render_landed_under_the_flight_from_its_tile_is_painted_once_it_lands() {
+    let root = Root::new("flight-paint");
+    common::roll(&root, &["A.tif"]);
+    let records = root.state_file("records").with_extension("jsonl");
+    // Opened again, its negative kept on the GPU, the photo's render lands within the flight's 420 ms.
+    let steps = ["wait 2000", "edit", "until shown 30000", "wait 800", "back", "wait 1500", "edit", "wait 1500"];
+    common::run(&root, &steps, &[("ONI_STUDIO_RECORDS", &records.to_string_lossy())]);
+    let lines: Vec<Value> = std::fs::read_to_string(&records).unwrap_or_default().lines().filter_map(|l| serde_json::from_str(l).ok()).collect();
+    let t = |r: &Value| r["t"].as_u64().unwrap_or_default();
+    let opened = lines.iter().find(|r| r["kind"] == "step" && r["seq"] == 6).map(t).expect("opened again");
+    let lands = opened + 420_000_000;
+    let last = lines.iter().rfind(|r| r["kind"] == "landed" && t(r) > opened).expect("a render landed");
+    assert!(t(last) < lands, "the last render landed under the flight, {} ms in", (t(last) - opened) / 1_000_000);
+    let frames: Vec<u64> = lines.iter().filter(|r| r["kind"] == "frame" && r["seq"] == last["seq"]).map(t).collect();
+    // Twin: the flight hides the canvas's own picture, so none of its frames is painted before the flight lands.
+    assert!(frames.iter().all(|&f| f > lands), "{frames:?}");
+    assert!(!frames.is_empty(), "the render is painted once the flight lands: {}", root.said());
+}
+
 #[test]
 fn a_stock_picked_in_info_names_its_dyes_on_the_frames_and_a_digital_roll_names_no_stock() {
     let root = Root::new("info-stock");

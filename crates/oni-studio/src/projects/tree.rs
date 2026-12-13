@@ -141,7 +141,7 @@ impl Studio {
         // Beside a photo, the open one stays among them, edited together with the others.
         if self.editing {
             self.selected.insert(self.index);
-            if self.selected.len() > 1 { self.join_selection(cx) } else { self.leave_together(cx) }
+            if self.selected.len() > 1 { self.join_selection(cx) } else if self.leave_together(cx) { self.offer() }
         }
         cx.notify();
     }

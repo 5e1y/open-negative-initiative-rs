@@ -11,9 +11,9 @@ static ASKED: Latest<Vec<String>> = Latest::new();
 static THREAD: Once = Once::new();
 
 impl Studio {
-    /// The open photo's neighbours, two either side, decoded ahead of the hand's walk.
-    pub fn decode_neighbours(&self) {
-        decode_ahead(self.around().into_iter().skip(1).collect());
+    /// The open photo's neighbours in `around`, two either side, decoded ahead of the hand's walk.
+    pub fn decode_neighbours(&self, around: &[String]) {
+        decode_ahead(around.iter().skip(1).cloned().collect());
     }
 
     /// The photo a press in the gallery leaves selected, decoded ahead of its opening.
@@ -36,7 +36,11 @@ fn decode_ahead(paths: Vec<String>) {
                         break;
                     }
                     let path = Path::new(&path);
-                    let Ok(stored) = oni_settings::sidecar::read(path, oni_decode::decodes_via_mosaic(path)) else { continue };
+                    // A camera RAW alone is decoded ahead: another file's sidecar is never read.
+                    if !oni_decode::decodes_via_mosaic(path) {
+                        continue;
+                    }
+                    let Ok(stored) = oni_settings::sidecar::read(path, true) else { continue };
                     oni_engine::render::keep(path, &Reading::of(&stored.settings));
                 }
             }

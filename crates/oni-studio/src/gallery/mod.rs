@@ -261,7 +261,7 @@ impl Studio {
         self.leave_together(cx);
         self.lay_split(None, cx);
         self.editing = false;
-        self.canvas.update(cx, |c, _| c.standing.left());
+        self.canvas.update(cx, |c, cx| c.leave(cx));
         self.selected = BTreeSet::from([self.index]);
         // A filter laid in the editor may have left the open photo out: the gallery lands on the next it shows.
         self.keep_on_shown();

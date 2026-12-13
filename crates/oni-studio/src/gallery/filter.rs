@@ -52,6 +52,13 @@ pub(crate) fn face(filter: &Filter) -> String {
 }
 
 /// The filter after `pick`: All Photos clears it; a line keeps its part, or lets it go when it kept it.
+/// The photo `by` places from `from` among `shown`, held at either end; none while none is shown.
+pub fn stepped(shown: &[usize], from: usize, by: isize) -> Option<usize> {
+    let last = shown.len().checked_sub(1)?;
+    let at = shown.iter().position(|&i| i >= from).unwrap_or(last);
+    shown.get((at as isize + by).clamp(0, last as isize) as usize).copied()
+}
+
 pub fn picked(filter: &Filter, pick: Pick) -> Filter {
     let same = |held: &Option<String>, name: &str| held.as_deref().is_some_and(|h| gear_key(h) == gear_key(name));
     let mut next = filter.clone();
@@ -77,10 +84,7 @@ impl Studio {
 
     /// The photo `by` places from `from` among those shown, held at either end; none while none is shown.
     pub fn shown_from(&self, from: usize, by: isize) -> Option<usize> {
-        let shown = self.shown();
-        let last = shown.len().checked_sub(1)?;
-        let at = shown.iter().position(|&i| i >= from).unwrap_or(last);
-        shown.get((at as isize + by).clamp(0, last as isize) as usize).copied()
+        stepped(&self.shown(), from, by)
     }
 
     /// ⌃L: the next medal, the body and the lens kept.

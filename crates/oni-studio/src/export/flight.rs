@@ -137,11 +137,12 @@ impl Studio {
         let side = image.size(0);
         let stand = Stand { path: self.path().to_string(), image, size: (f64::from(side.width.0), f64::from(side.height.0)), kind: "export" };
         let viewport = self.editor.viewport;
-        self.canvas.update(cx, |c, _| {
+        self.canvas.update(cx, |c, cx| {
             let Some(flight) = Flight::from(slot) else { return };
             // Its dissolve spent on landing, so the canvas's own picture shows at once under it.
             let spent = flight.travel.arrives().checked_sub(motion::DISSOLVE_IN.full());
-            (c.standing.stand, c.standing.flight, c.standing.viewport) = (Some((stand, spent)), Some(flight), viewport);
+            (c.standing.stand, c.standing.flight, c.viewport) = (Some((stand, spent)), Some(flight), viewport);
+            cx.notify();
         });
     }
 }
