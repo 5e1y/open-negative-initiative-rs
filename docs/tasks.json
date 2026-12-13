@@ -22712,5 +22712,12 @@
     "status": "done",
     "title": "A keycap widens its ring under the pointer and sinks by whole points pressed, never by a scale",
     "detail": "Under the pointer a keycap no longer shrinks: its socket's ring widens from 1 to 2 points on every side, the key's laid size kept, under a veil half as strong as a flat key's (`KEYCAP_HAND`). Pressed, the ring widens to 3 points on every side and the face sinks a point. The shrink was a share of the cap's size, so a wide key narrowed more than it lowered; it is now the same points on every side, as a real keycap sinks (`Press::of`, `KEY_HOVER_INSET`, `KEY_PRESS_INSET`). Unit test `a_press_widens_the_ring_alike_on_every_side_in_whole_points` with its twin; the keys and appearance flows pass.\n\nOwner's request."
+  },
+  {
+    "id": 6171,
+    "type": "perf",
+    "status": "done",
+    "title": "The gallery turns between Projects and Archive at once, its marks read off the interface thread",
+    "detail": "Turning the gallery from Archive to Projects and back read every photo's sidecar two or three times on the interface thread (medals, ONI Trash, gear, seals, Prepare waits), so the window froze on a large library. The tab now lays the photos at once: going to Projects, the archive's marks stand for the photos both share; coming back, the archive's marks as the tab found them are laid again. Both are then read again off the interface thread (`read_marks`), and laid unless the photos changed meanwhile. Until they land, whether a photo waits on a Prepare is read from its own sidecar when it is opened (`marks_read` false). The projects, organise and project flows pass.\n\nOwner's report."
   }
 ]

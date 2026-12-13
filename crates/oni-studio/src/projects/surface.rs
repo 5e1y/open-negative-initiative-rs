@@ -2,15 +2,14 @@
 //! filter kept; the archive it stands over laid back as it was once the tab goes back to the Archive.
 
 use crate::gallery::bands::Bands;
-use crate::gallery::reading::Marks;
 use crate::studio::Studio;
 use gpui::Context;
 use oni_library::{paths, project};
 use oni_settings::Id;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
-/// The archive as the Projects tab found it: its photos, rolls, view and gear filter, and the marks no gesture there
-/// moves; the folder whose read the tab cut short, read again on the way back.
+/// The archive as the Projects tab found it: its photos, rolls, view and gear filter, and its marks, shown at once on
+/// the way back while they are read again; the folder whose read the tab cut short, read again on the way back.
 pub struct Left {
     paths: Vec<String>,
     bands: Option<Bands>,
@@ -22,6 +21,10 @@ pub struct Left {
     away: HashMap<String, oni_library::presence::Presence>,
     cloud: BTreeSet<String>,
     companions: HashMap<String, String>,
+    medals: HashMap<String, oni_settings::Medal>,
+    trashed: BTreeSet<String>,
+    marked_gear: HashMap<String, oni_library::Entry>,
+    waiting: BTreeSet<String>,
     reading: Option<String>,
 }
 
@@ -104,32 +107,39 @@ impl Studio {
         self.leave_read();
         let (open, left) = (self.open_photo(), self.listing_alone());
         let paths = self.keeping(listed.iter().flat_map(|(_, photos)| photos.iter().cloned()).collect(), open.clone());
+        let waiting = self.waiting_named();
         let g = &mut self.gallery;
         let gear = (g.filter.body.take(), g.filter.lens.take());
-        let (seals, away, cloud, companions) = (std::mem::take(&mut g.seals), std::mem::take(&mut g.away), std::mem::take(&mut g.cloud), std::mem::take(&mut g.companions));
+        // The archive's marks stand for the photos the projects share with it until their own are read.
+        let (seals, away, cloud, companions) = (g.seals.clone(), g.away.clone(), g.cloud.clone(), g.companions.clone());
+        let (medals, trashed, marked_gear) = (g.medals.clone(), g.trashed.clone(), g.gear.clone());
         let (bands, scroll) = (g.sides.bands.take(), std::mem::replace(&mut g.scroll, 0.0));
         let (index, selected) = (self.index, std::mem::take(&mut self.selected));
         self.paths = paths;
-        self.projects.left = Some(Left { paths: left, bands, index, selected, scroll, gear, seals, away, cloud, companions, reading });
+        let held = Left { paths: left, bands, index, selected, scroll, gear, seals, away, cloud, companions, medals, trashed, marked_gear, waiting, reading };
+        self.projects.left = Some(held);
         (self.projects.surface, self.projects.showing) = (listed, Some(every_project()));
         self.index = open.and_then(|p| self.paths.iter().position(|q| *q == p)).unwrap_or(0);
         self.selected = if self.editing { BTreeSet::from([self.index]) } else { BTreeSet::new() };
         (self.gallery.trash_open, self.gallery.trash_picked) = (false, None);
         self.prepare.clear();
+        self.prepare.unprepared = self.named_at(&self.projects.left.as_ref().map(|l| l.waiting.clone()).unwrap_or_default());
         self.store.set_archive_paths(self.paths.clone());
-        self.surface_marks();
+        self.info_stale();
         self.scope_laid();
         self.paths.iter().for_each(|p| self.gallery.drawer.ask(p));
         self.ask_tree_tiles();
+        self.read_marks(false, cx);
     }
 
-    /// The marks of the photos the projects list, read off their sidecars and their folders.
-    fn surface_marks(&mut self) {
-        let m = Marks::of(&self.paths);
-        let g = &mut self.gallery;
-        (g.medals, g.trashed, g.gear, g.seals, g.away, g.cloud, g.companions) = (m.medals, m.trashed, m.gear, m.seals, m.away, m.cloud, m.companions);
-        (self.prepare.unprepared, self.prepare.marks_read) = (m.unprepared, true);
-        self.info_stale();
+    /// The photos shown that wait on a Prepare, by name.
+    fn waiting_named(&self) -> BTreeSet<String> {
+        self.prepare.unprepared.iter().filter_map(|&i| self.paths.get(i).cloned()).collect()
+    }
+
+    /// Where the photos `named` stand among those shown.
+    fn named_at(&self, named: &BTreeSet<String>) -> BTreeSet<usize> {
+        self.paths.iter().enumerate().filter(|(_, p)| named.contains(*p)).map(|(i, _)| i).collect()
     }
 
     /// The archive laid back as the Projects tab found it, its medals and the ONI Trash's marks read again as a gesture
@@ -145,6 +155,7 @@ impl Studio {
         let g = &mut self.gallery;
         (g.filter.body, g.filter.lens) = left.gear;
         (g.seals, g.away, g.cloud, g.companions) = (left.seals, left.away, left.cloud, left.companions);
+        (g.medals, g.trashed, g.gear) = (left.medals, left.trashed, left.marked_gear);
         (g.sides.bands, g.scroll) = (left.bands, left.scroll);
         self.paths = self.keeping(left.paths, open.clone());
         self.index = open.and_then(|p| self.paths.iter().position(|q| *q == p)).unwrap_or(left.index.min(self.paths.len().saturating_sub(1)));
@@ -152,12 +163,15 @@ impl Studio {
         self.selected.retain(|&i| i < self.paths.len());
         self.store.set_archive_paths(self.paths.clone());
         self.gallery.aim = Some(self.index);
-        self.unprepared_read();
-        self.marks_read();
+        // Shown at once as the tab found them; a gesture on the projects may have moved them, so they are read again.
+        (self.prepare.unprepared, self.prepare.marks_read) = (self.named_at(&left.waiting), false);
+        self.info_stale();
+        self.keep_on_shown();
         self.scope_laid();
         self.paths.iter().for_each(|p| self.gallery.drawer.ask(p));
-        if let Some(folder) = left.reading {
-            self.read_folder(std::path::Path::new(&folder), false, cx);
+        match left.reading {
+            Some(folder) => self.read_folder(std::path::Path::new(&folder), false, cx),
+            None => self.read_marks(false, cx),
         }
     }
 
@@ -179,6 +193,10 @@ impl Studio {
         left.away = std::mem::take(&mut left.away).into_iter().map(|(p, a)| (keyed(p), a)).collect();
         left.companions = std::mem::take(&mut left.companions).into_iter().map(|(p, c)| (keyed(p), c)).collect();
         left.cloud = std::mem::take(&mut left.cloud).into_iter().map(keyed).collect();
+        left.medals = std::mem::take(&mut left.medals).into_iter().map(|(p, m)| (keyed(p), m)).collect();
+        left.marked_gear = std::mem::take(&mut left.marked_gear).into_iter().map(|(p, e)| (keyed(p), e)).collect();
+        left.trashed = std::mem::take(&mut left.trashed).into_iter().map(keyed).collect();
+        left.waiting = std::mem::take(&mut left.waiting).into_iter().map(keyed).collect();
         if let Some(bands) = left.bands.as_mut() {
             carry(&mut bands.folder);
             for r in &mut bands.rolls {
