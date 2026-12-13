@@ -9,11 +9,12 @@ use std::path::Path;
 impl Studio {
     /// Whether what a script's `until` waits on is reached: `prepared` (no Prepare under way or awaited), `landing` (a
     /// roll measured being written), `shown` (a picture on the canvas), `standing` (a preview standing for it), `dust` (no De-dust reading), `kit` (no call to
-    /// The Lens DB), `exported`, `editing`, `written` (no gesture's photos being written), `tiles` (every correction's dust drawn),
-    /// `balanced` (no balance over the selection under way).
+    /// The Lens DB), `exported`, `editing`, `written` (no gesture's photos being written), `saved` (the open photos' sidecars hold
+    /// what they show), `tiles` (every correction's dust drawn), `balanced` (no balance over the selection under way).
     pub fn reached(&self, what: &str, cx: &Context<Self>) -> bool {
         match what {
             "written" => !self.store.deferring(),
+            "saved" => self.store.kept(),
             "prepared" => self.prepare.unprepared.is_empty() && self.prepare.progress.is_none() && self.prepare.placing.is_none(),
             "landing" => self.prepare.writing.is_some(),
             "shown" => self.canvas.read(cx).shown.is_some(),

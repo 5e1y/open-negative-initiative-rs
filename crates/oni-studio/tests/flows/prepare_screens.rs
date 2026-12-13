@@ -59,10 +59,11 @@ fn a_measure_ending_under_another_gestures_writes_lands_once_they_have() {
     for (i, f) in mine.iter().enumerate() {
         oni_fixtures::tiff::graded_tiff(f, 96, 64, 0.9 - 0.1 * i as f32);
     }
-    // The measure's first reads held 3 s, the paste's reads and writes 8 s each: the measure ends while the paste writes.
+    // The measure's first reads held 3 s, the paste's reads and writes 8 s each: the measure ends while the paste writes,
+    // the edit's own write landed before the drive slows.
     let steps = [
         "wait 2000", "select 2", "prepare negative", "wait 800", "slow-drive 3000", "prepare negative", "wait 100", "slow-drive 0", "select 0", "edit",
-        "until shown 8000", "set lighting.exposure 0.5", "wait 300", "copy", "slow-drive 8000", "keys cmd-alt-v", "wait 11000", "state during",
+        "until shown 8000", "set lighting.exposure 0.5", "until saved 5000", "copy", "slow-drive 8000", "keys cmd-alt-v", "wait 11000", "state during",
         "slow-drive 0", "until prepared 40000", "wait 1000", "state after",
     ];
     common::run(&root, &steps, &[]);

@@ -1,10 +1,12 @@
 //! The steps `script` reads, run in turn on the window's studio and canvas.
 
+mod frames;
 mod pointer;
 
 use crate::editor::canvas::CanvasView;
 use crate::scripting::shot;
 use crate::studio::Studio;
+use frames::waited;
 pub use crate::scripting::script::{Step, asked};
 use gpui::{AsyncApp, Entity, Focusable, WeakEntity};
 use std::collections::BTreeSet;
@@ -47,16 +49,15 @@ fn scrolled(name: &str, by: f32, cx: &mut AsyncApp) {
 
 /// The steps run in turn on the window's studio and canvas.
 pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<CanvasView>, cx: &mut AsyncApp) {
-    let pause = |ms: u64, cx: &mut AsyncApp| cx.background_executor().timer(Duration::from_millis(ms));
     // The steps act on what the launch's folder read lands, as a hand acts on the photos it sees.
     while !studio.update(cx, |s, cx| s.reached("read", cx)).unwrap_or(true) {
-        pause(20, cx).await;
+        waited(20, &studio, cx).await;
     }
     for (i, step) in steps.into_iter().enumerate() {
         drawn(cx);
         crate::scripting::records::rec("step", i as u64);
         match step {
-            Step::Wait(ms) => pause(ms, cx).await,
+            Step::Wait(ms) => waited(ms, &studio, cx).await,
             Step::Pick(id, key) => drop(studio.update(cx, |s, cx| s.choose(&id, key.as_deref(), cx))),
             Step::Until(what, ms) => {
                 let start = std::time::Instant::now();
@@ -65,7 +66,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                         eprintln!("until {what}: not reached in {ms} ms");
                         break;
                     }
-                    pause(50, cx).await;
+                    waited(50, &studio, cx).await;
                 }
             }
             Step::Edit => {
@@ -332,18 +333,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                 shot::take(path, move || {
                     let _ = tx.send(());
                 });
-                // gpui presents a window others hide only when AppKit displays its layer, which a resize asks for.
-                let kept = cx.update(|cx| {
-                    let w = cx.windows().first().copied()?;
-                    let resized = w.update(cx, |_, window, cx| {
-                        let (size, kept) = (window.viewport_size(), pointer::kept(&studio, window, cx));
-                        window.resize(gpui::size(size.width, size.height + gpui::px(1.0)));
-                        window.resize(size);
-                        kept
-                    });
-                    resized.ok().flatten()
-                });
-                let _ = studio.update(cx, |_, cx| cx.notify());
+                let kept = frames::displayed(&studio, cx);
                 let _ = rx.await;
                 drop(kept);
             }

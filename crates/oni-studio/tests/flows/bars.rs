@@ -119,7 +119,8 @@ fn the_status_line_counts_an_export_and_its_stop_ends_it_after_the_photo_written
     std::fs::create_dir_all(&out).unwrap();
     let all = format!("select {}", (0..8).map(|i| i.to_string()).collect::<Vec<_>>().join(" "));
     let into = format!("export {}", out.display());
-    let steps = ["wait 2500", "state idle", &all, &into, "wait 150", "state running", "click load-stop 0.5 0.5", "until exported 30000", "wait 300", "state ended"];
+    // A drive holding each file a second, so Stop lands while the export writes, however fast the machine renders.
+    let steps = ["wait 2500", "state idle", &all, &into, "slow-drive 1000", "state running", "click load-stop 0.5 0.5", "slow-drive 0", "until exported 30000", "wait 300", "state ended"];
     common::run(&root, &steps, &[]);
 
     assert!(root.state("idle")["load_bar"].is_null(), "twin: nothing runs, the line says its words");

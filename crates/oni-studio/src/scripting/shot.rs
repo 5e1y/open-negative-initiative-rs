@@ -2,10 +2,25 @@
 //! screen recording, which needs an admin's grant.
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+/// The number of the last picture asked, and of the one waiting for its frame, 0 for none.
+static ASKED: AtomicU64 = AtomicU64::new(0);
+static WAITING: AtomicU64 = AtomicU64::new(0);
 
 /// The next frame drawn handed to `done` as RGBA, its width and height in pixels.
 pub fn grab(done: impl FnOnce(u32, u32, Vec<u8>) + Send + 'static) {
-    gpui_apple::metal_renderer::request_snapshot(Box::new(move |w, h, bgra| done(w, h, bgra.chunks_exact(4).flat_map(|p| [p[2], p[1], p[0], p[3]]).collect())));
+    let ask = ASKED.fetch_add(1, Ordering::Relaxed) + 1;
+    WAITING.store(ask, Ordering::Relaxed);
+    gpui_apple::metal_renderer::request_snapshot(Box::new(move |w, h, bgra| {
+        let _ = WAITING.compare_exchange(ask, 0, Ordering::Relaxed, Ordering::Relaxed);
+        done(w, h, bgra.chunks_exact(4).flat_map(|p| [p[2], p[1], p[0], p[3]]).collect());
+    }));
+}
+
+/// The picture waiting for the next frame presented, by its number.
+pub fn waiting() -> Option<u64> {
+    Some(WAITING.load(Ordering::Relaxed)).filter(|&ask| ask > 0)
 }
 
 /// The next frame drawn written to `path`; the process ends once written when `quit`.

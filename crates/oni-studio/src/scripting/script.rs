@@ -1,5 +1,5 @@
 //! A run scripted by `ONI_STUDIO_STEPS`, for checks and benches: steps split by `;`, run once the window is
-//! open and its folder read. `wait <ms>`, `until <prepared|landing|shown|dust|kit|exported|editing|written|tiles|healed|balanced> <ms at most>`, `edit`, `back`, `hundred`,
+//! open and its folder read. `wait <ms>`, `until <prepared|landing|shown|dust|kit|exported|editing|written|saved|tiles|healed|balanced> <ms at most>`, `edit`, `back`, `hundred`,
 //! `walk <n>`, `set <parameter> <value>`, `pick <parameter> <key|none>`, `sweep <parameter> <from> <to> <notches>`, `select <i>…`, `export <file or folder>` (the photo shown or the selection, no
 //! panel), `tab <name>`, `frame <handle 0-8> <dx> <dy>` (the armed frame's handle dragged that many points),
 //! `choose <label>` (Crop's), `arm <id>` (`tools::Armed`), `press <x> <y>` and `stroke <x0> <y0> <x1> <y1>` (gestures
