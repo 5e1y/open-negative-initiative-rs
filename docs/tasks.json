@@ -22698,5 +22698,12 @@
     "status": "done",
     "title": "A balance pressed on a contact sheet takes its frames' mean, unasked",
     "detail": "On a contact sheet a balance segment asked Each or Average as on a plain selection. 2.0.5 balanced the frames shown together as one look: the mean of their balances, unasked (`auto_balance` with `together_shown`). `balance_targets` now reaches the sheet's frames, and `balance_several` runs them on Average without the question; Original still lays at once. Flow `balancing::a_balance_pressed_on_a_contact_sheet_takes_its_frames_mean_unasked` checks no question stands and every frame takes Neutral; with the sheet's branch removed it fails on the question.\n\nSlint port, owner's report."
+  },
+  {
+    "id": 6169,
+    "type": "fix",
+    "status": "done",
+    "title": "Leaving a contact sheet picks the photo open alone",
+    "detail": "Walking from a contact sheet to one photo (an arrow, the next photo, or after Prepare opened the whole roll together) closed the sheet but kept every frame selected, so Auto White Balance on that one photo asked Each or Average for the whole set. In 2.0.5 a sheet is the selection shown together and leaving it leaves the open photo alone. `leave_together` now sets the selection to the open photo, which `show_sheet` did by hand. Flow `balancing::a_photo_walked_to_off_a_contact_sheet_balances_alone`: no question, only the walked-to photo balanced, the others untouched; without the fix it fails on the selection. `context::a_row_s_menu_in_the_editor_counts_what_it_acts_on` now expects the walked-to photo alone picked.\n\nSlint port, owner's report."
   }
 ]

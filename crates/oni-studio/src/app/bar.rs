@@ -319,7 +319,6 @@ impl Studio {
     pub fn show_sheet(&mut self, cx: &mut Context<Self>) {
         if self.together() {
             self.leave_together(cx);
-            self.selected = std::collections::BTreeSet::from([self.index]);
             self.offer();
             return cx.notify();
         }

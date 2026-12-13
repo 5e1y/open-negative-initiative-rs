@@ -65,7 +65,7 @@ fn a_row_s_menu_in_the_editor_counts_what_it_acts_on() {
         "state menu", "context pick 9", "wait 1500", "state trashed",
     ];
     common::run(&root, &steps, &[]);
-    assert_eq!(root.state("walked")["selected"], serde_json::json!([0, 1]), "the selection left from the photos together\n{}", root.said());
+    assert_eq!(root.state("walked")["selected"], serde_json::json!([2]), "the walk off the sheet picks the photo walked to\n{}", root.said());
     let menu = root.state("menu");
     let lines: Vec<&str> = menu["popup"].as_array().unwrap().iter().filter_map(|l| l.as_str()).collect();
     assert_eq!(lines.last().copied(), Some("Move to ONI Trash"), "one photo counted: {lines:?}");

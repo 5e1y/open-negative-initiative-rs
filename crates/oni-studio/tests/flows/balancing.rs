@@ -79,3 +79,24 @@ fn a_balance_pressed_on_a_contact_sheet_takes_its_frames_mean_unasked() {
     let modes: Vec<_> = frames.iter().map(|f| common::sidecar(f).balance_mode).collect();
     assert!(modes.iter().all(|m| *m == Some(Auto::Neutral)), "every frame of the sheet takes the press: {modes:?}");
 }
+
+#[test]
+fn a_photo_walked_to_off_a_contact_sheet_balances_alone() {
+    let root = Root::new("balance-off-sheet");
+    let frames = graded(&root, &["A.tif", "B.tif", "C.tif"]);
+    let steps = [
+        "wait 2000", "select 0 1 2", "edit", "until shown 6000", "wait 1500", "walk 1", "until shown 6000", "wait 1500",
+        "tab colour", "wait 800", "state walked", "click auto-balance.neutral 0.5 0.5", "wait 300", "state pressed",
+        "until written 40000", "wait 1000", "back", "wait 1000",
+    ];
+    common::run(&root, &steps, &[]);
+
+    let walked = root.state("walked");
+    assert_eq!(walked["together"], false, "the walk leaves the sheet: {}", root.said());
+    assert_eq!(walked["selected"], serde_json::json!([1]), "and the photo walked to is all that is picked");
+    assert!(root.state("pressed")["ask"].is_null(), "one photo asks no Each or Average: {}", root.state("pressed")["ask"]);
+    let modes: Vec<_> = frames.iter().map(|f| common::sidecar(f).balance_mode).collect();
+    // Twin: the frames left behind keep their own balance, so the press reached the open photo alone.
+    assert_eq!(modes[1], Some(Auto::Neutral), "{modes:?}");
+    assert!(modes[0] != Some(Auto::Neutral) && modes[2] != Some(Auto::Neutral), "{modes:?}");
+}

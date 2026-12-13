@@ -64,6 +64,8 @@ impl Studio {
         self.prepare.landed = None;
         if self.together() {
             self.store.set_together(Vec::new());
+            // A sheet is the selection shown together: once left, the photo open is all that is picked.
+            self.selected = std::collections::BTreeSet::from([self.index]);
             self.editor.viewport.fit();
             self.offer();
         }
