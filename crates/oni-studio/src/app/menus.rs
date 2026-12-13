@@ -286,7 +286,7 @@ impl Studio {
             .when(n > 0, |d| d.on_action(cx.listener(|this, a: &ApplyPreset, _w, cx| this.apply_preset(a.at, cx))))
             .when(n == 1 && held, |d| d.on_action(cx.listener(|this, _: &CopySettings, _w, cx| this.copy_settings(cx))))
             .when(n > 0 && held && copied, |d| d.on_action(cx.listener(|this, _: &PasteSettings, window, cx| this.paste_settings(window, cx))))
-            .when(editing || !self.shown().is_empty(), |d| d.on_action(cx.listener(|this, _: &SelectAll, _w, cx| if this.editing { this.show_sheet(cx) } else { this.select_all(cx) })))
+            .when(editing || !self.gallery.frame.shown.is_empty(), |d| d.on_action(cx.listener(|this, _: &SelectAll, _w, cx| if this.editing { this.show_sheet(cx) } else { this.select_all(cx) })))
     }
 
     fn toggle_panel(&mut self, cx: &mut Context<Self>) {

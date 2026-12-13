@@ -8,7 +8,6 @@ use crate::ds::theme::{self, c};
 use gpui::{AnyElement, Context, Window, div, prelude::*};
 use crate::ds::theme::px;
 use oni_i18n::tr;
-use oni_library::index::Entry;
 use oni_settings::Id;
 
 impl Studio {
@@ -26,17 +25,10 @@ impl Studio {
         section.children(empty).children(tree).child(foot).into_any_element()
     }
 
-    /// A project's photos as the tree lays them: the list's filter kept, as the gallery's.
-    pub fn tree_photos(&self, id: Id) -> Vec<Entry> {
-        let mut photos = self.project_entries(id);
-        photos.retain(|e| self.gallery.filter.admits(e));
-        photos
-    }
-
     /// The tree's rows by name, a project's photos under it while it is open, which the checks read.
     pub fn tree_rows(&self) -> Vec<String> {
         let open = |id: &Id| self.projects.expanded.contains(id);
-        let photos = |id: Id| self.tree_photos(id).into_iter().map(|e| crate::studio::name_of(&e.path).to_string());
+        let photos = |id: Id| self.tree_photos(id).into_iter().map(|(path, _)| crate::studio::name_of(&path));
         let laid = super::tree::newest_first(&self.projects.file.projects);
         laid.into_iter().flat_map(|(_, p)| std::iter::once(p.name.clone()).chain(open(&p.id).then(|| photos(p.id)).into_iter().flatten())).collect()
     }
@@ -96,7 +88,7 @@ impl Studio {
             "open" => at(self).into_iter().for_each(|id| self.open_project(id, cx)),
             "fold" => at(self).into_iter().for_each(|id| self.project_folded(id, cx)),
             "photo" => {
-                let photo = at(self).and_then(|id| Some(self.tree_photos(id).get(*numbers.get(1)?)?.path.clone()));
+                let photo = at(self).and_then(|id| Some(self.tree_photos(id).get(*numbers.get(1)?)?.0.clone()));
                 photo.into_iter().for_each(|path| self.project_photo_clicked(&path, 1, cx));
             }
             "add" => at(self).into_iter().for_each(|id| self.join(id, self.reach().into_iter().collect(), cx)),

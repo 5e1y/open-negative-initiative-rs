@@ -32,25 +32,28 @@ impl Studio {
     /// Short words on the status line in place of its own, until the editor's next picture lands or another photo opens,
     /// or the gallery's own words move.
     pub fn say_in_status(&mut self, words: impl Into<String>, cx: &Context<Self>) {
-        let beside = self.status_beside(cx);
+        let beside = self.status_beside(None, cx);
         self.notice.say(words, beside);
     }
 
-    /// The status line's words: those said while they stand, else its own.
+    /// The status line's words as the frame lays them: those said while they stand, else its own.
     pub(crate) fn status_said(&self, cx: &Context<Self>) -> String {
-        self.said_words(cx).unwrap_or_else(|| self.status_words(cx))
+        let frame = &self.gallery.frame;
+        self.notice.said(&self.status_beside(Some(frame), cx)).unwrap_or_else(|| self.status_of(frame, cx))
     }
 
     /// The words said, while they stand.
     pub(crate) fn said_words(&self, cx: &Context<Self>) -> Option<String> {
-        self.notice.said(&self.status_beside(cx))
+        self.notice.said(&self.status_beside(None, cx))
     }
 
-    /// What the status line stands for: the open photo and the picture last landed in the editor, its own words else.
-    fn status_beside(&self, cx: &Context<Self>) -> String {
-        match self.editing {
-            true => format!("{}\u{1}{}", self.path(), self.canvas.read(cx).shown.as_ref().map_or(0, |l| l.seq)),
-            false => self.status_words(cx),
+    /// What the status line stands for: the open photo and the picture last landed in the editor, its own words else,
+    /// on the frame's listing where one is handed.
+    fn status_beside(&self, listing: Option<&crate::gallery::listing::Listing>, cx: &Context<Self>) -> String {
+        match (self.editing, listing) {
+            (true, _) => format!("{}\u{1}{}", self.path(), self.canvas.read(cx).shown.as_ref().map_or(0, |l| l.seq)),
+            (false, Some(listing)) => self.status_of(listing, cx),
+            (false, None) => self.status_words(cx),
         }
     }
 

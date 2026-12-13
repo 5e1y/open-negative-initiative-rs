@@ -118,7 +118,7 @@ impl Studio {
         let changed = self.store.apply_film(&photos, None, tr("Ungroup")) > 0;
         self.failure_told(tr("Ungroup"));
         if changed {
-            self.gallery.gear.extend(crate::gallery::medals::read(&photos).2);
+            self.reread_marks(photos, cx);
             if self.scope.is_some() { self.landed(cx) } else { self.pasted(cx) }
         }
     }

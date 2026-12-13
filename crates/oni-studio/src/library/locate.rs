@@ -37,7 +37,7 @@ impl Studio {
     /// A library folder's reach, as its last listing and the disks mounted say.
     pub fn folder_presence(&self, folder: &str) -> Presence {
         let facts = self.gallery.sides.nav.as_ref().and_then(|n| n.facts.get(folder));
-        crate::library::tree::presence(folder, facts, self.gallery.sides.mounted.as_deref(), &Computer::system())
+        crate::library::tree::presence(folder, facts, self.gallery.sides.mounted.as_deref(), &self.gallery.computer)
     }
 
     /// Locate…: the folder picker, then the photos the library knew under `gone` looked for there.

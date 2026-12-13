@@ -60,13 +60,12 @@ impl Studio {
             self.show_projects(false, cx);
         }
         (self.gallery.trash_open, self.gallery.trash_picked) = (!self.gallery.trash_open, None);
-        self.relist();
-        self.marks_read();
-        if self.gallery.trash_open {
-            self.select(BTreeSet::new(), None, self.index, crate::gallery::Moves::NONE);
+        self.relist(cx);
+        match self.gallery.trash_open {
+            true => self.select(BTreeSet::new(), None, self.index, crate::gallery::Moves::NONE),
+            false => self.keep_on_shown(crate::gallery::Moves::NONE),
         }
-        let undrawn: Vec<String> = self.paths.iter().filter(|p| !self.gallery.tiles.made(p)).cloned().collect();
-        undrawn.iter().for_each(|p| self.gallery.drawer.ask(p));
+        self.ask_undrawn();
         cx.notify();
     }
 
@@ -100,7 +99,7 @@ impl Studio {
                 }
                 (None, None) => {}
             }
-            this.marks_read();
+            this.trash_marked(&outcome.done, date.is_some());
             // The index learns the marks, so the trash of another folder lists them.
             this.index_shown(cx);
             if leaving && !this.gallery.trash_open && this.shown().contains(&this.index) {
@@ -116,13 +115,6 @@ impl Studio {
         let rolls = self.gallery.sides.bands.as_ref().filter(|_| self.projects.showing.is_none()).map(|b| b.folder.as_str());
         let elsewhere = |p: &&String| !here.contains(p.as_str()) && !rolls.is_some_and(|f| oni_library::paths::holds(f, p));
         self.projects.trashed.iter().map(|e| &e.path).filter(elsewhere).cloned().collect()
-    }
-
-    /// The medals and the trash's marks read again, the photo shown and the selection kept among those shown.
-    pub fn marks_read(&mut self) {
-        (self.gallery.medals, self.gallery.trashed, self.gallery.gear) = crate::gallery::medals::read(&self.paths);
-        self.info_stale();
-        self.keep_on_shown(crate::gallery::Moves::NONE);
     }
 
     /// The selection kept to the photos shown, the photo shown moved to the next one shown, else the one before, when it

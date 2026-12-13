@@ -35,9 +35,9 @@ impl Studio {
             self.gallery.fresh.refreshing = Some(self.paths.iter().cloned().collect());
             self.read_shown_again(cx);
         } else {
-            self.relist();
+            self.relist(cx);
             self.paths.iter().for_each(|p| self.gallery.drawer.ask(p));
-            self.read_marks(false, cx);
+            self.read_marks(cx);
             self.notice.tell(tr("Refresh"), tr("The folders were read again."));
         }
         cx.notify();

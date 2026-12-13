@@ -350,6 +350,14 @@ impl EditorStore {
         self.archive.paths = paths;
     }
 
+    /// `photos`, none listed yet, listed after the archive's, as a roll read joins them.
+    pub fn extend_archive_paths(&mut self, photos: &[String]) {
+        if !photos.is_empty() {
+            self.measured.clear();
+        }
+        self.archive.paths.extend_from_slice(photos);
+    }
+
     /// The fields moved since the last call: what a view re-reads, and nothing else.
     #[cfg(test)]
     pub(crate) fn take_changes(&mut self) -> FieldSet {

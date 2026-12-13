@@ -9,17 +9,11 @@ use gpui::{div, linear_color_stop, linear_gradient};
 use crate::ds::theme::px;
 use oni_library::journal::{Kind, medal_detail};
 use oni_settings::Medal;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::HashMap;
 use std::path::Path;
 
-/// Each photo's medal as its sidecar holds it, the photos its sidecar marks as in the ONI Trash, and the gear each was
-/// shot with as the library's rows read it: its own EXIF, else its roll's marker, else its film.
-pub fn read(paths: &[String]) -> (HashMap<String, Medal>, BTreeSet<String>, HashMap<String, oni_library::Entry>) {
-    let m = marked(paths);
-    (m.medals, m.trashed, m.gear)
-}
-
-/// What each photo's sidecar marks, `read`'s and its tile's seal, and where an original out of reach stands.
+/// What each photo's sidecar marks: its medal, its mark in the ONI Trash, the gear it was shot with as the library's rows
+/// read it (its own EXIF, else its roll's marker, else its film), its tile's seal, and where an original out of reach stands.
 pub fn marked(paths: &[String]) -> crate::gallery::reading::Marks {
     let mut m = crate::gallery::reading::Marks::default();
     let mut rolls: HashMap<String, Option<oni_settings::Film>> = HashMap::new();
@@ -205,15 +199,8 @@ impl Studio {
         cx.notify();
     }
 
-    /// The open photo's medal read again, an Undo in the editor having maybe taken one back.
-    pub fn medal_reread(&mut self) {
-        let path = self.path().to_string();
-        let medal = read(std::slice::from_ref(&path)).0.remove(&path).unwrap_or_default();
-        self.gallery.medals.insert(path, medal);
-    }
-
-    /// The gallery's Undo and Redo, on the history the editor shares: the medals read again, each tile it reached
-    /// drawn again.
+    /// The gallery's Undo and Redo, on the history the editor shares: the marks of the photos it reached read again off
+    /// this thread, each tile it reached drawn again.
     pub fn gallery_step(&mut self, undo: bool, cx: &mut Context<Self>) {
         if undo { self.store.undo() } else { self.store.redo() };
         self.regrouped_back(undo, cx);
@@ -223,14 +210,13 @@ impl Studio {
         self.failure_told(if undo { oni_i18n::tr("Undo") } else { oni_i18n::tr("Redo") });
         let history = self.store.history();
         let touched = if undo { history.redo_paths() } else { history.undo_paths() };
-        // The open photo's step lies in memory until written, and the listing and the tiles read the disk.
+        // The open photo's step lies in memory until written, and the listing, the marks and the tiles read the disk.
         self.flush(cx);
-        self.relist();
+        self.relist(cx);
         // The open photo's step is kept apart from the paths the history names.
-        for path in touched.into_iter().chain([self.path().to_string()]) {
-            self.gallery.drawer.ask_first(&path);
-        }
-        self.marks_read();
+        let touched: Vec<String> = touched.into_iter().chain([self.path().to_string()]).filter(|p| !p.is_empty()).collect();
+        touched.iter().for_each(|p| self.gallery.drawer.ask_first(p));
+        self.reread_marks(touched, cx);
         cx.notify();
     }
 }

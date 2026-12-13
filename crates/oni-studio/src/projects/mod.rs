@@ -3,6 +3,7 @@
 
 pub mod drops;
 pub mod pick;
+pub mod resolved;
 pub mod surface;
 mod tree;
 pub mod view;
@@ -36,8 +37,11 @@ fn tidied(index: &LibraryIndex, at: &std::path::Path, support: &std::path::Path,
 #[derive(Default)]
 pub struct Projects {
     pub file: ProjectsFile,
-    /// The library index's rows the members resolve against, read off this thread.
+    /// The library index's rows the members resolve against, read off this thread, and how many reads have landed.
     pub rows: Vec<Entry>,
+    pub rows_read: u64,
+    /// Every project's photos as the rows last resolved them.
+    pub resolved: std::cell::RefCell<resolved::Resolved>,
     /// Those rows in the ONI Trash, latest deletion first, read as the rows land.
     pub trashed: Vec<Entry>,
     /// The project the column rings, which Rename and Delete Project act on and the info column describes.
@@ -109,7 +113,7 @@ impl Studio {
             let _ = this.update(cx, |this, cx| {
                 let Some(rows) = rows else { return this.notice.tell(tr("Something Went Wrong"), tr("The library index cannot be opened")) };
                 this.projects.trashed = oni_library::index::trashed(&rows);
-                this.projects.rows = rows;
+                (this.projects.rows, this.projects.rows_read) = (rows, this.projects.rows_read + 1);
                 cx.notify();
             });
         })
@@ -136,18 +140,6 @@ impl Studio {
 
     fn project_named(&self, id: Id) -> String {
         self.projects.file.projects.iter().find(|p| p.id == id).map(|p| p.name.clone()).unwrap_or_default()
-    }
-
-    /// A project's photos the gallery can show, in its order: each member's row, a trashed one left out.
-    pub fn project_paths(&self, id: Id) -> Vec<String> {
-        self.project_entries(id).into_iter().map(|e| e.path).collect()
-    }
-
-    /// A project's photos in its order, those in the trash left out.
-    pub fn project_entries(&self, id: Id) -> Vec<Entry> {
-        let Some(p) = self.projects.file.projects.iter().find(|p| p.id == id) else { return Vec::new() };
-        let resolved = project::resolve(std::slice::from_ref(p), &self.rows_reach());
-        resolved.into_iter().flatten().flatten().filter(|e| e.trashed_at.is_none()).cloned().collect()
     }
 
     /// Whether the projects' file may not be written, said: its import unfinished, or written by a newer build.
@@ -184,7 +176,7 @@ impl Studio {
             self.projects_saved();
         }
         if changed && self.projects.showing.is_some() {
-            self.relist();
+            self.relist(cx);
         }
         cx.notify();
         changed
@@ -203,7 +195,7 @@ impl Studio {
         }
         // The archive lists its folder whatever the projects hold.
         if self.projects.showing.is_some() {
-            self.relist();
+            self.relist(cx);
         }
         cx.notify();
     }

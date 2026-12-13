@@ -89,7 +89,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                 let _ = studio.update(cx, |s, cx| s.export_to(&to, cx));
             }
             Step::Select(picked) => {
-                // As a hand picks: in the gallery the photos alone, the first anchored; beside a photo, a sheet with it.
+                // As a hand picks: in the gallery the photos alone, the first anchored; in the editor, the photos open together.
                 let _ = studio.update(cx, |s, cx| {
                     let set: BTreeSet<usize> = picked.iter().copied().filter(|&i| i < s.paths.len()).collect();
                     match set.first().copied() {

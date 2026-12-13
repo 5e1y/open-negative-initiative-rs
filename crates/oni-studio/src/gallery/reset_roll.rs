@@ -44,14 +44,16 @@ impl Studio {
         self.store.reset_to_default(reach);
         self.failure_told(tr("Reset the Roll"));
         self.flush(cx);
-        self.relist();
+        self.relist(cx);
+        self.reread_marks(reach.files.clone(), cx);
         reach.files.iter().for_each(|p| self.gallery.drawer.ask_first(p));
         cx.notify();
     }
 
     /// The roll's folder or the projects listed again, a pass its lead stands for left out, the photo the editor shows
-    /// kept, last where the listing leaves it out; the ONI Trash open, the photos other folders hold in it after them.
-    pub fn relist(&mut self) {
+    /// kept, last where the listing leaves it out; the ONI Trash open, the photos other folders hold in it after them. A
+    /// listing that changed keeps the photos picked and those waiting on a Prepare by path, its marks read off this thread.
+    pub fn relist(&mut self, cx: &mut Context<Self>) {
         let listed = match self.projects.showing {
             Some(_) => self.projects_listed(),
             None => match self.relisted_bands() {
@@ -69,16 +71,17 @@ impl Studio {
         }
         // The projects may list none, as the archive never does.
         if listed == self.paths || (listed.is_empty() && self.projects.showing.is_none()) {
-            self.unprepared_read();
             return;
         }
-        let shown = self.path().to_string();
+        let (shown, picked, waiting) = (self.path().to_string(), self.named(&self.selected), self.named(&self.prepare.unprepared));
+        let anchor = self.anchor().and_then(|a| self.paths.get(a).cloned());
         self.paths = listed;
         self.store.set_archive_paths(self.paths.clone());
         self.index = self.paths.iter().position(|p| *p == shown).unwrap_or(0);
-        // A project left with no photo lists none, and none stays picked.
-        let picked = self.paths.get(self.index).map(|_| self.index);
-        self.select(picked.into_iter().collect(), picked, self.index, crate::gallery::Moves::NONE);
-        self.unprepared_read();
+        let anchor = anchor.and_then(|a| self.paths.iter().position(|p| *p == a));
+        self.prepare.unprepared = self.named_at(&waiting);
+        self.select(self.named_at(&picked), anchor, self.index, crate::gallery::Moves::NONE);
+        self.keep_on_shown(crate::gallery::Moves::NONE);
+        self.read_marks(cx);
     }
 }

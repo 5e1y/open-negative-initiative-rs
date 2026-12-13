@@ -90,10 +90,15 @@ impl Studio {
         if let Some(film) = info.marker.get_or_insert_with(|| folders::roll(&folder)).clone() {
             return Some((film, true));
         }
-        let members = self.members(&folder);
-        let gallery = &mut self.gallery;
-        let info = gallery.sides.info.as_mut()?;
-        let named = info.named.get_or_insert_with(|| named(&members, &gallery.gear)).clone();
+        // The film its photos name is read once a roll, as every frame lays the column.
+        let named = match info.named.clone() {
+            Some(named) => named,
+            None => {
+                let members = self.members(&folder);
+                let gallery = &mut self.gallery;
+                gallery.sides.info.as_mut()?.named.insert(named(&members, &gallery.gear)).clone()
+            }
+        };
         Some(named.map_or_else(|| (Film::new(&folders::name(&folder)), true), |film| (film, false)))
     }
 

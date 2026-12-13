@@ -40,8 +40,13 @@ impl Studio {
     /// Why the gallery shows nothing, as a title, the words under it and the key to the next step; none while it
     /// shows photos.
     pub fn emptiness(&self) -> Option<(String, String, Option<Next>)> {
+        self.emptiness_among(&self.shown())
+    }
+
+    /// `emptiness` with the photos `shown`.
+    fn emptiness_among(&self, shown: &[usize]) -> Option<(String, String, Option<Next>)> {
         // A folder out of reach says why under its banner; one being read has said nothing yet.
-        if !self.shown().is_empty() || self.away_shown().is_some() || self.loading.reading.is_some() {
+        if !shown.is_empty() || self.away_shown().is_some() || self.loading.reading.is_some() {
             return None;
         }
         Some(said(&self.gallery.filter, self.gallery.trash_open, self.projects.showing.is_some(), self.folder_shown().is_some()))
@@ -49,7 +54,7 @@ impl Studio {
 
     /// The empty gallery's words centred in the grid, its key under them.
     pub fn empty_grid(&self, cx: &Context<Self>) -> Option<AnyElement> {
-        let (title, said, next) = self.emptiness()?;
+        let (title, said, next) = self.emptiness_among(&self.gallery.frame.shown)?;
         let key = next.map(|next| {
             let label = match next {
                 Next::OpenFolder => tr("Open Folder…"),

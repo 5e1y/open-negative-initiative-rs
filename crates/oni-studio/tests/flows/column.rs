@@ -61,6 +61,23 @@ fn beside_a_photo_the_archive_follows_it_holds_its_roll_and_keeps_its_layout() {
 }
 
 #[test]
+fn a_command_press_in_the_archive_takes_out_any_photo_the_open_one_included() {
+    let root = Root::new("column-command");
+    common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
+    let steps = [
+        "wait 2000", "select 0", "edit", "until shown 8000", "wait 600", "state alone", "context library pick 2 cmd", "wait 900", "state two",
+        "context library pick 1 cmd", "wait 900", "state out", "context library pick 2 cmd", "wait 900", "state emptied",
+    ];
+    common::run(&root, &steps, &[]);
+    let open = |name: &str| (root.state(name)["open"].clone(), root.state(name)["together"].clone());
+    assert_eq!(open("alone"), (serde_json::json!(["A.tif"]), Value::Bool(false)), "rows: {}\n{}", root.state("alone")["column"]["archive"], root.said());
+    assert_eq!(open("two"), (serde_json::json!(["A.tif", "B.tif"]), Value::Bool(true)), "⌘ adds a photo, shown together");
+    assert_eq!(open("out"), (serde_json::json!(["B.tif"]), Value::Bool(false)), "⌘ takes the open photo out as any other");
+    let emptied = root.state("emptied");
+    assert_eq!((open("emptied"), &emptied["editing"]), ((serde_json::json!(["B.tif"]), Value::Bool(false)), &Value::Bool(true)), "twin: the last photo taken out stays open alone");
+}
+
+#[test]
 fn the_trash_folds_onto_its_folders_and_restores_one_from_its_menu() {
     let root = Root::new("column-trash");
     let frames = common::roll(&root, &["A.tif", "B.tif", "C.tif"]);

@@ -94,9 +94,23 @@ pub struct Loading {
     full: Option<(String, Instant)>,
     pub balance: Option<Run>,
     pub reading: Option<Read>,
+    /// The photos' marks reads under way, and when the first of them began.
+    marks: Option<(usize, Instant)>,
     pulsing: bool,
     /// What the bar shows busy, read once a frame as the window is laid.
     busy: Option<Busy>,
+}
+
+impl Loading {
+    /// A read of the photos' marks begun.
+    pub fn marks_began(&mut self) {
+        self.marks = Some(self.marks.map_or((1, Instant::now()), |(n, began)| (n + 1, began)));
+    }
+
+    /// A read of the photos' marks landed.
+    pub fn marks_landed(&mut self) {
+        self.marks = self.marks.filter(|(n, _)| *n > 1).map(|(n, began)| (n - 1, began));
+    }
 }
 
 /// A line of the bar: what loads, and its count when the work has one.
@@ -162,7 +176,7 @@ impl Studio {
             (None, _) => None,
         };
         // A new job's bar rises from its own share.
-        let busy = self.busy(now);
+        let busy = self.busy(now, &self.gallery.frame);
         if busy.as_ref().is_some_and(|b| self.loading.busy.as_ref().is_none_or(|last| last.job != b.job)) {
             crate::ds::motion::forget(TWEEN);
         }
@@ -192,13 +206,13 @@ impl Studio {
         let climbing = |since: Instant| now.duration_since(since).as_secs_f64() < CLIMB;
         let l = &self.loading;
         let opening = l.opening.as_ref().is_some_and(|o| o.landed.map_or(climbing(o.asked), |at| now.duration_since(at) < FILLED));
-        let reading = l.reading.as_ref().is_some_and(|r| climbing(r.began));
+        let reading = l.reading.as_ref().is_some_and(|r| climbing(r.began)) || l.marks.is_some_and(|(_, began)| climbing(began));
         opening || reading || l.full.as_ref().is_some_and(|(_, began)| climbing(*began)) || l.balance.is_some()
     }
 
     /// What the bar shows loading, in every mode but export: a gesture on the disk, a long balance run, the thumbnails,
     /// the folder's read, the photo opening, then its full resolution.
-    pub fn load_bar(&self, now: Instant) -> Option<LoadBar> {
+    pub fn load_bar(&self, now: Instant, listing: &crate::gallery::listing::Listing) -> Option<LoadBar> {
         if let Some(gesture) = &self.disk_busy {
             return Some(LoadBar::busy(gesture));
         }
@@ -206,14 +220,17 @@ impl Studio {
             return Some(bar);
         }
         if !self.editing {
-            let shown = self.shown();
-            let drawn = shown.iter().filter(|&&i| self.gallery.tiles.made(&self.paths[i])).count();
+            let shown = &listing.shown;
+            let drawn = shown.iter().filter(|&&i| self.paths.get(i).is_some_and(|p| self.gallery.tiles.made(p))).count();
             if drawn < shown.len() {
                 return Some(LoadBar::counted(tr("Creating thumbnails"), drawn, shown.len()));
             }
         }
         if let Some(bar) = reading_bar(self.loading.reading.as_ref(), self.gallery.reading, now) {
             return Some(bar);
+        }
+        if let Some((_, began)) = self.loading.marks.filter(|(_, began)| now.duration_since(*began) >= HOPE_AFTER) {
+            return Some(LoadBar::hoped(tr("Reading the library"), hoped(now.duration_since(began), 0)));
         }
         if let Some((done, total)) = self.together_loading() {
             return Some(LoadBar::counted(tr("Opening the frames together"), done, total));
@@ -231,8 +248,8 @@ impl Studio {
 
     /// What the bar shows busy: its words, its count, its share done and the job it follows, the load first, then the
     /// export under way, then the gallery's settings brought up to date; none while nothing runs.
-    fn busy(&self, now: Instant) -> Option<Busy> {
-        if let Some(bar) = self.load_bar(now) {
+    fn busy(&self, now: Instant, listing: &crate::gallery::listing::Listing) -> Option<Busy> {
+        if let Some(bar) = self.load_bar(now, listing) {
             let job = format!("{}:{}", bar.title, self.loading.opening.as_ref().map_or(0, |o| seeded(&o.path)));
             return Some(Busy { count: bar.count(), fraction: bar.fraction(), title: bar.title, job });
         }
@@ -268,7 +285,7 @@ impl Studio {
 
     /// What the scripts read of the bar: its words, count and share done.
     pub fn load_state(&self) -> Option<(String, String, f32)> {
-        self.busy(Instant::now()).map(|b| (b.title, b.count, b.fraction))
+        self.busy(Instant::now(), &self.listing()).map(|b| (b.title, b.count, b.fraction))
     }
 }
 

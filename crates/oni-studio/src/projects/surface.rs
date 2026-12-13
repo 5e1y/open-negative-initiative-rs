@@ -87,12 +87,13 @@ impl Studio {
     pub fn let_go_kept(&mut self) {
         let Some(kept) = self.projects.kept.take() else { return };
         let Some(i) = self.paths.iter().position(|p| *p == kept) else { return };
+        let waiting = self.named(&self.prepare.unprepared);
         self.paths.remove(i);
         self.store.set_archive_paths(self.paths.clone());
         self.index = self.index.min(self.paths.len().saturating_sub(1));
         self.select(BTreeSet::new(), None, self.index, Moves::NONE);
         (self.gallery.aim, self.gallery.homing) = (None, None);
-        self.unprepared_read();
+        self.unprepared_laid(self.named_at(&waiting));
     }
 
     /// The Roll tab's scope read on the listing laid, the photo open keeping its roll; none in the gallery.
@@ -110,7 +111,7 @@ impl Studio {
         self.leave_read();
         let (open, left) = (self.open_photo(), self.listing_alone());
         let paths = self.keeping(listed.iter().flat_map(|(_, photos)| photos.iter().cloned()).collect(), open.clone());
-        let waiting = self.waiting_named();
+        let waiting = self.named(&self.prepare.unprepared);
         let g = &mut self.gallery;
         let gear = (g.filter.body.take(), g.filter.lens.take());
         // The archive's marks stand for the photos the projects share with it until their own are read.
@@ -133,18 +134,18 @@ impl Studio {
         self.store.set_archive_paths(self.paths.clone());
         self.info_stale();
         self.scope_laid();
-        self.paths.iter().for_each(|p| self.gallery.drawer.ask(p));
+        self.ask_undrawn();
         self.ask_tree_tiles();
-        self.read_marks(false, cx);
+        self.read_marks(cx);
     }
 
-    /// The photos shown that wait on a Prepare, by name.
-    fn waiting_named(&self) -> BTreeSet<String> {
-        self.prepare.unprepared.iter().filter_map(|&i| self.paths.get(i).cloned()).collect()
+    /// The photos shown at `at`, by path.
+    pub(crate) fn named(&self, at: &BTreeSet<usize>) -> BTreeSet<String> {
+        at.iter().filter_map(|&i| self.paths.get(i).cloned()).collect()
     }
 
     /// Where the photos `named` stand among those shown.
-    fn named_at(&self, named: &BTreeSet<String>) -> BTreeSet<usize> {
+    pub(crate) fn named_at(&self, named: &BTreeSet<String>) -> BTreeSet<usize> {
         self.paths.iter().enumerate().filter(|(_, p)| named.contains(*p)).map(|(i, _)| i).collect()
     }
 
@@ -174,10 +175,10 @@ impl Studio {
         self.info_stale();
         self.keep_on_shown(Moves::NONE);
         self.scope_laid();
-        self.paths.iter().for_each(|p| self.gallery.drawer.ask(p));
+        self.ask_undrawn();
         match left.reading {
             Some(folder) => self.read_folder(std::path::Path::new(&folder), false, cx),
-            None => self.read_marks(false, cx),
+            None => self.read_marks(cx),
         }
     }
 

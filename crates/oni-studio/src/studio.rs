@@ -124,13 +124,14 @@ impl Studio {
         let applied = self.store.apply(c);
         self.failure_told(title);
         if history {
-            self.medal_reread();
+            self.reread_marks(vec![self.path().to_string()], cx);
         }
         if !applied.changed.is_empty() {
             self.offer();
             self.write_at_rest(cx);
             if !self.editing {
-                self.relist();
+                self.relist(cx);
+                self.reread_marks(self.store.paths(), cx);
             }
         }
         cx.notify();

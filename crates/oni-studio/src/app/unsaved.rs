@@ -59,7 +59,7 @@ impl Studio {
     /// The mounted volumes read off this thread; at a change the kept edits are written again and a sweep the disk
     /// stopped is taken up.
     pub fn watch_volumes(&mut self, cx: &mut Context<Self>) {
-        let computer = oni_library::navigator::Computer::system();
+        let computer = self.gallery.computer.clone();
         cx.spawn(async move |this, cx| {
             let mut seen: Option<Vec<String>> = None;
             loop {

@@ -162,7 +162,7 @@ impl Studio {
 
     /// A whole disk or the home, opened once a key says so: every folder on it is read.
     fn ask_wide(&mut self, folder: String, opening: Option<String>, left: usize, cx: &mut Context<Self>) {
-        let title = oni_i18n::tr!("Show Every Photo on “{name}”?", name = named(&Computer::system().name(&folder)));
+        let title = oni_i18n::tr!("Show Every Photo on “{name}”?", name = named(&self.gallery.computer.name(&folder)));
         let message = tr("ONI reads every folder on it, which takes long on a full disk. A folder of scans inside it opens at once: pick one under it.");
         let asked = Ask::confirm(title, message, tr("Show Every Photo"), Role::Confirm);
         self.ask(asked, move |this, at, cx| if at == Some(0) { this.open_added(folder.clone(), opening.clone(), left, cx) }, cx);

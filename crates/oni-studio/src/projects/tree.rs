@@ -59,22 +59,22 @@ impl Studio {
     fn project_rows(&self) -> (Vec<Row>, Vec<(Id, Option<String>)>) {
         let picked: HashSet<String> = self.reach().into_iter().collect();
         let (mut rows, mut nodes) = (Vec::new(), Vec::new());
-        for (k, p) in newest_first(&self.projects.file.projects) {
-            let photos = self.tree_photos(p.id);
+        let kept = |all: &std::collections::HashMap<Id, Vec<oni_library::index::Entry>>, id: Id| self.tree_kept(all.get(&id).map_or(&[], Vec::as_slice));
+        let laid: Vec<_> = self.with_resolved(|all| newest_first(&self.projects.file.projects).into_iter().map(|(k, p)| (k, p, kept(all, p.id))).collect());
+        for (k, p, photos) in laid {
             let expanded = !photos.is_empty() && self.projects.expanded.contains(&p.id);
             let selected = self.projects.open == Some(p.id) || self.projects.pick.selection.contains(&(p.id, None));
             let (key, title, caption) = (format!("project-{k}"), p.name.clone(), photos.len().to_string());
             rows.push(Row { kind: Kind::Project, key, depth: 0, title, number: None, caption, expandable: !photos.is_empty(), expanded, selected });
             nodes.push((p.id, None));
-            for (n, e) in photos.into_iter().enumerate().filter(|_| expanded) {
-                let lit = picked.contains(&e.path);
-                let title = studio::name_of(&e.path).to_string();
+            for (n, (path, medal)) in photos.into_iter().enumerate().filter(|_| expanded) {
+                let (lit, title) = (picked.contains(&path), studio::name_of(&path));
                 // Its medal in words, as the gallery's tile wears it.
-                let caption = oni_engine::medals::medal(self.gallery.medals.get(&e.path).copied().unwrap_or(e.label));
-                let (kind, key) = (Kind::Photo(e.path.clone()), e.path.clone());
+                let caption = oni_engine::medals::medal(medal);
+                let (kind, key) = (Kind::Photo(path.clone()), path.clone());
                 let row = Row { kind, key, depth: 1, title, number: Some(n + 1), caption, expandable: false, expanded: false, selected: lit };
                 rows.push(row);
-                nodes.push((p.id, Some(e.path)));
+                nodes.push((p.id, Some(path)));
             }
         }
         (rows, nodes)
@@ -137,7 +137,7 @@ impl Studio {
         }
         let gathered: HashSet<&str> = self.projects.pick.selection.iter().filter_map(|(_, p)| p.as_deref()).collect();
         let picked = self.paths.iter().enumerate().filter(|(_, p)| gathered.contains(p.as_str())).map(|(i, _)| i).collect();
-        // Beside a photo, the open one stays among them, edited together with the others.
+        // Beside a photo, the photos gathered are those edited together.
         if self.editing {
             return self.join_selection(picked, cx);
         }

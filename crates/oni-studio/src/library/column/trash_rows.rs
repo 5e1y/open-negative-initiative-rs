@@ -20,7 +20,7 @@ impl Studio {
     /// its name and the folders above it where two names clash; a folder whose disk is away greyed, the one pressed lit.
     pub(super) fn trash_rows(&self, cx: &Context<Self>) -> Vec<AnyElement> {
         let held = self.trash_held();
-        let open = self.gallery.sides.nav.as_ref().is_some_and(|n| n.model.unfolded.contains(TRASH_ROW)) && !held.is_empty();
+        let open = self.trash_unfolded() && !held.is_empty();
         let fold = (!held.is_empty()).then(|| super::rows::chevron("oni-trash", open, tr("ONI Trash")));
         let chevron = div().id("oni-trash-fold").w(px(theme::CHEVRON_ZONE)).flex_none().children(fold);
         let chevron = chevron.child(crate::ds::geom::probe("oni-trash-fold"));
@@ -39,7 +39,7 @@ impl Studio {
         if !open {
             return rows;
         }
-        for (k, g) in self.trash_groups().into_iter().enumerate() {
+        for (k, g) in self.gallery.frame.trash.iter().enumerate() {
             let id = format!("oni-trash-{k}");
             let (folder, n, title, trail) = (g.folder.clone(), g.entries.len(), g.heading_title(), g.trail());
             let (away, lit) = (!self.folder_presence(&folder).is_present(), self.trash_lit(&folder));
@@ -55,6 +55,11 @@ impl Studio {
             rows.push(face.into_any_element());
         }
         rows
+    }
+
+    /// Whether the trash's row lies unfolded onto its folders.
+    pub(crate) fn trash_unfolded(&self) -> bool {
+        self.gallery.sides.nav.as_ref().is_some_and(|n| n.model.unfolded.contains(TRASH_ROW))
     }
 
     /// Whether the trash's row of `folder`, `""` its own, was the one last pressed while the trash shows.

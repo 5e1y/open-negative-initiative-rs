@@ -50,6 +50,15 @@ pub fn each_roll(folder: &Path, mut each: impl FnMut(&str, Vec<String>, Option<B
     }
 }
 
+/// Each of `n` photos' place from 1 and count in the band of `bands`, laid over every photo, that holds it.
+pub(crate) fn places_of(n: usize, bands: &[(String, String, Vec<usize>)]) -> Vec<(usize, usize)> {
+    let mut places: Vec<(usize, usize)> = (0..n).map(|i| (i + 1, n)).collect();
+    for (_, _, photos) in bands {
+        photos.iter().enumerate().filter(|(_, i)| **i < n).for_each(|(k, &i)| places[i] = (k + 1, photos.len()));
+    }
+    places
+}
+
 impl Studio {
     /// The rolls the gallery shows apart, none in a project or the ONI Trash, which lay their photos as one.
     pub fn bands(&self) -> Option<&Bands> {
@@ -88,6 +97,12 @@ impl Studio {
     /// ONI Trash a folder's they were taken from, in a folder of rolls a roll's, else the folder's one; the photo the
     /// editor keeps apart from the listing last, under its roll's name.
     pub fn gallery_bands(&self, shown: &[usize]) -> Vec<(String, String, Vec<usize>)> {
+        let heads = self.gallery.trash_open && self.projects.showing.is_none();
+        self.bands_among(shown, &if heads { self.trash_groups() } else { Vec::new() })
+    }
+
+    /// `gallery_bands` on the ONI Trash's folders `trash`, which head its bands while it shows.
+    pub(crate) fn bands_among(&self, shown: &[usize], trash: &[FilmGroup]) -> Vec<(String, String, Vec<usize>)> {
         let apart = |key: String| (paths::name(&key), String::new(), vec![key]);
         if self.projects.showing.is_some() {
             let name = |id: &oni_settings::Id| self.projects.file.projects.iter().find(|p| p.id == *id).map(|p| p.name.clone()).unwrap_or_default();
@@ -96,7 +111,7 @@ impl Studio {
             return self.banded(shown, headed.chain(kept).collect(), str::to_owned);
         }
         let headed = if self.gallery.trash_open {
-            self.trash_groups().into_iter().map(|g| (g.heading_title(), g.trail().unwrap_or_default(), vec![g.folder])).collect()
+            trash.iter().map(|g| (g.heading_title(), g.trail().unwrap_or_default(), vec![g.folder.clone()])).collect()
         } else if let Some(bands) = self.bands() {
             let kept = self.projects.kept.as_deref().map(paths::parent).filter(|f| bands.rolls.iter().all(|r| r.folder != *f));
             bands.rolls.iter().map(|r| (r.title.clone(), r.trail.clone(), vec![r.folder.clone()])).chain(kept.map(apart)).collect()
@@ -126,18 +141,14 @@ impl Studio {
         let known: HashSet<&str> = self.projects.trashed.iter().map(|e| e.path.as_str()).collect();
         let indexed = self.projects.trashed.iter().filter(|e| held.contains(&e.path)).cloned();
         let unread = held.iter().filter(|p| !known.contains(p.as_str())).map(|p| Entry::new(p, oni_library::distant_past(), ""));
-        oni_library::trash::groups(&indexed.chain(unread).collect::<Vec<_>>(), &Computer::system())
+        oni_library::trash::groups(&indexed.chain(unread).collect::<Vec<_>>(), &self.gallery.computer)
     }
 
     /// Each photo's place on its roll from 1 and the roll's count, whatever the filter keeps: among rolls each roll's own,
     /// else the photos listed.
     pub fn places(&self) -> Vec<(usize, usize)> {
         let n = self.paths.len();
-        let mut places: Vec<(usize, usize)> = (0..n).map(|i| (i + 1, n)).collect();
-        for (_, _, photos) in self.gallery_bands(&(0..n).collect::<Vec<_>>()) {
-            photos.iter().enumerate().for_each(|(k, &i)| places[i] = (k + 1, photos.len()));
-        }
-        places
+        places_of(n, &self.gallery_bands(&(0..n).collect::<Vec<_>>()))
     }
 
     /// Photo `i`'s place on its roll from 1 and the roll's count.

@@ -21,12 +21,15 @@ pub struct ProjectInfo {
     description: Entity<Field>,
     /// The films counted with the number of members they were counted on; none once a step may have moved them.
     stocks: Option<(usize, Vec<(FilmStockKind, usize)>)>,
+    /// The members a count under way off this thread was asked on, and the count's turn, which a stale count passes.
+    asked: Option<usize>,
+    turn: u64,
 }
 
 impl ProjectInfo {
     /// Its films counted again at the next frame, as a step may have moved a roll's stock.
     pub fn stale(&mut self) {
-        self.stocks = None;
+        (self.stocks, self.asked, self.turn) = (None, None, self.turn + 1);
     }
 
     /// What the column shows, which the checks read.
@@ -76,18 +79,37 @@ impl Studio {
             cx.subscribe(&name, move |this, _f, Committed(text), cx| this.renamed(id, text.trim().to_string(), cx)).detach();
             let description = cx.new(|cx| Field::lines(&project.description, SharedString::from(tr("Description")), 4, window, cx));
             cx.subscribe(&description, move |this, _f, Committed(text), cx| this.described(id, text, cx)).detach();
-            self.gallery.sides.project = Some(ProjectInfo { id, name, description, stocks: None });
+            self.gallery.sides.project = Some(ProjectInfo { id, name, description, stocks: None, asked: None, turn: 0 });
         }
-        let members = project.members.len();
-        if self.gallery.sides.project.as_ref().is_some_and(|p| p.stocks.as_ref().is_none_or(|(n, _)| *n != members)) {
-            let entries = self.project_entries(id);
-            let markers = oni_library::folders::rolls(&entries.iter().map(|e| e.path.clone()).collect::<Vec<_>>());
-            let stocks = oni_library::info::stocks(&entries, &markers);
-            self.gallery.sides.project.as_mut().into_iter().for_each(|p| p.stocks = Some((members, stocks.clone())));
-        }
+        self.count_project_stocks(id, project.members.len(), cx);
         let Some(info) = self.gallery.sides.project.as_ref() else { return };
         info.name.update(cx, |f, cx| f.hold(&project.name, window, cx));
         info.description.update(cx, |f, cx| f.hold(&project.description, window, cx));
+    }
+
+    /// The project's films counted off this thread, its rolls' markers read on the disk, once its `members` move.
+    fn count_project_stocks(&mut self, id: Id, members: usize, cx: &mut Context<Self>) {
+        let due = |p: &ProjectInfo| p.stocks.as_ref().is_none_or(|(n, _)| *n != members) && p.asked != Some(members);
+        if !self.gallery.sides.project.as_ref().is_some_and(due) {
+            return;
+        }
+        let entries = self.project_entries(id);
+        let Some(info) = self.gallery.sides.project.as_mut() else { return };
+        (info.asked, info.turn) = (Some(members), info.turn + 1);
+        let turn = info.turn;
+        let count = cx.background_executor().spawn(async move {
+            let markers = oni_library::folders::rolls(&entries.iter().map(|e| e.path.clone()).collect::<Vec<_>>());
+            oni_library::info::stocks(&entries, &markers)
+        });
+        cx.spawn(async move |this, cx| {
+            let stocks = count.await;
+            let _ = this.update(cx, |this, cx| {
+                let Some(info) = this.gallery.sides.project.as_mut().filter(|p| p.id == id && p.turn == turn) else { return };
+                (info.stocks, info.asked) = (Some((members, stocks)), None);
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     /// The project's description written as it was left, with no step of its own.

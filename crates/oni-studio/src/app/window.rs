@@ -40,6 +40,7 @@ impl Render for Studio {
         crate::scripting::records::rec("build", 0);
         crate::ds::geom::frame();
         crate::help::notes::follow(self);
+        self.lay_listing();
         self.lay_chrome(window);
         self.lay_menus(cx);
         self.lay_columns(window, cx);

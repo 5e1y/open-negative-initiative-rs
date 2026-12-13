@@ -27,6 +27,7 @@ pub struct Nav {
     pub(crate) remembered: Option<(Vec<String>, Vec<String>)>,
     /// The archive's tree beside a photo, the folders a hand folded in it, each roll's stock once read.
     pub(crate) archive: crate::library::column::rows::Tree,
+    pub(crate) archive_on: Option<ArchiveOn>,
     pub(crate) folded: std::collections::HashSet<String>,
     pub(crate) stocks: HashMap<String, Option<&'static str>>,
     /// The trees' layouts in the gallery and beside a photo, each kept in the preferences.
@@ -41,6 +42,20 @@ pub struct Nav {
     pub(crate) ringed: bool,
     /// The keys the projects' tree holds after a press on it.
     pub(crate) project_keys: gpui::FocusHandle,
+}
+
+/// What the archive's rows were laid on: the photos listed, shown and placed, the rolls, the folds, the stocks read, the
+/// photos open and the tree's layout and height; they are laid again only once one of these moves.
+pub(crate) struct ArchiveOn {
+    pub paths: Vec<String>,
+    pub shown: Vec<usize>,
+    pub places: Vec<(usize, usize)>,
+    pub rolls: Option<crate::gallery::bands::Bands>,
+    pub folded: std::collections::HashSet<String>,
+    pub stocks: usize,
+    pub open: std::collections::BTreeSet<usize>,
+    pub layout: oni_engine::sidebar::Layout,
+    pub height: f32,
 }
 
 /// The gallery's two columns, the library on the left and the roll's Info on the right, and the rolls between them.
@@ -92,7 +107,7 @@ impl Studio {
             let (folded, stocks, facts, focus) = (Default::default(), HashMap::new(), HashMap::new(), cx.focus_handle());
             let (room, dividing, ringed, project_keys) = (0.0, None, false, cx.focus_handle());
             let (rows, shown) = (Vec::new(), String::new());
-            Nav { model, library, kept, shown, rows, renaming: None, facts, remembered, archive, folded, stocks, layouts, room, height, dividing, focus, ringed, project_keys }
+            Nav { model, library, kept, shown, rows, renaming: None, facts, remembered, archive, archive_on: None, folded, stocks, layouts, room, height, dividing, focus, ringed, project_keys }
         });
         let revealed = nav.shown != folder;
         if revealed {

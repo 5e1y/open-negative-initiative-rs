@@ -15,6 +15,8 @@ pub mod striking;
 pub mod grid;
 pub mod heading;
 pub mod keys;
+pub mod listing;
+pub mod marks;
 pub mod reach;
 pub mod reading;
 pub mod tile_marks;
@@ -95,6 +97,10 @@ pub struct Gallery {
     pub homing: Option<crate::editor::stand_in::Homing>,
     /// The scroll the knob was last laid at, so a drag of it is told from a scroll the grid made.
     pub knob: f32,
+    /// The listing the frame being laid reads, worked out at its top.
+    pub frame: crate::gallery::listing::Listing,
+    /// The home folder and the volumes' mount, read once at launch, which every disk's presence is told against.
+    pub computer: oni_library::navigator::Computer,
 }
 
 impl Gallery {
@@ -137,6 +143,8 @@ impl Gallery {
             written: Default::default(),
             homing: None,
             knob: 0.0,
+            frame: Default::default(),
+            computer: oni_library::navigator::Computer::system(),
         }
     }
 }
@@ -232,22 +240,35 @@ impl Studio {
 
     /// The selected photo opened in the editor.
     pub fn edit(&mut self, cx: &mut Context<Self>) {
+        let at = self.to_edit();
         // A gallery showing no photo, empty or its folder still being read, has none to open; the ONI Trash's open none.
-        if self.editing || self.paths.get(self.index).is_none_or(|p| self.gallery.trashed.contains(p)) {
+        if self.editing || self.paths.get(at).is_none_or(|p| self.gallery.trashed.contains(p)) {
             return;
         }
         self.gallery.homing = None;
-        if self.waits_on_prepare(self.index) {
+        if self.waits_on_prepare(at) {
             self.notice.tell(oni_i18n::tr("Prepare the Roll"), oni_i18n::tr("To edit this photograph, prepare the roll first"));
             return cx.notify();
         }
         if self.moving_said(oni_i18n::tr("Edit")) {
             return cx.notify();
         }
+        // The photo opened stands as the open one, in place of the one Prepare's window held.
+        self.index = at;
         self.editing = true;
         self.editor.viewport.next_photo(oni_engine::viewport::KEEP_ZOOM.load(std::sync::atomic::Ordering::Relaxed));
         self.open(cx);
         self.join_selection(self.selected.clone(), cx);
+    }
+
+    /// The photo an opening opens: the one the gallery stands on, or while Prepare's window holds that one the photo
+    /// picked, as `select` moves the open photo only as a photo opens.
+    fn to_edit(&self) -> usize {
+        if self.prepare.placing.is_none() {
+            return self.index;
+        }
+        let order = self.gallery.laid.as_ref().map_or(&[][..], |l| l.order.as_slice());
+        keys::to_open(&self.selected, self.gallery.cursor.unwrap_or(self.index), self.gallery.cursor, order)
     }
 
     /// Back to the gallery, the photo's sidecar written and its tile drawn again first, the photo flying into its tile.
@@ -289,6 +310,13 @@ impl Studio {
         for path in std::mem::take(&mut self.gallery.written.1) {
             self.gallery.drawer.ask_first(&path);
         }
+    }
+
+    /// The tiles of the photos listed that never landed asked after the others; one landed, held or let go, is not drawn
+    /// again, as the view asks a tile it lacks and a step asks the tiles it wrote.
+    pub fn ask_undrawn(&self) {
+        let tiles = &self.gallery.tiles;
+        self.paths.iter().filter(|p| !tiles.made(p)).for_each(|p| self.gallery.drawer.ask(p));
     }
 
     /// Every tile let go of, in GPUI's atlas too, which keeps a picture until told.

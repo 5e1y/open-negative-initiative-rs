@@ -78,12 +78,17 @@ impl Studio {
 
     /// The open photo's name, place and size; in the gallery the photos shown, the one selected or the count selected.
     pub(crate) fn status_words(&self, cx: &Context<Self>) -> String {
+        self.status_of(&self.listing(), cx)
+    }
+
+    /// `status_words` on the listing `listing`.
+    pub(crate) fn status_of(&self, listing: &crate::gallery::listing::Listing, cx: &Context<Self>) -> String {
         if let Some(words) = self.together_words().filter(|_| self.editing) {
             return words;
         }
         if self.editing {
             let stem = std::path::Path::new(self.path()).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-            let (number, count) = self.place(self.index);
+            let (number, count) = listing.place(self.index, self.paths.len());
             let mut words = format!("{stem} · {}", oni_i18n::tr!("Frame {number} of {count}", number = number, count = count));
             if let Some((w, h)) = self.canvas.read(cx).shown.as_ref().map(|s| s.full) {
                 words += &format!(" · {w:.0} × {h:.0}");
@@ -93,7 +98,7 @@ impl Studio {
             }
             return words;
         }
-        let shown = self.shown();
+        let shown = &listing.shown;
         let one = self.selected.first().and_then(|&i| self.paths.get(i)).filter(|_| self.selected.len() == 1 && !self.gallery.trash_open);
         let words = match (self.selected.len(), one) {
             (0, _) if self.gallery.trash_open => oni_i18n::tr!("{photos} in the ONI Trash", photos = trn("{n} photo", "{n} photos", shown.len() as u64)),

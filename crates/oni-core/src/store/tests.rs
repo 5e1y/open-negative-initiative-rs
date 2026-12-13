@@ -287,7 +287,16 @@ fn a_roll_asked_for_beside_another_folder_is_found_whole_back_in_its_own() {
     assert_eq!(store.measured_with(id).len(), 3);
     store.set_archive_paths(nine);
     assert_eq!(store.measured_with(id).len(), 1, "beside Roll 9, the open frame alone is found");
-    store.set_archive_paths(eight);
+    store.set_archive_paths(eight.clone());
     assert_eq!(store.measured_with(id).len(), 3, "back in Roll 8, the roll is found whole");
+    // A roll joining the archive as a read lands it finds its frames again: one laid beside them joins the roll.
+    let joined = vec![laid("Roll 8/f.tif", &on_roll)];
+    store.extend_archive_paths(&joined);
+    assert_eq!(store.measured_with(id).len(), 4, "the photo joined is found with its roll");
+    // Twin: nothing joining keeps the frames found.
+    let gone = std::fs::read_dir(dir.join("Roll 8")).unwrap().flatten().filter(|e| e.file_name().to_string_lossy().starts_with("f.tif"));
+    gone.for_each(|e| _ = std::fs::remove_file(e.path()));
+    store.extend_archive_paths(&[]);
+    assert_eq!(store.measured_with(id).len(), 4, "nothing joined, the roll found stays as found");
     let _ = std::fs::remove_dir_all(&dir);
 }

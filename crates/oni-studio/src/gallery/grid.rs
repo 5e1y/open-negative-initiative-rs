@@ -44,8 +44,7 @@ impl Studio {
         if self.gallery.homing.as_ref().is_some_and(|h| h.travel.gone().is_none() || self.paths.get(h.index) != Some(&h.path)) {
             self.gallery.homing = None;
         }
-        let shown = self.shown();
-        let bands = self.gallery_bands(&shown);
+        let bands = self.gallery.frame.bands.clone();
         let counts: Vec<(String, String, usize)> = bands.iter().map(|(t, c, b)| (t.clone(), c.clone(), b.len())).collect();
         let layout = Layout::new(&counts, self.gallery.columns, width, Metrics::GALLERY);
         let headings = bands.iter().map(|(t, c, _)| (t.clone(), c.clone())).collect();

@@ -63,7 +63,7 @@ impl Studio {
     /// What holds photo `path` back, said under the hand anywhere on its tile `id`, and its original's state's disc in
     /// the corner while it is out of reach: where it was, that the cloud keeps it, its format or which of its passes is gone.
     pub(crate) fn tile_absence(&self, id: &str, path: &str) -> (Option<AnyElement>, Option<AnyElement>) {
-        let presence = self.gallery.away.get(path).map(|&p| away_words(p, path, &Computer::system()));
+        let presence = self.gallery.away.get(path).map(|&p| away_words(p, path, &self.gallery.computer));
         let seal = || self.gallery.seals.get(path).and_then(|s| seal_words(s).2);
         let cloud = || self.gallery.cloud.contains(path).then(|| tr("In the cloud: opening it downloads it").to_string());
         let note = presence.as_ref().map(|(note, _)| note.clone()).or_else(cloud).or_else(seal);

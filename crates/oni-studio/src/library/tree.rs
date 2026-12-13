@@ -115,10 +115,10 @@ impl Studio {
     /// The tree's rows with their states, which the checks read.
     pub fn tree_state(&self) -> Value {
         let Some(nav) = self.gallery.sides.nav.as_ref() else { return Value::Null };
-        let computer = Computer::system();
+        let computer = &self.gallery.computer;
         let row = |(path, depth): &(String, usize)| {
             let facts = nav.facts.get(path);
-            let caption = row_words(presence(path, facts, self.gallery.sides.mounted.as_deref(), &computer), path, &computer).map(|w| w.0);
+            let caption = row_words(presence(path, facts, self.gallery.sides.mounted.as_deref(), computer), path, computer).map(|w| w.0);
             let unprepared = facts.is_some_and(|f| f.unprepared);
             serde_json::json!({ "name": paths::name(path), "depth": depth, "roll": facts.and_then(|f| f.roll), "unprepared": unprepared, "away": caption })
         };

@@ -6,7 +6,7 @@ use gpui::RenderImage;
 use oni_engine::display::Screen;
 use oni_engine::render::{self, Previews};
 use oni_engine::thumbnails;
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, OnceLock};
 
@@ -16,26 +16,65 @@ pub type Tile = (String, Option<Arc<RenderImage>>);
 /// The tiles rendered since launch, a tile read back from the disk's cache left out, which the flows read.
 pub static DRAWN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
-/// The photos waiting for their tile: a redraw asked first, the cells in view, then the folder's rest.
+/// The photos waiting for their tile: a redraw asked first, the cells in view, then the folder's rest; each photo waiting
+/// once in a list, and the lists holding it, so one drawn is passed over in the others.
 #[derive(Default)]
 struct Queue {
     first: VecDeque<String>,
     near: VecDeque<String>,
     rest: VecDeque<String>,
+    held: HashMap<String, u8>,
 }
 
+const FIRST: u8 = 1;
+const NEAR: u8 = 2;
+const REST: u8 = 4;
+
 impl Queue {
-    /// The photo drawn next, taken off every list so it is drawn once.
+    /// The photo drawn next, the first list first; a place it held in another list is passed over once it is drawn.
     fn next(&mut self) -> Option<String> {
-        let path = self.first.pop_front().or_else(|| self.near.pop_front()).or_else(|| self.rest.pop_front())?;
-        for list in [&mut self.first, &mut self.near, &mut self.rest] {
-            list.retain(|p| *p != path);
+        loop {
+            let path = self.first.pop_front().or_else(|| self.near.pop_front()).or_else(|| self.rest.pop_front())?;
+            if self.held.remove(&path).is_some() {
+                return Some(path);
+            }
         }
-        Some(path)
     }
 
     fn is_empty(&self) -> bool {
-        self.first.is_empty() && self.near.is_empty() && self.rest.is_empty()
+        self.held.is_empty()
+    }
+
+    /// `path` waiting in the folder's rest, unless it already does.
+    fn ask(&mut self, path: &str) {
+        let lists = self.held.entry(path.to_string()).or_default();
+        if *lists & REST == 0 {
+            *lists |= REST;
+            self.rest.push_back(path.to_string());
+        }
+    }
+
+    /// `path` drawn next.
+    fn ask_first(&mut self, path: &str) {
+        self.first.retain(|p| p != path);
+        self.first.push_front(path.to_string());
+        *self.held.entry(path.to_string()).or_default() |= FIRST;
+    }
+
+    /// The cells in view in place of those before, a photo no other list holds let go.
+    fn view(&mut self, shown: Vec<String>) {
+        for left in std::mem::take(&mut self.near) {
+            if let Some(lists) = self.held.get_mut(&left) {
+                *lists &= !NEAR;
+                if *lists == 0 {
+                    self.held.remove(&left);
+                }
+            }
+        }
+        for path in &shown {
+            *self.held.entry(path.clone()).or_default() |= NEAR;
+        }
+        self.near = shown.into();
     }
 }
 
@@ -116,7 +155,7 @@ impl Drawer {
 
     /// `path`'s tile drawn after those asked before it; asked twice, it is drawn at its first turn.
     pub fn ask(&self, path: &str) {
-        self.with(|q| q.rest.push_back(path.to_string()));
+        self.with(|q| q.ask(path));
     }
 
     /// Every photo waiting let go, as a folder is laid in place of the one they belong to.
@@ -126,16 +165,13 @@ impl Drawer {
 
     /// `path`'s tile drawn next.
     pub fn ask_first(&self, path: &str) {
-        self.with(|q| {
-            q.first.retain(|p| p != path);
-            q.first.push_front(path.to_string());
-        });
+        self.with(|q| q.ask_first(path));
     }
 
     /// The photos the gallery shows and lacks, in the view's order, drawn before the folder's rest; those that left the
     /// view wait their turn there again.
     pub fn view(&self, shown: Vec<String>) {
-        self.with(|q| q.near = shown.into());
+        self.with(|q| q.view(shown));
     }
 
     fn with(&self, change: impl FnOnce(&mut Queue)) {
@@ -161,8 +197,11 @@ mod tests {
     use super::Queue;
 
     fn queue(first: &[&str], near: &[&str], rest: &[&str]) -> Queue {
-        let list = |l: &[&str]| l.iter().map(|p| p.to_string()).collect();
-        Queue { first: list(first), near: list(near), rest: list(rest) }
+        let mut q = Queue::default();
+        rest.iter().for_each(|p| q.ask(p));
+        q.view(near.iter().map(|p| p.to_string()).collect());
+        first.iter().rev().for_each(|p| q.ask_first(p));
+        q
     }
 
     fn drained(mut q: Queue) -> Vec<String> {
@@ -177,5 +216,18 @@ mod tests {
         assert_eq!(drained(queue(&[], &[], &["A", "B", "C"])), ["A", "B", "C"]);
         // A photo asked again is drawn once, at its first turn.
         assert_eq!(drained(queue(&[], &[], &["A", "B", "A"])), ["A", "B"]);
+    }
+
+    #[test]
+    fn a_photo_asked_again_waits_once_and_one_leaving_the_view_alone_is_let_go() {
+        let mut q = queue(&[], &[], &["A", "B"]);
+        (0..1000).for_each(|_| q.ask("A"));
+        assert_eq!(q.rest.len(), 2, "asked a thousand times, A waits once");
+        // Twin: a photo held in the view alone leaves the queue with it, so asked again it waits once more.
+        q.view(vec!["C".into()]);
+        q.view(Vec::new());
+        assert!(!q.held.contains_key("C"), "C left with the view");
+        q.ask("C");
+        assert_eq!(drained(q), ["A", "B", "C"]);
     }
 }

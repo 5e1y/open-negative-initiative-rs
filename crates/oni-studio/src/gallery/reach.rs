@@ -153,7 +153,7 @@ impl Studio {
     /// The disks mounted changed: a folder shown away on a disk that came back is read again.
     pub(crate) fn unreached_mounted(&mut self, cx: &mut Context<Self>) {
         let Some((folder, was)) = self.unreached_shown().filter(|_| !self.editing).cloned() else { return };
-        let now = crate::library::tree::presence(&folder, None, self.gallery.sides.mounted.as_deref(), &Computer::system());
+        let now = crate::library::tree::presence(&folder, None, self.gallery.sides.mounted.as_deref(), &self.gallery.computer);
         if was == Presence::Offline(Away::Disconnected) && now != was {
             self.open_folder(Path::new(&folder), cx);
         }
@@ -170,7 +170,7 @@ impl Studio {
     /// The banner's title and words, the lead's appended, and its keys.
     fn banner(&self) -> Option<(Presence, String, String, Vec<Key>)> {
         let (folder, presence) = self.away_shown()?;
-        let (title, mut message) = banner_words(*presence, folder, &Computer::system(), !self.paths.is_empty())?;
+        let (title, mut message) = banner_words(*presence, folder, &self.gallery.computer, !self.paths.is_empty())?;
         let lead = self.lead();
         if let Some(lead) = lead {
             message = format!("{message} {}", crate::library::leads::lead_words(lead));

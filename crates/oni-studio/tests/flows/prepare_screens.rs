@@ -69,6 +69,8 @@ fn a_measure_ending_under_another_gestures_writes_lands_once_they_have() {
     common::run(&root, &steps, &[]);
 
     let during = root.state("during");
+    let opened = (during["editing"].as_bool(), during["photo"].as_str());
+    assert_eq!(opened, (Some(true), Some("A.tif")), "the photo picked opens, not the one Prepare's window holds: {}", root.said());
     assert!(!during["preparing"].is_null(), "the measure waits for the paste's writes: {}\n{}", during["preparing"], root.said());
     let measured: Vec<_> = mine.iter().map(|f| common::sidecar(f).roll_reference.map(|r| r.id)).collect();
     assert!(measured[0].is_some() && measured[0] == measured[1], "the roll measured lands once the disk is free: {measured:?}\n{}", root.said());

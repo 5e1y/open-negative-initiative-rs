@@ -119,6 +119,21 @@ fn a_project_opens_in_the_tree_onto_its_photos_and_one_picked_shows_in_the_galle
 }
 
 #[test]
+fn the_tree_s_filter_keeps_the_medal_a_photo_wears_now() {
+    let root = Root::new("project-tree-medal");
+    common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
+    let steps = [
+        "wait 2000", "select 0 1 2", "project new", "wait 600", "project rename Trip", "wait 400", "project fold 0", "wait 400",
+        "select 1", "medal 3", "wait 300", "filter", "wait 400", "state bronze", "filter", "filter", "filter", "wait 400", "state all",
+    ];
+    common::run(&root, &steps, &[]);
+    let tree = |n: &str| -> Vec<String> { root.state(n)["project_tree"].as_array().unwrap().iter().filter_map(|v| v.as_str().map(String::from)).collect() };
+    // The library index read B before its medal: the tree keeps it by the medal its tile wears.
+    assert_eq!(tree("bronze"), ["Trip", "B.tif"], "the bronze filter keeps the photo just given bronze");
+    assert_eq!(tree("all"), ["Trip", "A.tif", "B.tif", "C.tif"], "twin: every photo once the filter keeps them all");
+}
+
+#[test]
 fn a_project_across_two_rolls_walks_in_its_own_order() {
     let root = Root::new("project-walk");
     let names = ["A00.tif", "A01.tif", "A02.tif", "A03.tif", "RollB/B00.tif", "RollB/B01.tif", "RollB/B02.tif"];

@@ -25,23 +25,18 @@ impl Studio {
         (self.together() && done < all).then_some((done, all))
     }
 
-    /// The photos `picked` and the open one opened together in the folder's order, the first standing as the open photo,
-    /// each new one taking the automations an opening lays and reading those it waits on; the open photo alone leaves
-    /// the sheet. The selection says what the canvas shows: while files move or writes wait the store refuses frames.
+    /// The photos `picked` opened together in the folder's order, the first standing as the open photo, each new one
+    /// taking the automations an opening lays and reading those it waits on; one picked opens alone, none leaves the open
+    /// photo alone. The selection says what the canvas shows: while files move or writes wait the store refuses frames.
     pub fn join_selection(&mut self, picked: BTreeSet<usize>, cx: &mut Context<Self>) {
         let open = self.index;
-        if picked.iter().all(|&i| i == open) {
-            if self.leave_together(cx) {
-                self.offer();
-            }
-            self.select_alone(open, Moves::NONE);
-            self.shown_alone();
-            return cx.notify();
+        let picked: BTreeSet<usize> = picked.into_iter().filter(|&i| i < self.paths.len()).collect();
+        if picked.len() < 2 {
+            return self.open_alone(picked.first().copied().unwrap_or(open), cx);
         }
         if self.moving_said(oni_i18n::tr("Sheet")) {
             return cx.notify();
         }
-        let picked: BTreeSet<usize> = picked.into_iter().chain([open]).filter(|&i| i < self.paths.len()).collect();
         let paths: Vec<String> = picked.iter().map(|&i| self.paths[i].clone()).collect();
         let mut waiting = Vec::new();
         let joined = self.store.open_frames(&paths, |path, s| {
@@ -63,6 +58,20 @@ impl Studio {
             self.read_for_joining(waiting, cx);
             self.offer();
         }
+        self.shown_alone();
+        cx.notify();
+    }
+
+    /// Photo `i` alone open: one among the frames open left for as it stands, nothing to write first; another walked to.
+    fn open_alone(&mut self, i: usize, cx: &mut Context<Self>) {
+        if !self.paths.get(i).is_some_and(|p| self.store.paths().contains(p)) {
+            return self.walk_onto(i, cx);
+        }
+        self.index = i;
+        if self.leave_together(cx) {
+            self.offer();
+        }
+        self.select_alone(i, Moves::NONE);
         self.shown_alone();
         cx.notify();
     }
@@ -91,12 +100,7 @@ impl Studio {
         let shown = self.shown();
         let last = self.editor.alone.as_ref().and_then(|p| shown.iter().copied().find(|&i| self.paths[i] == *p));
         let Some(i) = last.or(shown.first().copied()) else { return };
-        // A frame already open is left for as it stands, nothing to write first.
-        if self.store.paths().iter().any(|p| *p == self.paths[i]) {
-            self.index = i;
-            return self.join_selection([i].into(), cx);
-        }
-        self.walk_onto(i, cx);
+        self.open_alone(i, cx);
     }
 
     /// The open photo alone again, the frame a roll prepared landed on left, the frames drawn let go; whether a sheet was

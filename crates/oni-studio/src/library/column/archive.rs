@@ -5,7 +5,8 @@ use super::rows::{Kind, Row};
 use crate::studio::Studio;
 use gpui::{Context, MouseDownEvent};
 use oni_library::paths;
-use std::collections::{HashMap, HashSet};
+use crate::library::navigator::ArchiveOn;
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 /// A folder of the tree: its title, its folders and its own photos shown, each with its place on its roll.
 #[derive(Debug, Default)]
@@ -56,6 +57,11 @@ struct Marks<'a> {
     stocks: &'a HashMap<String, Option<&'static str>>,
 }
 
+/// How many rolls' stocks have landed, each read once.
+fn read(stocks: &HashMap<String, Option<&'static str>>) -> usize {
+    stocks.values().filter(|s| s.is_some()).count()
+}
+
 /// The tree laid flat: a folder's row, then while it is open its folders' and its own photos', a level down.
 fn flat(nodes: &[Node], tops: &[usize], marks: &Marks) -> Vec<Row> {
     fn count(nodes: &[Node], k: usize) -> usize {
@@ -91,15 +97,15 @@ impl Studio {
     /// The folders holding the photos shown, each with its title and its photos at their place: the rolls of the folder
     /// of rolls under it, else each folder the photos lie in.
     fn archive_groups(&self) -> (Option<String>, Vec<(String, String, Vec<(usize, usize)>)>) {
-        let (shown, places) = (self.shown(), self.places());
+        let frame = &self.gallery.frame;
         let mut by_folder: HashMap<String, Vec<(usize, usize)>> = HashMap::new();
         let mut order = Vec::new();
-        for i in shown {
-            let folder = paths::parent(&self.paths[i]);
+        for (i, path) in frame.shown.iter().filter_map(|&i| Some((i, self.paths.get(i)?))) {
+            let folder = paths::parent(path);
             if !by_folder.contains_key(&folder) {
                 order.push(folder.clone());
             }
-            by_folder.entry(folder).or_default().push((i, places[i].0));
+            by_folder.entry(folder).or_default().push((i, frame.place(i, self.paths.len()).0));
         }
         let Some(bands) = self.bands() else {
             return (None, order.into_iter().map(|f| (f.clone(), paths::name(&f), by_folder.remove(&f).unwrap_or_default())).collect());
@@ -108,38 +114,60 @@ impl Studio {
         (Some(bands.folder.clone()), rolls.collect())
     }
 
-    /// The archive laid again on the photos shown: its folds kept, the rolls' stocks asked once, and the open photo
-    /// followed: its folders unfolded and its row centred each time another opens.
+    /// The archive on the photos shown: its folds kept, its rows laid again once what they stand on moves, and the open
+    /// photo followed: its folders unfolded and its row centred each time another opens.
     pub(crate) fn lay_archive(&mut self, cx: &mut Context<Self>) {
         if !self.editing {
             return;
         }
-        let (root, groups) = self.archive_groups();
-        let asked: Vec<String> = match self.gallery.sides.nav.as_ref() {
-            Some(nav) => groups.iter().map(|g| g.0.clone()).filter(|f| !nav.stocks.contains_key(f)).collect(),
-            None => return,
-        };
-        self.ask_stocks(asked, cx);
         let target = self.paths.get(self.index).cloned();
         // The photos lit: those open, one or several alike.
-        let (open, names) = (self.open_photos(), &self.paths);
+        let open = self.open_photos();
         let Some(nav) = self.gallery.sides.nav.as_mut() else { return };
         nav.archive.layout = nav.layouts[1];
-        let (nodes, tops) = nest(root.as_deref(), groups);
         let follows = target.is_some() && nav.archive.height > 0.0 && (nav.archive.centred != target || nav.archive.asked);
         if let Some(t) = target.as_deref().filter(|_| follows) {
             // The folders above the photo followed open, whatever a hand folded.
             nav.folded.retain(|f| !paths::holds(f, t));
         }
-        let picked = |i: usize| open.contains(&i);
-        let rows = flat(&nodes, &tops, &Marks { paths: names, picked: &picked, folded: &nav.folded, stocks: &nav.stocks });
-        nav.archive.lay(rows);
+        if !self.archive_stands(&open) {
+            self.relay_archive(open, cx);
+        }
+        let Some(nav) = self.gallery.sides.nav.as_mut() else { return };
         if follows {
             if let Some(i) = target.as_deref().and_then(|t| nav.archive.row_of(t)) {
                 nav.archive.centre(i);
             }
             (nav.archive.centred, nav.archive.asked) = (target, false);
         }
+    }
+
+    /// Whether the archive's rows stand on the photos, the frame's listing, the rolls, the folds, the stocks read, the
+    /// photos `open` and the tree's layout and height as they are now.
+    fn archive_stands(&self, open: &BTreeSet<usize>) -> bool {
+        let (Some(nav), frame) = (self.gallery.sides.nav.as_ref(), &self.gallery.frame) else { return true };
+        let Some(on) = nav.archive_on.as_ref() else { return false };
+        let laid = on.paths == self.paths && on.shown == frame.shown && on.places == frame.places && on.rolls.as_ref() == self.bands();
+        laid && on.folded == nav.folded && on.stocks == read(&nav.stocks) && on.open == *open && (on.layout, on.height) == (nav.archive.layout, nav.archive.height)
+    }
+
+    /// The archive's rows laid again on the frame's listing, the rolls' stocks asked once a folder.
+    fn relay_archive(&mut self, open: BTreeSet<usize>, cx: &mut Context<Self>) {
+        let (root, groups) = self.archive_groups();
+        let asked: Vec<String> = match self.gallery.sides.nav.as_ref() {
+            Some(nav) => groups.iter().map(|g| g.0.clone()).filter(|f| !nav.stocks.contains_key(f)).collect(),
+            None => return,
+        };
+        self.ask_stocks(asked, cx);
+        let rolls = self.bands().cloned();
+        let (frame, names) = (&self.gallery.frame, &self.paths);
+        let Some(nav) = self.gallery.sides.nav.as_mut() else { return };
+        let (nodes, tops) = nest(root.as_deref(), groups);
+        let picked = |i: usize| open.contains(&i);
+        nav.archive.lay(flat(&nodes, &tops, &Marks { paths: names, picked: &picked, folded: &nav.folded, stocks: &nav.stocks }));
+        let (shown, places, folded, stocks) = (frame.shown.clone(), frame.places.clone(), nav.folded.clone(), read(&nav.stocks));
+        let (layout, height) = (nav.archive.layout, nav.archive.height);
+        nav.archive_on = Some(ArchiveOn { paths: names.clone(), shown, places, rolls, folded, stocks, open, layout, height });
     }
 
     /// Each roll's stock read off its marker on the disk, off this thread, once a folder; its film's default while none.
@@ -163,7 +191,7 @@ impl Studio {
     }
 
     /// An archive row pressed: a photo opens beside the one shown, ⌘ adding it to the photos shown together or taking
-    /// it out, ⇧ adding the run from the open photo; a folder opens its first photo.
+    /// it out, the open one as any other, ⇧ adding the run from the open photo; a folder opens its first photo.
     pub(super) fn archive_clicked(&mut self, i: usize, command: bool, shift: bool, cx: &mut Context<Self>) {
         let Some(row) = self.tree(super::rows::Which::Archive).and_then(|t| t.rows.get(i)).cloned() else { return };
         let photo = match row.photo() {
@@ -176,7 +204,7 @@ impl Studio {
             let place = |k: usize| shown.iter().position(|&j| j == k);
             // The pick starts from the photos open.
             let mut picked = self.open_photos();
-            if command && !picked.insert(at) && at != self.index {
+            if command && !picked.insert(at) {
                 picked.remove(&at);
             }
             if let (true, Some(a), Some(b)) = (shift, place(self.index), place(at)) {

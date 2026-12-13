@@ -189,13 +189,12 @@ impl Studio {
         if rolls {
             return self.rolls_followed(&moved, cx);
         }
-        let paths = &self.paths;
+        let paths: std::collections::HashSet<&String> = self.paths.iter().collect();
         for gone in self.gallery.tiles.retain(|p| paths.contains(p)) {
             cx.drop_image(gone, None);
         }
-        self.unprepared_read();
-        (self.gallery.medals, self.gallery.trashed, self.gallery.gear) = crate::gallery::medals::read(&self.paths);
-        self.paths.iter().for_each(|p| self.gallery.drawer.ask(p));
+        self.read_marks(cx);
+        self.ask_undrawn();
         cx.notify();
     }
 

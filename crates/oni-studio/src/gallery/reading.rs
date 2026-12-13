@@ -219,6 +219,7 @@ impl Studio {
     /// The photos listed, their marks and the ONI Trash's view emptied, for the rolls of a read to join.
     fn marks_emptied(&mut self) {
         self.paths = Vec::new();
+        self.store.set_archive_paths(Vec::new());
         (self.prepare.unprepared, self.prepare.marks_read, self.gallery.trash_open) = (Default::default(), false, false);
         (self.gallery.medals, self.gallery.trashed, self.gallery.gear) = Default::default();
         (self.gallery.seals, self.gallery.away, self.gallery.cloud, self.gallery.companions) = Default::default();
@@ -228,11 +229,11 @@ impl Studio {
     fn join_roll_read(&mut self, photos: Vec<String>, band: Option<Band>, marks: Marks) {
         let at = self.paths.len();
         photos.iter().for_each(|p| self.gallery.drawer.ask(p));
+        self.store.extend_archive_paths(&photos);
         self.paths.extend(photos);
         if let (Some(band), Some(bands)) = (band, self.gallery.sides.bands.as_mut()) {
             bands.rolls.push(band);
         }
-        self.store.set_archive_paths(self.paths.clone());
         self.prepare.unprepared.extend(marks.unprepared.into_iter().map(|i| i + at));
         self.prepare.marks_read = true;
         self.gallery.medals.extend(marks.medals);
@@ -304,35 +305,6 @@ impl Studio {
         self.dng_folder_read(cx);
         self.open_dropped(cx);
         cx.notify();
-    }
-
-    /// The marks of the photos shown read again off this thread and laid unless the photos changed meanwhile; `draft`, at
-    /// a launch, the folder's draft resumed on them.
-    pub fn read_marks(&mut self, draft: bool, cx: &mut Context<Self>) {
-        let paths = self.paths.clone();
-        let read = cx.background_executor().spawn(async move {
-            let marks = Marks::of(&paths);
-            (paths, marks)
-        });
-        cx.spawn(async move |this, cx| {
-            let (paths, marks) = read.await;
-            let _ = this.update(cx, |this, cx| {
-                if this.paths != paths {
-                    return;
-                }
-                this.unprepared_laid(marks.unprepared);
-                (this.gallery.medals, this.gallery.trashed, this.gallery.gear) = (marks.medals, marks.trashed, marks.gear);
-                (this.gallery.seals, this.gallery.away, this.gallery.cloud) = (marks.seals, marks.away, marks.cloud);
-                this.gallery.companions = marks.companions;
-                this.info_stale();
-                this.keep_on_shown(crate::gallery::Moves::NONE);
-                if draft {
-                    this.resume_draft(cx);
-                }
-                cx.notify();
-            });
-        })
-        .detach();
     }
 }
 

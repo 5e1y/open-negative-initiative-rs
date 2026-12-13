@@ -9,7 +9,7 @@ use crate::library::navigator::Nav;
 use crate::studio::Studio;
 use gpui::{AnyElement, Context, FontWeight, KeyDownEvent, MouseButton, MouseDownEvent, SharedString, Window, div, prelude::*};
 use oni_i18n::tr;
-use oni_library::navigator::{Computer, LIBRARY_ROW, is_heading};
+use oni_library::navigator::{LIBRARY_ROW, is_heading};
 use oni_library::paths;
 
 /// What a key asks of the folders while they hold the keys, none for one they leave to the window.
@@ -54,7 +54,7 @@ impl Studio {
 
     /// The library's heading, then its folders, each under the one it lies in, its name cut in the middle.
     fn nav_rows(&self, nav: &Nav, cx: &Context<Self>) -> Vec<AnyElement> {
-        let computer = Computer::system();
+        let computer = &self.gallery.computer;
         // Two of the library's folders named alike carry the folders above them.
         let trails = oni_library::navigator::trails(&nav.library.by_name());
         let ringed = nav.ringed && !self.editing;
@@ -65,7 +65,7 @@ impl Studio {
             let heading = is_heading(path);
             let open = if heading { !nav.model.folded.contains(LIBRARY_ROW) } else { nav.model.unfolded.contains(path) };
             let facts = nav.facts.get(path);
-            let away = crate::library::tree::row_words(crate::library::tree::presence(path, facts, self.gallery.sides.mounted.as_deref(), &computer), path, &computer);
+            let away = crate::library::tree::row_words(crate::library::tree::presence(path, facts, self.gallery.sides.mounted.as_deref(), computer), path, computer);
             // Out of reach, it promises no folder inside.
             let empty = away.is_some() || nav.model.listings.get(path).is_some_and(Vec::is_empty);
             let chosen = nav.model.selected.as_deref() == Some(path.as_str()) && !heading;
