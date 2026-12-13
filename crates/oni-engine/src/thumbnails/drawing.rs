@@ -101,8 +101,7 @@ pub fn print(engine: &Shared, previews: &Arc<Mutex<Previews>>, path: &str, side:
     if crate::scans::is_converted(&settings) {
         return developed(engine, previews, path, &settings, side).ok().map(|(linear, _)| on_screen(&linear, screen));
     }
-    let scan = crate::scans::stand_in(Path::new(path), side, screen, &settings.geometry);
-    scan.or_else(|| (!mosaic).then(|| render::decode_alone(Path::new(path), Some(side as f64)).ok()).flatten().map(|d| on_screen(&d.linear, screen)))
+    crate::preview::preview(Path::new(path), side, screen, &settings.geometry)
 }
 
 /// `path`'s preview read as `settings` read it, decoded once for each reading `previews` keeps.

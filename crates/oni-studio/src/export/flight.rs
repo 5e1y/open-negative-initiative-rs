@@ -3,20 +3,20 @@
 
 use crate::ds::{geom, motion};
 use crate::editor::canvas::walk::{Flight, Travel};
-use crate::editor::stand_in::Stand;
+use crate::editor::flight::{canvas_picture, on_canvas};
+use crate::editor::stand_in::{Picture, Stand};
 use crate::studio::Studio;
-use gpui::{AnyElement, App, Bounds, Context, IntoElement, ParentElement, Pixels, RenderImage, Styled, div, point, size};
+use gpui::{AnyElement, App, Bounds, Context, IntoElement, ParentElement, Pixels, Styled, div, point, size};
 use std::cell::Cell;
-use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 /// The probe on the lone line's picture, where the photo lands and leaves from.
 pub const LONE: &str = "export-lone";
 
-/// The photo flying in: its tile's picture, where the canvas laid it and the canvas's room, its travel, and since when
-/// the preview's render stands under it.
+/// The photo flying in: the canvas's picture, where the canvas laid it and the canvas's room, its travel, and since
+/// when the preview's render stands under it.
 pub struct Flying {
-    image: Arc<RenderImage>,
+    picture: Picture,
     from: Bounds<Pixels>,
     room: Bounds<Pixels>,
     travel: Travel,
@@ -85,16 +85,11 @@ impl Studio {
 
     fn export_flight(&self, cx: &App) -> Option<Flying> {
         let lone = self.editing && !self.together() && self.editor.split.is_none() && self.reach() == [self.path().to_string()];
-        let image = self.gallery.tiles.get(self.path()).cloned().filter(|_| lone)?;
         let c = self.canvas.read(cx);
-        let shown = c.shown.as_ref().filter(|l| l.path == self.path())?;
+        let (picture, full) = canvas_picture(c, self.path()).filter(|_| lone)?;
         let room = geom::get("canvas")?;
-        let ((w, h), scale) = c.size.get();
-        let (x, y, pw, ph) = self.editor.viewport.placement(shown.full, (f64::from(w), f64::from(h))).image;
-        // The photo lies on the screen's own pixels, finer than the points every other length keeps to.
-        let at = |v: f64| gpui::px((v / f64::from(scale)) as f32);
-        let from = Bounds { origin: point(room.origin.x + at(x), room.origin.y + at(y)), size: size(at(pw), at(ph)) };
-        Some(Flying { image, from, room, travel: Travel::start(motion::TRAVEL, 0.1)?, ready: Cell::new(None) })
+        let from = on_canvas(c, self.editor.viewport, full, room);
+        Some(Flying { picture, from, room, travel: Travel::start(motion::TRAVEL, 0.1)?, ready: Cell::new(None) })
     }
 
     /// The preview's render landed where the photo lands, or never will: the photo fades over it once it stands there.
@@ -122,23 +117,22 @@ impl Studio {
             Leg::Handing(faded) => (to, to, 1.0 - faded),
         };
         let picture = div().absolute().left(laid.origin.x - seen.origin.x).top(laid.origin.y - seen.origin.y).w(laid.size.width).h(laid.size.height);
-        let picture = picture.child(gpui::img(f.image.clone()).size_full());
+        let picture = picture.child(f.picture.element());
         let seen = div().absolute().left(seen.origin.x - room.origin.x).top(seen.origin.y - room.origin.y).w(seen.size.width).h(seen.size.height);
         let next = leg.moves().then(motion::next_frame);
         Some(seen.overflow_hidden().opacity(opacity).child(picture).children(next).into_any_element())
     }
 
-    /// The photo set off from the lone preview back to where the canvas lays it, as the export closes onto the editor;
-    /// the canvas's own picture stands under it on landing.
+    /// The canvas's picture set off from the lone preview back to where the canvas lays it, as the export closes onto
+    /// the editor; the canvas's own picture stands under it on landing.
     pub(super) fn fly_out_of_export(&mut self, cx: &mut Context<Self>) {
         self.export.flight = None;
         let alone = self.export.sheet.open && self.editing && !self.together() && self.editor.split.is_none() && self.export.sheet.line.paths.len() == 1;
-        let (Some(slot), Some(image)) = (geom::get(LONE).filter(|_| alone), self.gallery.tiles.get(self.path()).cloned()) else { return };
-        let side = image.size(0);
-        let stand = Stand { path: self.path().to_string(), image, size: (f64::from(side.width.0), f64::from(side.height.0)), kind: "export" };
-        let viewport = self.editor.viewport;
+        let Some(slot) = geom::get(LONE).filter(|_| alone) else { return };
+        let (path, viewport) = (self.path().to_string(), self.editor.viewport);
         self.canvas.update(cx, |c, cx| {
-            let Some(flight) = Flight::from(slot) else { return };
+            let (Some((picture, full)), Some(flight)) = (canvas_picture(c, &path), Flight::from(slot)) else { return };
+            let stand = Stand { path, picture, size: full, kind: "export" };
             // Its dissolve spent on landing, so the canvas's own picture shows at once under it.
             let spent = flight.travel.arrives().checked_sub(motion::DISSOLVE_IN.full());
             (c.standing.stand, c.standing.flight, c.viewport) = (Some((stand, spent)), Some(flight), viewport);

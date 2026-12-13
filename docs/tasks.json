@@ -22747,5 +22747,19 @@
     "status": "done",
     "title": "The column's selection ring takes the ground's own ink",
     "detail": "The ring laid on the ground round an open tile in the library column (#6172) took a constant white, which a light appearance's ground would swallow: it takes `theme::TEXT`, the ground's ink in both appearances. The appearance check no longer lists the column among the marks over a photo, the ring lying outside it."
+  },
+  {
+    "id": 6176,
+    "type": "fix",
+    "status": "done",
+    "title": "A step on several photos never writes one photo's values onto another",
+    "detail": "Every menu, segment, switch, block reset, automation key and Write was replayed on the frames shown together as the open frame's whole leaves (`Took::Wrote`, `Field::patch`), so a paper chosen on a sheet copied the open photo's exposure onto the others, and a double click laid the open photo's rest on all. Each is now computed on each frame's own settings: a choice sets its field and keeps the rest (`Choice::taken`), a switch turns each to one state (`Switch::turned`), a double click rests each on its own rest (`Param::resting`, `levels::rested`), the flat-field and Auto ICC correction read each frame, an automation key reads each frame off the interface thread and lays what it found there (`automate` moved to `editor/panel/automations.rs`); a curve gesture lays the whole curve on all (owner's call). A roll's field moved on a sheet reaches every roll its frames belong to, each carried from its own frame, film type included; the digital film was missing from what a slide roll keeps per photo. A balance key on several photos lays one average balance with no question, editor and gallery alike (owner's call; the question card and `oni_measure::choice` are gone); Copy is greyed when more than one photo is reached. Store invariant tests with twins (`store/tests/one_selection.rs`), oni-params tests, and flows: a paper on a sheet keeps each photo's exposure, a double click rests a negative and a digital photo each on its own rest, Auto White Point gives each photo its own reading.\n\nOwner's call (2026-12-13): one kind of selection, every gesture reaching every photo open alike."
+  },
+  {
+    "id": 6177,
+    "type": "fix",
+    "status": "done",
+    "title": "An opening stands on its preview, never its tile; the tile fades into the preview as it flies",
+    "detail": "The preview was read at the canvas's size, (0,0) until its first layout: a cropped photo opened on a 1×1 picture, the pink square, kept for the session. Previews are now read at a fixed 2560 px (`editor/previews.rs`). The tile is never drawn on the canvas (owner's call): the canvas shows the preview, then ONI's render dissolving over it, or nothing yet. From the gallery a plain press reads the preview ahead; the flight starts once it is in hand, the tile cross-fading into it in its place (`motion::CROSS_FADE`, 150 ms) before it flies and grows; going back, the canvas's picture flies home and the tile fades in at the end; a file with no preview opens with no flight. A file with no embedded JPEG (a scanner's TIFF, a lab file) gets a small read of itself (`oni_decode::plain::read_small`, `oni_engine::preview`), ahead for the neighbours, about 0.3 s for a 20 Mpx scan; no preview is inverted (owner's call: the negative shows as the camera saw it). Edit Together's sheet stands on previews too, `thumbnails::load_current` gone. New flows with twins in `openings.rs`; unit tests in `walk`, `plain`, `preview`.\n\nOwner's report: an empty canvas or a pink square while a photo loads, the tile flashing before the JPEG."
   }
 ]

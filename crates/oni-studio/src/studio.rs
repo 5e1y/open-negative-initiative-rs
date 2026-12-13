@@ -4,7 +4,7 @@ use crate::editor::canvas::{CanvasView, Job, Renderer};
 use crate::editor::reader::{self, Reader};
 use gpui::{Context, Entity, FocusHandle, KeyDownEvent, Window};
 use oni_core::{Command, EditorStore};
-use oni_params::{Automation, Opening, Prefs, Tab};
+use oni_params::{Opening, Prefs, Tab};
 use oni_settings::PipelineSettings;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -221,50 +221,6 @@ impl Studio {
         self.read_for_opening(waiting, cx);
         self.offer();
         cx.notify();
-    }
-
-    /// An automation pressed: the photo read off the interface thread, what it found laid unless another photo opened since.
-    pub fn automate(&mut self, a: &'static dyn Automation, cx: &mut Context<Self>) {
-        if self.editor.reading.is_some() || !a.serves(self.settings()) {
-            return;
-        }
-        if a.id().starts_with("balance.") {
-            self.journal_note(oni_library::journal::Kind::Balanced, None, 0, 0);
-        }
-        // A reading kept for the photo as it reads now lays within the press.
-        if let Some(found) = a.read(&reader::Held, self.path(), self.settings()) {
-            let next = a.lay(&found, self.settings());
-            return self.command(Command::Write(Box::new(next)), cx);
-        }
-        self.editor.reading = Some(a.id());
-        cx.notify();
-        let (path, s) = (self.path().to_string(), self.settings().clone());
-        let (tx, rx) = futures::channel::oneshot::channel();
-        std::thread::Builder::new()
-            .name("automation".into())
-            .spawn(move || {
-                let _ = tx.send(a.read(&Reader, &path, &s));
-            })
-            .expect("automation thread");
-        let path = self.path().to_string();
-        cx.spawn(async move |this, cx| {
-            let found = rx.await.ok().flatten();
-            let _ = this.update(cx, |this, cx| {
-                this.editor.reading = None;
-                match found {
-                    Some(f) if this.path() == path => {
-                        let next = a.lay(&f, this.settings());
-                        this.command(Command::Write(Box::new(next)), cx);
-                    }
-                    Some(_) => cx.notify(),
-                    None => {
-                        this.say_in_status(oni_i18n::tr("Auto found nothing to read on this photo."), cx);
-                        cx.notify();
-                    }
-                }
-            });
-        })
-        .detach();
     }
 
     pub fn key(&mut self, e: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {

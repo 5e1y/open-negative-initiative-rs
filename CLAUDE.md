@@ -245,10 +245,13 @@ the code; a costly trap keeps its constraint and its number in two lines.
   loupe, the whole decode Settings asks, a view showing more pixels than the preview holds, and at fit past the preview only after the
   neighbours.
 - **No empty frame between two photos, and never another photo** (owner's calls, 2026-11-29, 30 and 2026-12-13): an opening stands on its
-  RAW's own embedded JPEG, framed as the photo is (`geometry::scan_from`), read ahead for the neighbours, else on its tile (a scan's TIFF
-  carries no JPEG), then ONI's render dissolves over it (`Motion.dissolve-in`, 240 ms, none under Reduce Motion); the canvas never shows a
-  photo other than the one picked, a render of the photo left landing late included. From the gallery or zoomed, an opening lays its
-  thumbnail as the flight lands.
+  preview, the file's picture as it holds it (a RAW's embedded JPEG, any other file read small, a negative shown as the negative it is),
+  framed as the photo is (`geometry::scan_from`), read ahead for the neighbours and for the photo a press selects in the gallery; never on its
+  tile, which the canvas never shows, a photo with no preview opening on an empty canvas. ONI's render then dissolves over it
+  (`Motion.dissolve-in`, 240 ms, none under Reduce Motion); the canvas never shows a photo other than the one picked, a render of the photo
+  left landing late included. From the gallery the tile cross-fades into the preview as its flight starts, in the tile's place, and the
+  preview flies and grows into the canvas; leaving the editor, the canvas's picture flies back and the tile cross-fades in over it
+  (`editor::flight`, `Motion.cross-fade`).
 - **wgpu-core is vendored** (`vendor/wgpu-core`, 30.0.2, `[patch.crates-io]`) for upstream's fix gfx-rs/wgpu#9958, on trunk for wgpu 31 and
   in no wgpu 30 release (30.0.2 included) (`ONI:` comment in `src/device/resource.rs`): a poll's wait that ran out while another thread emptied the queue
   panicked on an assert, killing the render thread when the canvas waited on the GPU in slices as others submitted. The copy goes with wgpu

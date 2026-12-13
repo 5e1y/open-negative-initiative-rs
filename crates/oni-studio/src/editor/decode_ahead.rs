@@ -1,5 +1,6 @@
 //! RAWs decoded ahead of their opening into the disk cache, so an opening reads LibRaw's work back: the photo a press in
-//! the gallery leaves selected, an open photo's neighbours, the next first; a newer list replaces one under way.
+//! the gallery leaves selected, its preview read too, an open photo's neighbours, the next first; a newer list replaces
+//! one under way.
 
 use crate::studio::Studio;
 use oni_engine::latest::{Latest, Taken};
@@ -16,9 +17,10 @@ impl Studio {
         decode_ahead(around.iter().skip(1).cloned().collect());
     }
 
-    /// The photo a press in the gallery leaves selected, decoded ahead of its opening.
+    /// The photo a press in the gallery leaves selected, decoded ahead of its opening and its preview read.
     pub fn decode_selected(&self) {
         decode_ahead(vec![self.path().to_string()]);
+        self.preview_selected();
     }
 }
 

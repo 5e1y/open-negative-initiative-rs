@@ -2,7 +2,7 @@
 //! white ends, which Prepare the Roll sets, its midpoint, shadows and highlights; every move one write on the density axis.
 
 use crate::readout::{Unit, number};
-use oni_core::{Channel, Command, Handle, Knob};
+use oni_core::{Channel, Command, Each, Handle, Knob};
 use oni_settings::PipelineSettings;
 use oni_settings::levels::{Levels, LevelsChannel, LevelsSet};
 
@@ -120,11 +120,11 @@ pub fn steps(before: &PipelineSettings, after: &PipelineSettings) -> Vec<Command
     knobs.filter_map(|knob| Some(knob.get(after) - knob.get(before)).filter(|by| *by != 0.0).map(|by| Command::Step { knob, by })).collect()
 }
 
-/// A double click's rest of `grip` of `channel` alone, on the bare axis, laid as the value itself on every frame shown:
-/// an inner point at its quarter between its neighbours.
-pub fn rested(s: &PipelineSettings, channel: LevelsChannel, grip: Grip) -> Command {
-    let rest = LevelsSet::resting(channel, s.mode, s.density_ceiling);
-    Command::Set { knob: knob(grip, channel), value: grip.handle_value(&rest) }
+/// A double click's rest of `grip` of `channel` alone, on the bare axis, each frame shown on its own axis's rest: an
+/// inner point at its quarter between its neighbours.
+pub fn rested(channel: LevelsChannel, grip: Grip) -> Command {
+    let knob = knob(grip, channel);
+    Command::Each(Each::new(move |_, s| knob.set(s, grip.handle_value(&LevelsSet::resting(channel, s.mode, s.density_ceiling)))))
 }
 
 /// The handle a press at `at` of the track catches, within `reach` of it, the front one first.
@@ -184,14 +184,19 @@ mod tests {
         assert!((place(&moved, red, Grip::Black) - 0.2).abs() < 1e-4, "the black stands where it was put");
         assert_eq!(moved.levels.get(CHANNELS[1]), s.levels.get(CHANNELS[1]), "another channel keeps its window");
         assert!(marked(&moved)[0] && !marked(&moved)[1], "the red tab is marked, the green one not: {:?}", marked(&moved));
-        let laid = |c: Command| match c {
-            Command::Set { knob, value } => knob.set(&moved, value),
-            _ => panic!("a rest lays a value"),
+        let laid = |c: Command, on: &PipelineSettings| match c {
+            Command::Each(each) => each.on("", on),
+            _ => panic!("a rest lays each frame's own"),
         };
-        let back = laid(rested(&moved, red, Grip::Black));
+        let back = laid(rested(red, Grip::Black), &moved);
         assert!((back.levels.get(red).black - LevelsSet::resting(red, s.mode, s.density_ceiling).black).abs() < 1e-6);
         // Twin: resting another handle leaves the black where it was moved.
-        assert_eq!(laid(rested(&moved, red, Grip::White)).levels.get(red).black, moved.levels.get(red).black);
+        assert_eq!(laid(rested(red, Grip::White), &moved).levels.get(red).black, moved.levels.get(red).black);
+        // A slide shown beside rests on its own axis's black, never the negative's.
+        let slide = PipelineSettings { mode: ConversionMode::Positive, ..moved.clone() };
+        let own = LevelsSet::resting(red, slide.mode, slide.density_ceiling).black;
+        assert!((laid(rested(red, Grip::Black), &slide).levels.get(red).black - own).abs() < 1e-6);
+        assert!((own - back.levels.get(red).black).abs() > 0.05, "twin: the negative's rest laid on it would stand apart");
     }
 
     /// Frames together move by the hand's distance from their own window, so a drag is one step per handle it moved.

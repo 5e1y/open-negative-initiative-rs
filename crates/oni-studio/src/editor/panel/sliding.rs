@@ -70,11 +70,11 @@ impl Studio {
         }
     }
 
-    /// A slider's rest laid on every frame shown, the value itself rather than a move.
-    fn lay_rest(&mut self, id: &str, rest: f32, cx: &mut Context<Self>) {
-        let Some(k) = Self::slider_of(id) else { return };
+    /// A slider's rest laid on every frame shown, each on its own rest rather than the open photo's.
+    fn lay_rest(&mut self, p: &'static oni_params::Param, cx: &mut Context<Self>) {
+        let (Some(k), Some(rest)) = (p.slider(), p.rest(self.settings(), Modes::current())) else { return };
         if self.together() || (k.knob.get(self.settings()) - rest).abs() > 1e-7 {
-            self.command(Command::Set { knob: k.knob, value: rest }, cx);
+            p.resting(Modes::current()).into_iter().for_each(|rest| self.command(rest, cx));
         }
     }
 
@@ -173,9 +173,7 @@ impl Studio {
         }
         let Some(p) = oni_params::get(id) else { return false };
         self.editor.panel.drag = None;
-        if let Some(rest) = p.rest(self.settings(), Modes::current()) {
-            self.lay_rest(id, rest, cx);
-        }
+        self.lay_rest(p, cx);
         true
     }
 
@@ -229,11 +227,11 @@ impl Studio {
         self.set(id, v, cx);
     }
 
+    /// The option keyed `key` taken on every photo shown, each keeping its own other values.
     pub fn choose(&mut self, id: &str, key: Option<&str>, cx: &mut Context<Self>) {
         self.listing = None;
         let Some(c) = oni_params::get(id).and_then(|p| p.choice()) else { return };
-        let next = (c.choose)(self.settings(), key);
-        self.command(Command::Write(Box::new(next)), cx);
+        self.command(c.taken(key), cx);
     }
 }
 

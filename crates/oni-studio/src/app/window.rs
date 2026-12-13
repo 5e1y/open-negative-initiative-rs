@@ -218,6 +218,7 @@ pub fn run() {
                 let weak = cx.weak_entity();
                 let resized: crate::editor::canvas::Resized = Rc::new(move |size, cx| weak.update(cx, |s, cx| s.canvas_resized(size, cx)).ok().flatten());
                 let canvas = cx.new(|_| CanvasView::new(size.clone(), resized));
+                crate::editor::previews::drain(cx);
                 let scripted = canvas.clone();
                 let histogram = cx.new(|_| HistogramView::new(crate::ds::theme::PANEL_WIDTH, crate::editor::histogram::HEIGHT));
                 let counted = histogram.downgrade();

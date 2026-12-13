@@ -1,5 +1,5 @@
 //! Every input of frames edited together takes one path: each frame keeps its own offset, what a roll
-//! shares reaches the whole roll and no other, and a step the open frame stood still for still lands.
+//! shares reaches each frame's whole roll and no other, and a step the open frame stood still for still lands.
 
 use super::*;
 use crate::command::Each;
@@ -43,18 +43,26 @@ fn ceiling(id: Id, at: f32) -> PipelineSettings {
 }
 
 #[test]
-fn a_roll_block_reset_with_part_of_the_roll_together_reaches_the_whole_roll_and_no_other() {
-    let (r, other) = (Id::new(), Id::new());
-    let laid = vec![("a.tif", ceiling(r, 2.5)), ("b.tif", ceiling(r, 2.5)), ("c.tif", ceiling(r, 2.5)), ("d.tif", ceiling(other, 2.2))];
+fn a_roll_block_reset_on_frames_together_reaches_each_one_s_roll_and_no_other() {
+    let (r, other, third) = (Id::new(), Id::new(), Id::new());
+    let laid = vec![
+        ("a.tif", ceiling(r, 2.5)),
+        ("b.tif", ceiling(r, 2.5)),
+        ("c.tif", ceiling(r, 2.5)),
+        ("d.tif", ceiling(other, 2.2)),
+        ("e.tif", ceiling(other, 2.2)),
+        ("f.tif", ceiling(third, 2.2)),
+    ];
     let (mut store, dir, p) = frames("roll-reset", laid);
     store.set_together(vec![p[1].clone(), p[3].clone()]);
     let rest = Each::new(|_, s| PipelineSettings { density_ceiling: 2.3, ..s.clone() });
     store.apply_at(Command::Each(rest.clone()), 0.0);
     let at = |p: &str| read(p).density_ceiling;
     assert_eq!((at(&p[1]), at(&p[2])), (2.3, 2.3), "the frame together and the roll's frame left unselected, as a slider move");
-    assert_eq!(at(&p[3]), 2.2, "another roll keeps its own");
+    assert_eq!((at(&p[3]), at(&p[4])), (2.3, 2.3), "a frame together on another roll, and that roll with it");
+    assert_eq!(at(&p[5]), 2.2, "a roll no frame together stands on keeps its own");
     store.undo();
-    assert_eq!([at(&p[1]), at(&p[2]), at(&p[3])], [2.5, 2.5, 2.2], "one undo takes every frame back");
+    assert_eq!([at(&p[1]), at(&p[2]), at(&p[3]), at(&p[4])], [2.5, 2.5, 2.2, 2.2], "one undo takes every frame back");
     // Twin: the gesture laid on the selection alone splits the roll, the frame left out on the old value.
     store.reset_each(&[p[0].clone(), p[1].clone(), p[3].clone()], move |s| rest.on("", s));
     assert_eq!((at(&p[2]), at(&p[3])), (2.5, 2.3));
@@ -66,18 +74,20 @@ fn dyed(id: Id, set: DyeSet) -> PipelineSettings {
 }
 
 #[test]
-fn a_stock_reset_lays_the_open_roll_s_stock_on_its_roll_alone() {
+fn a_stock_reset_lays_each_frame_s_own_roll_stock_on_its_roll() {
     let (portra, fuji) = (Id::new(), Id::new());
-    let laid = vec![("a.tif", dyed(portra, DyeSet::of("kodak-portra-400"))), ("b.tif", dyed(fuji, DyeSet::of("fujifilm-xtra-400"))), ("c.tif", dyed(portra, DyeSet::of("kodak-portra-400")))];
+    let (kodak, fujifilm) = (DyeSet::of("kodak-portra-400"), DyeSet::of("fujifilm-xtra-400"));
+    let stock = move |s: &PipelineSettings| if s.roll_reference.as_ref().is_some_and(|r| r.id == fuji) { fujifilm } else { kodak };
+    let laid = vec![("a.tif", dyed(portra, fujifilm)), ("b.tif", dyed(fuji, kodak)), ("c.tif", dyed(portra, fujifilm)), ("d.tif", dyed(fuji, kodak))];
     let (mut store, dir, p) = frames("dyes", laid);
     store.set_together(vec![p[1].clone()]);
-    let rest = |s: &PipelineSettings| PipelineSettings { dye_set: DyeSet::of("kodak-portra-400"), ..s.clone() };
+    let rest = move |s: &PipelineSettings| PipelineSettings { dye_set: stock(s), ..s.clone() };
     store.apply_at(Command::Each(Each::new(move |_, s| rest(s))), 0.0);
-    assert_eq!(read(&p[2]).dye_set, DyeSet::of("kodak-portra-400"), "the Portra roll's frame left out takes its stock");
-    assert_eq!(read(&p[1]).dye_set, DyeSet::of("fujifilm-xtra-400"), "the Fuji frame keeps its own stock");
-    // Twin: one stock laid on every frame shown gives the Fuji frame Kodak's.
-    store.reset_each(&[p[1].clone()], rest);
-    assert_eq!(read(&p[1]).dye_set, DyeSet::of("kodak-portra-400"));
+    assert_eq!(read(&p[2]).dye_set, kodak, "the Portra roll's frame left out takes its stock");
+    assert_eq!((read(&p[1]).dye_set, read(&p[3]).dye_set), (fujifilm, fujifilm), "the Fuji frame and its roll take their own");
+    // Twin: the open roll's stock laid on every frame shown gives the Fuji frame Kodak's.
+    store.reset_each(&[p[1].clone()], move |s| PipelineSettings { dye_set: kodak, ..s.clone() });
+    assert_eq!(read(&p[1]).dye_set, kodak);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -144,17 +154,16 @@ fn a_levels_handle_moves_each_slide_together_from_its_own_window() {
 }
 
 #[test]
-fn frames_on_no_roll_share_no_roll_setting_and_a_contact_sheet_takes_no_flat_field() {
-    let unprepared = PipelineSettings { density_ceiling: 2.4, ..PipelineSettings::default() };
-    let (mut store, dir, p) = frames("no-roll", vec![("a.tif", unprepared.clone()), ("b.tif", unprepared)]);
+fn a_frame_on_no_roll_takes_a_roll_setting_from_its_own_and_a_contact_sheet_takes_no_flat_field() {
+    let unprepared = |ceiling| PipelineSettings { density_ceiling: ceiling, ..PipelineSettings::default() };
+    let (mut store, dir, p) = frames("no-roll", vec![("a.tif", unprepared(2.4)), ("b.tif", unprepared(2.2))]);
     store.set_together(vec![p[1].clone()]);
     store.apply_at(Command::Step { knob: Knob::DensityCeiling, by: 0.1 }, 0.0);
-    store.apply_at(Command::Step { knob: Knob::Vignette, by: 0.3 }, 5.0);
     let b = read(&p[1]);
     assert!((store.settings().density_ceiling - 2.5).abs() < 1e-5, "the open frame's moved");
-    assert_eq!(b.density_ceiling, 2.4, "a frame on no roll keeps its own ceiling");
-    // Twin: the look, which no roll owns, reaches it.
-    assert!((b.vignette.stops - 0.3).abs() < 1e-6);
+    assert!((b.density_ceiling - 2.3).abs() < 1e-5, "a frame on no roll moves as far from its own ceiling: {}", b.density_ceiling);
+    // Twin: the open frame's value laid whole would stand it on 2.5.
+    assert!((b.density_ceiling - store.settings().density_ceiling).abs() > 0.1);
     let r = Id::new();
     let grid = oni_settings::frame::ContactSheetGrid { columns: 1, rows: 1, frames: 1, tile: Default::default(), margin: 0.0, windows: None };
     let sheet = PipelineSettings { sheet: Some(grid), ..on(r) };
@@ -172,12 +181,12 @@ fn a_frame_of_the_roll_on_another_decode_takes_its_roll_settings() {
     let (r, other) = (Id::new(), Id::new());
     let raw = PipelineSettings { decoded_from_mosaic: true, ..ceiling(r, 2.4) };
     let tiff = PipelineSettings { decoded_from_mosaic: false, ..ceiling(r, 2.4) };
-    let (mut store, dir, p) = frames("decode", vec![("a.NEF", raw), ("b.tif", tiff), ("c.tif", ceiling(other, 2.4))]);
+    let (mut store, dir, p) = frames("decode", vec![("a.NEF", raw), ("b.tif", tiff), ("c.tif", ceiling(other, 2.2))]);
     store.set_together(vec![p[1].clone(), p[2].clone()]);
     store.apply_at(Command::Step { knob: Knob::DensityCeiling, by: 0.1 }, 0.0);
     assert!((read(&p[1]).density_ceiling - 2.5).abs() < 1e-5, "{}", read(&p[1]).density_ceiling);
-    // Twin: a frame of another roll keeps its own.
-    assert_eq!(read(&p[2]).density_ceiling, 2.4);
+    // Twin: a frame of another roll moves from its own, never onto this roll's.
+    assert!((read(&p[2]).density_ceiling - 2.3).abs() < 1e-5, "{}", read(&p[2]).density_ceiling);
     let _ = std::fs::remove_dir_all(&dir);
 }
 

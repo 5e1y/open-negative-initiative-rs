@@ -8,7 +8,7 @@ use std::path::Path;
 
 impl Studio {
     /// Whether what a script's `until` waits on is reached: `prepared` (no Prepare under way or awaited), `landing` (a
-    /// roll measured being written), `shown` (a picture on the canvas), `dust` (no De-dust reading), `kit` (no call to
+    /// roll measured being written), `shown` (a picture on the canvas), `standing` (a preview standing for it), `dust` (no De-dust reading), `kit` (no call to
     /// The Lens DB), `exported`, `editing`, `written` (no gesture's photos being written), `tiles` (every correction's dust drawn),
     /// `balanced` (no balance over the selection under way).
     pub fn reached(&self, what: &str, cx: &Context<Self>) -> bool {
@@ -17,6 +17,7 @@ impl Studio {
             "prepared" => self.prepare.unprepared.is_empty() && self.prepare.progress.is_none() && self.prepare.placing.is_none(),
             "landing" => self.prepare.writing.is_some(),
             "shown" => self.canvas.read(cx).shown.is_some(),
+            "standing" => self.canvas.read(cx).standing.stand.is_some(),
             "dust" => !self.editor.finder.busy(),
             "tiles" => self.dust_drawn(),
             "healed" => self.dust_pending().is_empty(),
@@ -149,8 +150,11 @@ impl Studio {
         let scans = self.renderer.engine.get().and_then(|e| e.lock().ok()).map(|e| (e.scans_made(), e.provisional()));
         state["scans"] = json!(scans.map(|(made, provisional)| json!({ "made": made, "provisional": provisional })));
         state["stood"] = json!(standing.stood);
+        let flying = standing.flying().and(standing.standing());
+        state["flight"] = json!({ "picture": flying.map(|(s, _)| s.kind), "armed": standing.armed.is_some(), "stand_size": standing.standing().map(|(s, _)| s.size) });
         (state["side"], state["grid_scroll"]) = (json!(self.side().map(|s| format!("{s:?}"))), json!(self.gallery.scroll));
         state["homing"] = json!(self.gallery.homing.as_ref().filter(|h| h.travel.gone().is_some()).map(|h| h.index));
+        state["homing_picture"] = json!(self.gallery.homing.as_ref().filter(|h| h.travel.gone().is_some()).map(|h| h.picture.name()));
         state["dragging"] = json!(cx.has_active_drag());
         state["roll_scope"] = json!(self.roll.as_ref().map(|r| json!({ "measured": r.measured, "unmeasured": r.unmeasured.len() })));
         state["tiles"] = json!(self.gallery.tiles.len());

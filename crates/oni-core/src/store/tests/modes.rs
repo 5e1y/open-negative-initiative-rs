@@ -95,7 +95,7 @@ fn a_digital_frame_beside_keeps_its_own_film_as_the_open_frame_turns_digital() {
     let exposure = |s: &PipelineSettings| s.film().map(|f| f.exposure);
     assert_eq!((store.settings().mode, exposure(store.settings())), (ConversionMode::Digital, Some(0.0)), "the open frame on its film at rest");
     assert_eq!((read(b).mode, exposure(&read(b))), (ConversionMode::Digital, Some(1.5)), "the frame beside keeps its film");
-    assert_eq!(read(c), PipelineSettings::rest(ConversionMode::Negative, true), "a negative beside, on no roll, takes nothing of it");
+    assert_eq!(read(c), PipelineSettings::rest(ConversionMode::Digital, true), "a negative beside, on no roll, turns digital on its rest");
     // Twin: the open frame's write laid leaf by leaf gives b the open frame's film.
     let mut patched = read(b);
     Field::VirtualFilm.patch(&before, store.settings(), &mut patched);

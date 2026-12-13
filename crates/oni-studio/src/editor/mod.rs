@@ -3,6 +3,8 @@
 
 pub mod canvas;
 pub mod stand_in;
+pub mod previews;
+pub mod flight;
 pub mod absent;
 pub mod navigate;
 pub mod resizing;

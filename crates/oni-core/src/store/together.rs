@@ -1,5 +1,5 @@
 //! Edit Together: the frames beside the open one take each step it takes, a move by its distance from
-//! each one's own value, a rest at each one's own; what a roll shares goes by the roll's rule alone.
+//! each one's own value, a rest at each one's own; what a roll shares goes on from each frame to its roll.
 
 use super::*;
 use crate::command::Each;
@@ -17,6 +17,8 @@ pub(super) enum Took {
     Set(Knob, f32),
     /// A structured edit, from the first settings to the last: the values it moved, leaf by leaf.
     Wrote(Box<PipelineSettings>, Box<PipelineSettings>),
+    /// A structured edit laid whole, a curve drawn: the fields it moved, as the open frame holds them, on every frame.
+    Laid(FieldSet, Box<PipelineSettings>),
     /// An edit read off each frame's own settings.
     Each(Each),
     /// The film type, each frame carrying its own values on rest, or none where the mode does not reach.
@@ -119,6 +121,7 @@ impl Together {
             (Some(Took::Moved(k, by)), Took::Moved(knob, more)) if *k == knob => *by += more,
             (Some(Took::Set(k, at)), Took::Set(knob, value)) if *k == knob => *at = value,
             (Some(Took::Wrote(_, last)), Took::Wrote(_, now)) => *last = now,
+            (Some(Took::Laid(fields, last)), Took::Laid(more, now)) => (*fields, *last) = (fields.union(more), now),
             (_, took) => self.took.push(took),
         }
     }
@@ -135,9 +138,10 @@ fn shared(key: &RollKey, before: &PipelineSettings, after: &PipelineSettings) ->
     fields
 }
 
-/// The fields a slide keeps of its own beside its roll, those `shared` leaves out.
+/// The fields a slide keeps of its own beside its roll, those `shared` leaves out: its windows and its film type,
+/// a digital photo's film among it.
 fn slide_owns(f: Field) -> bool {
-    matches!(f, Field::Levels | Field::Mode | Field::InvertedSource)
+    matches!(f, Field::Levels | Field::Mode | Field::InvertedSource | Field::VirtualFilm)
 }
 
 /// `frame` taking roll `key`'s `fields` from `after`: each slide keeps its own measured balance, the
@@ -165,29 +169,36 @@ impl Step<'_> {
         self.key.is_some() && RollKey::of(path, frame).as_ref() == self.key
     }
 
-    /// Whether `field` reaches the frame together at `path` here: never its own nor what a roll
-    /// shares, so a frame on no roll takes none of its roll's fields.
-    fn reaches(&self, path: &str, frame: &PipelineSettings) -> impl Fn(Field) -> bool {
+    /// Whether `field` reaches the frame together at `path` here, the step laying the open frame's `own` values or
+    /// values read off each frame: never the frame's own; what a roll shares, on the open frame's roll by that roll's
+    /// rule, and on any other roll as read off the frame alone, so no roll takes another's values.
+    fn reaches(&self, path: &str, frame: &PipelineSettings, own: bool) -> impl Fn(Field) -> bool {
         let mine = self.on_roll(path, frame);
         let slide = matches!(self.key, Some(RollKey::Slides(_)));
-        move |f: Field| f.family() != Family::Frame && (f.family() != Family::Roll || (mine && slide && slide_owns(f)))
+        move |f: Field| match f.family() {
+            Family::Frame => false,
+            Family::Look => true,
+            Family::Roll if mine => slide && slide_owns(f),
+            Family::Roll => !own,
+        }
     }
 
     /// The frame together with the step laid.
     fn laid(&self, path: &str, frame: &PipelineSettings) -> PipelineSettings {
         let mine = self.on_roll(path, frame);
-        let reaches = self.reaches(path, frame);
+        let (theirs, own) = (self.reaches(path, frame, false), self.reaches(path, frame, true));
         let mut out = frame.clone();
         for t in self.took {
             match t {
-                Took::Moved(knob, by) if reaches(knob.field()) => out = knob.set(&out, knob.get(&out) + by),
-                Took::Set(knob, value) if reaches(knob.field()) => out = knob.set(&out, *value),
-                Took::Wrote(was, now) => FieldSet::between(was, now).iter().filter(|f| reaches(*f)).for_each(|f| f.patch(was, now, &mut out)),
+                Took::Moved(knob, by) if theirs(knob.field()) => out = knob.set(&out, knob.get(&out) + by),
+                Took::Set(knob, value) if theirs(knob.field()) => out = knob.set(&out, *value),
+                Took::Wrote(was, now) => FieldSet::between(was, now).iter().filter(|f| own(*f)).for_each(|f| f.patch(was, now, &mut out)),
+                Took::Laid(fields, now) => fields.iter().filter(|f| own(*f)).for_each(|f| f.carry(now, &mut out)),
                 Took::Each(each) => {
                     let next = each.on(path, &out);
-                    FieldSet::between(&out, &next).iter().filter(|f| reaches(*f)).for_each(|f| f.carry(&next, &mut out));
+                    FieldSet::between(&out, &next).iter().filter(|f| theirs(*f)).for_each(|f| f.carry(&next, &mut out));
                 }
-                Took::Mode(mode) if reaches(Field::Mode) => out = out.carried(*mode),
+                Took::Mode(mode) if theirs(Field::Mode) => out = out.carried(*mode),
                 Took::Moved(..) | Took::Set(..) | Took::Mode(_) => {}
             }
         }
@@ -250,7 +261,7 @@ impl EditorStore {
         let (none, key) = (BTreeSet::new(), self.roll_key());
         let step = Step { took: &[], after: &self.settings, key: key.as_ref(), fields: &none };
         let frames = self.together.paths.iter().zip(&self.together.held).zip(&self.together.takes);
-        let moves = |path: &str, held: &PipelineSettings| FieldSet::between(held, &each.on(path, held)).iter().any(step.reaches(path, held));
+        let moves = |path: &str, held: &PipelineSettings| FieldSet::between(held, &each.on(path, held)).iter().any(step.reaches(path, held, false));
         frames.filter(|(_, takes)| **takes).any(|((path, held), _)| off(held) && moves(path, held))
     }
 
@@ -270,6 +281,7 @@ impl EditorStore {
             Command::Set { knob, value } => Took::Set(*knob, *value),
             Command::Each(each) => Took::Each(each.clone()),
             Command::Mode(mode) => Took::Mode(*mode),
+            Command::Write(_) => Took::Laid(FieldSet::between(was, &self.settings), Box::new(self.settings.clone())),
             _ => Took::Wrote(Box::new(was.clone()), Box::new(self.settings.clone())),
         };
         self.together.took(took);
@@ -306,21 +318,46 @@ impl EditorStore {
         if let Some(key) = key.as_ref().filter(|_| !fields.is_empty()) {
             reached.extend(self.others_on_roll(key).into_iter().filter(|p| !handled.contains(p)));
         }
+        let rolls = match roll {
+            true => self.other_rolls(&Step { took, after, key: key.as_ref(), fields: &fields }, &together),
+            false => Vec::new(),
+        };
+        for (k, frame, ..) in &rolls {
+            reached.extend(self.members_beside(k, frame).into_iter().filter(|p| !handled.contains(p)));
+        }
         if reached.is_empty() {
             return None;
         }
         let (took, after) = (took.to_vec(), after.clone());
         let transform = move |p: &str, loaded: &PipelineSettings| {
             let step = Step { took: &took, after: &after, key: key.as_ref(), fields: &fields };
+            let theirs = || rolls.iter().find(|r| RollKey::of(p, loaded).as_ref() == Some(&r.0));
             let out = if together.iter().any(|t| t == p) {
                 step.laid(p, loaded)
             } else if step.on_roll(p, loaded) {
                 rolled(&fields, key.as_ref().expect("on the roll"), &after, loaded)
+            } else if let Some((k, _, laid, shares)) = theirs() {
+                rolled(shares, k, laid, loaded)
             } else {
                 return None;
             };
             (out != *loaded).then_some(out)
         };
         Some((reached, Box::new(transform)))
+    }
+
+    /// Each roll but the open frame's that the frames of `together` stand on, as the step lays the first of them there:
+    /// its key, that frame's path and settings, and what the roll shares of the step on it.
+    fn other_rolls(&self, step: &Step, together: &[String]) -> Vec<(RollKey, String, PipelineSettings, BTreeSet<Shared>)> {
+        let mut out: Vec<(RollKey, String, PipelineSettings, BTreeSet<Shared>)> = Vec::new();
+        for (path, held) in self.together.paths.iter().zip(&self.together.held).filter(|(p, _)| together.contains(p)) {
+            let laid = step.laid(path, held);
+            let Some(key) = RollKey::of(path, &laid).or_else(|| RollKey::of(path, held)) else { continue };
+            let fields = shared(&key, held, &laid);
+            if Some(&key) != step.key && !fields.is_empty() && out.iter().all(|r| r.0 != key) {
+                out.push((key, path.clone(), laid, fields));
+            }
+        }
+        out
     }
 }

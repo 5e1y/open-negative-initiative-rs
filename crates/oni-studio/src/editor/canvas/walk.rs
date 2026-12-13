@@ -1,32 +1,46 @@
 //! The canvas's travels, none under Reduce Motion: a walk to the next or the previous photo, the one left stepping aside
 //! the way the walk goes and fading as the one walked to comes in from the other side; and a photo opened from the
-//! gallery flying from its tile to where the canvas lays it.
+//! gallery flying from its tile to where the canvas lays it, its tile first cross-fading into its preview in place.
 
 use super::view::Shown;
 use crate::ds::motion::{self, Pace, Spring};
 use crate::ds::theme;
 use gpui::{Bounds, Pixels, Window, fill, point, size};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 /// A travel on a spring of `bounce` run whole within `pace`, from when it set off: how far it has gone, 0 to 1, a frame
-/// asked for the next step; none once `pace` has passed.
+/// asked for the next step; none once `pace` and its rest at its end have passed.
 #[derive(Clone, Copy)]
 pub struct Travel {
     spring: Spring,
     since: Instant,
     length: f64,
+    rest: f64,
 }
 
 impl Travel {
     /// A travel setting off now, none under Reduce Motion.
     pub fn start(pace: Pace, bounce: f32) -> Option<Travel> {
         let pace = pace.get();
-        (!pace.is_zero()).then(|| Travel { spring: Spring::of(pace.as_secs_f32(), bounce), since: motion::now(), length: pace.as_secs_f64() })
+        (!pace.is_zero()).then(|| Travel { spring: Spring::of(pace.as_secs_f32(), bounce), since: motion::now(), length: pace.as_secs_f64(), rest: 0.0 })
+    }
+
+    /// The same travel setting off `by` later, standing at its start until then.
+    pub fn after(self, by: Duration) -> Travel {
+        Travel { since: self.since + by, ..self }
+    }
+
+    /// The same travel standing `by` at its end before it is over.
+    pub fn resting(self, by: Duration) -> Travel {
+        Travel { rest: by.as_secs_f64(), ..self }
     }
 
     pub fn gone(&self) -> Option<f64> {
         let t = motion::now().saturating_duration_since(self.since).as_secs_f64();
-        (t < self.length).then(|| self.spring.value(t / self.length * self.spring.settled_after()))
+        if t < self.length {
+            return Some(self.spring.value(t / self.length * self.spring.settled_after()));
+        }
+        (t < self.length + self.rest).then_some(1.0)
     }
 
     /// When it lands, the dissolve waiting on its arrival.
@@ -68,17 +82,30 @@ pub(super) fn paint_left(window: &mut Window, at: Bounds<Pixels>, left: &Shown, 
     window.paint_quad(fill(at, theme::c(theme::CANVAS).opacity(gone as f32)));
 }
 
-/// A photo opened from the gallery: its tile's place in the window as it took off, and its travel, `Motion.travel` on
-/// a spring with a hair of give.
+/// A photo flying onto the canvas: the place in the window it took off from, its travel, `Motion.travel` on a spring
+/// with a hair of give, and from a gallery tile when its cross-fade began, the tile standing over it until then.
 #[derive(Clone, Copy)]
 pub struct Flight {
     pub tile: Bounds<Pixels>,
     pub travel: Travel,
+    pub crossing: Option<Instant>,
 }
 
 impl Flight {
-    pub fn from(tile: Bounds<Pixels>) -> Option<Flight> {
-        Travel::start(motion::TRAVEL, 0.1).map(|travel| Flight { tile, travel })
+    /// A flight setting off now from `at`, none under Reduce Motion.
+    pub fn from(at: Bounds<Pixels>) -> Option<Flight> {
+        Travel::start(motion::TRAVEL, 0.1).map(|travel| Flight { tile: at, travel, crossing: None })
+    }
+
+    /// A flight from the gallery's `tile`: the tile cross-fades into what flies, in its place, then it sets off.
+    pub fn from_tile(tile: Bounds<Pixels>) -> Option<Flight> {
+        let fade = motion::CROSS_FADE.get();
+        Flight::from(tile).map(|f| Flight { travel: f.travel.after(fade), crossing: Some(motion::now()), ..f })
+    }
+
+    /// How much of the tile still shows over what flies at `now`: 1 as the flight begins, 0 once the cross-fade has run.
+    pub fn tile_shown(&self, now: Instant) -> f32 {
+        self.crossing.map_or(0.0, |since| 1.0 - share(since, now, motion::CROSS_FADE.get()))
     }
 
     /// Where a picture of `aspect` stands `gone` of the way from its tile, whole in it, to `to`, and what shows of it,
@@ -90,6 +117,14 @@ impl Flight {
         let whole = Bounds { origin: point(cell.center().x - shape.width / 2.0, cell.center().y - shape.height / 2.0), size: shape };
         (between(whole, to, gone), between(whole, room, gone))
     }
+}
+
+/// The share of `pace` run at `now` from `since`, 0 to 1; all of it for a pace stilled.
+pub fn share(since: Instant, now: Instant, pace: Duration) -> f32 {
+    if pace.is_zero() {
+        return 1.0;
+    }
+    (now.saturating_duration_since(since).as_secs_f32() / pace.as_secs_f32()).min(1.0)
 }
 
 /// `gone` of the way from `a` to `b`.
@@ -108,7 +143,7 @@ mod tests {
         let tile = Bounds { origin: point(px(100.0), px(200.0)), size: size(px(160.0), px(160.0)) };
         let to = Bounds { origin: point(px(300.0), px(80.0)), size: size(px(900.0), px(600.0)) };
         let room = Bounds { origin: point(px(280.0), px(60.0)), size: size(px(940.0), px(640.0)) };
-        let flight = Flight { tile, travel: Travel { spring: Spring::of(0.42, 0.1), since: Instant::now(), length: 0.42 } };
+        let flight = Flight { tile, travel: Travel { spring: Spring::of(0.42, 0.1), since: Instant::now(), length: 0.42, rest: 0.0 }, crossing: None };
         let (start, shown) = flight.at(1.5, to, room, 0.0);
         // A 3:2 picture whole in a square tile: its width the tile's, centred on its height.
         assert_eq!((start.origin.x, start.origin.y, start.size.width, start.size.height), (px(100.0), px(200.0) + px(80.0) - px(160.0 / 1.5 / 2.0), px(160.0), px(160.0 / 1.5)));
@@ -116,6 +151,32 @@ mod tests {
         assert_eq!(flight.at(1.5, to, room, 1.0), (to, room));
         // Twin: the tile's own square, stretched, is not where the picture leaves from.
         assert_ne!(start, tile);
+    }
+
+    /// A travel set off later stands at its start until then, and one resting at its end stands there before it is over.
+    #[test]
+    fn a_travel_waits_at_its_start_and_rests_at_its_end() {
+        let travel = Travel { spring: Spring::of(0.42, 0.1), since: Instant::now(), length: 0.42, rest: 0.0 };
+        assert_eq!(travel.after(Duration::from_secs(60)).gone(), Some(0.0), "set off a minute later, it still stands at its start");
+        let over = Travel { since: Instant::now() - Duration::from_millis(500), ..travel };
+        assert_eq!(over.resting(Duration::from_secs(60)).gone(), Some(1.0), "past its pace, it rests at its end");
+        // Twin: without its rest the same travel is over.
+        assert_eq!(over.gone(), None);
+    }
+
+    /// The tile shows whole as the flight begins and is gone once the cross-fade has run; twin: a flight from no tile
+    /// shows none.
+    #[test]
+    fn a_flight_s_tile_fades_out_over_its_cross_fade() {
+        let (t0, fade) = (Instant::now(), Duration::from_millis(150));
+        assert_eq!((share(t0, t0, fade), share(t0, t0 + fade / 2, fade), share(t0, t0 + fade * 3, fade)), (0.0, 0.5, 1.0));
+        assert_eq!(share(t0 + fade, t0, fade), 0.0, "nothing run before it begins");
+        assert_eq!(share(t0, t0, Duration::ZERO), 1.0, "a pace stilled has run whole");
+        let tile = Bounds { origin: point(px(0.0), px(0.0)), size: size(px(10.0), px(10.0)) };
+        let travel = Travel { spring: Spring::of(0.42, 0.1), since: t0, length: 0.42, rest: 0.0 };
+        let crossing = Flight { tile, travel, crossing: Some(t0) };
+        assert!(crossing.tile_shown(t0) > 0.99 || motion::reduced());
+        assert_eq!(Flight { crossing: None, ..crossing }.tile_shown(t0), 0.0);
     }
 
     #[test]

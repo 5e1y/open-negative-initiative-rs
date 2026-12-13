@@ -1,6 +1,6 @@
 //! Edit Together's contact sheet on the canvas: every frame laid five to a row and rendered as one picture, which the
-//! view zooms, pans and resizes as it does a photo; each frame is decoded at a tile's side a few at once, its
-//! thumbnail standing in its tile meanwhile.
+//! view zooms, pans and resizes as it does a photo; each frame is decoded at a tile's side a few at once, its preview
+//! standing in its tile meanwhile, never its gallery thumbnail.
 
 use super::{Gpu, Job, Landed, Slot};
 use crate::ds::theme;
@@ -13,7 +13,7 @@ use oni_engine::viewport::{Rect, Viewport};
 use oni_graph::Source;
 use oni_settings::PipelineSettings;
 use std::collections::{HashMap, HashSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -53,7 +53,7 @@ pub(super) struct Sources {
     last: Arc<Mutex<Option<(u64, Job)>>>,
     counted: Option<(Vec<Frame>, usize)>,
     logo: Option<(usize, Arc<RenderImage>)>,
-    /// Each lacking frame's thumbnail on the GPU, and the frames whose thumbnail was asked, read once.
+    /// Each lacking frame's preview on the GPU, and the frames whose preview was asked, read once.
     stand_ins: Arc<Mutex<HashMap<String, Source>>>,
     stood: HashSet<String>,
     /// The frames whose source is decoded or failed and how many there are, which the load bar counts.
@@ -81,10 +81,9 @@ impl Sources {
         }
     }
 
-    /// Each lacking frame's thumbnail read and laid on the GPU off this thread, once: it stands in its tile until its
-    /// frame decodes, the gallery's tile as it shows, and each one landed asks the sheet again.
-    fn stand_in(&mut self, engine: &Shared, slot: &Arc<Slot>, support: Option<PathBuf>, lacking: &[Frame]) {
-        let Some(support) = support else { return };
+    /// Each lacking frame's preview read and laid on the GPU off this thread, once: it stands in its tile until its
+    /// frame decodes, and each one landed asks the sheet again.
+    fn stand_in(&mut self, engine: &Shared, slot: &Arc<Slot>, lacking: &[Frame]) {
         let fresh: Vec<Frame> = lacking.iter().filter(|(p, _)| self.stood.insert(p.clone())).cloned().collect();
         if fresh.is_empty() {
             return;
@@ -93,7 +92,7 @@ impl Sources {
         let (generation, at) = (self.generation.clone(), self.generation.load(Ordering::SeqCst));
         let run = move || {
             for (path, settings) in fresh {
-                let Some(picture) = thumbnail(&engine, &support, &path, &settings) else { continue };
+                let Some(picture) = previewed(&engine, &path, &settings) else { continue };
                 if generation.load(Ordering::SeqCst) != at {
                     return;
                 }
@@ -104,7 +103,7 @@ impl Sources {
         let _ = std::thread::Builder::new().name("stand-ins".into()).spawn(run);
     }
 
-    /// The thumbnail standing in for `path`'s tile, while its frame decodes.
+    /// The preview standing in for `path`'s tile, while its frame decodes.
     fn stood_in(&self, path: &str) -> Option<Source> {
         self.stand_ins.lock().ok()?.get(path).cloned()
     }
@@ -188,11 +187,9 @@ fn ask_again(slot: &Slot, last: &Mutex<Option<(u64, Job)>>) {
     }
 }
 
-/// `path`'s thumbnail as the gallery keeps it while it depicts the frame on `settings`, linear on the working primaries
-/// and laid on the GPU.
-fn thumbnail(engine: &Shared, support: &Path, path: &str, settings: &PipelineSettings) -> Option<Source> {
-    let fingerprint = oni_library::relink::fingerprint(Path::new(path))?;
-    let (rgba, width, height) = oni_engine::thumbnails::load_current(support, &fingerprint, settings, Screen::Srgb)?;
+/// `path`'s preview framed as `settings` frame it, a tile's side long, linear on the working primaries and laid on the GPU.
+fn previewed(engine: &Shared, path: &str, settings: &PipelineSettings) -> Option<Source> {
+    let (rgba, width, height) = oni_engine::preview::preview(Path::new(path), TILE, Screen::Srgb, &settings.geometry)?;
     let mut pixels: Vec<[f32; 4]> = rgba.chunks_exact(4).map(|p| [p[0], p[1], p[2], p[3]].map(|v| f32::from(v) / 255.0)).collect();
     oni_colour::source::Source::of(None, None, false).linearise(&mut pixels, false);
     engine.upload(&Linear { width, height, pixels }).ok()
@@ -248,11 +245,10 @@ impl Gpu {
         let unheld: Vec<Frame> = together.frames.iter().zip(&held).filter(|(_, n)| n.is_none()).map(|(f, _)| f.clone()).collect();
         let (loaded, lacking) = settled(&together.frames, &held.iter().map(Option::is_some).collect::<Vec<_>>(), &failed);
         *self.sheet.loaded.lock().map_err(|e| e.to_string())? = loaded;
-        let support = self.engine.lock()?.support.clone();
-        self.sheet.stand_in(&self.engine, slot, support, &unheld);
+        self.sheet.stand_in(&self.engine, slot, &unheld);
         self.sheet.decode(&self.engine, slot, lacking);
         let stood: Vec<Option<Source>> = together.frames.iter().zip(&held).map(|((p, _), n)| n.is_none().then(|| self.sheet.stood_in(p)).flatten()).collect();
-        // Each frame as framed, its crop and its quarter turns, else its thumbnail's proportions, else a 3:2 place.
+        // Each frame as framed, its crop and its quarter turns, else its preview's proportions, else a 3:2 place.
         let proportions: Vec<(f64, f64)> = together.frames.iter().zip(held.iter().zip(&stood)).map(|((_, s), tile)| match tile {
             (Some(n), _) => oni_engine::export::cropped_size(n.full(), s),
             (None, Some(t)) => (f64::from(t.extent().w), f64::from(t.extent().h)),
@@ -261,7 +257,7 @@ impl Gpu {
         let sheet = laid(&proportions);
         let size = (f64::from(job.size.0), f64::from(job.size.1));
         let Framed { scale, shows, window, placed } = framed(&sheet, job.viewport, size);
-        // A frame decoded draws on its settings, a thumbnail stands in for one still decoding, scaled alone.
+        // A frame decoded draws on its settings, a preview stands in for one still decoding, scaled alone.
         let (cells, after): (Vec<usize>, Vec<Laid>) = (0..held.len())
             .filter(|&i| shows[i])
             .filter_map(|i| match (&held[i], &stood[i]) {

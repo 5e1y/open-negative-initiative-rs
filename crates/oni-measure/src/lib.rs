@@ -6,7 +6,6 @@
 
 pub mod auto_levels;
 pub mod blocks;
-pub mod choice;
 pub mod dust;
 pub mod ffcc;
 pub mod filter_balance;

@@ -276,7 +276,12 @@ impl Studio {
             .child(self.tool_key("crop", "crop", Tab::Crop, fold, cx))
             .child(self.tool_key("dedust", "bandage", Tab::Dedust, fold, cx))
             .child(self.compare_key(fold, cx));
-        let copy = bar_key("copy", "copy", word(fold, tr("Copy")), self.live(!self.paths.is_empty()), false).told(chord(tr("Copy Settings ({})"), &format!("{}C", keys().command)));
+        // A copy reads one photo's settings: several shown together leave it nothing to read.
+        let one = self.reach().len() == 1;
+        let copy = bar_key("copy", "copy", word(fold, tr("Copy")), self.live(one), false).told(match one {
+            true => chord(tr("Copy Settings ({})"), &format!("{}C", keys().command)),
+            false => tr("Select one photo to copy its settings").to_string(),
+        });
         let paste = bar_key("paste", "paste", word(fold, tr("Paste")), pastes, false).told(self.paste_help());
         let all = bar_key("paste-all", "film-roll", word(fold, tr("Paste All")), pastes, false).told(self.paste_all_help());
         let looks = group()

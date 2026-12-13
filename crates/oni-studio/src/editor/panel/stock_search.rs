@@ -167,12 +167,12 @@ impl Studio {
         }
     }
 
-    /// A line picked: a roll's stock handed on, a parameter's choice written as one step unless it is the one in use;
-    /// the menu closed.
+    /// A line picked: a roll's stock handed on, a parameter's choice taken as one step on every photo shown, which a
+    /// photo already on it lets pass; the menu closed.
     pub(crate) fn pick_line(&mut self, picks: Picks, key: Option<&'static str>, cx: &mut Context<Self>) {
         match (picks, key) {
             (Picks::Stock(pick), Some(id)) => pick(self, id, cx),
-            (Picks::Param(id), key) if choice_of(id).is_some_and(|c| (c.chosen)(self.settings()) != key) => self.choose(id, key, cx),
+            (Picks::Param(id), key) => self.choose(id, key, cx),
             _ => {}
         }
         self.close_stocks(cx);

@@ -14,8 +14,8 @@
 //! <scanner|camera|passes|shift|on|off|take>` (Prepare's Digitised with and Flat-field), `preset-save` (Save a Preset's sheet), `preset
 //! <i>`, `preset-hover <i or none>`, `prepare <negative|positive|bw|digital>`, `shot <png>`, `quit`.
 //! `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`. `compare`
-//! turns Compare Before/After on and off, `split <fraction>` lays its split. `balance <choice> <0 Each|1
-//! Average>` balances the selection the editor opened from, unasked; `auto <id>` presses an automation's key on the
+//! turns Compare Before/After on and off, `split <fraction>` lays its split. `balance <choice>` presses a
+//! balance segment on the photos a gesture reaches, several taking one mean balance; `auto <id>` presses an automation's key on the
 //! open photo, `balance.neutral` or `lighting.auto-white`; `slow-drive <ms>` holds every file written that long, 0 none. `flat-apply` writes the open photo's
 //! flat-field on the rest of the selection. `history-column` shows or hides the history column, `pin` keeps the
 //! state shown as a version or forgets the one it stands on, `step <i> [add]` presses the column's i-th edit
@@ -145,7 +145,7 @@ pub enum Step {
     EditKey(usize, bool),
     VersionKey(usize, bool),
     FlatApply,
-    Balance(String, usize),
+    Balance(String),
     Auto(String),
     Split(f32),
     Setting(String, usize),
@@ -291,7 +291,7 @@ fn read(text: &str) -> Option<Step> {
         ["version", i, rest @ ..] => Some(Step::VersionKey(i.parse().ok()?, rest == ["add"])),
         ["flat-apply"] => Some(Step::FlatApply),
         ["auto", id] => Some(Step::Auto(id.to_string())),
-        ["balance", auto, strategy] => Some(Step::Balance(auto.to_string(), strategy.parse().ok()?)),
+        ["balance", auto] => Some(Step::Balance(auto.to_string())),
         ["split", f] => f.parse().ok().map(Step::Split),
         ["settings"] => Some(Step::Settings),
         ["setting", name, i] => Some(Step::Setting(name.to_string(), i.parse().ok()?)),

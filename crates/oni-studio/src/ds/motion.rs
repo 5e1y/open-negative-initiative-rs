@@ -62,8 +62,10 @@ pub const PANE: Pace = stilled(220);
 pub const GRAB: Pace = kept(220);
 /// A progress bar reaching each new fraction, on `EASE_OUT`.
 pub const PROGRESS: Pace = stilled(240);
-/// A photo's render dissolving in over the JPEG that stood for it.
+/// A photo's render dissolving in over the preview that stood for it.
 pub const DISSOLVE_IN: Pace = stilled(240);
+/// A gallery tile and the photo's own picture trading places in the tile, as a flight sets off from it or lands in it.
+pub const CROSS_FADE: Pace = stilled(150);
 /// A slider's value arriving from elsewhere.
 pub const SETTLE: Pace = kept(380);
 /// A part of the window travelling to its new place, a block folding, on `WEIGHTED`.

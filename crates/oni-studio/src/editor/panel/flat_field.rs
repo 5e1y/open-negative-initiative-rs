@@ -6,11 +6,12 @@ use crate::ds::theme::{self, px};
 use crate::ds::{self, tip::Told};
 use crate::studio::Studio;
 use gpui::{AnyElement, Context, Div, IntoElement, PathPromptOptions, SharedString, Window, div, prelude::*};
-use oni_core::Command;
+use oni_core::{Command, Each};
 use oni_engine::flat_fields;
 use oni_engine::masks::{self, MaskLine};
 use oni_i18n::tr;
 use oni_params::Tab;
+use oni_settings::PipelineSettings;
 use oni_settings::frame::{FlatField, FlatFieldMask};
 use std::path::{Path, PathBuf};
 
@@ -22,10 +23,10 @@ pub enum Onto {
 }
 
 impl Studio {
-    pub(crate) fn lay_photo_flat(&mut self, flat: FlatField, cx: &mut Context<Self>) {
-        let mut next = self.settings().clone();
-        next.flat_field = flat;
-        self.command(Command::Write(Box::new(next)), cx);
+    /// `edit` laid on the flat-field of every photo shown, each from its own.
+    pub(crate) fn lay_photo_flat(&mut self, edit: impl Fn(&FlatField) -> FlatField + Send + Sync + 'static, cx: &mut Context<Self>) {
+        let each = Each::new(move |_, s| PipelineSettings { flat_field: edit(&s.flat_field), ..s.clone() });
+        self.command(Command::Each(each), cx);
     }
 
     /// The flat-field the mask's picker shows: the roll's while Prepare's column holds it, else the open photo's.
@@ -41,7 +42,7 @@ impl Studio {
     /// A mask chosen in its menu, on what its picker shows.
     pub fn mask_chosen(&mut self, line: MaskLine, cx: &mut Context<Self>) {
         match self.editing {
-            true => self.lay_photo_flat(masks::chose(&self.settings().flat_field, line), cx),
+            true => self.lay_photo_flat(move |f| masks::chose(f, line.clone()), cx),
             false => self.lay_flat(masks::chose(&self.flat(), line), cx),
         }
     }
@@ -68,7 +69,7 @@ impl Studio {
                 (this.prepare.digitised.taking, this.prepare.digitised.loading) = (false, false);
                 match (read, onto) {
                     (Ok(entry), Onto::Photo(path)) if this.path() == path => {
-                        this.lay_photo_flat(masks::chose(&this.settings().flat_field, MaskLine::Custom(entry.id)), cx)
+                        this.lay_photo_flat(move |f| masks::chose(f, MaskLine::Custom(entry.id.clone())), cx)
                     }
                     (Ok(_), Onto::Photo(_)) => {}
                     (Ok(entry), Onto::Roll(frame)) => {
@@ -159,8 +160,7 @@ impl Studio {
         let d = &self.prepare.digitised;
         let flat = self.settings().flat_field.clone();
         let on = flat.mask != FlatFieldMask::None;
-        let toggled = flat.clone();
-        let switch = ds::switch("photo-flat-on", tr("Flat-field"), on).on_click(cx.listener(move |this, _e, _w, cx| this.lay_photo_flat(masks::toggled(&toggled, !on), cx)));
+        let switch = ds::switch("photo-flat-on", tr("Flat-field"), on).on_click(cx.listener(move |this, _e, _w, cx| this.lay_photo_flat(move |f| masks::toggled(f, !on), cx)));
         let words = if d.photo_options { tr("Hide Amount and Colour") } else { tr("Show Amount and Colour") };
         let options = ds::mini("photo-flat-options", Some("sliders-horizontal"), None, true).told(words).on_click(cx.listener(|this, _e, _w, cx| {
             this.prepare.digitised.photo_options = !this.prepare.digitised.photo_options;
@@ -226,7 +226,10 @@ impl Studio {
     pub fn photo_flat(&mut self, what: &str, cx: &mut Context<Self>) {
         let path = self.path().to_string();
         match what {
-            "on" | "off" => self.lay_photo_flat(masks::toggled(&self.settings().flat_field, what == "on"), cx),
+            "on" | "off" => {
+                let on = what == "on";
+                self.lay_photo_flat(move |f| masks::toggled(f, on), cx)
+            }
             "options" => self.prepare.digitised.photo_options = !self.prepare.digitised.photo_options,
             "take" => self.read_mask(PathBuf::from(&path), Onto::Photo(path), cx),
             file => self.read_mask(Path::new(file).to_path_buf(), Onto::Photo(path), cx),

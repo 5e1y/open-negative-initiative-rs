@@ -3,6 +3,7 @@
 
 use crate::heif;
 use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader, Limits, Rgba32FImage, codecs::tiff::TiffDecoder, imageops::FilterType};
+use image::imageops::thumbnail;
 use std::path::Path;
 
 pub struct Encoded {
@@ -34,6 +35,36 @@ pub fn read(path: &Path, longest_side: Option<f64>) -> Option<Encoded> {
 const ALLOWED: u64 = 4 << 30;
 
 fn read_within(path: &Path, longest_side: Option<f64>, allowed: u64) -> Option<Encoded> {
+    let (image, icc, grey) = decoded(path, allowed)?;
+    // In floats before any resampling: an 8-bit reduction would quantise what Core Image reads in floats.
+    Some(encoded(image.to_rgba32f(), longest_side, icc, grey))
+}
+
+/// The file read no longer than `longest_side` for a glance, boxed on its own samples before any float, as a picture
+/// shown in 8 bits allows: the frame is never held in floats, a 20 Mpx scan's 320 MB.
+pub fn read_small(path: &Path, longest_side: f64) -> Option<Encoded> {
+    if heif::claims(path) {
+        return heif::read(path, Some(longest_side));
+    }
+    let (image, icc, grey) = decoded(path, ALLOWED)?;
+    let full = (image.width() as usize, image.height() as usize);
+    let scale = (longest_side / full.0.max(full.1) as f64).min(1.0);
+    let (w, h) = (((full.0 as f64 * scale).round() as u32).max(1), ((full.1 as f64 * scale).round() as u32).max(1));
+    let small = match image {
+        _ if scale >= 1.0 => image,
+        DynamicImage::ImageRgb8(b) => DynamicImage::ImageRgb8(thumbnail(&b, w, h)),
+        DynamicImage::ImageRgba8(b) => DynamicImage::ImageRgba8(thumbnail(&b, w, h)),
+        DynamicImage::ImageLuma8(b) => DynamicImage::ImageLuma8(thumbnail(&b, w, h)),
+        DynamicImage::ImageRgb16(b) => DynamicImage::ImageRgb16(thumbnail(&b, w, h)),
+        DynamicImage::ImageRgba16(b) => DynamicImage::ImageRgba16(thumbnail(&b, w, h)),
+        DynamicImage::ImageLuma16(b) => DynamicImage::ImageLuma16(thumbnail(&b, w, h)),
+        other => DynamicImage::ImageRgba16(thumbnail(&other.to_rgba16(), w, h)),
+    };
+    Some(Encoded { full, ..encoded(small.to_rgba32f(), None, icc, grey) })
+}
+
+/// The file decoded upright, its profile and whether it holds one grey channel, allocating at most `allowed` bytes.
+fn decoded(path: &Path, allowed: u64) -> Option<(DynamicImage, Option<Vec<u8>>, bool)> {
     let mut reader = ImageReader::open(path).ok()?.with_guessed_format().ok()?;
     let mut limits = Limits::default();
     limits.max_alloc = Some(allowed);
@@ -50,8 +81,7 @@ fn read_within(path: &Path, longest_side: Option<f64>, allowed: u64) -> Option<E
     if let Some(o) = orientation {
         image.apply_orientation(o);
     }
-    // In floats before any resampling: an 8-bit reduction would quantise what Core Image reads in floats.
-    Some(encoded(image.to_rgba32f(), longest_side, icc, grey))
+    Some((image, icc, grey))
 }
 
 /// The upright picture reduced to `longest_side` when given, never past its own size.
@@ -127,6 +157,22 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// Two flat halves boxed to one pixel each: each the half's own code, the file's size kept as its full size.
+    #[test]
+    fn a_glance_boxes_the_file_on_its_own_samples_to_the_side_asked() {
+        let dir = std::env::temp_dir().join(format!("oni-plain-glance-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("halves.png");
+        image::RgbImage::from_fn(40, 20, |x, _| image::Rgb(if x < 20 { [10, 20, 30] } else { [200, 100, 50] })).save(&path).unwrap();
+        let small = read_small(&path, 2.0).unwrap();
+        assert_eq!((small.width, small.height, small.full), (2, 1, (40, 20)));
+        let codes: Vec<[u8; 3]> = small.pixels.iter().map(|p| [0, 1, 2].map(|c| (p[c] * 255.0).round() as u8)).collect();
+        assert_eq!(codes, [[10, 20, 30], [200, 100, 50]]);
+        // Twin: a side past the file's own size leaves it whole, never enlarged.
+        assert_eq!(read_small(&path, 400.0).unwrap().width, 40);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     /// An uncompressed 16-bit RGB TIFF in one strip, as an editor may write a large scan.
     fn one_strip(path: &Path, w: u32, h: u32) {
         let data_len = w * h * 6;
@@ -155,6 +201,8 @@ mod tests {
         one_strip(&path, 600, 400);
         let read = read(&path, Some(300.0)).expect("the scan reads");
         assert_eq!((read.width, read.height, read.full), (300, 200, (600, 400)));
+        let glance = read_small(&path, 300.0).expect("and reads small");
+        assert_eq!((glance.width, glance.height, glance.full), (300, 200, (600, 400)));
         // Twin: the same file under a limit as near its size as 512 MB is to a 45 Mpx scan is refused.
         assert!(read_within(&path, Some(300.0), 2_000_000).is_none());
         let _ = std::fs::remove_dir_all(&dir);

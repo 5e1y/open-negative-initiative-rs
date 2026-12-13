@@ -14,7 +14,6 @@ pub struct Ask {
     pub message: String,
     pub cancel: Option<String>,
     pub keys: Vec<(String, Role)>,
-    pub wide: bool,
     answer: Option<Answer>,
     /// The keys taken from a field behind the sheet, once, so its Return and typing reach the sheet.
     held: bool,
@@ -22,7 +21,7 @@ pub struct Ask {
 
 impl Ask {
     fn new(title: impl Into<String>, message: impl Into<String>, cancel: Option<String>, keys: Vec<(String, Role)>) -> Ask {
-        Ask { title: title.into(), message: message.into(), cancel, keys, wide: false, answer: None, held: false }
+        Ask { title: title.into(), message: message.into(), cancel, keys, answer: None, held: false }
     }
 
     /// Cancel, then the one key that goes ahead, a confirm or a destructive one.
@@ -33,12 +32,6 @@ impl Ask {
     /// What a gesture tells once it is over, closed by its one OK.
     pub fn advice(title: impl Into<String>, message: impl Into<String>) -> Ask {
         Ask::new(title, message, None, vec![(tr("OK").into(), Role::Confirm)])
-    }
-
-    /// Cancel, then one option per way of going ahead, on a wide card: no choice is made by Return.
-    pub fn choice(title: impl Into<String>, message: impl Into<String>, keys: &[&str]) -> Ask {
-        let keys = keys.iter().map(|k| (k.to_string(), Role::Option)).collect();
-        Ask { wide: true, ..Ask::new(title, message, Some(tr("Cancel").into()), keys) }
     }
 
     /// Quitting's question: the key going ahead first, Cancel last as the default, so a stray Return discards nothing.
@@ -85,7 +78,7 @@ impl Studio {
         }
         // A name the log masks is shown bare.
         let (title, message) = (oni_i18n::spoken(&a.title), oni_i18n::spoken(&a.message));
-        let q = ask::Question { title: &title, message: &message, cancel: a.cancel.as_deref(), keys: &a.keys, wide: a.wide };
+        let q = ask::Question { title: &title, message: &message, cancel: a.cancel.as_deref(), keys: &a.keys };
         let me = cx.entity().downgrade();
         let answered: ask::Answered = std::rc::Rc::new(move |at, _w, cx| drop(me.update(cx, |s, cx| s.answer(at, cx))));
         Some(ask::sheet(&q, answered).into_any_element())

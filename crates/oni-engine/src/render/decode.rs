@@ -261,6 +261,11 @@ pub fn laid(pass: &Linear, fit: &oni_settings::frame::Fit, w: usize, h: usize, c
 /// so; a file naming no matrix is in the working space already. `full` 0 reads the decode's width.
 pub(crate) fn linear_scan(path: &Path, side: Option<f64>, reading: Reading, full: usize) -> Result<Decoded, String> {
     let _slot = place()?;
+    scanned(path, side, reading, full)
+}
+
+/// `linear_scan` outside the decodes' places.
+fn scanned(path: &Path, side: Option<f64>, reading: Reading, full: usize) -> Result<Decoded, String> {
     let mut d = oni_decode::container::linear(path, side).ok_or(tr("its samples are unreadable"))?;
     if reading.primaries_converted {
         let (matrix, illuminant) = oni_decode::container::calibration(path).ok_or(tr("its container is unreadable"))?;
@@ -278,13 +283,28 @@ pub(crate) fn linear_scan(path: &Path, side: Option<f64>, reading: Reading, full
 /// `plainLinear`: the file's curve undone in its profile, else the chosen encoding, else sRGB.
 pub fn plain(path: &Path, side: Option<f64>, reading: Reading) -> Result<Decoded, String> {
     let _slot = place()?;
-    let mut e = oni_decode::plain::read(path, side).ok_or(tr("no image reader takes it"))?;
+    let e = oni_decode::plain::read(path, side).ok_or(tr("no image reader takes it"))?;
+    Ok(linearised(path, e, &reading))
+}
+
+/// A file other than a RAW read no longer than `side` for a glance, as it holds itself and outside the decodes'
+/// places, so the canvas shows it while the photo's own decode runs; none for a RAW, whose glance is its JPEG.
+pub(crate) fn glance(path: &Path, side: f64) -> Option<Decoded> {
+    match oni_decode::route(path) {
+        oni_decode::Branch::Mosaic => None,
+        oni_decode::Branch::LinearRgb => scanned(path, Some(side), Reading::default(), oni_decode::container::pixel_size(path)?.0).ok(),
+        oni_decode::Branch::Plain => Some(linearised(path, oni_decode::plain::read_small(path, side)?, &Reading::default())),
+    }
+}
+
+/// A plain file's codes undone in its profile, else the encoding `reading` chooses, else sRGB.
+fn linearised(path: &Path, mut e: oni_decode::plain::Encoded, reading: &Reading) -> Decoded {
     if e.gain_map {
         crate::timing::line(&format!("{}: its HDR gain map left aside, its SDR picture read", crate::anonymity::token(&path.to_string_lossy())));
     }
     oni_colour::source::Source::of(e.icc.as_deref(), reading.source_encoding, e.grey).linearise(&mut e.pixels, !reading.primaries_converted);
     let undeclared = e.icc.is_none().then_some(e.grey);
-    Ok(Decoded { linear: Linear { width: e.width, height: e.height, pixels: e.pixels }, full_width: e.full.0 as f64, undeclared, seed: seed(path) })
+    Decoded { linear: Linear { width: e.width, height: e.height, pixels: e.pixels }, full_width: e.full.0 as f64, undeclared, seed: seed(path) }
 }
 
 #[cfg(test)]

@@ -29,11 +29,11 @@ impl Studio {
         })
     }
 
-    /// The gains under which a grey proofs grey on the paper, read off its profile alone, written in one step.
+    /// The gains under which a grey proofs grey on the paper, read off its profile alone, written in one step on every
+    /// photo shown.
     fn auto_proof(&mut self, cx: &mut Context<Self>) {
         let Some(found) = self.proof_paper().and_then(|p| oni_colour::paper::automatic(&p)) else { return };
-        let mut next = self.settings().clone();
-        next.paper_correction = found;
-        self.command(oni_core::Command::Write(Box::new(next)), cx);
+        let each = oni_core::Each::new(move |_, s| oni_settings::PipelineSettings { paper_correction: found, ..s.clone() });
+        self.command(oni_core::Command::Each(each), cx);
     }
 }

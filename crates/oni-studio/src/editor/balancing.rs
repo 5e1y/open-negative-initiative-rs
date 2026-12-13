@@ -1,12 +1,10 @@
-//! Auto White Balance over the selection the editor opened from: Each or Average asked in the app's words, every photo
-//! read off the interface thread, then laid as one step, the photos other than the open one rewritten off it too.
+//! Auto White Balance over several photos: every photo read off the interface thread, the mean of their balances laid on
+//! all as one step, the photos other than the open one rewritten off it too.
 
-use crate::app::asking::Ask;
 use crate::studio::Studio;
-use gpui::{Context, Window};
+use gpui::Context;
 use oni_core::balance::{Auto, Outcome, Strategy};
 use oni_i18n::tr;
-use oni_measure::choice;
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -27,40 +25,17 @@ impl Studio {
     /// What a balance press reaches, told under its keys before the press; none while it reaches the open photo alone.
     pub fn balance_reach(&self) -> Option<String> {
         let count = self.reach().len();
-        choice::asks_choice(count).then(|| tr!("Acts on {count} photos.", count = count))
+        (count > 1).then(|| tr!("Acts on {count} photos.", count = count))
     }
 
-    /// A balance segment pressed with several photos selected, Each or Average asked; false leaves the press to the
-    /// open photo alone. Original reads nothing and lays at once.
-    pub fn balance_several(&mut self, id: &str, _window: &mut Window, cx: &mut Context<Self>) -> bool {
+    /// A balance segment pressed with several photos reached: one balance, the mean of their readings, laid on every
+    /// one, unasked; Original reads nothing and rests each on its own. False leaves the press to the open photo alone.
+    pub fn balance_several(&mut self, id: &str, cx: &mut Context<Self>) -> bool {
         let (Some(auto), targets) = (auto_of(id), self.reach()) else { return false };
-        if !choice::asks_choice(targets.len()) {
+        if targets.len() < 2 {
             return false;
         }
-        if auto == Auto::Original {
-            self.run_balance(targets, Strategy::Each, auto, cx);
-            return true;
-        }
-        // A contact sheet is one look across its frames: they take the mean of their balances, unasked.
-        if self.together() {
-            self.run_balance(targets, Strategy::Average, auto, cx);
-            return true;
-        }
-        let count = targets.len();
-        let title = tr!("Auto White Balance on {count} photos", count = count);
-        let detail = tr!(
-            "Balance Each corrects the colour of all {count} photos, each for itself: right when the light changed between frames.\n\n\
-             Average balances all {count}, then gives every one the mean of their corrections: right on a series shot in one light, \
-             which should match.\n\n\u{2318}Z only takes back the photo that is open; the others keep their new balance. The crop is never touched.",
-            count = count
-        );
-        let (each, average) = (tr!("Balance Each of the {count}", count = count), tr!("Average the {count} Balances", count = count));
-        let asked = Ask::choice(title, detail, &[each.as_str(), average.as_str()]);
-        self.ask(asked, move |this, at, cx| {
-            if let Some(&strategy) = at.and_then(|i| choice::STRATEGIES.get(i)) {
-                this.run_balance(targets, strategy, auto, cx);
-            }
-        }, cx);
+        self.run_balance(targets, strategy(auto), auto, cx);
         true
     }
 
@@ -150,11 +125,19 @@ fn found(targets: &[String], (open, live): &(String, oni_settings::PipelineSetti
     targets.iter().filter_map(counted).collect()
 }
 
+/// How a press of `auto` on several photos lays: Original rests each on its own, every reading one mean balance.
+fn strategy(auto: Auto) -> Strategy {
+    if auto == Auto::Original { Strategy::Each } else { Strategy::Average }
+}
+
 impl Studio {
-    /// The press on `auto` over the selection, the strategy at `strategy` in Each, Average, unasked, for the scripts.
-    pub fn balance_unasked(&mut self, auto: &str, strategy: usize, cx: &mut Context<Self>) {
-        let (Some(auto), Some(&strategy)) = (auto_of(&format!("balance.{auto}")), choice::STRATEGIES.get(strategy)) else { return };
-        let targets = self.reach();
-        self.run_balance(targets, strategy, auto, cx);
+    /// The press on `auto` over the photos a gesture reaches, for the scripts.
+    pub fn balance_unasked(&mut self, auto: &str, cx: &mut Context<Self>) {
+        let id = format!("balance.{auto}");
+        let Some(auto) = auto_of(&id) else { return };
+        if !self.balance_several(&id, cx) {
+            let targets = self.reach();
+            self.run_balance(targets, Strategy::Each, auto, cx);
+        }
     }
 }

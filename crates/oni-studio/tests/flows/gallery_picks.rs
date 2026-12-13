@@ -150,10 +150,17 @@ fn leaving_the_editor_flies_the_photo_back_into_its_tile() {
     // The flight is read as it leaves, so a busy machine's slow frames cannot land it first.
     let steps = ["wait 3000", "select 1", "edit", "until shown 30000", "wait 600", "state editing", "back", "state flying", "wait 1500", "state landed"];
     common::run(&root, &steps, &[]);
-    assert_eq!(root.state("flying")["homing"], 1, "the photo left flies into its own tile: {}", root.said());
+    let flying = root.state("flying");
+    assert_eq!((&flying["homing"], &flying["homing_picture"]), (&serde_json::json!(1), &serde_json::json!("render")), "the photo left flies into its own tile: {}", root.said());
     assert!(root.state("landed")["homing"].is_null(), "and lands, its tile drawn again");
     // Twin: nothing flies while the editor stands.
     assert!(root.state("editing")["homing"].is_null());
+
+    // Left before its render lands, the photo flies home on the preview the canvas shows.
+    let early = Root::new("homing-preview");
+    common::roll(&early, &["A.tif", "B.tif", "C.tif"]);
+    common::run(&early, &["wait 3000", "click tile-1 0.5 0.5", "wait 800", "edit", "back", "state flying"], &[]);
+    assert_eq!(early.state("flying")["homing_picture"], "preview", "{}", early.said());
 }
 
 /// A render landed while the photo flew from its tile is painted once the flight lands, though nothing lands after it.
@@ -162,13 +169,14 @@ fn a_render_landed_under_the_flight_from_its_tile_is_painted_once_it_lands() {
     let root = Root::new("flight-paint");
     common::roll(&root, &["A.tif"]);
     let records = root.state_file("records").with_extension("jsonl");
-    // Opened again, its negative kept on the GPU, the photo's render lands within the flight's 420 ms.
+    // Opened again, its negative kept on the GPU, the photo's render lands within the flight: 150 ms of cross-fade from
+    // its tile, then 420 ms of travel.
     let steps = ["wait 2000", "edit", "until shown 30000", "wait 800", "back", "wait 1500", "edit", "wait 1500"];
     common::run(&root, &steps, &[("ONI_STUDIO_RECORDS", &records.to_string_lossy())]);
     let lines: Vec<Value> = std::fs::read_to_string(&records).unwrap_or_default().lines().filter_map(|l| serde_json::from_str(l).ok()).collect();
     let t = |r: &Value| r["t"].as_u64().unwrap_or_default();
     let opened = lines.iter().find(|r| r["kind"] == "step" && r["seq"] == 6).map(t).expect("opened again");
-    let lands = opened + 420_000_000;
+    let lands = opened + 570_000_000;
     let last = lines.iter().rfind(|r| r["kind"] == "landed" && t(r) > opened).expect("a render landed");
     assert!(t(last) < lands, "the last render landed under the flight, {} ms in", (t(last) - opened) / 1_000_000);
     let frames: Vec<u64> = lines.iter().filter(|r| r["kind"] == "frame" && r["seq"] == last["seq"]).map(t).collect();

@@ -4,6 +4,7 @@
 use crate::readout::{Axis, Readout};
 use crate::rest::Rest;
 use oni_core::knob::Knob;
+use oni_core::{Command, Each};
 use oni_settings::PipelineSettings;
 
 /// The control a parameter is set with.
@@ -21,6 +22,14 @@ pub struct Switch {
     pub on: fn(&PipelineSettings) -> bool,
     pub set: fn(&PipelineSettings, bool) -> PipelineSettings,
     pub rest: fn(&PipelineSettings) -> bool,
+}
+
+impl Switch {
+    /// The switch turned `on` on every frame it reaches, each keeping its own other values.
+    pub fn turned(&self, on: bool) -> Command {
+        let set = self.set;
+        Command::Each(Each::new(move |_, s| set(s, on)))
+    }
 }
 
 /// The plot a drawn control is laid on.
@@ -257,6 +266,14 @@ pub struct Choice {
     pub chosen: fn(&PipelineSettings) -> Option<&'static str>,
     /// The photo on the option keyed `key`.
     pub choose: fn(&PipelineSettings, Option<&str>) -> PipelineSettings,
+}
+
+impl Choice {
+    /// The option keyed `key` taken on every frame it reaches, each on its own settings, its other values kept.
+    pub fn taken(&self, key: Option<&str>) -> Command {
+        let (choose, key) = (self.choose, key.map(str::to_string));
+        Command::Each(Each::new(move |_, s| choose(s, key.as_deref())))
+    }
 }
 
 /// One option: its key, none for the option that lays nothing, its name and the group it is listed under.

@@ -9,9 +9,8 @@ use gpui::{
 };
 use std::rc::Rc;
 
-/// A question's card, as wide as a short message reads; a choice whose keys say more takes a sheet's width.
+/// A question's card, as wide as a short message reads.
 const WIDTH: f32 = 360.0;
-const WIDE: f32 = theme::SHEET_WIDTH;
 
 /// What a key of a question does: the confirm is Return's and tinted, a destructive key red and deaf to Return, an
 /// option neutral and deaf to Return, so no choice is made by reflex.
@@ -28,7 +27,6 @@ pub struct Question<'a> {
     pub message: &'a str,
     pub cancel: Option<&'a str>,
     pub keys: &'a [(String, Role)],
-    pub wide: bool,
 }
 
 /// The key Return presses: the confirm, none where no key confirms.
@@ -57,7 +55,7 @@ pub fn sheet(q: &Question, answered: Answered) -> Stateful<Div> {
     let foot = div().flex().items_center().gap(px(theme::SPACE_SM)).children(cancel).child(div().flex_1()).children(keys);
     let title = div().text_size(px(theme::TITLE_SIZE)).line_height(px(theme::TITLE_LINE)).font_weight(FontWeight::SEMIBOLD).text_color(c(theme::TEXT));
     let message = (!q.message.is_empty()).then(|| crate::ds::note(q.message.to_string(), false));
-    let card = crate::ds::outward(theme::PANEL, theme::radius_card(), 1.0).id("ask-card").w(px(if q.wide { WIDE } else { WIDTH })).max_h_full();
+    let card = crate::ds::outward(theme::PANEL, theme::radius_card(), 1.0).id("ask-card").w(px(WIDTH)).max_h_full();
     let card = card.flex().flex_col().gap(px(theme::SPACE_MD)).p(px(theme::SPACE_LG)).child(title.child(q.title.to_string()));
     crate::ds::veil("ask-veil", card.children(message).child(foot))
 }

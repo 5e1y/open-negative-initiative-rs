@@ -36,7 +36,7 @@ impl Studio {
         let at = f32::from(e.position.x - b.origin.x) / width();
         let Some(grip) = levels::caught(s, channel, at, GRAB / width()) else { return };
         if e.click_count >= 2 {
-            return self.command(levels::rested(s, channel, grip), cx);
+            return self.command(levels::rested(channel, grip), cx);
         }
         let held = Held { grip, start: levels::place(s, channel, grip), from: f32::from(e.position.x), fine: e.modifiers.alt };
         self.store.hold();
@@ -87,7 +87,7 @@ impl Studio {
         let (s, channel) = (self.settings(), CHANNELS[tab.min(2)]);
         match at {
             Some(at) => self.levels_lay(&levels::moved(s, channel, grip, at), cx),
-            None => self.command(levels::rested(s, channel, grip), cx),
+            None => self.command(levels::rested(channel, grip), cx),
         }
     }
 

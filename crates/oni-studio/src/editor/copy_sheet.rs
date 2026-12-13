@@ -27,16 +27,16 @@ pub struct Copying {
 
 impl Studio {
     /// The photo a copy reads: the sheet's while it stands, else a tree row's menu's, else the open one, else the one
-    /// photo the gallery selects; none with no single photo.
+    /// photo the gallery selects; none while a gesture reaches several, whose settings no one photo holds.
     fn copy_source(&self) -> Option<Option<String>> {
         if self.editor.copying.rows.is_some() {
             return Some(self.editor.copying.from.clone());
         }
-        match (self.scope.as_ref().and_then(|s| s.first()), self.editing, self.selected.len()) {
+        match (self.scope.as_ref().and_then(|s| s.first()), self.editing, self.reach().len()) {
+            (_, _, n) if n != 1 => None,
             (Some(row), _, _) => Some(Some(row.clone())),
             (None, true, _) => Some(None),
-            (None, false, 1) => Some(Some(self.path().to_string())),
-            _ => None,
+            (None, false, _) => Some(Some(self.path().to_string())),
         }
     }
 

@@ -22,6 +22,7 @@ pub use rest::Rest;
 pub use stage::Stage;
 
 use oni_core::auto::Modes;
+use oni_core::{Command, Each};
 use oni_settings::PipelineSettings;
 use std::sync::LazyLock;
 
@@ -180,6 +181,12 @@ impl Param {
     /// A slider's rest on the photo under the automatic modes `modes`.
     pub fn rest(&self, s: &PipelineSettings, modes: Modes) -> Option<f32> {
         self.slider().map(|k| k.rest.of(k.knob, s, modes))
+    }
+
+    /// A double click's rest of its slider on every frame it reaches, each laid on its own rest under `modes`.
+    pub fn resting(&'static self, modes: Modes) -> Option<Command> {
+        let k = self.slider()?;
+        Some(Command::Each(Each::new(move |_, s| k.knob.set(s, k.rest.of(k.knob, s, modes)))))
     }
 }
 

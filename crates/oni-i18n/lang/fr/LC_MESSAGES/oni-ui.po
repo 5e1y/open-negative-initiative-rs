@@ -2191,7 +2191,7 @@ msgstr "Fermer la comparaison"
 msgid "Compare Before/After"
 msgstr "Comparer avant/après"
 
-#: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/chrome.rs
+#: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/chrome.rs crates/oni-studio/src/editor/tools/sheet.rs
 msgid "Sheet"
 msgstr "Planche"
 
@@ -2210,6 +2210,10 @@ msgstr "Copier"
 #: crates/oni-studio/src/app/bar.rs
 msgid "Copy Settings ({})"
 msgstr "Copier les réglages ({})"
+
+#: crates/oni-studio/src/app/bar.rs
+msgid "Select one photo to copy its settings"
+msgstr "Sélectionnez une seule photo pour copier ses réglages"
 
 #: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/chrome.rs
 msgid "Paste"
@@ -2231,7 +2235,7 @@ msgstr "Signaler un bug / Donner votre avis"
 msgid "Export"
 msgstr "Exporter"
 
-#: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/app/popup/menus.rs
+#: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/menus/bar.rs
 msgid "Reset Settings"
 msgstr "Réinitialiser les réglages"
 
@@ -3283,22 +3287,6 @@ msgstr "« {name} » ne peut pas être lu"
 msgid "Acts on {count} photos."
 msgstr "Agit sur {count} photos."
 
-#: crates/oni-studio/src/editor/balancing.rs
-msgid "Auto White Balance on {count} photos"
-msgstr "Balance des blancs auto sur {count} photos"
-
-#: crates/oni-studio/src/editor/balancing.rs
-msgid "Balance Each corrects the colour of all {count} photos, each for itself: right when the light changed between frames.\n\nAverage balances all {count}, then gives every one the mean of their corrections: right on a series shot in one light, which should match.\n\n⌘Z only takes back the photo that is open; the others keep their new balance. The crop is never touched."
-msgstr "Équilibrer chacune corrige la couleur des {count} photos, chacune pour elle-même : juste quand la lumière a changé d’une vue à l’autre.\n\nMoyenner équilibre les {count}, puis donne à chacune la moyenne de leurs corrections : juste sur une série prise sous une même lumière, qui doit se ressembler.\n\n⌘Z ne reprend que la photo ouverte ; les autres gardent leur nouvelle balance. Le recadrage n’est jamais touché."
-
-#: crates/oni-studio/src/editor/balancing.rs
-msgid "Balance Each of the {count}"
-msgstr "Équilibrer chacune des {count}"
-
-#: crates/oni-studio/src/editor/balancing.rs
-msgid "Average the {count} Balances"
-msgstr "Moyenner les {count} balances"
-
 #: crates/oni-studio/src/editor/copy_sheet.rs
 msgid "Copy Settings"
 msgstr "Copier les réglages"
@@ -3406,6 +3394,10 @@ msgstr "Choisir dans les Réglages la balance sur laquelle une photo s’ouvre a
 #: crates/oni-studio/src/editor/panel/automations.rs
 msgid "Crop before using the automatic balance"
 msgstr "Recadrez avant d’utiliser la balance automatique"
+
+#: crates/oni-studio/src/editor/panel/automations.rs
+msgid "Auto found nothing to read on this photo."
+msgstr "Auto n’a rien trouvé à lire sur cette photo."
 
 #: crates/oni-studio/src/editor/panel/curves.rs
 msgid "Saturated"
@@ -5858,10 +5850,6 @@ msgstr "Sélectionnez des photos dans l’onglet Archives, puis choisissez Nouve
 #: crates/oni-studio/src/projects/view.rs
 msgid "No Projects"
 msgstr "Aucun projet"
-
-#: crates/oni-studio/src/studio.rs
-msgid "Auto found nothing to read on this photo."
-msgstr "Auto n’a rien trouvé à lire sur cette photo."
 
 #: crates/oni-studio/src/welcome/view.rs
 msgid "Most tools for negatives are paid and keep to themselves a know-how digital nearly made us lose. Tell your friends about ONI before they spend hundreds on presets or software."

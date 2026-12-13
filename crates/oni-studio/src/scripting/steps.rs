@@ -206,7 +206,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                     s.automate(a, cx);
                 }
             })),
-            Step::Balance(auto, strategy) => drop(studio.update(cx, |s, cx| s.balance_unasked(&auto, strategy, cx))),
+            Step::Balance(auto) => drop(studio.update(cx, |s, cx| s.balance_unasked(&auto, cx))),
             Step::Split(f) => drop(studio.update(cx, |s, cx| s.lay_split(Some(f), cx))),
             Step::Settings => drop(studio.update(cx, |s, cx| s.toggle_settings(cx))),
             Step::Setting(name, i) => drop(studio.update(cx, |s, cx| s.setting(&name, i, cx))),

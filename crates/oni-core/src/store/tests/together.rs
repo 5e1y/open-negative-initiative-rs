@@ -158,17 +158,23 @@ fn a_value_set_lands_on_every_frame_and_moves_nothing_else() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A curve drawn on frames together lays the same curve on every one, their own curves given up, and no other field.
 #[test]
-fn a_written_edit_lays_the_values_it_moved_and_no_other() {
-    let own = PipelineSettings { print: oni_settings::tone::Print { contrast: 0.3, ..Default::default() }, ..PipelineSettings::default() };
-    let (mut store, dir, [_, b, _]) = three("together-written", own.clone(), own);
+fn a_written_edit_lays_the_fields_it_moved_whole_and_no_other() {
+    use oni_settings::cg::Point;
+    let mut own = PipelineSettings { vignette: oni_settings::blocks::Vignette { stops: -0.7 }, ..PipelineSettings::default() };
+    own.manual_curves.red.add(Point::new(0.5, 0.6));
+    let (mut store, dir, [_, b, _]) = three("together-written", own.clone(), own.clone());
     store.set_together(vec![b.clone()]);
-    let mut next = store.settings().clone();
-    next.print.exposure = 0.5;
-    store.apply_at(Command::Write(Box::new(next)), 0.0);
-    assert_eq!((read(&b).print.exposure, read(&b).print.contrast), (0.5, 0.3));
-    // Twin: the open frame's contrast is another, which a whole print would have laid.
-    assert_ne!(store.settings().print.contrast, 0.3);
+    let (was, mut next) = (store.settings().clone(), store.settings().clone());
+    next.manual_curves.linked.add(Point::new(0.5, 0.4));
+    store.apply_at(Command::Write(Box::new(next.clone())), 0.0);
+    assert_eq!(read(&b).manual_curves, next.manual_curves, "the open frame's curves, b's own red given up");
+    assert_eq!(read(&b).vignette.stops, -0.7, "a field the edit left stays b's own");
+    // Twin: laid leaf by leaf, b would keep its own red curve beside the one drawn.
+    let mut patched = own;
+    Field::ManualCurves.patch(&was, &next, &mut patched);
+    assert_ne!(patched.manual_curves, next.manual_curves);
     let _ = std::fs::remove_dir_all(&dir);
 }
 

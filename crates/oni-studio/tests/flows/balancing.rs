@@ -26,7 +26,7 @@ fn a_balance_over_the_selection_keeps_its_keys_out_of_reach_across_a_walk() {
     let steps = [
         "wait 2000", "select 0 1 2 3 4 5 6 7", "edit", "until shown 6000", "wait 1500", "state before",
         // A card's pace, so the run reads its eight photos well past the walk.
-        "slow-drive 150", "balance neutral 0", "walk 1", "state walked", "balance warm 0",
+        "slow-drive 150", "balance neutral", "walk 1", "state walked", "balance warm",
         "until balanced 40000", "until written 40000", "slow-drive 0", "wait 1000", "state landed", "back", "wait 1000",
     ];
     common::run(&root, &steps, &[]);
@@ -51,7 +51,7 @@ fn a_balance_landing_while_another_gesture_writes_waits_for_it_then_lands() {
     let steps = [
         "wait 2000", "select 0 1", "edit", "until shown 6000", "wait 4000", "state before",
         // Both readings kept ahead, the run reads B's sidecar alone, in 3 s; the flat-field's rewrite of B takes 6.
-        "slow-drive 3000", "balance neutral 0", "flat-apply", "wait 4500", "state held",
+        "slow-drive 3000", "balance neutral", "flat-apply", "wait 4500", "state held",
         "until written 40000", "slow-drive 0", "wait 1500", "state landed", "back", "wait 1500",
     ];
     common::run(&root, &steps, &[]);

@@ -60,6 +60,7 @@ impl EditorStore {
         // The frames together take what the command did, read once the open frame has taken it, even
         // where the open frame stood already.
         let taking = (!self.together().is_empty()).then(|| (command.clone(), self.settings.clone()));
+        let together = taking.is_some();
         let next = self.commanded(command);
         let changed = self.replace(next);
         match taking {
@@ -67,7 +68,8 @@ impl EditorStore {
             None if changed.is_empty() => return Applied::default(),
             None => {}
         }
-        if by_hand && changed.intersects(FieldSet::of_family(Family::Roll)) {
+        // A hand's step may move what a roll shares on the open frame or on any frame together, each carried to its roll.
+        if by_hand && (together || changed.intersects(FieldSet::of_family(Family::Roll))) {
             self.roll_touched = true;
         }
         if !self.held {
@@ -143,24 +145,34 @@ impl EditorStore {
     /// elsewhere is not reached. The open frame counts by its settings in memory.
     pub fn measured_with(&mut self, key: impl Into<RollKey>) -> BTreeSet<String> {
         let key = key.into();
-        let mut found = match self.measured.get(&key) {
-            Some(known) => known.clone(),
-            None => {
-                let scanned: BTreeSet<String> = self.archive.members(&key).into_iter().collect();
-                self.measured.insert(key.clone(), scanned.clone());
-                scanned
-            }
-        };
+        match self.open.as_ref().map(|o| o.path.clone()) {
+            Some(open) => self.members_beside(&key, &open),
+            None => self.scanned(&key),
+        }
+    }
+
+    /// The frames on roll `key` in `beside`'s folder, the open frame counted by its settings in memory.
+    pub(super) fn members_beside(&mut self, key: &RollKey, beside: &str) -> BTreeSet<String> {
+        let folder = oni_library::paths::parent(beside);
+        let mut found = self.scanned(key);
+        found.retain(|p| oni_library::paths::parent(p) == folder);
         if let Some(open) = &self.open {
-            let folder = oni_library::paths::parent(&open.path);
-            found.retain(|p| oni_library::paths::parent(p) == folder);
-            if RollKey::of(&open.path, &self.settings).as_ref() == Some(&key) {
-                found.insert(open.path.clone());
-            } else {
-                found.remove(&open.path);
-            }
+            match RollKey::of(&open.path, &self.settings).as_ref() == Some(key) && oni_library::paths::parent(&open.path) == folder {
+                true => found.insert(open.path.clone()),
+                false => found.remove(&open.path),
+            };
         }
         found
+    }
+
+    /// The frames whose sidecars name roll `key`, scanned once per roll.
+    fn scanned(&mut self, key: &RollKey) -> BTreeSet<String> {
+        if let Some(known) = self.measured.get(key) {
+            return known.clone();
+        }
+        let scanned: BTreeSet<String> = self.archive.members(key).into_iter().collect();
+        self.measured.insert(key.clone(), scanned.clone());
+        scanned
     }
 
     /// The archive's photos in the open photo's folder but itself, read from no file.

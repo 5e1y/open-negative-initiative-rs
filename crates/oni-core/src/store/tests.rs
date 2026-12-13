@@ -12,6 +12,7 @@ mod modes;
 mod narrowed;
 mod one_history;
 mod one_path;
+mod one_selection;
 mod reset_reach;
 mod slides;
 mod together;

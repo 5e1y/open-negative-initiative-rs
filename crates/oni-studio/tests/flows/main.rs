@@ -38,6 +38,7 @@ mod library;
 mod marks;
 mod menus;
 mod notices;
+mod openings;
 mod organise;
 mod organising;
 mod overlays;

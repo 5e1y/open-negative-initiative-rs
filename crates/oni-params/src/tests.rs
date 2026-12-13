@@ -282,3 +282,34 @@ fn the_blocks_holding_no_reset_are_blocks_the_panel_lays() {
     assert!(!Tab::ALL.iter().any(|&t| blocks(t).contains(&"Tones")));
     assert!(!UNRESET.contains(&"Colour") && !UNRESET.contains(&"Lighting"));
 }
+
+/// What a hand lays on several frames is read off each one's own settings: a rest on its own rest, a choice and a
+/// switch beside its own other values.
+#[test]
+fn a_rest_a_choice_and_a_switch_land_on_each_frame_s_own_settings() {
+    use oni_core::knob::Knob;
+    let on = |c: oni_core::Command, s: &PipelineSettings| match c {
+        oni_core::Command::Each(each) => each.on("", s),
+        _ => panic!("an edit read off each frame"),
+    };
+    let halation = get("film.halation").expect("Halation");
+    let (digital, negative) = (PipelineSettings::rest(ConversionMode::Digital, true), PipelineSettings::rest(ConversionMode::Negative, true));
+    let k = halation.slider().expect("a slider").knob;
+    let (moved, scanned) = (k.set(&digital, 0.9), k.set(&negative, 0.9));
+    let rest = |s: &PipelineSettings| halation.rest(s, Modes::OFF).expect("a rest");
+    assert!((k.get(&on(halation.resting(Modes::OFF).unwrap(), &moved)) - rest(&moved)).abs() < 1e-6);
+    assert!((k.get(&on(halation.resting(Modes::OFF).unwrap(), &scanned)) - rest(&scanned)).abs() < 1e-6);
+    // Twin: the digital photo's rest laid as one value stands the negative off its own.
+    assert!((rest(&moved) - rest(&scanned)).abs() > 0.1, "{} {}", rest(&moved), rest(&scanned));
+    let paper = get("tone.paper").and_then(|p| p.choice()).expect("the paper menu");
+    let exposed = Knob::Exposure.set(&negative, -0.4);
+    let key = (paper.options)(&exposed, Prefs::default()).into_iter().filter_map(|e| e.key).find(|k| Some(*k) != (paper.chosen)(&exposed)).expect("another paper");
+    let chose = on(paper.taken(Some(key)), &exposed);
+    assert_eq!(((paper.chosen)(&chose), Knob::Exposure.get(&chose)), (Some(key), -0.4), "the paper chosen, its own exposure kept");
+    // Twin: the open frame's settings carried whole would lay its exposure.
+    assert_ne!(Knob::Exposure.get(&(paper.choose)(&negative, Some(key))), -0.4);
+    let matrix = get("camera.matrix").and_then(|p| p.switch()).expect("the matrix switch");
+    let turned = on(matrix.turned(true), &exposed);
+    assert!((matrix.on)(&turned) && Knob::Exposure.get(&turned) == -0.4);
+    assert!(!(matrix.on)(&on(matrix.turned(false), &turned)), "twin: turned off, it stands off");
+}

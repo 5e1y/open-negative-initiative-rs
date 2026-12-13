@@ -284,7 +284,7 @@ impl Studio {
             .on_action(cx.listener(|this, _: &ToggleTrash, _w, cx| this.toggle_trash(cx)))
             .when(editing, |d| d.on_action(cx.listener(|this, _: &SavePreset, _w, cx| this.save_preset(cx))))
             .when(n > 0, |d| d.on_action(cx.listener(|this, a: &ApplyPreset, _w, cx| this.apply_preset(a.at, cx))))
-            .when((editing || n == 1) && held, |d| d.on_action(cx.listener(|this, _: &CopySettings, _w, cx| this.copy_settings(cx))))
+            .when(n == 1 && held, |d| d.on_action(cx.listener(|this, _: &CopySettings, _w, cx| this.copy_settings(cx))))
             .when(n > 0 && held && copied, |d| d.on_action(cx.listener(|this, _: &PasteSettings, window, cx| this.paste_settings(window, cx))))
             .when(editing || !self.shown().is_empty(), |d| d.on_action(cx.listener(|this, _: &SelectAll, _w, cx| if this.editing { this.show_sheet(cx) } else { this.select_all(cx) })))
     }

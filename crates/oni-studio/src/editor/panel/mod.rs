@@ -205,13 +205,8 @@ impl Studio {
             Control::Drawn(d) => self.drawn(d.drawing, cx),
             Control::Switch(w) => {
                 let on = (w.on)(self.settings());
-                let set = w.set;
                 let row = ds::switch(p.id, tr(p.label), on).text_size(px(theme::LABEL_SIZE));
-                row.on_click(cx.listener(move |this, _e, _w, cx| {
-                    let next = set(this.settings(), !on);
-                    this.command(oni_core::Command::Write(Box::new(next)), cx);
-                }))
-                .into_any_element()
+                row.on_click(cx.listener(move |this, _e, _w, cx| this.command(w.turned(!on), cx))).into_any_element()
             }
         }
     }

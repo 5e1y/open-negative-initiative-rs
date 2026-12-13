@@ -27,12 +27,9 @@ impl Studio {
         out
     }
 
-    /// The open photo, or the gallery's selection, on another film type, one step.
+    /// The open photo and every photo shown with it on another film type, one step reaching each one's roll.
     fn film_type(&mut self, mode: ConversionMode, cx: &mut Context<Self>) {
-        let targets = self.reach();
-        if self.settings().mode != mode && self.store.apply_mode(mode, &targets) > 0 {
-            self.pasted(cx);
-        }
+        self.command(oni_core::Command::Mode(mode), cx);
     }
 
     /// A block the panel lays itself, folded as the person leaves it for every launch: its help on `page` of the manual

@@ -91,13 +91,13 @@ impl CanvasView {
         }
     }
 
-    /// The open photo let go of, its picture, its walk and what stands for it, a JPEG landing late laid no more; the next
-    /// opening flies from its tile where the gallery draws one.
+    /// The open photo let go of, its picture, its walk and what stands for it, a preview landing late laid no more; the
+    /// next opening flies its preview from its tile where the gallery draws one.
     pub fn leave(&mut self, cx: &mut Context<Self>) {
         (self.shown, self.walk) = (None, None);
         let s = &mut self.standing;
         s.open.clear();
-        (s.stand, s.flight) = (None, None);
+        (s.stand, s.flight, s.armed) = (None, None, None);
         cx.notify();
     }
 }
@@ -109,7 +109,7 @@ impl Render for CanvasView {
             self.walk = None;
         }
         let left = self.walk.as_ref().map(|w| w.left.clone()).zip(walk);
-        // A photo flying from its tile covers the canvas's own picture.
+        // A photo flying onto the canvas covers the canvas's own picture.
         let flying = self.standing.flying().is_some();
         let shown = self.shown.as_ref().filter(|_| !flying).map(|l| (Shown::of(l), l.before.clone()));
         let over = self.standing.element(self.size.get(), self.last_full, self.viewport, walk, window);

@@ -3,10 +3,14 @@
 
 use crate::ds::theme::{self, c, px};
 use crate::ds::{self, Told};
+use crate::editor::reader::{self, Reader};
 use crate::studio::Studio;
 use gpui::{AnyElement, Context, Div, Stateful, div, prelude::*};
+use oni_core::{Command, Each};
 use oni_i18n::tr;
-use oni_params::{Automation, Param};
+use oni_params::{Automation, Finding, Param};
+use oni_settings::PipelineSettings;
+use std::collections::HashMap;
 
 impl Studio {
     /// An automation's key at its block's head; none on a photo it serves not and stands not on.
@@ -23,9 +27,9 @@ impl Studio {
     /// `key` told by its automation's tip and laying it once pressed, the selection's photos asked first.
     fn pressed_by(&self, key: Stateful<Div>, a: &'static dyn Automation, cx: &Context<Self>) -> Stateful<Div> {
         let key = key.when(!a.tip().is_empty(), |k| k.told(tr(a.tip())));
-        key.on_click(cx.listener(move |this, _e, window, cx| {
+        key.on_click(cx.listener(move |this, _e, _w, cx| {
             cx.stop_propagation();
-            if this.editor.reading.is_none() && !this.balance_several(a.id(), window, cx) {
+            if this.editor.reading.is_none() && !this.balance_several(a.id(), cx) {
                 this.automate(a, cx);
             }
         }))
@@ -39,9 +43,9 @@ impl Studio {
         let busy = self.editor.reading.is_some();
         let veil = busy.then(|| div().absolute().inset_0().block_mouse_except_scroll());
         let (live, taken) = (vec![!busy; p.automations.len()], p.automations.iter().position(|a| a.shown(s)));
-        let pick = move |this: &mut Studio, i: usize, window: &mut gpui::Window, cx: &mut Context<Studio>| {
+        let pick = move |this: &mut Studio, i: usize, _w: &mut gpui::Window, cx: &mut Context<Studio>| {
             let a: &'static dyn Automation = &*p.automations[i];
-            if this.editor.reading.is_none() && !this.balance_several(a.id(), window, cx) {
+            if this.editor.reading.is_none() && !this.balance_several(a.id(), cx) {
                 this.automate(a, cx);
             }
         };
@@ -64,5 +68,56 @@ impl Studio {
         let caution = crop_first.then(|| ds::note(tr("Crop before using the automatic balance"), true));
         let reach = balance.then(|| self.balance_reach()).flatten().map(|words| ds::note(words, false).relative().child(ds::geom::probe("balance-reach")));
         div().flex().flex_col().gap(px(theme::SPACE_XS)).children(caution).child(head).child(row).children(reach).into_any_element()
+    }
+}
+
+impl Studio {
+    /// An automation pressed: the open photo and each frame shown with it read off the interface thread, what it found
+    /// on each laid on that photo alone, unless another photo opened since.
+    pub fn automate(&mut self, a: &'static dyn Automation, cx: &mut Context<Self>) {
+        let frames: Vec<(String, PipelineSettings)> =
+            std::iter::once((self.path().to_string(), self.settings().clone())).chain(self.store.together_live()).filter(|(_, s)| a.serves(s)).collect();
+        if self.editor.reading.is_some() || frames.is_empty() {
+            return;
+        }
+        if a.id().starts_with("balance.") {
+            self.journal_note(oni_library::journal::Kind::Balanced, None, 0, 0);
+        }
+        // The readings kept for every photo as it reads now lay within the press.
+        if let Some(found) = frames.iter().map(|(p, s)| a.read(&reader::Held, p, s).map(|f| (p.clone(), f))).collect::<Option<HashMap<_, _>>>() {
+            return self.lay_found(a, found, cx);
+        }
+        self.editor.reading = Some(a.id());
+        cx.notify();
+        let (tx, rx) = futures::channel::oneshot::channel();
+        std::thread::Builder::new()
+            .name("automation".into())
+            .spawn(move || {
+                let found: HashMap<String, Finding> = frames.iter().filter_map(|(p, s)| a.read(&Reader, p, s).map(|f| (p.clone(), f))).collect();
+                let _ = tx.send(found);
+            })
+            .expect("automation thread");
+        let path = self.path().to_string();
+        cx.spawn(async move |this, cx| {
+            let found = rx.await.unwrap_or_default();
+            let _ = this.update(cx, |this, cx| {
+                this.editor.reading = None;
+                match found.is_empty() {
+                    _ if this.path() != path => cx.notify(),
+                    true => {
+                        this.say_in_status(tr("Auto found nothing to read on this photo."), cx);
+                        cx.notify()
+                    }
+                    false => this.lay_found(a, found, cx),
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// What `a` read on each photo laid on that photo, one step; a photo it read nothing on keeps its own.
+    fn lay_found(&mut self, a: &'static dyn Automation, found: HashMap<String, Finding>, cx: &mut Context<Self>) {
+        let each = Each::new(move |path, s| found.get(path).map_or_else(|| s.clone(), |f| a.lay(f, s)));
+        self.command(Command::Each(each), cx);
     }
 }

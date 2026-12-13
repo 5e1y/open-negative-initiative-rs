@@ -29,6 +29,7 @@ pub mod patches;
 pub mod platform;
 pub mod preferences;
 pub mod prepare;
+pub mod preview;
 pub mod proof;
 pub mod render;
 pub mod report;

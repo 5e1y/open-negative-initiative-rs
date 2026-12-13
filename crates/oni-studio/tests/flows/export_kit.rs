@@ -9,7 +9,7 @@ fn the_open_photo_flies_onto_the_export_s_preview_and_back_onto_the_canvas() {
     common::roll(&root, &["A.tif", "B.tif"]);
     // Each leg is read as it starts, so a busy machine's slow frames cannot land it first.
     let steps = [
-        "wait 2000", "select 0", "edit", "until shown 30000", "wait 600", "state editing", "export-sheet", "state into", "wait 3000", "state landed",
+        "wait 2000", "select 0", "edit", "until shown 30000", "wait 1200", "state editing", "export-sheet", "state into", "wait 3000", "state landed",
         "export-sheet", "state out", "wait 1500", "state home",
     ];
     common::run(&root, &steps, &[]);
