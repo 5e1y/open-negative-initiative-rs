@@ -165,6 +165,30 @@ impl EditorStore {
         }
     }
 
+    /// The rolls the open frames stand on, each once.
+    pub fn roll_keys(&self) -> Vec<RollKey> {
+        let mut keys: Vec<RollKey> = Vec::new();
+        for key in self.frames.iter().filter_map(|f| RollKey::of(&f.path, &f.live)) {
+            if !keys.contains(&key) {
+                keys.push(key);
+            }
+        }
+        keys
+    }
+
+    /// What Paste to Roll reaches: every open frame, and every frame of each one's roll in its folder.
+    pub fn roll_reach(&mut self) -> BTreeSet<String> {
+        let open: Vec<(String, Option<RollKey>)> = self.frames.iter().map(|f| (f.path.clone(), RollKey::of(&f.path, &f.live))).collect();
+        let mut reach = BTreeSet::new();
+        for (path, key) in open {
+            if let Some(key) = key {
+                reach.extend(self.members_beside(&key, &path));
+            }
+            reach.insert(path);
+        }
+        reach
+    }
+
     /// The frames on roll `key` in `beside`'s folder, the open frames counted by their settings in memory.
     pub(super) fn members_beside(&mut self, key: &RollKey, beside: &str) -> BTreeSet<String> {
         let folder = oni_library::paths::parent(beside);
@@ -191,8 +215,7 @@ impl EditorStore {
 
     /// The archive's photos in the first open photo's folder but those open, read from no file.
     pub(super) fn beside_open(&self) -> Vec<String> {
-        let Some(open) = self.path() else { return Vec::new() };
-        let folder = oni_library::paths::parent(open);
-        self.archive.paths.iter().filter(|p| !self.is_open(p) && oni_library::paths::parent(p) == folder).cloned().collect()
+        let folders: BTreeSet<String> = self.frames.iter().map(|f| oni_library::paths::parent(&f.path)).collect();
+        self.archive.paths.iter().filter(|p| !self.is_open(p) && folders.contains(&oni_library::paths::parent(p))).cloned().collect()
     }
 }

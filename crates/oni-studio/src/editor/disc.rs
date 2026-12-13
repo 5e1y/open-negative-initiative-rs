@@ -105,7 +105,7 @@ impl Studio {
 
     /// The disc's size on its rail, a pixel a unit of its `−`, `+` and arrows.
     pub fn disc_row(&self, disc: Disc, cx: &Context<Self>) -> Div {
-        let (id, r) = (disc.id(), Rail { at: disc.place(&self.prefs), rest: Vec::new(), levels: Vec::new(), ground: None });
+        let (id, r) = (disc.id(), Rail { at: oni_params::Shown::Same(disc.place(&self.prefs)), rest: Vec::new(), levels: Vec::new(), ground: None });
         let track = rail::rail(id, r).on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.press_track(id, e, cx)));
         self.own_row(Own::Disc(disc), disc.label(), track, cx)
     }

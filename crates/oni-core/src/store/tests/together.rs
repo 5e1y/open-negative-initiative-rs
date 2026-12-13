@@ -2,6 +2,7 @@
 //! nothing the step left alone; each is written at rest.
 
 use super::*;
+use crate::Each;
 use oni_settings::tone::Print;
 
 #[test]
@@ -150,6 +151,28 @@ fn a_frame_held_at_a_knob_s_end_finds_its_offset_again_within_the_drag() {
     // Twin: each notch laid on the last, the end ate the frame's offset.
     let notched = Knob::Temperature.set(&balanced(Print::TEMPERATURE_RANGE.1, 0.0), Print::TEMPERATURE_RANGE.1 - 0.4);
     assert!(!near(Knob::Temperature.get(&notched), 3.8));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A drag renewed under one key stands for the moves before it within its step: each frame lands once on its own value.
+#[test]
+fn a_renewed_edit_stands_for_the_last_within_a_step() {
+    let (mut store, dir, [_, b, c]) = three("together-renewed", balanced(1.0, 0.0), balanced(2.0, 0.0));
+    assert!(joined(&mut store, &[b.clone(), c.clone()]));
+    let by = |d: f32| Each::renewed("drag", move |_, s| Knob::Temperature.set(s, Knob::Temperature.get(s) + d));
+    store.hold();
+    store.apply_at(Command::Each(by(0.2)), 0.0);
+    store.apply_at(Command::Each(by(0.5)), 0.1);
+    store.release_at(0.2);
+    let at = |store: &EditorStore, p: &str| Knob::Temperature.get(store.live(p).unwrap());
+    assert!(near(at(&store, &b), 1.5) && near(at(&store, &c), 2.5), "each half a stop past its own");
+    // Twin: two edits under no key add up.
+    let plain = |d: f32| Each::new(move |_, s| Knob::Temperature.set(s, Knob::Temperature.get(s) + d));
+    store.hold();
+    store.apply_at(Command::Each(plain(0.2)), 0.3);
+    store.apply_at(Command::Each(plain(0.5)), 0.4);
+    store.release_at(0.5);
+    assert!(near(at(&store, &b), 2.2), "{}", at(&store, &b));
     let _ = std::fs::remove_dir_all(&dir);
 }
 

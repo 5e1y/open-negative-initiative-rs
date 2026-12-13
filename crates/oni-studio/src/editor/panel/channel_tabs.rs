@@ -24,8 +24,8 @@ impl Studio {
         if !shown.iter().any(|p| channel_of(p).is_some()) {
             return (None, shown.to_vec());
         }
-        let s = self.settings();
-        let moved = |ch: Channel| shown.iter().filter(|p| channel_of(p) == Some(ch)).any(|p| crate::editor::panel::moved(p, s));
+        let photos = self.store.lives();
+        let moved = |ch: Channel| shown.iter().filter(|p| channel_of(p) == Some(ch)).any(|p| p.moved_over(&photos, oni_core::auto::Modes::current()));
         let tabs = [oni_i18n::marked("R"), oni_i18n::marked("G"), oni_i18n::marked("B")].into_iter().enumerate().map(|(i, letter)| {
             let dot = div().absolute().top(px(theme::SPACE_XS)).right(px(theme::SPACE_SM)).size(px(theme::SPACE_XS)).rounded_full().bg(c(theme::ACCENT));
             let tab = ds::segment(format!("channel-{letter}"), tr(letter), i == self.editor.panel.channel_tab).flex_1().when(moved(Channel::ALL[i]), |d| d.child(dot));

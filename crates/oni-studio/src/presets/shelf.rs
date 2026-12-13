@@ -25,7 +25,7 @@ pub struct Shelf {
     pub deck: bool,
     pub new_lit: bool,
     /// What an automatic card previews: the open photo's balance, measured on the settings it had, which no card changes.
-    hover_balance: Option<(String, PipelineSettings, Outcome)>,
+    hover_balance: Vec<(String, PipelineSettings, Outcome)>,
     measuring: bool,
 }
 
@@ -43,16 +43,19 @@ pub fn tinted(tint: Tint) -> (theme::Colour, theme::Colour) {
 }
 
 impl Studio {
-    /// The preset a hover previews, laid over the open photo's settings by the render alone, an automatic one with the
-    /// balance measured on those very settings.
+    /// What a hover previews on the open photo.
     pub fn previewed(&self) -> PipelineSettings {
+        self.previewed_on(self.path(), self.settings())
+    }
+
+    /// The preset a hover previews, laid over the settings `s` of frame `path` by the render alone, an automatic one with
+    /// the balance measured on those very settings.
+    pub fn previewed_on(&self, path: &str, s: &PipelineSettings) -> PipelineSettings {
         // A menu's line lit stands where no preset is hovered: the hand is on one or the other.
-        let Some(preset) = self.shelf.hovered.and_then(|i| self.shelf.held.get(i)) else { return self.lit_over(self.settings().clone()) };
-        let laid = presets::previewed(Some(preset), self.settings());
-        match &self.shelf.hover_balance {
-            Some((on, through, outcome)) if on == self.path() && through == self.settings() && oni_core::parameters::auto_balances(&preset.parameters) => {
-                balance::pressed(outcome, &laid, Auto::Neutral)
-            }
+        let Some(preset) = self.shelf.hovered.and_then(|i| self.shelf.held.get(i)) else { return self.lit_over(s.clone()) };
+        let laid = presets::previewed(Some(preset), s);
+        match self.shelf.hover_balance.iter().find(|(on, through, _)| on == path && through == s) {
+            Some((_, _, outcome)) if oni_core::parameters::auto_balances(&preset.parameters) => balance::pressed(outcome, &laid, Auto::Neutral),
             _ => laid,
         }
     }
@@ -66,35 +69,32 @@ impl Studio {
         }
     }
 
-    /// The open photo measured once on its settings for an automatic card, checked again as it lands, so the newest
-    /// hover always wins; dropped if a slider or the photo moved meanwhile.
+    /// Every open photo measured once on its settings for an automatic card, checked again as they land, so the newest
+    /// hover always wins; dropped if a slider or the photos open moved meanwhile.
     fn measure_hover_balance(&mut self, cx: &mut Context<Self>) {
         let automatic = self.shelf.hovered.and_then(|i| self.shelf.held.get(i)).is_some_and(|p| oni_core::parameters::auto_balances(&p.parameters));
         if !automatic || !self.editing || self.shelf.measuring {
             return;
         }
-        let (path, settings) = (self.path().to_string(), self.settings().clone());
-        if self.shelf.hover_balance.as_ref().is_some_and(|(on, through, _)| *on == path && *through == settings) {
+        let asked = self.store.frames_live();
+        if asked.iter().all(|(path, s)| self.shelf.hover_balance.iter().any(|(on, through, _)| on == path && through == s)) {
             return;
         }
         self.shelf.measuring = true;
         let (tx, rx) = futures::channel::oneshot::channel();
-        let asked = (path.clone(), settings.clone());
-        let _ = std::thread::Builder::new().name("hover balance".into()).spawn(move || drop(tx.send(oni_engine::measuring::balance_outcomes(&[asked]))));
+        let reading = asked.clone();
+        let _ = std::thread::Builder::new().name("hover balance".into()).spawn(move || drop(tx.send(oni_engine::measuring::balance_outcomes(&reading))));
         cx.spawn(async move |this, cx| {
-            let outcome = rx.await.ok().and_then(|mut o| o.remove(&path));
+            let mut outcomes = rx.await.unwrap_or_default();
             let _ = this.update(cx, |this, cx| {
                 this.shelf.measuring = false;
-                let moved = !this.editing || this.path() != path || *this.settings() != settings;
-                match (outcome, moved) {
-                    (Some(o), false) => {
-                        this.shelf.hover_balance = Some((path, settings, o));
-                        this.offer();
-                    }
-                    (_, true) => this.measure_hover_balance(cx),
-                    // A frame that cannot be measured is not asked again until the hover moves.
-                    (None, false) => {}
+                if !this.editing || this.store.frames_live() != asked {
+                    this.measure_hover_balance(cx);
+                    return cx.notify();
                 }
+                // A frame that cannot be measured is not asked again until the hover moves.
+                this.shelf.hover_balance = asked.into_iter().filter_map(|(path, s)| outcomes.remove(&path).map(|o| (path, s, o))).collect();
+                this.offer();
                 cx.notify();
             });
         })

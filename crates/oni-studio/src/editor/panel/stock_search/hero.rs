@@ -61,11 +61,14 @@ impl Studio {
         }
     }
 
-    /// A digital photo's film on its card, Change dropping the films with their search under it.
+    /// A digital photo's film on its card, Mixed over photos shot on films apart, Change dropping the films with their
+    /// search under it.
     fn film_hero(&self, cx: &Context<Self>) -> AnyElement {
-        let stock = self.settings().film().map(|f| f.stock);
+        let shared = oni_params::shown::shared(self.store.lives().into_iter().map(|s| s.film().map(|f| f.stock)));
+        let stock = shared.flatten();
         let kind = stock.and_then(|v| oni_settings::film::film_stock(Some(v.catalogue_id())));
         let (name, note) = match (stock, kind) {
+            _ if shared.is_none() => (tr("Mixed").to_string(), String::new()),
             (Some(v), _) if !v.is_known() => (oni_engine::stocks::missing(v.key()), String::new()),
             (_, Some(k)) => (crate::prepare::named(&k), oni_engine::stocks::shown_brand(&k).to_string()),
             (Some(v), None) => (v.name().to_string(), String::new()),
@@ -73,19 +76,20 @@ impl Studio {
         };
         let change = change_key("film-change", true).on_click(cx.listener(|this, _e, w, cx| this.drop_menu(FILM, Picks::Param(FILM), true, w, cx)));
         let card = hero(kind.map(|k| k.id), name, note, change).into_any_element();
-        let current = Some(stock.map(|v| v.key()));
+        let current = shared.map(|stock| stock.map(|v| v.key()));
         div().py(px(theme::SPACE_XS)).child(self.stock_menu("film-stock", FILM, Some(card), films(), current, Picks::Param(FILM), cx)).into_any_element()
     }
 
-    /// The paper named on its picker, which drops the papers, ONI's first.
+    /// The paper named on its picker, Mixed over photos on papers apart, which drops the papers, ONI's first.
     fn paper_picker(&self, p: &'static Param, cx: &Context<Self>) -> AnyElement {
         let Some(choice) = p.choice() else { return div().into_any_element() };
-        let s = self.settings();
-        let name = crate::editor::panel::chosen_name(choice, s, self.prefs);
+        let photos = self.store.lives();
+        let (s, chosen) = (photos[0], p.chosen_over(&photos).and_then(oni_params::Shown::same));
+        let name = chosen.map_or_else(|| tr("Mixed").to_string(), |_| crate::editor::panel::chosen_name(choice, s, self.prefs));
         let open = self.listing == Some(PAPER);
         let face = picker(format!("choice-{PAPER}"), Face::Field, name, true, open, true);
         let face = face.on_click(cx.listener(|this, _e, w, cx| this.drop_menu(PAPER, Picks::Param(PAPER), false, w, cx))).into_any_element();
-        let menu = self.stock_menu("paper", PAPER, Some(face), papers(choice, s, self.prefs), Some((choice.chosen)(s)), Picks::Param(PAPER), cx);
+        let menu = self.stock_menu("paper", PAPER, Some(face), papers(choice, s, self.prefs), chosen, Picks::Param(PAPER), cx);
         div().py(px(theme::SPACE_XS)).child(menu).into_any_element()
     }
 }

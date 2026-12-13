@@ -226,11 +226,7 @@ impl Studio {
             window.request_animation_frame();
         }
         self.chrome.reach = match self.editing && self.store.has_copied_settings() {
-            true => {
-                let open = self.path().to_string();
-                let members = self.store.roll_key().map(|k| self.store.measured_with(k)).unwrap_or_default();
-                members.len() - usize::from(members.contains(&open))
-            }
+            true => self.store.roll_reach().len(),
             false => 0,
         };
     }

@@ -32,14 +32,15 @@ impl Studio {
         cx.notify();
     }
 
-    /// The before while Compare is on: the photo as a Reset lays it, its White point the reading kept for it at rest.
-    pub fn compared(&self, live: &PipelineSettings) -> Option<PipelineSettings> {
+    /// The before while Compare is on of the photo at `path` showing `live`, one rule for every photo open: the state
+    /// a key chose, else the photo as a Reset lays it, its White point the reading kept for it at rest.
+    pub fn compared(&self, path: &str, live: &PipelineSettings) -> Option<PipelineSettings> {
         self.editor.split?;
-        if let Some(before) = self.versus(live) {
+        if let Some(before) = self.versus(path, live) {
             return Some(before);
         }
         let before = oni_core::compare::reference(live);
-        let white = oni_engine::measuring::white::kept(self.path(), &before);
+        let white = oni_engine::measuring::white::kept(path, &before);
         Some(oni_core::auto::rest_white(before, white))
     }
 

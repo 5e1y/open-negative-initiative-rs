@@ -168,7 +168,7 @@ impl Studio {
         let detect = detect.told(tr("Reads this photo for dust past the roll's whites on a negative, its blacks on a positive; nothing changes until you remove it."));
         let remove = key("remove", tr("REMOVE"), count.is_some_and(|n| n > 0)).on_click(cx.listener(|this, _e, _w, cx| this.remove_found(cx)));
         let remove = remove.told(tr("Lays one patch on each speck of dust ringed."));
-        let rail = crate::ds::rail::rail(SENSITIVITY, crate::ds::rail::Rail { at, rest: Vec::new(), levels: Vec::new(), ground: None });
+        let rail = crate::ds::rail::rail(SENSITIVITY, crate::ds::rail::Rail { at: oni_params::Shown::Same(at), rest: Vec::new(), levels: Vec::new(), ground: None });
         let rail = rail.on_mouse_down(gpui::MouseButton::Left, cx.listener(|this, e: &gpui::MouseDownEvent, _w, cx| this.press_track(SENSITIVITY, e, cx)));
         let sensitivity = self.own_row(crate::editor::panel::own::Own::Sensitivity, oni_i18n::marked("Sensitivity"), rail, cx);
         let note = count.map(|n| match n {

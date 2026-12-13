@@ -70,7 +70,7 @@ impl Studio {
         let (k, s) = (slider_of(id)?, on(flat));
         let v = k.knob.get(&s);
         let rest = k.position(&s, k.knob.get(&on(&FlatField::default())));
-        let r = Rail { at: k.position(&s, v), rest: vec![rest], levels: Vec::new(), ground: None };
+        let r = Rail { at: oni_params::Shown::Same(k.position(&s, v)), rest: vec![rest], levels: Vec::new(), ground: None };
         let near = masked && crate::ds::keycap::touch(NEAR, true).over;
         let track = rail::lit(id, r, rail::Look { near, ..rail::look(k, self.prepare.digitised.sliding == Some(id)) });
         let track = track.when(masked, |t| t.on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.press_roll_flat(id, e, cx))));

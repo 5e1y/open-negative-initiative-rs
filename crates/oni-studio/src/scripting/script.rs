@@ -16,8 +16,8 @@
 //! `ONI_STUDIO_SHOT` alone stands for `wait 800; shot <png>`, `ONI_STUDIO_QUIT=1` adding `quit`. `compare`
 //! turns Compare Before/After on and off, `split <fraction>` lays its split. `balance <choice>` presses a
 //! balance segment on the photos a gesture reaches, several taking one mean balance; `auto <id>` presses an automation's key on the
-//! open photo, `balance.neutral` or `lighting.auto-white`; `slow-drive <ms>` holds every file written that long, 0 none. `flat-apply` writes the open photo's
-//! flat-field on the rest of the selection. `history-column` shows or hides the history column, `pin` keeps the
+//! open photo, `balance.neutral` or `lighting.auto-white`; `slow-drive <ms>` holds every file written that long, 0 none.
+//! `history-column` shows or hides the history column, `pin` keeps the
 //! state shown as a version or forgets the one it stands on, `step <i> [add]` presses the column's i-th edit
 //! from the top and `version <i> [add]`, a version, `add` comparing it with the key chosen before. `info
 //! <name|body|lens|month|day|year> <text>` types the gallery's Info field and commits it, `focus-info <which>`
@@ -144,7 +144,6 @@ pub enum Step {
     Pin,
     EditKey(usize, bool),
     VersionKey(usize, bool),
-    FlatApply,
     Balance(String),
     Auto(String),
     Split(f32),
@@ -289,7 +288,6 @@ fn read(text: &str) -> Option<Step> {
         ["pin"] => Some(Step::Pin),
         ["step", i, rest @ ..] => Some(Step::EditKey(i.parse().ok()?, rest == ["add"])),
         ["version", i, rest @ ..] => Some(Step::VersionKey(i.parse().ok()?, rest == ["add"])),
-        ["flat-apply"] => Some(Step::FlatApply),
         ["auto", id] => Some(Step::Auto(id.to_string())),
         ["balance", auto] => Some(Step::Balance(auto.to_string())),
         ["split", f] => f.parse().ok().map(Step::Split),

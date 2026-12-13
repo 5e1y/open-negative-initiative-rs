@@ -119,7 +119,9 @@ fn a_double_click_on_a_sheet_rests_each_frame_on_its_own_rest() {
         oni_settings::sidecar::write(s, f, oni_settings::sidecar::WriteOptions::default()).unwrap();
     }
     assert!((rest(&a) - rest(&b)).abs() > 0.1, "the two rest apart: {} {}", rest(&a), rest(&b));
-    let steps = ["wait 2000", "select 0 1", "edit", "until shown 6000", "tab roll", "fold Highlight Detail", "wait 800", "state sheet", "click track:highlights.ceiling 0.5 0.5 2", "wait 600"];
+    // Photos of two kinds show both kinds' blocks: Highlight Detail lies at the panel's foot.
+    let steps = ["wait 2000", "select 0 1", "edit", "until shown 6000", "tab roll", "fold Highlight Detail", "wait 800", "scroll blocks-Roll 4000", "wait 600"];
+    let steps = [&steps[..], &["state sheet", "click track:highlights.ceiling 0.5 0.5 2", "wait 600"]].concat();
     common::run(&root, &[&steps[..], &["back", "wait 1200"]].concat(), &[]);
     assert_eq!(root.state("sheet")["together"], true, "A and B open together: {}", root.said());
     let ceiling = |f: &Path| common::kept(f, CEILING) as f32;

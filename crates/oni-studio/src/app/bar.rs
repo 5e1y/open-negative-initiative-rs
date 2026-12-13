@@ -160,7 +160,7 @@ impl Studio {
 
     fn paste_all_help(&self) -> String {
         let reach = self.chrome.reach;
-        let title = if reach > 0 { tr!("Paste to {count} Photos of the Roll", count = reach + 1) } else { tr("Paste to Roll").to_string() };
+        let title = if reach > 1 { tr!("Paste to {count} Photos of the Roll", count = reach) } else { tr("Paste to Roll").to_string() };
         format!("{title} ({}V)", keys().option_command)
     }
 
@@ -320,10 +320,12 @@ impl Studio {
         !self.paths.is_empty() && !self.export_reach().is_empty()
     }
 
-    /// ⌘A from the editor: every photo of the roll shown together, as film; pressed again, the open photo alone.
+    /// ⌘A from the editor: every photo of the roll shown together, as film; pressed again, the photo last shown alone.
     pub fn show_sheet(&mut self, cx: &mut Context<Self>) {
-        let picked = if self.together() { [self.index].into() } else { self.shown().into_iter().collect() };
-        self.join_selection(picked, cx);
+        match self.together() {
+            true => self.one_again(cx),
+            false => self.join_selection(self.shown().into_iter().collect(), cx),
+        }
     }
 
     /// Reset: every photo the gestures reach back to its rests and what its automations keep, one step, those the editor

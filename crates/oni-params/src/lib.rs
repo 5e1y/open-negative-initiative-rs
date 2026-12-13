@@ -10,6 +10,7 @@ pub mod mixer;
 pub mod readout;
 mod registry;
 pub mod rest;
+pub mod shown;
 pub mod stage;
 pub mod typed;
 
@@ -19,6 +20,7 @@ pub use formula::Formula;
 pub use readout::{Axis, Readout, Unit};
 pub use registry::{CURVES, LEVELS, SATURATION};
 pub use rest::Rest;
+pub use shown::Shown;
 pub use stage::Stage;
 
 use oni_core::auto::Modes;

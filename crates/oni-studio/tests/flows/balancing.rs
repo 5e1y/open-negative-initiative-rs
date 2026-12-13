@@ -26,7 +26,7 @@ fn a_balance_over_the_selection_keeps_its_keys_out_of_reach_across_a_walk() {
     let steps = [
         // A card's pace from the opening, so the photos' first readings are still under way and the run makes those left
         // itself, well past the walk.
-        "wait 2000", "slow-drive 300", "select 0 1 2 3 4 5 6 7", "edit", "until shown 20000", "state before",
+        "wait 2000", "slow-drive 300", "select 0 1 2 3 4 5 6", "edit", "until shown 20000", "state before",
         "balance neutral", "walk 1", "state walked", "balance warm",
         "until balanced 60000", "until written 60000", "slow-drive 0", "wait 1000", "state landed", "back", "wait 1000",
     ];
@@ -36,9 +36,10 @@ fn a_balance_over_the_selection_keeps_its_keys_out_of_reach_across_a_walk() {
     assert!(!root.state("walked")["load_bar"].is_null(), "and its bar runs on");
     // Twins: no reading before the press, none once it landed.
     assert!(reading(&root, "before").is_null() && reading(&root, "landed").is_null());
-    // Warm, pressed while the run read, was refused: every photo ends on the run's Neutral.
+    // Warm, pressed on H while the run read, was refused: every photo run ends on its Neutral, H on none of the two.
     let modes: Vec<_> = frames.iter().map(|f| common::sidecar(f).balance_mode).collect();
-    assert!(modes.iter().all(|m| *m == Some(Auto::Neutral)), "{modes:?}");
+    assert!(modes[..7].iter().all(|m| *m == Some(Auto::Neutral)), "{modes:?}");
+    assert!(modes[7] != Some(Auto::Warm) && modes[7] != Some(Auto::Neutral), "{modes:?}");
 }
 
 #[test]
@@ -87,7 +88,7 @@ fn a_photo_walked_to_off_a_contact_sheet_balances_alone() {
     let root = Root::new("balance-off-sheet");
     let frames = graded(&root, &["A.tif", "B.tif", "C.tif"]);
     let steps = [
-        "wait 2000", "select 0 1 2", "edit", "until shown 6000", "wait 1500", "walk 1", "until shown 6000", "wait 1500",
+        "wait 2000", "select 0 1", "edit", "until shown 6000", "wait 1500", "walk 1", "until shown 6000", "wait 1500",
         "tab colour", "wait 800", "state walked", "click auto-balance.neutral 0.5 0.5", "wait 300", "state pressed",
         "until written 40000", "wait 1000", "back", "wait 1000",
     ];
@@ -95,10 +96,10 @@ fn a_photo_walked_to_off_a_contact_sheet_balances_alone() {
 
     let walked = root.state("walked");
     assert_eq!(walked["together"], false, "the walk leaves the sheet: {}", root.said());
-    assert_eq!(walked["selected"], serde_json::json!([1]), "and the photo walked to is all that is picked");
+    assert_eq!(walked["selected"], serde_json::json!([2]), "and the photo past the last open is all that is picked");
     assert!(root.state("pressed")["ask"].is_null(), "one photo asks no Each or Average: {}", root.state("pressed")["ask"]);
     let modes: Vec<_> = frames.iter().map(|f| common::sidecar(f).balance_mode).collect();
     // Twin: the frames left behind keep their own balance, so the press reached the open photo alone.
-    assert_eq!(modes[1], Some(Auto::Neutral), "{modes:?}");
-    assert!(modes[0] != Some(Auto::Neutral) && modes[2] != Some(Auto::Neutral), "{modes:?}");
+    assert_eq!(modes[2], Some(Auto::Neutral), "{modes:?}");
+    assert!(modes[0] != Some(Auto::Neutral) && modes[1] != Some(Auto::Neutral), "{modes:?}");
 }

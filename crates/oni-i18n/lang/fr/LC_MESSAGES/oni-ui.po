@@ -1208,12 +1208,6 @@ msgstr[0] "Balance de {n} photo"
 msgstr[1] "Balance de {n} photos"
 
 #: crates/oni-core/src/store/several.rs
-msgid "Flat-field on {n} photo"
-msgid_plural "Flat-field on {n} photos"
-msgstr[0] "Flat-field sur {n} photo"
-msgstr[1] "Flat-field sur {n} photos"
-
-#: crates/oni-core/src/store/several.rs
 msgid "Join the roll"
 msgid_plural "Join the roll with {n} photos"
 msgstr[0] "Rejoindre la pellicule"
@@ -2101,11 +2095,11 @@ msgstr "MODIFIER"
 msgid "Editor (Return)"
 msgstr "Éditeur (Entrée)"
 
-#: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/chrome.rs crates/oni-studio/src/app/menus.rs crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/app/told.rs crates/oni-studio/src/gallery/medals.rs crates/oni-studio/src/library/navigator.rs crates/oni-studio/src/library/new_roll.rs
+#: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/chrome.rs crates/oni-studio/src/app/menus.rs crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/app/told.rs crates/oni-studio/src/gallery/medals.rs crates/oni-studio/src/library/navigator.rs crates/oni-studio/src/library/new_roll.rs crates/oni-studio/src/studio.rs
 msgid "Undo"
 msgstr "Annuler"
 
-#: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/chrome.rs crates/oni-studio/src/app/menus.rs crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/gallery/medals.rs crates/oni-studio/src/library/new_roll.rs
+#: crates/oni-studio/src/app/bar.rs crates/oni-studio/src/app/chrome.rs crates/oni-studio/src/app/menus.rs crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/gallery/medals.rs crates/oni-studio/src/library/new_roll.rs crates/oni-studio/src/studio.rs
 msgid "Redo"
 msgstr "Rétablir"
 
@@ -2559,7 +2553,7 @@ msgstr "Actualiser"
 msgid "Show the Selected Photo"
 msgstr "Afficher la photo sélectionnée"
 
-#: crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/gallery/mod.rs
+#: crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/gallery/mod.rs crates/oni-studio/src/studio.rs
 msgid "Edit"
 msgstr "Édition"
 
@@ -3314,6 +3308,10 @@ msgid "Pick the film base"
 msgstr "Prélevez la base du film"
 
 #: crates/oni-studio/src/editor/film_base/mod.rs
+msgid "Select one photo to pick or skip its film base"
+msgstr "Sélectionnez une seule photo pour prélever ou passer la base de son film"
+
+#: crates/oni-studio/src/editor/film_base/mod.rs
 msgid "Click on bare film in the photo; Escape lets it go"
 msgstr "Cliquez sur du film nu dans la photo ; Échap annule"
 
@@ -3326,12 +3324,12 @@ msgid "PICK FILM BASE"
 msgstr "PRÉLEVER LA BASE DU FILM"
 
 #: crates/oni-studio/src/editor/film_base/mod.rs
-msgid "Skip"
-msgstr "Passer"
-
-#: crates/oni-studio/src/editor/film_base/mod.rs
 msgid "Go on without the film base: the roll keeps the blacks read off its frames"
 msgstr "Continuer sans la base du film : le rouleau garde les noirs lus sur ses vues"
+
+#: crates/oni-studio/src/editor/film_base/mod.rs
+msgid "Skip"
+msgstr "Passer"
 
 #: crates/oni-studio/src/editor/film_base/mod.rs
 msgid "Pick the film base for more accurate blacks across your roll"
@@ -3370,6 +3368,18 @@ msgid "After"
 msgstr "Après"
 
 #: crates/oni-studio/src/editor/history.rs
+msgid "Select one photo to pin or lay its versions"
+msgstr "Sélectionnez une seule photo pour épingler ou poser ses versions"
+
+#: crates/oni-studio/src/editor/history.rs
+msgid "Unpin This Version"
+msgstr "Désépingler cette version"
+
+#: crates/oni-studio/src/editor/history.rs
+msgid "Pin This Version"
+msgstr "Épingler cette version"
+
+#: crates/oni-studio/src/editor/history.rs
 msgid "Delete {}"
 msgstr "Supprimer {}"
 
@@ -3380,14 +3390,6 @@ msgstr "Retour à {setting}"
 #: crates/oni-studio/src/editor/history.rs
 msgid "{setting}, {n} photos"
 msgstr "{setting}, {n} photos"
-
-#: crates/oni-studio/src/editor/history.rs
-msgid "Unpin This Version"
-msgstr "Désépingler cette version"
-
-#: crates/oni-studio/src/editor/history.rs
-msgid "Pin This Version"
-msgstr "Épingler cette version"
 
 #: crates/oni-studio/src/editor/panel/automations.rs
 msgid "Change default balance"
@@ -3412,6 +3414,10 @@ msgstr "Saturé"
 #: crates/oni-studio/src/editor/panel/curves.rs
 msgid "Desaturated"
 msgstr "Désaturé"
+
+#: crates/oni-studio/src/editor/panel/details_band.rs
+msgid "Select one photo to see it at full resolution"
+msgstr "Sélectionnez une seule photo pour la voir en pleine résolution"
 
 #: crates/oni-studio/src/editor/panel/flat_field.rs crates/oni-studio/src/prepare/flat.rs
 msgid "Load…"
@@ -3449,6 +3455,10 @@ msgstr "Application…"
 msgid "Use This Photo as Flat-Field"
 msgstr "Utiliser cette photo comme flat-field"
 
+#: crates/oni-studio/src/editor/panel/flat_field.rs
+msgid "Select one photo to use it as the flat-field"
+msgstr "Sélectionnez une seule photo pour l'utiliser comme flat-field"
+
 #: crates/oni-studio/src/editor/panel/flat_field.rs crates/oni-studio/src/prepare/flat.rs
 msgid "Loading…"
 msgstr "Chargement…"
@@ -3462,16 +3472,16 @@ msgid "Folder"
 msgstr "Dossier"
 
 #: crates/oni-studio/src/editor/panel/flat_field.rs
-msgid "Apply to Selection"
-msgstr "Appliquer à la sélection"
-
-#: crates/oni-studio/src/editor/panel/flat_field.rs
 msgid "No Mask Set"
 msgstr "Aucun masque défini"
 
 #: crates/oni-studio/src/editor/panel/flat_field.rs
 msgid "No Mask Loaded"
 msgstr "Aucun masque chargé"
+
+#: crates/oni-studio/src/editor/panel/flat_field.rs crates/oni-studio/src/editor/panel/mod.rs crates/oni-studio/src/editor/panel/slider.rs crates/oni-studio/src/editor/panel/stock_search/hero.rs
+msgid "Mixed"
+msgstr "Mixte"
 
 #: crates/oni-studio/src/editor/panel/header.rs
 msgid "Hide the History"

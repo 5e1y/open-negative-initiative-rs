@@ -20,15 +20,16 @@ impl Studio {
         }
     }
 
-    /// ⌥⌘V: the copy on the open photo and on every photo of its roll as one step, the others rewritten off this
-    /// thread; another roll's look asked first.
+    /// ⌥⌘V: the copy on every photo open and on every photo of each one's roll as one step, the others rewritten off
+    /// this thread; another roll's look asked first.
     pub fn paste_to_roll(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
         self.board_in();
         if !self.editing || !self.store.has_copied_settings() {
             return;
         }
-        let on_roll = self.settings().roll_reference.is_some();
-        match if on_roll { self.store.paste_check(&[self.path().to_string()]) } else { PasteCheck::Ready } {
+        // The photos open on a roll ask first when the copy is another roll's; those on none take it as it is.
+        let on_rolls: Vec<String> = self.store.frames_live().into_iter().filter(|(_, s)| s.roll_reference.is_some()).map(|(p, _)| p).collect();
+        match if on_rolls.is_empty() { PasteCheck::Ready } else { self.store.paste_check(&on_rolls) } {
             PasteCheck::Nothing => {}
             PasteCheck::Ready => self.lay_paste_to_roll(cx),
             PasteCheck::AnotherRoll => self.another_roll(tr("Paste to Roll"), |this, cx| this.lay_paste_to_roll(cx), cx),
@@ -51,9 +52,9 @@ impl Studio {
                 return cx.notify();
             }
         };
-        // The roll's other frames lie in the open photo's folder, each read where the rewrite runs.
-        let folder = oni_library::paths::parent(self.path());
-        let photos = self.paths.iter().filter(|p| oni_library::paths::parent(p) == folder).cloned().collect();
+        // The rolls' other frames lie in the open photos' folders, each read where the rewrite runs.
+        let folders: std::collections::HashSet<String> = self.store.paths().iter().map(|p| oni_library::paths::parent(p)).collect();
+        let photos = self.paths.iter().filter(|p| folders.contains(&oni_library::paths::parent(p))).cloned().collect();
         let landed = |this: &mut Studio, done, cx: &mut Context<Studio>| {
             let (count, _) = this.store.land_rewrite(done);
             this.pasted_on_roll(count, cx);
@@ -93,9 +94,7 @@ impl Studio {
         if !self.editing {
             return self.selected.iter().map(|&i| self.paths[i].clone()).collect();
         }
-        let mut frames = self.store.paths();
-        frames.sort_by_key(|p| self.paths.iter().position(|q| q == p));
-        frames
+        self.store.paths()
     }
 
     /// The copy laid on `targets`, the open photo among them rendered and written again, each other's tile drawn again; a

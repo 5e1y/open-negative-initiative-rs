@@ -56,7 +56,7 @@ impl Studio {
         let (count, shown) = (self.measured_frames().len(), self.prepare.placing.map_or(0, |p| p.shown));
         let at = |i: usize| if count > 1 { i as f32 / (count - 1) as f32 } else { 0.5 };
         let levels = if count <= theme::FRAME_TICKS { (0..count).map(at).collect() } else { Vec::new() };
-        let track = rail::rail(FRAMES, Rail { at: at(shown), rest: Vec::new(), levels, ground: None });
+        let track = rail::rail(FRAMES, Rail { at: oni_params::Shown::Same(at(shown)), rest: Vec::new(), levels, ground: None });
         let track = track.when(enabled, |t| {
             t.on_mouse_down(MouseButton::Left, cx.listener(|this, e: &MouseDownEvent, _w, cx| {
                 this.prepare.digitised.sliding = Some(FRAMES);

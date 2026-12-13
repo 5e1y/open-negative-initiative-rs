@@ -24,10 +24,10 @@ thread_local! {
     /// When each slider's keys or a scroll last moved it, and whether a scroll did.
     static STIRRED: RefCell<HashMap<String, (Instant, bool)>> = RefCell::new(HashMap::new());
 }
-/// What a rail shows: where its knob stands, the tall ticks of its rest and its paper's mark, its levels' ticks, and its
-/// ground, two inks' gradient or the rail lit from its left end to the knob.
+/// What a rail shows: where its knob stands, or the band its photos' own values span with no knob, the tall ticks of its
+/// rest and its paper's mark, its levels' ticks, and its ground, two inks' gradient or the rail lit up to the knob.
 pub struct Rail {
-    pub at: f32,
+    pub at: oni_params::Shown<f32>,
     pub rest: Vec<f32>,
     pub levels: Vec<f32>,
     pub ground: Option<(Hsla, Hsla)>,
@@ -112,7 +112,10 @@ pub fn lit(id: &str, r: Rail, look: Look) -> Stateful<Div> {
     };
     // The lit stretch lies along the travel, under the well's shade.
     let along = div().absolute().top_0().bottom_0().left(px(TRAVEL)).right(px(TRAVEL));
-    let ground = ground.child(along.children(stretch(look.fill, r.at, ends)));
+    let ground = ground.child(along.children(match r.at {
+        oni_params::Shown::Same(at) => stretch(look.fill, at, ends),
+        oni_params::Shown::Mixed { lo, hi } => Some(band(id, lo, hi)),
+    }));
     let height = theme::SLIDER_HEIGHT;
     let travel = div().absolute().top_0().bottom_0().left(px(TRAVEL)).right(px(TRAVEL)).child(geom::probe(format!("track:{id}")));
     let tick = |x: f32, tall: f32, ink: theme::Colour| div().absolute().top(px((height - tall) / 2.0)).h(px(tall)).w(px(1.0)).left(relative(x)).bg(c(ink));
@@ -120,11 +123,11 @@ pub fn lit(id: &str, r: Rail, look: Look) -> Stateful<Div> {
     let travel = travel.children(r.levels.into_iter().map(|x| tick(x, theme::TICKS.1, theme::NOTCH_INK)));
     // Notched knobs step from notch to notch; the hand's knob and a scroll's stand where they lay it.
     let placed = look.held || touch(&format!("rail:{id}"), true).held || notched || stirred == Some(true);
-    let shown = knob_at(id, r.at, placed);
-    let knob = handle(id, look.knob, handled).child(geom::probe(format!("knob:{id}")));
-    let travel = travel.child(div().absolute().top_0().left(relative(shown.at)).child(knob));
+    let shown = r.at.same().map(|at| knob_at(id, at, placed));
+    let knob = |at: f32| div().absolute().top_0().left(relative(at)).child(handle(id, look.knob, handled).child(geom::probe(format!("knob:{id}"))));
+    let travel = travel.children(shown.map(|s| knob(s.at)));
     let track = div().id(SharedString::from(format!("track-{id}"))).relative().flex_1().h(px(height)).cursor_pointer();
-    let frames = (hues.moving || shown.moving || stirred.is_some()).then(motion::next_frame);
+    let frames = (hues.moving || shown.is_some_and(|s| s.moving) || stirred.is_some()).then(motion::next_frame);
     track.child(well(id, handled, ground)).child(travel).children(frames)
 }
 
@@ -216,6 +219,12 @@ fn stretch(fill: Fill, at: f32, ends: f32) -> Option<Div> {
     };
     let reach = div().absolute().top_0().bottom_0().left_0().right(px(-TRAVEL)).child(face);
     Some(div().absolute().top_0().bottom_0().left(px(-TRAVEL)).w(relative(at)).child(reach))
+}
+
+/// The band from `lo` to `hi` across a rail's travel where its photos hold values of their own, probed as `band:{id}`.
+fn band(id: &str, lo: f32, hi: f32) -> Div {
+    let band = div().absolute().top_0().bottom_0().left(relative(lo)).w(relative(hi - lo)).min_w(px(theme::TRACK_HEIGHT));
+    band.rounded(px(theme::TRACK_HEIGHT / 2.0)).bg(c(theme::RAIL_LIT)).child(geom::probe(format!("band:{id}")))
 }
 
 /// Two hues from end to end over a rail's ground: `ends` opaque at its ends, `middle` from `HUE_REACH` in.

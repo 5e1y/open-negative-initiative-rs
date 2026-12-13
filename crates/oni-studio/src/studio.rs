@@ -106,7 +106,7 @@ impl Studio {
         if self.editor.tab == Tab::Crop {
             settings.geometry = settings.geometry.without_crop();
         }
-        let reference = self.compared(&settings);
+        let reference = self.compared(self.path(), &settings);
         let (path, size, viewport) = (self.path().to_string(), self.size.get().0, self.editor.viewport);
         let coarse = self.editor.gesture.coarse();
         self.renderer.offer(Job { path, settings, size, viewport, reference, levels: self.levels_wanted(), loupe: self.loupe_wanted(), coarse, sheet: None });
@@ -164,10 +164,25 @@ impl Studio {
         }
     }
 
-    /// The photo `by` places along the roll, the open one's step recorded and its sidecar written first.
+    /// The photo `by` places along the roll, the open one's step recorded and its sidecar written first; photos open
+    /// together are left past their ends, forward after the last, back before the first, in the gallery's order.
     pub fn walk(&mut self, by: isize, cx: &mut Context<Self>) {
-        let next = self.shown_from(self.index, by).unwrap_or(self.index);
-        if next == self.index {
+        let from = if self.together() { self.together_end(by) } else { Some(self.index) };
+        if let Some(next) = from.and_then(|f| self.shown_from(f, by)).filter(|&n| Some(n) != from) {
+            self.walk_onto(next, cx);
+        }
+    }
+
+    /// Photo `i` opened alone, photos open together left; none while it is not shown.
+    pub fn walk_to(&mut self, i: usize, cx: &mut Context<Self>) {
+        if self.shown().contains(&i) {
+            self.walk_onto(i, cx);
+        }
+    }
+
+    /// Photo `next` opened alone, unless it already is.
+    pub fn walk_onto(&mut self, next: usize, cx: &mut Context<Self>) {
+        if next == self.index && !self.together() {
             return;
         }
         if self.writes_said() {
@@ -183,15 +198,7 @@ impl Studio {
         }
         self.editor.viewport.next_photo(oni_engine::viewport::KEEP_ZOOM.load(std::sync::atomic::Ordering::Relaxed));
         self.open(cx);
-    }
-
-    /// Photo `i` opened by walking to it among the photos shown; none while either is not shown.
-    pub fn walk_to(&mut self, i: usize, cx: &mut Context<Self>) {
-        let shown = self.shown();
-        let at = |k: usize| shown.iter().position(|&j| j == k);
-        if let (Some(from), Some(to)) = (at(self.index), at(i)) {
-            self.walk(to as isize - from as isize, cx);
-        }
+        self.shown_alone();
     }
 
     /// The photo at `index` opened, each automation laying what it lays as a photo opens on what is kept for it, those

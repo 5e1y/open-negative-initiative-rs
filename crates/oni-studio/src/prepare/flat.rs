@@ -125,7 +125,7 @@ impl Studio {
         let row = div().flex().items_center().justify_between().child(switch).child(options);
         let near = crate::ds::keycap::sense(crate::prepare::flat_slider::NEAR.into(), false);
         let section = ds::section(oni_i18n::marked("Flat-field")).relative().child(near).child(row);
-        let section = section.when(on, |s| s.child(self.mask_field("flat-mask", &flat, cx)));
+        let section = section.when(on, |s| s.child(self.mask_field("flat-mask", &flat, false, cx)));
         let label = if d.taking { tr("Setting…") } else { tr("Use This Frame as Flat-Field") };
         let can_take = self.flat_pick().is_some() && !d.taking && !d.loading && !self.prepare.busy();
         let take = ds::flat("flat-take", None, label, false, can_take).w_full().when(can_take, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.take_mask(cx))));

@@ -101,6 +101,21 @@ fn slides_together_each_move_by_the_hand_s_distance_from_their_own_white() {
 }
 
 #[test]
+fn the_levels_count_every_frame_shown_together() {
+    let root = Root::new("levels-count");
+    slides(&root, [None, None]);
+    let steps: Vec<&str> = TOGETHER.into_iter().chain(["wait 3000", "state together", "keys cmd-a", "until shown 6000", "wait 2000", "state alone", "back", "wait 600"]).collect();
+    common::run(&root, &steps, &[]);
+
+    let (together, alone) = (root.state("together"), root.state("alone"));
+    assert!(together["together"] == true && alone["together"] == false, "{}", root.said());
+    let (both, one) = (number(&together["levels_count"]), number(&alone["levels_count"]));
+    assert!(one > 0.0 && (both - 2.0 * one).abs() < 1e-3 * one, "two frames of one size count twice one: {both} {one}");
+    // Twin: the open frame's count alone is not the sheet's.
+    assert!((both - one).abs() > 0.5 * one);
+}
+
+#[test]
 fn the_block_s_reset_rests_each_slide_together_on_its_own_rest() {
     let root = Root::new("levels-reset-together");
     let frames = slides(&root, [None, Some(0.5)]);

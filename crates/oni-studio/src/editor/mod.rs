@@ -47,8 +47,6 @@ pub struct Editor {
     /// Where the pointer last was over the canvas, for the brush and the loupe drawn under it.
     pub pointer: Option<gpui::Point<gpui::Pixels>>,
     pub histogram: gpui::Entity<crate::editor::histogram::HistogramView>,
-    /// Edit Together's thread and the frames it drew.
-    pub sheet: crate::editor::tools::sheet::Sheet,
     pub film_base: crate::editor::film_base::FilmBase,
     pub crop: crate::editor::tools::crop::Crop,
     pub finder: crate::editor::tools::dedust::auto::Finder,
@@ -57,10 +55,12 @@ pub struct Editor {
     pub library_hidden: bool,
     /// The columns folded away, slid back over the card from its sides.
     pub floating: crate::app::floating::Floating,
-    /// The blocks whose reset would move a frame shown beside the open one.
+    /// The blocks whose reset would move a photo shown.
     pub beside: std::cell::RefCell<panel::Beside>,
     /// The photos opened, counted: an opening's readings stop once another photo opened.
     pub openings: std::sync::Arc<std::sync::atomic::AtomicU64>,
+    /// The photo last shown alone, which photos open together leave for.
+    pub alone: Option<String>,
 }
 
 impl Editor {
@@ -68,7 +68,6 @@ impl Editor {
     pub fn new(
         folded: std::collections::HashSet<&'static str>,
         histogram: gpui::Entity<histogram::HistogramView>,
-        sheet: tools::sheet::Sheet,
         finder: tools::dedust::auto::Finder,
         cx: &mut gpui::Context<crate::studio::Studio>,
     ) -> Editor {
@@ -85,7 +84,6 @@ impl Editor {
             gesture: Default::default(),
             pointer: None,
             histogram,
-            sheet,
             film_base: Default::default(),
             crop: Default::default(),
             finder,
@@ -94,6 +92,7 @@ impl Editor {
             floating: Default::default(),
             beside: Default::default(),
             openings: Default::default(),
+            alone: None,
         }
     }
 }

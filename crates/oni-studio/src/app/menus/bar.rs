@@ -74,7 +74,7 @@ fn menus(t: &Titles) -> Vec<Menu> {
     let compare = if t.comparing { tr("Close Comparison") } else { tr("Compare Before/After") };
     let stripes = if t.stripes { tr("Hide What This Screen Cannot Show") } else { tr("Show What This Screen Cannot Show") };
     let sound = if t.muted { tr("Unmute Key Clicks") } else { tr("Mute Key Clicks") };
-    let to_roll = if t.reach > 0 { tr!("Paste to {count} Photos of the Roll", count = t.reach + 1) } else { tr("Paste to Roll").to_string() };
+    let to_roll = if t.reach > 1 { tr!("Paste to {count} Photos of the Roll", count = t.reach) } else { tr("Paste to Roll").to_string() };
     let sep = MenuItem::separator;
     let app = Menu { name: oni_i18n::marked("ONI").into(), items: vec![
         item(tr("About ONI"), About),
@@ -177,7 +177,7 @@ impl Studio {
         let name = |step| crate::editor::history::named(step, open.as_deref());
         let (undo, redo) = (h.next_undo().and_then(name), h.next_redo().and_then(name));
         let mirrored = self.editing && self.settings().geometry.mirrored;
-        let count = if self.editing { 1 } else { self.selected.len() };
+        let count = if self.editing { self.store.paths().len() } else { self.selected.len() };
         let only = if self.editing { Some(self.path()) } else { self.selected.first().map(|&i| self.paths[i].as_str()) };
         let apply = match (count, only) {
             (0, _) => tr("Apply").to_string(),

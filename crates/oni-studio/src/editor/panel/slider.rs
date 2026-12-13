@@ -9,25 +9,28 @@ use gpui::{AnyElement, Context, KeyDownEvent, MouseButton, MouseDownEvent, Share
 use oni_core::auto::Modes;
 use oni_i18n::{marked, tr};
 use oni_params::typed::{PRESS, pressed};
-use oni_params::{Param, Slider};
+use oni_params::shown::shared;
+use oni_params::{Param, Shown, Slider};
 
 /// ⇧'s step with an arrow, in units of the readout's last digit.
 const BIG: i32 = 10;
 
 impl Studio {
-    /// The parameter's slider: its rest and levels ticked, a double click on the rail laying the rest.
+    /// The parameter's slider over the photos shown: their value, or Mixed and the band their own values span, its rest
+    /// and levels ticked where they share them, a double click on the rail laying each photo's rest.
     pub(super) fn slider(&self, p: &'static Param, k: &'static Slider, cx: &Context<Self>) -> AnyElement {
-        let s = self.settings();
-        let (id, idle) = (p.id, (p.idle)(s));
-        let v = k.knob.get(s);
-        let shown = match self.editor.sheet.spans.get(id) {
-            Some(&(lo, hi)) => k.span_readout(v + lo, v + hi, None),
-            None => k.readout(v, None),
+        let photos = self.store.lives();
+        let Some(s) = k.anchor(&photos) else { return div().into_any_element() };
+        let (id, idle, value) = (p.id, p.idle_over(&photos), p.value_over(&photos).unwrap_or(Shown::Same(k.knob.get(s))));
+        let v = value.base();
+        let (shown, readout) = match value {
+            Shown::Same(v) => (k.readout(v, None), named(k.readout(v, None), k.level_name(s, v).map(tr))),
+            Shown::Mixed { .. } => (tr("Mixed").to_string(), tr("Mixed").to_string()),
         };
-        let readout = named(shown.clone(), k.level_name(s, v).map(tr));
-        let rest = p.rest(s, Modes::current()).into_iter().chain(Self::paper_mark(k, s)).map(|r| k.position(s, r)).collect();
-        let r = rail::Rail { at: k.position(s, v), rest, levels: Vec::new(), ground: None };
-        let levels = k.levels(s).unwrap_or_default().into_iter().map(|l| k.position(s, l)).collect();
+        let mark = shared(photos.iter().map(|s| Self::paper_mark(k, s))).flatten();
+        let rest = p.rest_over(&photos, Modes::current()).into_iter().chain(mark).map(|r| k.position(s, r)).collect();
+        let r = rail::Rail { at: value.map(|v| k.position(s, v)), rest, levels: Vec::new(), ground: None };
+        let levels = k.levels_over(&photos).unwrap_or_default().into_iter().map(|l| k.position(s, l)).collect();
         let area = match id == crate::editor::tools::crop::dial::ANGLE {
             true => {
                 let (low, high) = oni_settings::frame::Geometry::ANGLE_RANGE;
@@ -37,7 +40,7 @@ impl Studio {
             false => {
                 // A block's hue rails come out together under a hand anywhere on it, each hue under the end its label names.
                 let near = !idle && touch(&format!("block:{}", p.block), true).over;
-                let look = rail::Look { near, fill: rail::fill(p.lit_on(s)), ..rail::look(k, self.editor.panel.drag == Some(id)) };
+                let look = rail::Look { near, fill: rail::fill(p.lit_over(&photos)), ..rail::look(k, self.editor.panel.drag == Some(id)) };
                 // Tab alone gives the track the keyboard, its arrows stepping it; its `−` and `+` are the hand's.
                 let walked = SharedString::from(format!("track-{id}"));
                 rail::lit(id, rail::Rail { levels, ..r }, look).when(!idle, |track| {
@@ -49,7 +52,7 @@ impl Studio {
                 })
             }
         };
-        let (name, notched) = (tr(p.label_on(s)), k.levels(s).is_some());
+        let (name, notched) = (tr(p.label_over(&photos)), k.levels(s).is_some());
         let key = |up: bool| {
             let key = rail::nudge(id, up).told(key_tip(name, &shown, notched, up));
             match idle {
@@ -57,7 +60,7 @@ impl Studio {
                 false => key.on_click(cx.listener(move |this, _e, _w, cx| this.nudge(id, up, cx))),
             }
         };
-        let label = div().id(SharedString::from(format!("label-{id}"))).child(super::text(p.label_on(s)));
+        let label = div().id(SharedString::from(format!("label-{id}"))).child(super::text(p.label_over(&photos)));
         let (label, value) = match idle {
             true => (label.opacity(theme::DISABLED), rail::value(id, readout.into()).opacity(theme::DISABLED).into_any_element()),
             false => {

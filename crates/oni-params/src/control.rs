@@ -191,9 +191,12 @@ impl Slider {
     }
 
     /// A number typed over the readout `readout` of `stored`: where the readout would write it, on a notched slider
-    /// the notch nearest it.
+    /// the notch nearest it; a word or the figure shown leaves the value as it stands, as a step of none does.
     pub fn typed(&self, s: &PipelineSettings, stored: f32, readout: &str, typed: &str) -> f32 {
-        let free = self.digits(s, stored, crate::typed::steps(readout, typed));
+        let free = match crate::typed::steps(readout, typed) {
+            0 => stored,
+            by => self.digits(s, stored, by),
+        };
         self.levels(s).map_or(free, |levels| nearest(&levels, free))
     }
 
@@ -210,16 +213,6 @@ impl Slider {
             (Some(f), Some(long)) => Readout::Pixels.along(self.axis, f(stored, long)),
             _ => self.readout.along(self.axis, self.shown(stored)),
         }
-    }
-
-    /// The readout of stored values from `low` to `high`, as frames shown together span them; one value where both
-    /// read the same.
-    pub fn span_readout(&self, low: f32, high: f32, long: Option<f64>) -> String {
-        let (readout, figure) = match (self.on_scan, long) {
-            (Some(f), Some(long)) => (Readout::Pixels, f(low, long).min(f(high, long))..=f(low, long).max(f(high, long))),
-            _ => (self.readout, self.shown(low).min(self.shown(high))..=self.shown(low).max(self.shown(high))),
-        };
-        readout.span(self.axis, *figure.start(), *figure.end())
     }
 
     /// The name of the level the value stands on, none off its levels.
@@ -297,15 +290,6 @@ mod tests {
         }
         // Twin: an even track puts the centre value off the middle.
         assert!((position(1.0, range, Bend::Even) - 0.5).abs() > 0.1);
-    }
-
-    #[test]
-    fn frames_apart_read_a_span_and_frames_alike_one_value() {
-        let exposure = crate::get("lighting.exposure").and_then(|p| p.slider()).expect("Exposure is a slider");
-        let apart = exposure.span_readout(0.2, 0.5, None);
-        assert!(apart.contains('\u{2026}'), "{apart}");
-        // Twin: frames reading alike read one value, as one frame does.
-        assert_eq!(exposure.span_readout(0.2, 0.2, None), exposure.readout(0.2, None));
     }
 
     #[test]

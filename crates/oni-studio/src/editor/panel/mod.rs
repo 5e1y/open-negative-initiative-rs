@@ -30,9 +30,8 @@ use crate::ds::theme::{self, c};
 use crate::ds::motion;
 use gpui::{AnyElement, Context, CursorStyle, DispatchPhase, IntoElement, MouseButton, MouseMoveEvent, MouseUpEvent, SharedString, canvas, div, prelude::*};
 use crate::ds::theme::px;
-use oni_core::auto::Modes;
 use oni_i18n::tr;
-use oni_params::{Control, Param, Tab};
+use oni_params::{Control, Param, Shown, Tab};
 
 pub use beside::Beside;
 pub use state::Panel;
@@ -142,14 +141,13 @@ impl Studio {
 
     /// A block of the parameters' registry, none where the photo shows none of its parameters.
     pub fn block(&self, tab: Tab, name: &'static str, cx: &Context<Self>) -> Option<AnyElement> {
-        let s = self.settings();
-        let prefs = self.prefs;
-        let shown: Vec<&'static Param> = oni_params::in_block(tab, name).filter(|p| (p.shown)(s, prefs)).collect();
+        let (photos, prefs) = (self.store.lives(), self.prefs);
+        let shown: Vec<&'static Param> = oni_params::in_block(tab, name).filter(|p| p.shown_over(&photos, prefs)).collect();
         if shown.is_empty() {
             return None;
         }
-        // While the photo waits on its film base, the Colour tab's blocks wait on it, out of reach.
-        let locked = tab == Tab::Colour && crate::editor::film_base::awaited(s);
+        // While the photos wait on their film base, the Colour tab's blocks wait on it, out of reach.
+        let locked = tab == Tab::Colour && photos.iter().all(|s| crate::editor::film_base::awaited(s));
         let open = !self.block_folded(name);
         let folding = ds::fold::Fold::of(name, open);
         let moved = self.block_off(tab, name);
@@ -176,7 +174,7 @@ impl Studio {
             let (tabs, laid) = self.channel_split(&shown, cx);
             body = body.children(tabs);
             for p in laid.into_iter().filter(|_| !tucked) {
-                let told = p.told.and_then(|told| told(s)).map(|words| ds::note(words, false).relative().child(ds::geom::probe(format!("told:{}", p.id))));
+                let told = p.told_over(&photos).map(|words| ds::note(words, false).relative().child(ds::geom::probe(format!("told:{}", p.id))));
                 body = body.child(self.param(p, cx)).children(told);
             }
             body = body.children(self.block_foot(tab, name, cx)).children(self.filtration_line(name));
@@ -189,10 +187,11 @@ impl Studio {
         Some(block.when(locked, |d| d.opacity(theme::LOCKED).child(veil)).into_any_element())
     }
 
-    /// The enlarger's filtration a data sheet's paper prints through, in CC, told at the foot of the Tone block.
+    /// The enlarger's filtration a data sheet's paper prints through, in CC, told at the foot of the Tone block where
+    /// every photo shown prints through the same.
     fn filtration_line(&self, block: &str) -> Option<gpui::Div> {
-        let printing = (block == "Tone").then(|| oni_pipeline::conversion::printing(self.settings())).flatten()?;
-        let [c, m, y] = printing.filtration?.map(|v| format!("{:.0}", v.max(0.0)));
+        let filtration = |s: &oni_settings::PipelineSettings| oni_pipeline::conversion::printing(s)?.filtration.map(|f| f.map(|v| format!("{:.0}", v.max(0.0))));
+        let [c, m, y] = (block == "Tone").then(|| oni_params::shown::shared(self.store.lives().into_iter().map(filtration))).flatten()??;
         let words = oni_i18n::tr!("Enlarger filtration: C {c}, M {m}, Y {y}", c = c, m = m, y = y);
         Some(ds::note(words, false).relative().child(ds::geom::probe("enlarger-filtration")))
     }
@@ -203,10 +202,11 @@ impl Studio {
             Control::Choice(_) => self.choice(p, cx),
             Control::Keys => self.keys(p, cx),
             Control::Drawn(d) => self.drawn(d.drawing, cx),
+            // Photos standing apart show it neither on nor off, and a press turns every one on.
             Control::Switch(w) => {
-                let on = (w.on)(self.settings());
+                let on = p.on_over(&self.store.lives()).and_then(Shown::same);
                 let row = ds::switch(p.id, tr(p.label), on).text_size(px(theme::LABEL_SIZE));
-                row.on_click(cx.listener(move |this, _e, _w, cx| this.command(w.turned(!on), cx))).into_any_element()
+                row.on_click(cx.listener(move |this, _e, _w, cx| this.command(w.turned(on != Some(true)), cx))).into_any_element()
             }
         }
     }
@@ -217,24 +217,26 @@ impl Studio {
             return stocks;
         }
         let Some(choice) = p.choice() else { return div().into_any_element() };
-        let s = self.settings();
-        let (chosen, entries) = ((choice.chosen)(s), (choice.options)(s, self.prefs));
+        // Photos standing on options apart light none; the options listed are the first photo's.
+        let photos = self.store.lives();
+        let (s, chosen) = (photos[0], p.chosen_over(&photos).and_then(Shown::same));
+        let entries = (choice.options)(s, self.prefs);
         let id = p.id;
         // A few options of no group lie side by side, each a segment.
         if entries.len() <= 3 && entries.iter().all(|e| e.group.is_empty()) {
             let keys = entries.iter().map(|e| {
                 let key = e.key;
-                let segment = ds::segment(format!("choice-{id}-{}", key.unwrap_or("none")), oni_i18n::tr(e.name).to_string(), e.key == chosen);
+                let segment = ds::segment(format!("choice-{id}-{}", key.unwrap_or("none")), oni_i18n::tr(e.name).to_string(), Some(e.key) == chosen);
                 segment.flex_1().on_click(cx.listener(move |this, _e, _w, cx| this.choose(id, key, cx)))
             });
             let label = div().text_size(px(theme::LABEL_SIZE)).text_color(c(theme::TEXT)).child(text(p.label));
-            let taken = entries.iter().position(|e| e.key == chosen);
+            let taken = entries.iter().position(|e| Some(e.key) == chosen);
             let picks: Vec<Option<&'static str>> = entries.iter().map(|e| e.key).collect();
             let live = vec![true; picks.len()];
             let row = self.keyed(ds::segmented().children(keys), format!("choice-{id}-tabs"), live, taken, move |this, i, _w, cx| this.choose(id, picks[i], cx), cx);
             return div().flex().flex_col().gap(px(theme::SPACE_XS)).py(px(theme::SPACE_XS)).child(label).child(row).into_any_element();
         }
-        let name = chosen_name(choice, s, self.prefs);
+        let name = chosen.map_or_else(|| tr("Mixed").to_string(), |_| chosen_name(choice, s, self.prefs));
         let open = self.listing == Some(id);
         let button = ds::menu::picker(format!("choice-{id}"), ds::menu::Face::Field, name, true, open, true)
             .on_click(cx.listener(move |this, _e, _w, cx| {
@@ -252,8 +254,7 @@ impl Studio {
                     let head = div().pt(px(theme::SPACE_SM)).text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::TEXT_TERTIARY));
                     list = list.child(head.child(group.to_string()));
                 }
-                let on = e.key == chosen;
-                let key = e.key;
+                let (on, key) = (Some(e.key) == chosen, e.key);
                 let row = div()
                     .id(SharedString::from(format!("entry-{id}-{}", e.key.unwrap_or("none"))))
                     .h(px(26.0))
@@ -273,11 +274,6 @@ impl Studio {
         }
         col.into_any_element()
     }
-}
-
-/// Whether a parameter stands off its rest on the photo.
-pub fn moved(p: &Param, s: &oni_settings::PipelineSettings) -> bool {
-    p.moved(s, Modes::current())
 }
 
 /// `choice`'s entry on `s` as its key names it, a key no file defines named missing.

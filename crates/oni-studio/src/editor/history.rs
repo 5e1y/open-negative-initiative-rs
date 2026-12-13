@@ -87,19 +87,25 @@ impl Studio {
 
     /// The state `choice` names, its name and its settings.
     fn chosen_state(&self, choice: Choice) -> Option<(String, PipelineSettings)> {
+        self.chosen_on(choice, self.path())
+    }
+
+    /// A key's state for the photo at `path`: a version's, or what a step left it on.
+    fn chosen_on(&self, choice: Choice, path: &str) -> Option<(String, PipelineSettings)> {
         match choice {
             Choice::Version(at) => self.store.versions().get(at).map(|v| (v.name.clone(), v.settings.clone())),
             Choice::Step(mark) => {
                 let step = self.store.history().step(mark)?;
-                Some((step_name(step, self.path()), step.after.get(self.path())?.clone()))
+                Some((step_name(step, path), step.after.get(path)?.clone()))
             }
         }
     }
 
-    /// Compare's before while two keys are chosen: the earlier one's state, on the framing shown.
-    pub fn versus(&self, live: &PipelineSettings) -> Option<PipelineSettings> {
+    /// Compare's before of the photo at `path` showing `live` while two keys are chosen: the earlier one's state, on
+    /// the framing shown.
+    pub fn versus(&self, path: &str, live: &PipelineSettings) -> Option<PipelineSettings> {
         let [before, _] = self.editor.history.chosen[..] else { return None };
-        Some(oni_core::compare::against(&self.chosen_state(before)?.1, live))
+        Some(oni_core::compare::against(&self.chosen_on(before, path)?.1, live))
     }
 
     /// The split's sides named: two states compared by their names, the after's only while the photo stands on it,
@@ -115,7 +121,7 @@ impl Studio {
 
     /// The pin: the state shown kept as a new version, the one chosen, or the version it stands on forgotten.
     pub fn keep_version(&mut self, cx: &mut Context<Self>) {
-        if !self.store.takes_hands() {
+        if !self.versioned() {
             return;
         }
         let settings = self.settings().clone();
@@ -138,7 +144,7 @@ impl Studio {
     /// A version's cross: it is forgotten, the others chosen staying chosen.
     pub fn forget_version(&mut self, at: usize, cx: &mut Context<Self>) {
         let mut versions = self.store.versions().to_vec();
-        if !self.store.takes_hands() || at >= versions.len() {
+        if !self.versioned() || at >= versions.len() {
             return;
         }
         versions.remove(at);
@@ -153,7 +159,7 @@ impl Studio {
 
     /// A version pressed: the photo laid on it, one step.
     pub fn version_chosen(&mut self, at: usize, adding: bool, cx: &mut Context<Self>) {
-        let Some(v) = self.store.versions().get(at).cloned() else { return };
+        let Some(v) = self.store.versions().get(at).cloned().filter(|_| !self.together()) else { return };
         let path = self.path().to_string();
         self.pressed(Choice::Version(at), adding, cx, move |this, cx| {
             this.store.lay_version(&path, v.settings, v.name);
@@ -209,8 +215,13 @@ impl Studio {
             [b, _] if self.editor.split.is_some() => Some(b),
             _ => None,
         };
-        let (kept, keeps) = (versions.iter().any(|v| stands_on(&v.settings, settings)), self.store.takes_hands());
-        let help = tr(if kept { oni_i18n::marked("Unpin This Version") } else { oni_i18n::marked("Pin This Version") });
+        let (kept, keeps, alone) = (versions.iter().any(|v| stands_on(&v.settings, settings)), self.versioned(), !self.together());
+        let apart = tr("Select one photo to pin or lay its versions");
+        let help = match (alone, kept) {
+            (false, _) => apart,
+            (true, true) => tr("Unpin This Version"),
+            (true, false) => tr("Pin This Version"),
+        };
         let pin = square("history-pin".into(), icon("pin", theme::ICON, if kept { theme::TEXT } else { theme::TEXT_TERTIARY }), kept, keeps).told(help);
         let column = div().w(px(theme::HISTORY_WIDTH - theme::RULE)).h_full().flex().flex_col().gap(px(theme::SPACE_XS)).py(px(theme::SPACE_SM));
         let mut column = column.child(pin.when(keeps, |p| p.on_click(cx.listener(|this, _e, _w, cx| this.keep_version(cx)))));
@@ -218,7 +229,8 @@ impl Studio {
             let shown = before == Some(Choice::Version(at)) || stands_on(&v.settings, settings);
             let pick = cx.listener(move |this, e: &ClickEvent, _w, cx| this.version_chosen(at, e.modifiers().platform, cx));
             let group = SharedString::from(format!("version-{at}-row"));
-            let version = square(format!("version-{at}").into(), letters(&v.name), shown, true).told(compares(&v.name)).on_click(pick).group(group.clone());
+            let version = square(format!("version-{at}").into(), letters(&v.name), shown, alone).told(if alone { compares(&v.name) } else { apart.to_string() });
+            let version = version.when(alone, |v| v.on_click(pick)).group(group.clone());
             let cross = keeps.then(|| {
                 let forget = cx.listener(move |this, _e, _w, cx| this.forget_version(at, cx));
                 corner_cross(format!("forget-{at}").into(), group, tr("Delete {}").replacen("{}", &v.name, 1)).on_click(forget)
@@ -250,6 +262,11 @@ impl Studio {
 }
 
 impl Studio {
+    /// Whether versions are kept and forgotten now: a version is one photo's, so photos open together keep none.
+    fn versioned(&self) -> bool {
+        self.store.takes_hands() && !self.together()
+    }
+
     /// The column's `i`th step key from the top pressed, ⌘ added or not, for the scripts.
     pub fn step_key(&mut self, i: usize, adding: bool, cx: &mut Context<Self>) {
         let marks: Vec<u64> = self.store.history().shown(self.path()).steps.iter().rev().map(|e| e.mark).collect();

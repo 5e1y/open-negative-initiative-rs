@@ -29,9 +29,22 @@ impl Studio {
         self.command(Command::Each(each), cx);
     }
 
-    /// The flat-field the mask's picker shows: the roll's while Prepare's column holds it, else the open photo's.
+    /// The flat-field the mask's picker shows: the roll's while Prepare's column holds it, else the photos open's, none
+    /// chosen while they choose different masks.
     pub fn mask_shown(&self) -> FlatField {
-        if self.editing { self.settings().flat_field.clone() } else { self.flat() }
+        if !self.editing {
+            return self.flat();
+        }
+        let lives = self.store.lives();
+        match self.masks_apart() {
+            false => lives[0].flat_field.clone(),
+            true => FlatField::default(),
+        }
+    }
+
+    /// Whether the photos open choose different masks, which their picker shows Mixed.
+    fn masks_apart(&self) -> bool {
+        oni_params::shown::shared(self.store.lives().into_iter().map(|s| masks::chosen(&s.flat_field))).is_none()
     }
 
     /// The picker the masks' menu drops from.
@@ -135,7 +148,7 @@ impl Studio {
     }
 
     /// Mask: its picker naming the mask `flat` chooses, its name typed there while renamed; a note while none is kept.
-    pub(crate) fn mask_field(&self, id: &'static str, flat: &FlatField, cx: &Context<Self>) -> Div {
+    pub(crate) fn mask_field(&self, id: &'static str, flat: &FlatField, mixed: bool, cx: &Context<Self>) -> Div {
         let entries = flat_fields::entries(&self.support);
         let chosen = masks::chosen(flat);
         let renamed = self.prepare.digitised.renaming.as_ref().filter(|(id, _)| MaskLine::Custom(id.clone()) == chosen).map(|(_, field)| field.clone());
@@ -143,7 +156,8 @@ impl Studio {
             Some(field) => field.into_any_element(),
             None => {
                 let options = masks::mask_options(flat, &entries);
-                let title = options.into_iter().find(|(line, _)| *line == chosen).map_or_else(|| tr("None selected").to_string(), |(_, title)| title);
+                let found = options.into_iter().find(|(line, _)| *line == chosen).map(|(_, title)| title);
+                let title = found.filter(|_| !mixed).unwrap_or_else(|| tr(if mixed { oni_i18n::marked("Mixed") } else { oni_i18n::marked("None selected") }).to_string());
                 let picker = ds::menu::picker(id, ds::menu::Face::Field, title, true, self.popup_under(id), !self.prepare.busy());
                 picker.on_click(cx.listener(|this, _e, _w, cx| this.mask_menu(cx))).into_any_element()
             }
@@ -158,22 +172,26 @@ impl Studio {
             return Vec::new();
         }
         let d = &self.prepare.digitised;
-        let flat = self.settings().flat_field.clone();
-        let on = flat.mask != FlatFieldMask::None;
-        let switch = ds::switch("photo-flat-on", tr("Flat-field"), on).on_click(cx.listener(move |this, _e, _w, cx| this.lay_photo_flat(move |f| masks::toggled(f, !on), cx)));
+        let flat = self.mask_shown();
+        // Photos apart show the switch between its ends; a press turns every one on.
+        let on = oni_params::shown::shared(self.store.lives().into_iter().map(|s| s.flat_field.mask != FlatFieldMask::None));
+        let next = on != Some(true);
+        let switch = ds::switch("photo-flat-on", tr("Flat-field"), on).on_click(cx.listener(move |this, _e, _w, cx| this.lay_photo_flat(move |f| masks::toggled(f, next), cx)));
         let words = if d.photo_options { tr("Hide Amount and Colour") } else { tr("Show Amount and Colour") };
         let options = ds::mini("photo-flat-options", Some("sliders-horizontal"), None, true).told(words).on_click(cx.listener(|this, _e, _w, cx| {
             this.prepare.digitised.photo_options = !this.prepare.digitised.photo_options;
             cx.notify();
         }));
         let mut rows = vec![div().flex().items_center().justify_between().child(switch).child(options).into_any_element()];
-        if on {
-            rows.push(self.mask_field("photo-mask", &flat, cx).into_any_element());
+        if on != Some(false) {
+            rows.push(self.mask_field("photo-mask", &flat, self.masks_apart(), cx).into_any_element());
         }
         let label = if d.taking { tr("Setting…") } else { tr("Use This Photo as Flat-Field") };
-        let free = !d.taking && !d.loading;
-        let take = ds::flat("photo-flat-take", None, label, false, free).w_full();
-        rows.push(take.when(free, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.photo_flat("take", cx)))).into_any_element());
+        // A mask is one photo's picture: photos open together give none.
+        let (alone, free) = (!self.together(), !d.taking && !d.loading);
+        let take = ds::flat("photo-flat-take", None, label, false, free && alone).w_full();
+        let take = take.when(!alone, |k| k.told(tr("Select one photo to use it as the flat-field")));
+        rows.push(take.when(free && alone, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.photo_flat("take", cx)))).into_any_element());
         rows
     }
 
@@ -182,13 +200,13 @@ impl Studio {
         tab == Tab::Roll && name == "Flat-Field" && !self.prepare.digitised.photo_options
     }
 
-    /// The rows a block lays under its parameters: the Flat-Field's masks and Apply to Selection, its options open.
+    /// The rows a block lays under its parameters: the Flat-Field's masks, its options open.
     pub fn block_foot(&self, tab: Tab, name: &str, cx: &Context<Self>) -> Vec<AnyElement> {
         if tab != Tab::Roll || name != "Flat-Field" || self.block_tucked(tab, name) {
             return Vec::new();
         }
         let d = &self.prepare.digitised;
-        let flat = self.settings().flat_field.clone();
+        let flat = self.mask_shown();
         let (on, free) = (flat.mask != FlatFieldMask::None, !d.taking && !d.loading);
         let label = if d.loading { tr("Loading…") } else { tr("Load…") };
         let load = ds::flat("photo-flat-load", None, label, false, free).when(free, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.load_mask(false, cx))));
@@ -199,27 +217,7 @@ impl Studio {
         let rename = ds::flat("photo-flat-rename", None, tr("Rename"), false, own.is_some());
         let rename = rename.on_click(cx.listener(move |this, _e, window, cx| own.clone().into_iter().for_each(|id| this.rename_mask(id, window, cx))));
         let folder = ds::flat("photo-flat-folder", None, tr("Folder"), false, true).on_click(cx.listener(|this, _e, _w, _cx| this.mask_folder()));
-        let picked = !self.flat_picked().is_empty();
-        let apply = ds::flat("photo-flat-apply", None, tr("Apply to Selection"), false, picked).w_full();
-        let apply = apply.when(picked, |k| k.on_click(cx.listener(|this, _e, _w, cx| this.apply_flat(cx))));
-        vec![ds::button_group([load, rename, folder]).into_any_element(), apply.into_any_element()]
-    }
-
-    /// The photos the gestures reach but the open photo, whose flat-field Apply to Selection writes on them.
-    fn flat_picked(&self) -> Vec<String> {
-        self.reach().into_iter().filter(|p| p != self.path()).collect()
-    }
-
-    /// The open photo's flat-field written on the rest of the selection as one step, off the interface thread.
-    pub fn apply_flat(&mut self, cx: &mut Context<Self>) {
-        let picked = self.flat_picked();
-        if picked.is_empty() {
-            return;
-        }
-        self.store.defer_rewrites(true);
-        self.store.apply_flat_field(&picked);
-        self.store.defer_rewrites(false);
-        self.parked_off(picked, cx);
+        vec![ds::button_group([load, rename, folder]).into_any_element()]
     }
 
     /// A script's word on the open photo's flat-field: `on`, `off`, `options`, `take`, or a picture's path to load.

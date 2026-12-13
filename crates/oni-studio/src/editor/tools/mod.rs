@@ -57,9 +57,9 @@ impl Studio {
         }
     }
 
-    /// As a photo opens or a tab shows: the pick armed while the photo waits on its base, the window let go.
+    /// As a photo opens or a tab shows: the pick armed while a photo open alone waits on its base, the window let go.
     pub fn arm_for_tab(&mut self) {
-        self.editor.film_base.armed = crate::editor::film_base::awaited(self.settings());
+        self.editor.film_base.armed = !self.together() && crate::editor::film_base::awaited(self.settings());
         self.editor.crop.window = false;
         if matches!(self.editor.hold, Some(Hold::Stroke(_))) {
             self.editor.hold = None;

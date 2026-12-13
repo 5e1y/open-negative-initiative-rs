@@ -84,12 +84,19 @@ impl Studio {
     pub fn base_block(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let waits = awaited(self.settings());
         reference(self.settings())?;
-        let help = if self.editor.film_base.armed { tr("Click on bare film in the photo; Escape lets it go") } else { tr("Pick the bare film on the photo") };
-        let pick = ds::cap(format!("mode-{PICK}"), None, tr("PICK FILM BASE"), theme::AWAITED, true).flex_1().told(help);
+        // The bare film is read on one photo's scan: photos open together leave both keys out of reach.
+        let (alone, apart) = (!self.together(), tr("Select one photo to pick or skip its film base"));
+        let help = match (alone, self.editor.film_base.armed) {
+            (false, _) => apart,
+            (true, true) => tr("Click on bare film in the photo; Escape lets it go"),
+            (true, false) => tr("Pick the bare film on the photo"),
+        };
+        let pick = ds::cap(format!("mode-{PICK}"), None, tr("PICK FILM BASE"), theme::AWAITED, alone).flex_1().told(help);
         let pick = pick.child(crate::app::mode_rings::mark(crate::app::mode_rings::BASE_KEY));
         let pick = pick.on_click(cx.listener(|this, _e, _w, cx| this.toggle_pick(cx)));
         let skip = waits.then(|| {
-            let key = ds::cap(format!("pass-{PICK}"), None, tr("Skip"), theme::KEYCAP, true).told(tr("Go on without the film base: the roll keeps the blacks read off its frames"));
+            let says = if alone { tr("Go on without the film base: the roll keeps the blacks read off its frames") } else { apart };
+            let key = ds::cap(format!("pass-{PICK}"), None, tr("Skip"), theme::KEYCAP, alone).told(says);
             key.on_click(cx.listener(|this, _e, _w, cx| this.skip_base(cx)))
         });
         let note = ds::note(tr("Pick the film base for more accurate blacks across your roll"), false);
@@ -107,9 +114,10 @@ impl Studio {
         cx.notify();
     }
 
-    /// Its key: armed, the next press on the photo reads the bare film; pressed again, it lets go.
+    /// Its key: armed, the next press on the photo reads the bare film; pressed again, it lets go; never over photos
+    /// open together.
     pub fn toggle_pick(&mut self, cx: &mut Context<Self>) {
-        self.editor.film_base.armed = !self.editor.film_base.armed;
+        self.editor.film_base.armed = !self.editor.film_base.armed && !self.together();
         cx.notify();
     }
 
@@ -124,6 +132,9 @@ impl Studio {
     /// Skip: the roll goes on with the blacks its frames read, its block folded.
     pub fn skip_base(&mut self, cx: &mut Context<Self>) {
         self.editor.film_base.armed = false;
+        if self.together() {
+            return;
+        }
         self.settle_roll(oni_i18n::marked("Skip the Film Base"), Some(true), |_, s| skipped(s), cx);
     }
 

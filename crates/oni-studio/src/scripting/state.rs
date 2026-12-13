@@ -33,10 +33,28 @@ impl Studio {
     }
 
     /// The state written to `to`; a file a check reads, never the log.
+    /// Each slider's value over the photos shown, `mixed` where they hold their own.
+    fn values_shown(&self) -> Map<String, Value> {
+        let photos = self.store.lives();
+        let shown = |p: &oni_params::Param| p.value_over(&photos).map(|v| (p.id.to_string(), v.same().map_or(json!("mixed"), |v| json!(v))));
+        oni_params::all().iter().filter_map(shown).collect()
+    }
+
+    /// The sliders, choices and switches the photos shown hold apart.
+    fn mixed(&self) -> Vec<&'static str> {
+        let photos = self.store.lives();
+        let apart = |p: &oni_params::Param| {
+            let value = p.value_over(&photos).map(|v| v.same().is_none());
+            let chosen = p.chosen_over(&photos).map(|v| v.same().is_none());
+            value.or(chosen).or(p.on_over(&photos).map(|v| v.same().is_none())).unwrap_or(false)
+        };
+        oni_params::all().iter().filter(|p| apart(p)).map(|p| p.id).collect()
+    }
+
     pub fn write_state(&mut self, to: &Path, cx: &Context<Self>) {
         let roll = self.roll_shown().map(|(film, _)| json!({ "name": film.name, "body": film.camera_body, "lens": film.lens, "year": film.shot_date.map(|d| oni_library::info::ymd(d).0) }));
         let name = |p: &str| Path::new(p).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-        let values: Map<String, Value> = oni_params::all().iter().filter_map(|p| p.slider().map(|s| (p.id.to_string(), json!(s.knob.get(self.settings()))))).collect();
+        let values = self.values_shown();
         let medals: Map<String, Value> = self.gallery.medals.iter().map(|(p, m)| (name(p), json!(format!("{m:?}")))).collect();
         let canvas = self.canvas.read(cx);
         let pieces = |kind| self.kit.kept.of(kind).map(|p| p.name.clone()).collect::<Vec<_>>();
@@ -124,6 +142,7 @@ impl Studio {
         let s = self.settings();
         state["editors"] = json!({ "curves": s.manual_curves, "saturation": s.saturation.points, "mixer": s.spectrogram, "band": self.editor.panel.plots.band });
         (state["levels"], state["low_precision"]) = (json!(s.levels), json!(self.low_precision()));
+        state["levels_count"] = json!(self.editor.panel.levels.plot.read(cx).total());
         state["masks"] = json!(oni_engine::flat_fields::entries(&self.support).iter().map(|e| (e.id.clone(), json!(e.name))).collect::<Map<String, Value>>());
         state["project_info"] = json!(self.gallery.sides.project.as_ref().map(|p| p.state(cx)));
         (state["bands"], state["roll_waits"], state["tree"]) = (self.bands_state(), json!(self.roll_waits()), self.tree_state());
@@ -177,12 +196,13 @@ impl Studio {
         state["readings"] = json!(oni_engine::measuring::READINGS.load(std::sync::atomic::Ordering::SeqCst));
         state["reading"] = json!(self.editor.reading);
         state["failure_says"] = json!(self.converting.failure.as_ref().map(|f| (f.title.clone(), f.detail.clone())));
-        state["spans"] = json!(self.together_spans());
+        state["mixed"] = json!(self.mixed());
+        state["open"] = json!(self.open_photos().into_iter().map(|i| name(&self.paths[i])).collect::<Vec<_>>());
         state["resets"] = json!(self.resets_shown());
         state["stirred"] = json!(oni_params::all().iter().filter(|p| crate::ds::rail::stirred(p.id).is_some()).map(|p| p.id).collect::<Vec<_>>());
         state["stocks"] = json!({"chosen": self.prepare.stock, "open": self.listing, "first": self.editor.panel.stock_search.as_ref().and_then(|s| s.first.get())});
         (state["stock_menu"], state["dust"]) = (self.stock_menu_state(), self.dust_state(cx));
-        state["panel"] = json!(oni_params::all().iter().filter(|p| (p.shown)(self.settings(), self.prefs)).map(|p| p.id).collect::<Vec<_>>());
+        state["panel"] = json!(oni_params::all().iter().filter(|p| p.shown_over(&self.store.lives(), self.prefs)).map(|p| p.id).collect::<Vec<_>>());
         state["folder"] = json!(self.paths.get(self.index).map(|p| oni_library::paths::parent(p)));
         (state["manual"], state["wrapped"]) = (json!(crate::help::manual::asked()), self.wrapped_state());
         (state["empty"], state["shown_folder"]) = (json!(self.emptiness().map(|(title, ..)| title)), json!(self.shown_folder()));

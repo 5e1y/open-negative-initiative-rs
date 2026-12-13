@@ -129,20 +129,6 @@ impl EditorStore {
         Ok(failure.map(|f| f.to_string()))
     }
 
-    /// `applyFlatField(to:)`: shim, the first open frame's flat-field written on the others, one step.
-    pub fn apply_flat_field(&mut self, paths: &[String]) -> usize {
-        self.release();
-        if self.deferring() {
-            return 0;
-        }
-        let wanted = self.settings().flat_field.clone();
-        let flat = move |_: &str, loaded: &PipelineSettings| Some(PipelineSettings { flat_field: wanted.clone(), ..loaded.clone() });
-        let step = self.lay_open(paths, &flat);
-        let label = |n: usize| trn("Flat-field on {n} photo", "Flat-field on {n} photos", n as u64);
-        let deferred = self.deferred(step, paths, Finish::named(label, Vec::new()).when_changed(), flat);
-        self.launched(deferred)
-    }
-
     /// Shim: the first open frame's roll, its preparation and settings, on the frames among `paths` standing on no roll,
     /// one step: a frame its settings say is on a roll, this one or another, is that roll's and is left as it is.
     pub fn join_roll(&mut self, paths: &[String]) -> usize {

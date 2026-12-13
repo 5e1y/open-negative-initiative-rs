@@ -200,7 +200,6 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             Step::Pin => drop(studio.update(cx, |s, cx| s.keep_version(cx))),
             Step::VersionKey(i, add) => drop(studio.update(cx, |s, cx| s.version_chosen(i, add, cx))),
             Step::EditKey(i, add) => drop(studio.update(cx, |s, cx| s.step_key(i, add, cx))),
-            Step::FlatApply => drop(studio.update(cx, |s, cx| s.apply_flat(cx))),
             Step::Auto(id) => drop(studio.update(cx, |s, cx| {
                 if let Some(a) = oni_params::automations().find(|a| a.id() == id) {
                     s.automate(a, cx);

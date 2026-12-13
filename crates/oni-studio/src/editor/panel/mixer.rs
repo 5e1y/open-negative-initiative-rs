@@ -107,7 +107,7 @@ impl Studio {
             1 => (hsla(0.0, 0.0, 0.5, 0.55), swatch(band, 0.55)),
             _ => (hsla(0.0, 0.0, 0.0, 0.55), hsla(0.0, 0.0, 1.0, 0.55)),
         };
-        let r = rail::Rail { at: mixer::place(s, band, field), rest: vec![(0.0 - low) / (high - low)], levels: Vec::new(), ground: Some(ground) };
+        let r = rail::Rail { at: oni_params::Shown::Same(mixer::place(s, band, field)), rest: vec![(0.0 - low) / (high - low)], levels: Vec::new(), ground: Some(ground) };
         let near = oni_params::get("mixer.bands").is_some_and(|p| crate::ds::keycap::touch(&format!("block:{}", p.block), true).over);
         let look = rail::Look { near, ..rail::grounded(&r) };
         let track = rail::lit(id, r, look).on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| this.band_press(field, e, cx)));

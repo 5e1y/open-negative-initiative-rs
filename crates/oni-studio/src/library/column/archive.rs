@@ -121,9 +121,8 @@ impl Studio {
         };
         self.ask_stocks(asked, cx);
         let target = self.paths.get(self.index).cloned();
-        // The photos lit: the open one, and those shown together with it.
-        let together = if self.together() { self.selected.clone() } else { Default::default() };
-        let (index, names) = (self.index, &self.paths);
+        // The photos lit: those open, one or several alike.
+        let (open, names) = (self.open_photos(), &self.paths);
         let Some(nav) = self.gallery.sides.nav.as_mut() else { return };
         nav.archive.layout = nav.layouts[1];
         let (nodes, tops) = nest(root.as_deref(), groups);
@@ -132,7 +131,7 @@ impl Studio {
             // The folders above the photo followed open, whatever a hand folded.
             nav.folded.retain(|f| !paths::holds(f, t));
         }
-        let picked = |i: usize| i == index || together.contains(&i);
+        let picked = |i: usize| open.contains(&i);
         let rows = flat(&nodes, &tops, &Marks { paths: names, picked: &picked, folded: &nav.folded, stocks: &nav.stocks });
         nav.archive.lay(rows);
         if follows {
@@ -175,8 +174,8 @@ impl Studio {
         if row.photo().is_some() && (command || shift) {
             let shown = self.shown();
             let place = |k: usize| shown.iter().position(|&j| j == k);
-            // The pick starts from the photos shown together, else the open one alone.
-            let mut picked = if self.together() { self.selected.clone() } else { std::iter::once(self.index).collect() };
+            // The pick starts from the photos open.
+            let mut picked = self.open_photos();
             if command && !picked.insert(at) && at != self.index {
                 picked.remove(&at);
             }

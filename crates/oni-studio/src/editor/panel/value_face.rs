@@ -53,18 +53,17 @@ impl Studio {
         if let Some(own) = Own::of(id) {
             return self.own_step(own, by, cx);
         }
-        let Some(k) = oni_params::get(id).and_then(|p| p.slider()) else { return };
-        let s = self.settings();
-        let next = k.shown_steps(s, k.knob.get(s), by);
-        rail::stir(id, false);
-        self.set(id, next, cx);
+        self.step_slider(id, by, cx);
     }
 
-    /// The figure open to type over: Return or a press elsewhere lays it, Escape leaves the value.
+    /// The figure open to type over, empty over photos apart: Return or a press elsewhere lays it, Escape leaves it.
     fn type_value(&mut self, id: &'static str, window: &mut Window, cx: &mut Context<Self>) {
-        let readout = match (Own::of(id), oni_params::get(id).and_then(|p| p.slider())) {
+        let readout = match (Own::of(id), oni_params::get(id).filter(|p| p.slider().is_some())) {
             (Some(own), _) => self.own_readout(own),
-            (None, Some(k)) => k.readout(k.knob.get(self.settings()), None),
+            (None, Some(p)) => {
+                let shared = p.value_over(&self.store.lives()).and_then(oni_params::Shown::same);
+                shared.zip(p.slider()).map_or_else(String::new, |(v, k)| k.readout(v, None))
+            }
             (None, None) => return,
         };
         let field = cx.new(|cx| Field::new(oni_params::typed::figure(&readout), SharedString::default(), window, cx));
@@ -101,15 +100,16 @@ impl Studio {
             self.own_typed(own, text, cx);
             return cx.notify();
         }
-        let Some(k) = oni_params::get(id).and_then(|p| p.slider()) else { return };
-        let s = self.settings();
-        let stored = k.knob.get(s);
-        let next = k.typed(s, stored, &k.readout(stored, None), text);
-        // A number that moves the value lights the rail's hues a settle long, as every step but a drag's.
-        if next != stored {
+        let Some(k) = Self::slider_of(id) else { return };
+        // A number that moves a value lights the rail's hues a settle long, as every step but a drag's.
+        let moves = |s: &&oni_settings::PipelineSettings| {
+            let stored = k.knob.get(s);
+            k.typed(s, stored, &k.readout(stored, None), text) != stored
+        };
+        if self.store.lives().iter().any(moves) {
             rail::stir(id, false);
         }
-        self.set(id, next, cx);
+        self.command(k.typed_on(text), cx);
         cx.notify();
     }
 }

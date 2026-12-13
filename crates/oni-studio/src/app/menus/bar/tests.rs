@@ -20,11 +20,11 @@ fn another_window_in_front_leaves_the_app_s_menu_alone() {
 }
 
 #[test]
-fn paste_to_roll_counts_the_open_photo_and_the_photos_its_roll_reaches() {
+fn paste_to_roll_counts_every_photo_its_rolls_reach() {
     let laid = |reach| menus(&Titles { front: true, reach, ..Titles::default() });
-    assert_eq!(titled(&laid(11), &PasteToRoll), Some("Paste to 12 Photos of the Roll"));
-    assert_ne!(titled(&laid(11), &PasteToRoll), Some("Paste to 11 Photos of the Roll"), "twin: the open photo counts too");
-    assert_eq!(titled(&laid(0), &PasteToRoll), Some("Paste to Roll"), "a roll reaching no other photo, or nothing copied");
+    assert_eq!(titled(&laid(12), &PasteToRoll), Some("Paste to 12 Photos of the Roll"));
+    assert_ne!(titled(&laid(12), &PasteToRoll), Some("Paste to 13 Photos of the Roll"), "twin: no photo counted twice");
+    assert_eq!(titled(&laid(1), &PasteToRoll), Some("Paste to Roll"), "one photo reached, or nothing copied");
 }
 
 /// Each line of the app's menu, a separator as "-": the system's own beside the studio's, in AppKit's order.

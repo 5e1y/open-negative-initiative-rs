@@ -49,7 +49,6 @@ impl Render for Studio {
         self.lay_export(window, cx);
         self.lay_load_bar(cx);
         self.editors_fed(cx);
-        self.editor.sheet.spans = self.together_spans();
         let exporting = self.export.sheet.open;
         let body = match (exporting, self.editing) {
             (true, _) => self.export_mode(cx),
@@ -192,7 +191,6 @@ pub fn run() {
         let renderer = Renderer::start(Folders { support: support.clone(), patches, proof: crate::export::proof(&support) }, landed_tx);
         let (tiles_tx, mut tiles_rx) = futures::channel::mpsc::unbounded();
         let drawer = Drawer::start(renderer.engine.clone(), support.clone(), tiles_tx);
-        let sheet = crate::editor::tools::sheet::Sheet::default();
         let stock_files = crate::app::stock_files::Watch::start(&support);
         // A launch a person makes opens on the starter's size and grows to the app's as the starter gives way.
         let small = std::env::var_os("ONI_STUDIO_STEPS").is_none();
@@ -299,7 +297,7 @@ pub fn run() {
                     ask: None,
                     converting: Default::default(),
                     kit: crate::kit::Kit::load(&support),
-                    editor: crate::editor::Editor::new(folded.clone(), histogram, sheet, crate::editor::tools::dedust::auto::Finder::load(&support), cx),
+                    editor: crate::editor::Editor::new(folded.clone(), histogram, crate::editor::tools::dedust::auto::Finder::load(&support), cx),
                     gallery,
                     chrome: chrome::Chrome { lights, ..chrome::Chrome::new(small) },
                     loading: Default::default(),

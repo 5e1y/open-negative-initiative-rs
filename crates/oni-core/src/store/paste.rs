@@ -115,8 +115,8 @@ impl EditorStore {
         laid + open_unmoved
     }
 
-    /// The open frames of the first one's roll in memory, then every other frame of that roll as part of that one step;
-    /// a first open frame on no roll takes the paste alone.
+    /// Every open frame in memory, then every other frame of each one's roll as part of that one step; open frames on
+    /// no roll take the paste alone.
     pub fn paste_to_roll(&mut self) {
         if let Some(deferred) = self.paste_to_roll_begun().off() {
             let done = self.run_here(deferred);
@@ -124,25 +124,24 @@ impl EditorStore {
         }
     }
 
-    /// `paste_to_roll` begun: the open frames on the roll laid in memory, its other frames to rewrite by `Deferred::run`,
-    /// off the host's thread, and to land as the one step; a first open frame on no roll takes the paste at once, alone.
+    /// `paste_to_roll` begun: the open frames laid in memory, the other frames of their rolls to rewrite by
+    /// `Deferred::run`, off the host's thread, and to land as the one step; open frames on no roll take it at once, alone.
     pub fn paste_to_roll_begun(&mut self) -> RollPaste {
         self.release();
         if !self.takes_hands() || self.deferring() {
             return RollPaste::Refused;
         }
         let Some(copied) = self.paste_source() else { return RollPaste::Laid };
-        let Some(key) = self.roll_key() else {
-            let open: Vec<String> = self.path().map(str::to_string).into_iter().collect();
+        let (keys, open) = (self.roll_keys(), self.paths());
+        if keys.is_empty() {
             self.paste_settings(&open);
             return RollPaste::Laid;
-        };
-        let on_roll = |p: &str, s: &PipelineSettings| RollKey::of(p, s).as_ref() == Some(&key);
-        let open = self.lay_open(&self.paths(), |p, s| on_roll(p, s).then(|| copied.laid(s)));
-        // Every photo of the open ones' folder, read on the rewrite's thread for its roll: none scanned here.
+        }
+        let open = self.lay_open(&open, |_, s| Some(copied.laid(s)));
+        // Every photo of the open ones' folders, read on the rewrite's thread for its roll: none scanned here.
         let others = self.beside_open();
         // A look pasted on the roll is a gesture of its own: it never joins the edit on top, nor an edit after it.
-        let roll = move |p: &str, loaded: &PipelineSettings| (RollKey::of(p, loaded).as_ref() == Some(&key)).then(|| copied.laid(loaded));
+        let roll = move |p: &str, loaded: &PipelineSettings| RollKey::of(p, loaded).is_some_and(|k| keys.contains(&k)).then(|| copied.laid(loaded));
         RollPaste::Off(self.deferred(open, &others, Finish::named(|_| String::new(), Vec::new()), roll).candidates())
     }
 

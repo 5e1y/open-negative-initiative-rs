@@ -241,6 +241,14 @@ impl EditorStore {
         self.frames.iter().map(|f| (f.path.clone(), f.live.clone())).collect()
     }
 
+    /// Every open photo's settings as they show, what a control reads over them; the blank settings while none is open.
+    pub fn lives(&self) -> Vec<&PipelineSettings> {
+        match self.frames.is_empty() {
+            true => vec![&self.blank],
+            false => self.frames.iter().map(|f| &f.live).collect(),
+        }
+    }
+
     fn frame(&self, path: &str) -> Option<&Frame> {
         self.frames.iter().find(|f| f.path == path)
     }

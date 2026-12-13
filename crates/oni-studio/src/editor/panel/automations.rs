@@ -8,18 +8,19 @@ use crate::studio::Studio;
 use gpui::{AnyElement, Context, Div, Stateful, div, prelude::*};
 use oni_core::{Command, Each};
 use oni_i18n::tr;
-use oni_params::{Automation, Finding, Param};
+use oni_params::{Automation, Finding, Param, shown};
 use oni_settings::PipelineSettings;
 use std::collections::HashMap;
 
 impl Studio {
-    /// An automation's key at its block's head; none on a photo it serves not and stands not on.
+    /// An automation's key at its block's head, lit where every photo shown stands on what it laid; none where it
+    /// serves none and none stands on it.
     pub(super) fn head_key(&self, a: &'static dyn Automation, cx: &Context<Self>) -> Option<AnyElement> {
-        let s = self.settings();
-        let on = a.shown(s);
-        if !a.serves(s) && !on {
+        let photos = self.store.lives();
+        if !shown::offered(a, &photos) {
             return None;
         }
+        let on = shown::lit(a, &photos);
         let key = ds::mini(format!("auto-{}", a.id()), None, Some(tr(a.label()).into()), self.editor.reading.is_none());
         Some(self.pressed_by(key.when(on, |d| d.bg(c(theme::ON_FACE))), a, cx).into_any_element())
     }
@@ -37,12 +38,12 @@ impl Studio {
 
     /// A row of keys, one per automation the parameter carries, as tabs under its label, what a press reaches under them.
     pub(super) fn keys(&self, p: &'static Param, cx: &Context<Self>) -> AnyElement {
-        let s = self.settings();
-        let keys = p.automations.iter().map(|a| self.pressed_by(ds::segment(format!("auto-{}", a.id()), tr(a.label()), a.shown(s)), &**a, cx));
+        let photos = self.store.lives();
+        let keys = p.automations.iter().map(|a| self.pressed_by(ds::segment(format!("auto-{}", a.id()), tr(a.label()), shown::lit(&**a, &photos)), &**a, cx));
         // While a reading is under way the keys keep their words, faded and deaf to the hand.
         let busy = self.editor.reading.is_some();
         let veil = busy.then(|| div().absolute().inset_0().block_mouse_except_scroll());
-        let (live, taken) = (vec![!busy; p.automations.len()], p.automations.iter().position(|a| a.shown(s)));
+        let (live, taken) = (vec![!busy; p.automations.len()], p.automations.iter().position(|a| shown::lit(&**a, &photos)));
         let pick = move |this: &mut Studio, i: usize, _w: &mut gpui::Window, cx: &mut Context<Studio>| {
             let a: &'static dyn Automation = &*p.automations[i];
             if this.editor.reading.is_none() && !this.balance_several(a.id(), cx) {
@@ -63,8 +64,8 @@ impl Studio {
         });
         let head = div().flex().items_center().child(label).children(default);
         // A scan read whole takes its holder and border into the balance.
-        let g = s.geometry;
-        let crop_first = balance && !s.mode.is_digital() && g.crop == oni_settings::cg::Rect::UNIT && g.measure_window.is_none();
+        let whole = |s: &&PipelineSettings| !s.mode.is_digital() && s.geometry.crop == oni_settings::cg::Rect::UNIT && s.geometry.measure_window.is_none();
+        let crop_first = balance && photos.iter().any(whole);
         let caution = crop_first.then(|| ds::note(tr("Crop before using the automatic balance"), true));
         let reach = balance.then(|| self.balance_reach()).flatten().map(|words| ds::note(words, false).relative().child(ds::geom::probe("balance-reach")));
         div().flex().flex_col().gap(px(theme::SPACE_XS)).children(caution).child(head).child(row).children(reach).into_any_element()

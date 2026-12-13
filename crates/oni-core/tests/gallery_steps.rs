@@ -5,12 +5,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 /// The gestures on the selection or the roll, each owing ⌘Z one named step.
-const BATCH: [&str; 12] = [
+const BATCH: [&str; 11] = [
     "reset_frames",
     "apply_mode",
     "apply_preset",
     "auto_balance",
-    "apply_flat_field",
     "join_roll",
     "paste_settings",
     "paste_framing",

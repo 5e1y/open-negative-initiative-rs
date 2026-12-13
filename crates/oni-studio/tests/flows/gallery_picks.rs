@@ -44,8 +44,9 @@ fn the_keys_stand_on_the_photo_a_shift_press_reached() {
     // Twin: walking on from the anchor would leave it and the tile beside it.
     assert_ne!(root.state("widened")["selected"], json!([1, 2]));
     let opened = root.state("opened");
-    assert_eq!((opened["editing"].clone(), opened["photo"].clone()), (json!(true), json!("F.tif")), "Return opens the photo ⇧ pressed");
-    assert_ne!(opened["photo"], json!("B.tif"), "twin: not the anchor");
+    let run = json!(["B.tif", "C.tif", "D.tif", "E.tif", "F.tif"]);
+    assert_eq!((opened["editing"].clone(), opened["open"].clone()), (json!(true), run), "Return opens the run up to the photo ⇧ pressed");
+    assert_ne!(opened["open"], json!(["B.tif"]), "twin: not the anchor alone");
 }
 
 #[test]

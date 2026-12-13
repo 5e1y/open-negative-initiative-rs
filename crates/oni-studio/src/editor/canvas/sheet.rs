@@ -11,19 +11,20 @@ use oni_engine::display::{self, Params, Screen};
 use oni_engine::render::{Laid, Linear, Negative, Reading, Shared};
 use oni_engine::viewport::{Rect, Viewport};
 use oni_graph::Source;
+use oni_measure::histogram::Histogram;
 use oni_settings::PipelineSettings;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
-/// The frames shown together in the roll's order, each on its settings, each one's place on its roll, and whether
-/// Compare draws their befores.
+/// The frames shown together in the roll's order, each on its settings, each one's place on its roll, and each one's
+/// before while Compare draws them.
 #[derive(Clone)]
 pub struct Together {
     pub frames: Vec<(String, PipelineSettings)>,
     pub numbers: Vec<Option<usize>>,
-    pub compare: bool,
+    pub befores: Option<Vec<PipelineSettings>>,
 }
 
 /// The sheet a landing shows: its frames laid at full scale, each one's number and the logo under a full row.
@@ -52,6 +53,7 @@ pub(super) struct Sources {
     /// The last sheet asked, asked again as each frame's source lands.
     last: Arc<Mutex<Option<(u64, Job)>>>,
     counted: Option<(Vec<Frame>, usize)>,
+    levelled: Option<(Vec<Frame>, usize)>,
     logo: Option<(usize, Arc<RenderImage>)>,
     /// Each lacking frame's preview on the GPU, and the frames whose preview was asked, read once.
     stand_ins: Arc<Mutex<HashMap<String, Source>>>,
@@ -77,7 +79,7 @@ impl Sources {
             self.stood.clear();
             self.failed.lock().expect("failed").clear();
             *self.loaded.lock().expect("loaded") = (0, 0);
-            self.counted = None;
+            (self.counted, self.levelled) = (None, None);
         }
     }
 
@@ -269,20 +271,21 @@ impl Gpu {
         let source = self.engine.lock()?.render_laid(&after, side(scale), &placing(&sheet, &cells, scale, window), (window.2, window.3))?;
         let buffer = self.encoded(seq, &source, false)?;
         // A stand-in shows the after alone: its tile waits in the before until its frame decodes.
-        let before = if together.compare {
+        let before = if let Some(befores) = &together.befores {
             let cells: Vec<usize> = (0..held.len()).filter(|&i| shows[i] && held[i].is_some()).collect();
-            let references: Vec<PipelineSettings> = cells.iter().map(|&i| oni_core::compare::reference(&together.frames[i].1)).collect();
-            let tiles: Vec<Laid> = cells.iter().zip(&references).filter_map(|(&i, r)| held[i].as_deref().map(|n| Laid::Frame(n, r))).collect();
+            let tiles: Vec<Laid> = cells.iter().filter_map(|&i| held[i].as_deref().zip(befores.get(i)).map(|(n, b)| Laid::Frame(n, b))).collect();
             let source = self.engine.lock()?.render_laid(&tiles, side(scale), &placing(&sheet, &cells, scale, window), (window.2, window.3))?;
             Some(self.encoded(seq, &source, true)?)
         } else {
             None
         };
-        let histogram = self.sheet_count(job, together, &held, &sheet)?;
+        let (histogram, levels) = (self.sheet_count(job, together, &held, &sheet)?, self.sheet_levels(job, together, &held)?);
         let logo = sheet.band.and_then(|b| self.sheet.logo(b.2 as usize));
         let contact = Some(Contact { sheet: sheet.clone(), numbers: together.numbers.clone(), logo });
         let (path, view, full) = (job.path.clone(), (job.viewport, size), sheet.size);
-        Ok(Landed { seq, path, buffer, placed, view, full, scan: full, enlarges: (1.0, true), histogram, before, levels: None, loupe: None, undeclared: None, contact })
+        // A frame whose file names no profile offers its encoding; Display P3 only where every such file may take it.
+        let undeclared = held.iter().flatten().filter_map(|n| n.undeclared).reduce(|a, b| a && b);
+        Ok(Landed { seq, path, buffer, placed, view, full, scan: full, enlarges: (1.0, true), histogram, before, levels, loupe: None, undeclared, contact })
     }
 
     /// A laid sheet encoded for the screen on the sheet's black, into the afters' ring or the befores'.
@@ -318,6 +321,24 @@ impl Gpu {
             self.sheet.counted = Some(key);
         }
         Ok(histogram)
+    }
+
+    /// The Per-Channel Levels' count at the window's stage over every frame decoded, added up, while its plot is open
+    /// and once the frames moved and the hand rests.
+    fn sheet_levels(&mut self, job: &Job, together: &Together, held: &[Option<Arc<Negative>>]) -> Result<Option<Histogram>, String> {
+        let key = (together.frames.clone(), held.iter().flatten().count());
+        if !job.levels || job.coarse || self.sheet.levelled.as_ref() == Some(&key) {
+            return Ok(None);
+        }
+        let mut engine = self.engine.lock()?;
+        let mut read = |n: Option<&Negative>, s| engine.inputs(n?, s, false, [true, false])?.levels;
+        let counts: Vec<Histogram> = together.frames.iter().zip(held).filter_map(|((_, s), n)| read(n.as_deref(), s)).collect();
+        drop(engine);
+        let summed = Histogram::summed(&counts);
+        if summed.is_some() {
+            self.sheet.levelled = Some(key);
+        }
+        Ok(summed)
     }
 }
 

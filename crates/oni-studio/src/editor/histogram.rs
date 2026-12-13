@@ -45,6 +45,11 @@ impl HistogramView {
         self.retrace(cx);
     }
 
+    /// What the count it draws counted on the red channel, which a check reads.
+    pub fn total(&self) -> Option<f32> {
+        self.counted.as_ref().map(|h| h.rgb.iter().map(|b| b[0]).sum())
+    }
+
     /// The channel drawn in front, the others behind it; none draws them alike.
     pub fn focus(&mut self, focus: Option<usize>, cx: &mut Context<Self>) {
         if self.focus != focus {

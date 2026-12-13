@@ -30,6 +30,7 @@ pub(super) fn join(steps: &mut Vec<Took>, took: Took) {
         (Some(Took::Moved(k, by)), Took::Moved(knob, more)) if *k == knob => *by += more,
         (Some(Took::Set(k, at)), Took::Set(knob, value)) if *k == knob => *at = value,
         (Some(Took::Laid { from, now, .. }), Took::Laid { from: source, now: last, .. }) if *from == source => *now = last,
+        (Some(Took::Each(each)), Took::Each(next)) if each.renewed_by(&next) => *each = next,
         (_, took) => steps.push(took),
     }
 }

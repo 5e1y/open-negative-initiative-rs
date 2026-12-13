@@ -26,10 +26,11 @@ impl Studio {
         if self.editor.tab.is_tool() {
             return row.child(self.mode_head(cx)).child(history);
         }
-        let s = self.settings();
         const TABS: [Tab; 3] = [Tab::Roll, Tab::Colour, Tab::Details];
+        let photos = self.store.lives();
         let tabs = TABS.into_iter().map(|tab| {
-            let item = ds::segment(format!("tab-{}", tab.name()), tr(tab.label_on(s)), self.editor.tab == tab);
+            let label = oni_params::shown::shared(photos.iter().map(|s| tab.label_on(s))).unwrap_or(tab.name());
+            let item = ds::segment(format!("tab-{}", tab.name()), tr(label), self.editor.tab == tab);
             item.on_click(cx.listener(move |this, _e, _w, cx| this.tab_to(tab, cx)))
         });
         let taken = TABS.iter().position(|t| *t == self.editor.tab);

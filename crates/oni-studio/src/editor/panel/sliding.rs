@@ -10,11 +10,12 @@ use oni_settings::PipelineSettings;
 /// The hand's travel a drag holds at rest or on a paper's mark, in points: felt under a slow hand, a third of the knob.
 const DETENT: f32 = 6.0;
 
-/// Where a hand took a slider's knob: the knob's place on the track then, the point its travel counts from, and
-/// whether ⌥ asked the finest move; and the scroll events along a slider so far, one step once they stop.
+/// Where a hand took a slider's knob: the knob's place on the track then and its value, the point its travel counts
+/// from, and whether ⌥ asked the finest move; and the scroll events along a slider so far, one step once they stop.
 #[derive(Clone, Copy, Default)]
 pub struct Grip {
     start: f32,
+    from: f32,
     origin: f32,
     fine: bool,
     scrolls: u32,
@@ -60,20 +61,19 @@ impl Studio {
         oni_params::get(id).and_then(|p| p.slider())
     }
 
-    /// The hand's value on the open frame, as a move from where it stands: frames together move as far, each keeping
-    /// its own offset.
+    /// The hand's value on the photos shown, as a move from the lowest of their own: each moves as far, keeping its
+    /// own offset.
     pub fn set(&mut self, id: &str, value: f32, cx: &mut Context<Self>) {
         let Some(k) = Self::slider_of(id) else { return };
-        let by = value - k.knob.get(self.settings());
+        let Some(by) = k.anchor(&self.store.lives()).map(|s| value - k.knob.get(s)) else { return };
         if by.abs() > 1e-7 {
             self.command(Command::Step { knob: k.knob, by }, cx);
         }
     }
 
-    /// A slider's rest laid on every frame shown, each on its own rest rather than the open photo's.
+    /// A slider's rest laid on every photo shown, each on its own rest, where one stands off it.
     fn lay_rest(&mut self, p: &'static oni_params::Param, cx: &mut Context<Self>) {
-        let (Some(k), Some(rest)) = (p.slider(), p.rest(self.settings(), Modes::current())) else { return };
-        if self.together() || (k.knob.get(self.settings()) - rest).abs() > 1e-7 {
+        if p.moved_over(&self.store.lives(), Modes::current()) {
             p.resting(Modes::current()).into_iter().for_each(|rest| self.command(rest, cx));
         }
     }
@@ -119,7 +119,8 @@ impl Studio {
             return;
         }
         cx.stop_propagation();
-        let s = self.settings();
+        let photos = self.store.lives();
+        let Some(s) = k.anchor(&photos) else { return };
         let from = k.position(s, k.knob.get(s));
         let at = super::track::asked(from, super::track::scroll_travel(dx, precise), f32::from(b.size.width), e.modifiers.alt);
         let value = k.at(s, super::track::clamped(at));
@@ -152,13 +153,17 @@ impl Studio {
         .detach();
     }
 
-    /// AppKit's press: the knob taken where it stands, the rail landing it under the pointer, ⌥ keeping it put.
+    /// AppKit's press: the knob taken where it stands, the rail landing it under the pointer, ⌥ keeping it put; photos
+    /// apart show no knob, so the hand moves them from where it pressed, counted from the lowest.
     fn grip_at(&self, id: &str, e: &MouseDownEvent) -> Grip {
-        let (Some(k), Some(b)) = (Self::slider_of(id), geom::get(&format!("track:{id}"))) else { return Grip::default() };
-        let start = k.position(self.settings(), k.knob.get(self.settings()));
+        let (Some(p), Some(b)) = (oni_params::get(id), geom::get(&format!("track:{id}"))) else { return Grip::default() };
+        let photos = self.store.lives();
+        let (Some(k), Some(value)) = (p.slider(), p.value_over(&photos)) else { return Grip::default() };
+        let Some(s) = k.anchor(&photos) else { return Grip::default() };
+        let (from, start) = (value.base(), k.position(s, value.base()));
         let (x, knob) = (f32::from(e.position.x), f32::from(b.origin.x + b.size.width * start));
-        let (fine, over) = (e.modifiers.alt, (x - knob).abs() <= crate::ds::theme::KNOB_WIDTH / 2.0);
-        Grip { start, origin: if fine || over { x } else { knob }, fine, ..Grip::default() }
+        let (fine, over) = (e.modifiers.alt, value.same().is_none() || (x - knob).abs() <= crate::ds::theme::KNOB_WIDTH / 2.0);
+        Grip { start, from, origin: if fine || over { x } else { knob }, fine, ..Grip::default() }
     }
 
     /// A double click on a slider's track or label lays its rest, a pane's own slider's too; whether it was one.
@@ -187,17 +192,28 @@ impl Studio {
         }
         let Some(b) = geom::get(&format!("track:{id}")) else { return };
         let Some(k) = Self::slider_of(id) else { return self.slide_pane(id, ((x - b.origin.x) / b.size.width).clamp(0.0, 1.0), cx) };
-        let (s, g, reach) = (self.settings(), self.editor.panel.grip, f32::from(b.size.width).max(1.0));
+        let photos = self.store.lives();
+        let Some(s) = k.anchor(&photos) else { return };
+        let (g, reach) = (self.editor.panel.grip, f32::from(b.size.width).max(1.0));
         let to = g.start + (f32::from(x) - g.origin) / reach * if g.fine { super::track::FINE } else { 1.0 };
         // A drag landing on rest or the mark lays that value itself, never the track's round trip near it.
-        let ends: Vec<f32> = oni_params::get(id).and_then(|p| p.rest(s, Modes::current())).into_iter().chain(Self::paper_mark(k, s)).collect();
+        let mark = oni_params::shown::shared(photos.iter().map(|s| Self::paper_mark(k, s))).flatten();
+        let ends: Vec<f32> = oni_params::get(id).and_then(|p| p.rest_over(&photos, Modes::current())).into_iter().chain(mark).collect();
         let at = match g.fine {
             true => to,
             false => ends.iter().fold(to, |to, &v| held(g.start, to, Some(k.position(s, v)), DETENT / reach)),
         }
         .clamp(0.0, 1.0);
         let landed = ends.iter().copied().find(|&v| (k.position(s, v) - at).abs() < 1e-5);
-        self.set(id, landed.unwrap_or_else(|| k.at(s, at)), cx);
+        let value = landed.unwrap_or_else(|| k.at(s, at));
+        // A notched slider moves each photo by the notches the hand crosses, so each lands on one of its own.
+        match k.levels(s).is_some() {
+            true => {
+                let notched = k.dragged(id, s, g.from, value);
+                self.command(notched, cx);
+            }
+            false => self.set(id, value, cx),
+        }
     }
 
     pub fn release(&mut self, cx: &mut Context<Self>) {
@@ -218,13 +234,12 @@ impl Studio {
         self.step_slider(id, if up { oni_params::typed::PRESS } else { -oni_params::typed::PRESS }, cx);
     }
 
-    /// Slider `id` moved `by` units of its readout's last digit, or a notch its way on a notched one, its hues stirred.
+    /// Slider `id` moved `by` units of its readout's last digit, or a notch its way on a notched one, on each photo
+    /// shown from its own value, its hues stirred.
     pub fn step_slider(&mut self, id: &str, by: i32, cx: &mut Context<Self>) {
         let Some(k) = Self::slider_of(id) else { return };
-        let s = self.settings();
-        let v = k.shown_steps(s, k.knob.get(s), by);
         crate::ds::rail::stir(id, false);
-        self.set(id, v, cx);
+        self.command(k.stepped_on(by), cx);
     }
 
     /// The option keyed `key` taken on every photo shown, each keeping its own other values.
@@ -235,9 +250,14 @@ impl Studio {
     }
 }
 
+/// Where a hand takes slider `id`: its knob, or the band of photos apart, which shows none.
+fn grip(id: &str) -> Option<gpui::Bounds<Pixels>> {
+    geom::get(&format!("knob:{id}")).or_else(|| geom::get(&format!("band:{id}")))
+}
+
 /// `lines` of a wheel, or a trackpad's points when `precise`, scrolled along over slider `id`'s knob, one event.
 pub fn scroll_on(id: &str, along: f32, precise: bool, cx: &mut gpui::AsyncApp) {
-    let Some(b) = geom::get(&format!("knob:{id}")) else { return };
+    let Some(b) = grip(id) else { return };
     let delta = match precise {
         true => ScrollDelta::Pixels(gpui::point(gpui::px(along), gpui::px(0.0))),
         false => ScrollDelta::Lines(gpui::point(along, 0.0)),
@@ -253,7 +273,7 @@ pub fn scroll_on(id: &str, along: f32, precise: bool, cx: &mut gpui::AsyncApp) {
 /// through the window's own events, a frame apart as a hand's are, so the drag's listeners are laid.
 pub async fn slide(id: &str, by: f32, alt: bool, cx: &mut gpui::AsyncApp) {
     use gpui::{Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PlatformInput};
-    let Some(b) = geom::get(&format!("knob:{id}")) else { return };
+    let Some(b) = grip(id) else { return };
     let (button, modifiers, from) = (MouseButton::Left, Modifiers { alt, ..Modifiers::default() }, b.center());
     let at = |d: f32| gpui::point(from.x + gpui::px(d), from.y);
     let steps = by.abs().ceil().max(1.0) as usize;

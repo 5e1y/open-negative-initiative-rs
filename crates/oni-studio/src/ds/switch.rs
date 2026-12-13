@@ -13,14 +13,14 @@ use gpui::{
     prelude::FluentBuilder,
 };
 
-/// A switch within reach.
-pub fn switch(id: impl Into<SharedString>, label: impl Into<SharedString>, on: bool) -> Stateful<Div> {
+/// A switch within reach, on, off, or none where the photos it turns stand apart, its knob then halfway.
+pub fn switch(id: impl Into<SharedString>, label: impl Into<SharedString>, on: impl Into<Option<bool>>) -> Stateful<Div> {
     switch_as(id, label, on, true)
 }
 
 /// A switch, faded and still out of reach.
-pub fn switch_as(id: impl Into<SharedString>, label: impl Into<SharedString>, on: bool, enabled: bool) -> Stateful<Div> {
-    let id = id.into();
+pub fn switch_as(id: impl Into<SharedString>, label: impl Into<SharedString>, on: impl Into<Option<bool>>, enabled: bool) -> Stateful<Div> {
+    let (id, on) = (id.into(), on.into());
     let (height, slot, travel) = (theme::SLIDER_HEIGHT, theme::SWITCH_SLOT, theme::SWITCH_TRAVEL);
     let hand = format!("{id}-knob");
     let (along, shown) = slid(&id, on);
@@ -42,7 +42,7 @@ pub fn switch_as(id: impl Into<SharedString>, label: impl Into<SharedString>, on
     // room wrap inside it, the switch beside their first line.
     let words = div().min_w_0().min_h(px(height)).flex().flex_col().justify_center().child(label.clone());
     let row = div().id(id.clone()).relative().self_start().max_w_full().flex().items_start().gap(px(theme::SPACE_SM)).child(switch).child(words);
-    let toggled = if on { Toggled::True } else { Toggled::False };
+    let toggled = on.map_or(Toggled::Mixed, Toggled::from);
     let row = row.role(Role::Switch).aria_label(label).aria_toggled(toggled).child(probe(id.to_string()));
     match enabled {
         true => keycap::focus::walked(row.cursor_pointer().on_click(|_e, _w, _cx| clicks::press()), &id),
@@ -52,8 +52,12 @@ pub fn switch_as(id: impl Into<SharedString>, label: impl Into<SharedString>, on
 }
 
 /// How far switch `id`'s knob stands along its travel, in whole points, sliding on the tab pill's spring as it flips.
-fn slid(id: &str, on: bool) -> (f32, motion::Shown) {
-    let shown = motion::eased(&format!("switch:{id}"), if on { 1.0 } else { 0.0 }, motion::GRAB, motion::LIVELY);
+fn slid(id: &str, on: Option<bool>) -> (f32, motion::Shown) {
+    let to = match on {
+        Some(on) => f32::from(u8::from(on)),
+        None => 0.5,
+    };
+    let shown = motion::eased(&format!("switch:{id}"), to, motion::GRAB, motion::LIVELY);
     ((theme::SWITCH_TRAVEL * shown.at).round(), shown)
 }
 
@@ -67,10 +71,10 @@ mod tests {
         let (t0, travel) = (Instant::now(), theme::SWITCH_TRAVEL);
         let at = |ms: u64| {
             motion::hold(Some(t0 + Duration::from_millis(ms)));
-            slid("switch-test", true).0
+            slid("switch-test", Some(true)).0
         };
         motion::hold(Some(t0));
-        assert_eq!(slid("switch-test", false).0, 0.0, "first seen, it stands where it is");
+        assert_eq!(slid("switch-test", Some(false)).0, 0.0, "first seen, it stands where it is");
         let path: Vec<f32> = (0..=60).map(|i| at(i * 8)).collect();
         assert_eq!(path[0], 0.0, "flipped, it sets off from where it stood");
         assert!(path[2] > 0.0 && path[2] < travel, "two frames in it is on its way: {}", path[2]);
@@ -78,7 +82,9 @@ mod tests {
         assert_eq!(at(1000), travel);
         assert!(path.iter().all(|x| x.fract() == 0.0), "every place a whole point");
         // Twin: a switch seen first on stands there at once, with nothing to slide.
-        assert_eq!(slid("switch-test-on", true).0, travel);
+        assert_eq!(slid("switch-test-on", Some(true)).0, travel);
+        // A switch over photos standing apart rests halfway, a whole point.
+        assert_eq!(slid("switch-test-mixed", None).0, (travel / 2.0).round());
         motion::hold(None);
     }
 }
