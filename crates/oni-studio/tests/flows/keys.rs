@@ -1,4 +1,4 @@
-//! The keys under the hand: a keycap takes the hand's veil and sinks a quarter while the pointer rests on it.
+//! The keys under the hand: a keycap takes the hand's veil and its ring widens while the pointer rests on it.
 
 use crate::common::{self, Root};
 use image::RgbaImage;

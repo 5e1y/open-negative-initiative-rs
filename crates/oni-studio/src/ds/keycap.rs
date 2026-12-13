@@ -7,7 +7,7 @@ pub mod light;
 
 pub use hand::{Touch, hold, sense, struck, touch};
 
-use crate::ds::geom::{self, probe};
+use crate::ds::geom::probe;
 use crate::ds::icons::icon;
 use crate::ds::theme::{self, c, px};
 use gpui::{
@@ -80,9 +80,7 @@ fn laid(id: SharedString, glyph: Option<&str>, legend: &str, face: theme::Colour
     let ink = on(albedo);
     let (height, pad) = if stacked { (theme::BAR_KEY, theme::BAR_CAP_PAD) } else { (theme::CAP_HEIGHT, theme::CAP_PAD) };
     let touch = touch(&id, enabled);
-    // A press shrinks the cap by its own width, the one it was laid out at.
-    let width = geom::get(&id).map_or(height, |b| b.size.width.into());
-    let press = Press::of(touch.depth, (width, height));
+    let press = Press::of(touch.depth);
     let (top, foot) = (theme::KEY_RING + theme::KEY_WALL + press.travel, theme::KEY_RING + theme::KEY_FOOT - press.travel);
     let key = div().id(id.clone()).relative().h(px(height)).min_w(px(height)).px(px(pad)).flex().flex_col().items_center().justify_center();
     let key = key.pt(px(top)).pb(px(foot)).rounded(px(theme::KEY_RADIUS)).bg(c(theme::SOCKET)).text_color(c(ink));
@@ -91,7 +89,7 @@ fn laid(id: SharedString, glyph: Option<&str>, legend: &str, face: theme::Colour
     let face = div().flex().items_center().when(!enabled, |d| d.opacity(theme::DISABLED));
     let face = if stacked { face.flex_col().gap(px(theme::SPACE_XXS)) } else { face.gap(px(theme::SPACE_XS)) };
     let face = face.children(glyph.map(|g| icon(g, theme::ICON, ink))).children(words);
-    let relief = sunk(albedo, height, theme::KEY_RADIUS, (theme::KEY_WALL, theme::KEY_FOOT), press, touch.veil());
+    let relief = sunk(albedo, height, theme::KEY_RADIUS, (theme::KEY_WALL, theme::KEY_FOOT), press, touch.cap_veil());
     let key = key.role(Role::Button).when(!legend.is_empty(), |d| d.aria_label(legend.to_string())).child(relief).child(face).child(probe(id.to_string()));
     match enabled {
         true => focus::tabbed(key.cursor_pointer().child(sense(id.clone(), true)), &id, px(theme::KEY_RADIUS), albedo == theme::ACCENT, true),
@@ -137,10 +135,10 @@ pub fn small_key(id: impl Into<SharedString>, w: f32, h: f32, radius: f32) -> St
 }
 
 fn small(w: f32, h: f32, radius: f32, touch: Touch) -> Div {
-    let press = Press::of(touch.depth, (w, h));
+    let press = Press::of(touch.depth);
     let (top, foot) = (theme::KEY_RING + theme::SMALL_WALL + press.travel, theme::KEY_RING + theme::SMALL_FOOT - press.travel);
     let key = div().relative().w(px(w)).h(px(h)).flex_none().pt(px(top)).pb(px(foot)).rounded(px(radius)).bg(c(theme::SOCKET));
-    key.flex().items_center().justify_center().child(sunk(theme::KEYCAP, h, radius, (theme::SMALL_WALL, theme::SMALL_FOOT), press, touch.veil()))
+    key.flex().items_center().justify_center().child(sunk(theme::KEYCAP, h, radius, (theme::SMALL_WALL, theme::SMALL_FOOT), press, touch.cap_veil()))
 }
 
 /// A mini key, a row's, a block head's or the canvas's: its glyph or its word on a flat key's face, under the hand's veil.
@@ -161,19 +159,23 @@ pub fn mini(id: impl Into<SharedString>, glyph: Option<&str>, word: Option<Share
     }
 }
 
-/// What the hand's press lays of a keycap `size` points at `depth`, in whole points: its travel down, and how far the
-/// cap shrinks each side inside its socket, toward `KEY_PRESSED` of its size about its centre.
+/// What the hand lays of a keycap at `depth`, in whole points: its travel down, and how far its socket's ring widens on
+/// every side alike, the cap's laid size kept.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 struct Press {
     travel: f32,
-    squeeze: (f32, f32),
+    inset: f32,
     depth: f32,
 }
 
 impl Press {
-    fn of(depth: f32, (w, h): (f32, f32)) -> Press {
-        let side = (1.0 - theme::KEY_PRESSED) * depth / 2.0;
-        Press { travel: (theme::KEY_TRAVEL * depth).round(), squeeze: ((w * side).round(), (h * side).round()), depth }
+    fn of(depth: f32) -> Press {
+        let (hover, rest) = (theme::KEY_HOVER_DEPTH, 1.0 - theme::KEY_HOVER_DEPTH);
+        let inset = match depth <= hover {
+            true => theme::KEY_HOVER_INSET * depth / hover,
+            false => theme::KEY_HOVER_INSET + (theme::KEY_PRESS_INSET - theme::KEY_HOVER_INSET) * (depth - hover) / rest,
+        };
+        Press { travel: (theme::KEY_TRAVEL * depth).round(), inset: inset.round(), depth }
     }
 }
 
@@ -189,8 +191,8 @@ fn cast(depth: f32) -> Vec<BoxShadow> {
 /// `press` lays them, the hand's `veil` over its face; each casts its shadow, so the face shades the foot below it.
 fn sunk(albedo: theme::Colour, height: f32, corner: f32, (wall, foot): (f32, f32), press: Press, veil: Option<theme::Colour>) -> Div {
     let (radius, albedo) = (corner - theme::KEY_RING, theme::hex(albedo.now()));
-    let (sx, sy) = press.squeeze;
-    let (top, bottom, side) = (theme::KEY_RING + sy + press.travel, theme::KEY_RING + sy - press.travel, theme::KEY_RING + sx);
+    let ring = theme::KEY_RING + press.inset;
+    let (top, bottom, side) = (ring + press.travel, ring - press.travel, ring);
     let walls = div().absolute().top(px(top)).bottom(px(bottom)).left(px(side)).right(px(side)).rounded(px(radius));
     let walls = light::walls(walls, albedo, height - top - bottom, (wall, foot), radius, false).shadow(cast(press.depth));
     // Concentric with the key's corners, whose radius less the face's inset aside it takes.
@@ -204,22 +206,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_press_lays_the_cap_a_point_down_and_shrinks_it_in_whole_points() {
-        assert_eq!(Press::of(0.0, (120.0, 40.0)), Press::default());
-        // A quarter under the pointer: no travel yet, the long sides drawn in a point.
-        assert_eq!(Press::of(theme::KEY_HOVER_DEPTH, (120.0, 40.0)), Press { travel: 0.0, squeeze: (1.0, 0.0), depth: theme::KEY_HOVER_DEPTH });
-        assert_eq!(Press::of(1.0, (120.0, 40.0)), Press { travel: 1.0, squeeze: (3.0, 1.0), depth: 1.0 });
-        for (w, h) in [(87.0, 48.0), (26.0, 26.0), (333.0, 40.0)] {
-            for d in 0..=40 {
-                let p = Press::of(d as f32 / 40.0, (w, h));
-                for v in [p.travel, p.squeeze.0, p.squeeze.1] {
-                    assert_eq!(v.fract(), 0.0, "{w}×{h} at {d}/40 lays {v}");
-                }
-                assert!(p.travel <= theme::KEY_RING, "the cap never sinks through its socket's ring: {p:?}");
-            }
+    fn a_press_widens_the_ring_alike_on_every_side_in_whole_points() {
+        assert_eq!(Press::of(0.0), Press::default());
+        // Under the pointer: the ring a point wider, nothing sunk.
+        assert_eq!(Press::of(theme::KEY_HOVER_DEPTH), Press { travel: 0.0, inset: 1.0, depth: theme::KEY_HOVER_DEPTH });
+        assert_eq!(Press::of(1.0), Press { travel: 1.0, inset: 2.0, depth: 1.0 });
+        for d in 0..=40 {
+            let p = Press::of(d as f32 / 40.0);
+            assert!(p.travel.fract() == 0.0 && p.inset.fract() == 0.0, "{d}/40 lays {p:?}");
+            assert!(p.travel <= theme::KEY_RING + p.inset, "the cap never sinks through its socket's ring: {p:?}");
         }
-        // Twin: the scale itself, unrounded, would lay a fraction of a point.
-        assert_ne!(((1.0 - theme::KEY_PRESSED) / 2.0 * 87.0).fract(), 0.0);
+        // Twin: a share of the size, as a scale lays it, sinks a wide cap's sides further than its top.
+        let scaled = |side: f32| (side * 0.025).round();
+        assert_ne!(scaled(120.0), scaled(40.0));
     }
     /// The face a flat key lays in the light appearance.
     fn faced(tone: Tone) -> Option<gpui::Fill> {

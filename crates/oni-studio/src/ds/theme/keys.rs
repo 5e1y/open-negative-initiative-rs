@@ -21,12 +21,14 @@ pub const KEY_RING: f32 = 1.0;
 pub const KEY_WALL: f32 = 3.0;
 pub const KEY_FOOT: f32 = 4.0;
 pub const KEY_RADIUS: f32 = 8.0;
-/// A keycap's height with no glyph, and how far the hand sinks it: a quarter under the pointer, the whole way pressed,
-/// its face then `KEY_TRAVEL` lower and shrunk toward `KEY_PRESSED` of its size.
+/// A keycap's height with no glyph, and how far the hand sinks it: a quarter under the pointer, its socket's ring then
+/// `KEY_HOVER_INSET` wider; the whole way pressed, `KEY_PRESS_INSET` wider and its face `KEY_TRAVEL` lower.
 pub const CAP_HEIGHT: f32 = 40.0;
 pub const KEY_HOVER_DEPTH: f32 = 0.25;
 pub const KEY_TRAVEL: f32 = 1.0;
-pub const KEY_PRESSED: f32 = 0.95;
+/// The same points on every side, so a wide cap sinks as a square one does, never by a share of its size.
+pub const KEY_HOVER_INSET: f32 = 1.0;
+pub const KEY_PRESS_INSET: f32 = 2.0;
 /// A small keycap's walls, a slider's knob and its `−` and `+`: its lit top and its foot.
 pub const SMALL_WALL: f32 = 2.0;
 pub const SMALL_FOOT: f32 = 3.0;

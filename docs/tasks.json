@@ -22705,5 +22705,12 @@
     "status": "done",
     "title": "Leaving a contact sheet picks the photo open alone",
     "detail": "Walking from a contact sheet to one photo (an arrow, the next photo, or after Prepare opened the whole roll together) closed the sheet but kept every frame selected, so Auto White Balance on that one photo asked Each or Average for the whole set. In 2.0.5 a sheet is the selection shown together and leaving it leaves the open photo alone. `leave_together` now sets the selection to the open photo, which `show_sheet` did by hand. Flow `balancing::a_photo_walked_to_off_a_contact_sheet_balances_alone`: no question, only the walked-to photo balanced, the others untouched; without the fix it fails on the selection. `context::a_row_s_menu_in_the_editor_counts_what_it_acts_on` now expects the walked-to photo alone picked.\n\nSlint port, owner's report."
+  },
+  {
+    "id": 6170,
+    "type": "ui",
+    "status": "done",
+    "title": "A keycap widens its ring under the pointer and sinks by whole points pressed, never by a scale",
+    "detail": "Under the pointer a keycap no longer shrinks: its socket's ring widens from 1 to 2 points on every side, the key's laid size kept, under a veil half as strong as a flat key's (`KEYCAP_HAND`). Pressed, the ring widens to 3 points on every side and the face sinks a point. The shrink was a share of the cap's size, so a wide key narrowed more than it lowered; it is now the same points on every side, as a real keycap sinks (`Press::of`, `KEY_HOVER_INSET`, `KEY_PRESS_INSET`). Unit test `a_press_widens_the_ring_alike_on_every_side_in_whole_points` with its twin; the keys and appearance flows pass.\n\nOwner's request."
   }
 ]

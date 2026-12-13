@@ -30,6 +30,8 @@ pub const DESTRUCTIVE: Colour = Colour::new(0xff6961ff, 0xc4262eff);
 /// dark, sunk toward the ink in light.
 pub const HAND: Colour = Colour::new(0xffffff11, 0x0000000a);
 pub const PRESSED: Colour = Colour::new(0xffffff26, 0x00000017);
+/// The hand's veil over a raised keycap under the pointer, half a flat key's: its widened ring already says it.
+pub const KEYCAP_HAND: Colour = Colour::new(0xffffff08, 0x00000005);
 pub const ON_FACE: Colour = Colour::new(0x464646ff, 0xd6d6d6ff);
 /// A flat button's quiet face, a shade off the panel.
 pub const FLAT: Colour = Colour::new(0xffffff0a, 0xecececff);

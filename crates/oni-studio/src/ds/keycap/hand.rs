@@ -40,6 +40,11 @@ impl Touch {
             self.over.then_some(theme::HAND)
         }
     }
+
+    /// The veil over a raised keycap's face: a flat key's held, a lighter one under the pointer.
+    pub fn cap_veil(self) -> Option<theme::Colour> {
+        if self.held { Some(theme::PRESSED) } else { self.over.then_some(theme::KEYCAP_HAND) }
+    }
 }
 
 impl Hand {
