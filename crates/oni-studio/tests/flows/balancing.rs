@@ -62,3 +62,20 @@ fn a_balance_landing_while_another_gesture_writes_waits_for_it_then_lands() {
     assert_eq!(modes, vec![Some(Auto::Neutral); 2], "the balance lands on both once the writes end\n{}", root.said());
     assert_eq!(common::sidecar(&frames[1]).flat_field.amount, 1.0, "and the flat-field written before it holds");
 }
+
+#[test]
+fn a_balance_pressed_on_a_contact_sheet_takes_its_frames_mean_unasked() {
+    let root = Root::new("balance-sheet");
+    let frames = graded(&root, &["A.tif", "B.tif", "C.tif"]);
+    let steps = [
+        "wait 2000", "select 0 1 2", "edit", "until shown 6000", "wait 1500", "tab colour", "wait 800", "state before",
+        "click auto-balance.neutral 0.5 0.5", "wait 300", "state pressed", "until written 40000", "wait 1000", "back", "wait 1000",
+    ];
+    common::run(&root, &steps, &[]);
+
+    let (before, pressed) = (root.state("before"), root.state("pressed"));
+    assert_eq!(before["together"], true, "the three frames open as a contact sheet: {}", root.said());
+    assert!(pressed["ask"].is_null(), "a sheet asks no Each or Average: {}", pressed["ask"]);
+    let modes: Vec<_> = frames.iter().map(|f| common::sidecar(f).balance_mode).collect();
+    assert!(modes.iter().all(|m| *m == Some(Auto::Neutral)), "every frame of the sheet takes the press: {modes:?}");
+}

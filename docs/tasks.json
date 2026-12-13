@@ -22691,5 +22691,12 @@
     "status": "done",
     "title": "Removed a duplicated comment line",
     "detail": "The colour-space chooser's Escape comment was laid twice above another block's comment; removed the copy.\n\nSlint port, wave 5 (finish)."
+  },
+  {
+    "id": 6168,
+    "type": "fix",
+    "status": "done",
+    "title": "A balance pressed on a contact sheet takes its frames' mean, unasked",
+    "detail": "On a contact sheet a balance segment asked Each or Average as on a plain selection. 2.0.5 balanced the frames shown together as one look: the mean of their balances, unasked (`auto_balance` with `together_shown`). `balance_targets` now reaches the sheet's frames, and `balance_several` runs them on Average without the question; Original still lays at once. Flow `balancing::a_balance_pressed_on_a_contact_sheet_takes_its_frames_mean_unasked` checks no question stands and every frame takes Neutral; with the sheet's branch removed it fails on the question.\n\nSlint port, owner's report."
   }
 ]

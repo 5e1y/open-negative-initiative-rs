@@ -24,8 +24,12 @@ fn auto_of(id: &str) -> Option<Auto> {
 }
 
 impl Studio {
-    /// The photos a balance press reaches: the selection the open photo belongs to, else the open photo.
+    /// The photos a balance press reaches: the frames of a contact sheet, else the selection the open photo belongs to,
+    /// else the open photo.
     fn balance_targets(&self) -> Vec<String> {
+        if self.together() {
+            return std::iter::once(self.path().to_string()).chain(self.store.together().iter().cloned()).collect();
+        }
         match self.balances_selection() {
             true => self.selected.iter().map(|&i| self.paths[i].clone()).collect(),
             false => vec![self.path().to_string()],
@@ -38,7 +42,7 @@ impl Studio {
 
     /// What a balance press reaches, told under its keys before the press; none while it reaches the open photo alone.
     pub fn balance_reach(&self) -> Option<String> {
-        let count = if self.balances_selection() { self.selected.len() } else { 1 };
+        let count = self.balance_targets().len();
         choice::asks_choice(count).then(|| tr!("Acts on {count} photos.", count = count))
     }
 
@@ -51,6 +55,11 @@ impl Studio {
         }
         if auto == Auto::Original {
             self.run_balance(targets, Strategy::Each, auto, cx);
+            return true;
+        }
+        // A contact sheet is one look across its frames: they take the mean of their balances, unasked.
+        if self.together() {
+            self.run_balance(targets, Strategy::Average, auto, cx);
             return true;
         }
         let count = targets.len();
