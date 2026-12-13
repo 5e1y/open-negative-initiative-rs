@@ -2,9 +2,10 @@
 //! store laying every step on all of them; the canvas renders the sheet as it renders a photo.
 
 use crate::editor::canvas::{Job, Together};
+use crate::gallery::Moves;
 use crate::studio::Studio;
 use gpui::Context;
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 /// What the editor keeps of the frames together: each slider's span over them, read once a frame is laid out.
 #[derive(Default)]
@@ -43,14 +44,23 @@ impl Studio {
         oni_params::all().iter().filter_map(span).collect()
     }
 
-    /// The selection edited together around the open photo, two photos or more; the store reads the others' sidecars.
-    pub fn join_selection(&mut self, cx: &mut Context<Self>) {
-        let open = self.path().to_string();
-        let others: Vec<String> = self.selected.iter().map(|&i| self.paths[i].clone()).filter(|p| *p != open).collect();
-        if others.is_empty() || !self.selected.contains(&self.index) {
-            return;
+    /// The photos `picked` edited together around the open photo, which stays among them; it alone leaves the sheet. The
+    /// selection says what the canvas shows: while files move or writes wait the store refuses frames, said, nothing laid.
+    pub fn join_selection(&mut self, picked: BTreeSet<usize>, cx: &mut Context<Self>) {
+        let open = self.index;
+        let others: Vec<String> = picked.iter().filter(|&&i| i != open).filter_map(|&i| self.paths.get(i).cloned()).collect();
+        if others.is_empty() {
+            if self.leave_together(cx) {
+                self.offer();
+            }
+            self.select_alone(open, Moves::NONE);
+            return cx.notify();
+        }
+        if self.moving_said(oni_i18n::tr("Sheet")) {
+            return cx.notify();
         }
         if self.store.set_together(others) {
+            self.select(picked.into_iter().chain([open]).collect(), Some(open), open, Moves::NONE);
             self.lay_split(None, cx);
             self.editor.viewport.fit();
             self.offer();
@@ -66,7 +76,7 @@ impl Studio {
         if left {
             self.store.set_together(Vec::new());
             // A sheet is the selection shown together: once left, the photo open is all that is picked.
-            self.selected = std::collections::BTreeSet::from([self.index]);
+            self.select_alone(self.index, Moves::NONE);
             self.editor.viewport.fit();
         }
         cx.notify();

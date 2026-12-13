@@ -129,7 +129,7 @@ impl Studio {
         if !self.gallery.trash_open {
             self.toggle_trash(cx);
         }
-        self.selected.clear();
+        self.select(Default::default(), None, self.index, crate::gallery::Moves::NONE);
     }
 
     /// A folder's photos in the trash back in it, at once, as its row's key says.

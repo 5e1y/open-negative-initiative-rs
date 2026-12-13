@@ -96,7 +96,7 @@ impl Studio {
         let (title, key) = self.notice.heading().unzip();
         (state["notice_title"], state["notice_key"]) = (json!(title.map(|t| oni_i18n::spoken(&t))), json!(key.flatten()));
         state["folded"] = json!(self.editor.panel.folded.iter().collect::<std::collections::BTreeSet<_>>());
-        state["cursor"] = json!(self.cursor());
+        (state["cursor"], state["revealed"]) = (json!(self.cursor()), json!(self.selected_shown().map(|i| name(&self.paths[i]))));
         state["banner"] = self.banner_state();
         (state["preset_deck"], state["preset_saving"]) = (json!(self.shelf.deck), json!(self.shelf.saving.as_ref().map(|s| s.named(cx))));
         state["load_bar"] = json!(self.load_state().map(|(title, count, fraction)| json!({ "title": oni_i18n::spoken(&title), "count": count, "fraction": fraction })));

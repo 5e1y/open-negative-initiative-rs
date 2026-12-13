@@ -33,12 +33,12 @@ impl Studio {
     /// The selection's folder laid out off the interface thread, then the confirm naming the folder made and counting
     /// the files moved; photos of several folders are refused, with the reason.
     pub fn ask_new_roll(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.ask_new_roll_of(self.targets(), window, cx);
+        self.ask_new_roll_of(self.reach(), window, cx);
     }
 
     /// Move into a New Roll… on the photos prepared with the open photo's roll, the open one among them.
     pub fn ask_roll_moved(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(open) = self.targets().first().cloned().filter(|_| self.editing) else { return };
+        let Some(open) = self.editing.then(|| self.path().to_string()) else { return };
         let members = self.store.roll_key().map(|k| self.store.measured_with(k)).unwrap_or_default();
         let ordered = self.paths.iter().filter(|p| **p == open || members.contains(*p)).cloned().collect();
         self.ask_new_roll_of(ordered, window, cx);
@@ -76,7 +76,7 @@ impl Studio {
 
     /// The roll planned and laid with no confirm, for a scripted step.
     pub fn new_roll_unasked(&mut self, cx: &mut Context<Self>) {
-        let ordered = self.targets();
+        let ordered = self.reach();
         if let Ok(parent) = roll_folder::one_folder(&ordered) {
             self.lay_new_roll(roll_folder::plan(&ordered, oni_settings::Date::now(), &parent), cx);
         }
@@ -181,8 +181,8 @@ impl Studio {
         self.paths = listed;
         self.store.set_archive_paths(self.paths.clone());
         self.index = self.paths.iter().position(|p| *p == lead).unwrap_or(0);
-        self.selected = self.paths.iter().enumerate().filter(|(_, p)| picked.contains(*p)).map(|(i, _)| i).collect();
-        self.selected.insert(self.index);
+        let picked = self.paths.iter().enumerate().filter(|(_, p)| picked.contains(*p)).map(|(i, _)| i).chain([self.index]).collect();
+        self.select(picked, Some(self.index), self.index, crate::gallery::Moves::NONE);
         if self.projects.showing.is_none() {
             (self.gallery.filter, self.roll) = (Default::default(), None);
         }

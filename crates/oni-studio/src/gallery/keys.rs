@@ -87,10 +87,58 @@ pub fn completed(bands: &[std::ops::Range<usize>], selected: &BTreeSet<usize>, o
     held.or(bands.len().checked_sub(1)).into_iter().collect()
 }
 
+/// What a pick moves besides the selection and its anchor: the keys' ring onto the photo it stands on, the grid
+/// scrolled to reveal that photo.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Moves {
+    pub ring: bool,
+    pub reveal: bool,
+}
+
+impl Moves {
+    pub const NONE: Moves = Moves { ring: false, reveal: false };
+    pub const RING: Moves = Moves { ring: true, reveal: false };
+    pub const REVEAL: Moves = Moves { ring: false, reveal: true };
+    pub const BOTH: Moves = Moves { ring: true, reveal: true };
+}
+
+/// The photo the gallery opens once `set` is picked by a gesture standing on `at`: that photo while picked, or with none
+/// picked; else the one the keys stand on, `cursor`, while picked; else the first picked in `order`, the order shown.
+pub fn to_open(set: &BTreeSet<usize>, at: usize, cursor: Option<usize>, order: &[usize]) -> usize {
+    if set.is_empty() || set.contains(&at) {
+        return at;
+    }
+    let first = || order.iter().copied().find(|i| set.contains(i)).or_else(|| set.first().copied());
+    cursor.filter(|c| set.contains(c)).or_else(first).unwrap_or(at)
+}
+
 impl Studio {
-    /// Where ⇧ runs from: the photo last pressed or reached, none while the ground has let it go and nothing is picked.
+    /// Photo `i` picked alone, ⇧ running from it.
+    pub fn select_alone(&mut self, i: usize, moves: Moves) {
+        self.select(BTreeSet::from([i]), Some(i), i, moves);
+    }
+
+    /// `set` picked, ⇧ running from `anchor`, none letting it go, by a gesture standing on `at`. In the gallery the photo
+    /// to open follows it (`to_open`); the photo the editor or Prepare's window holds moves only as a photo opens.
+    pub fn select(&mut self, set: BTreeSet<usize>, anchor: Option<usize>, at: usize, moves: Moves) {
+        if moves.ring {
+            self.gallery.cursor = Some(at);
+        }
+        if moves.reveal {
+            self.gallery.aim = Some(at);
+        }
+        if !self.editing && self.prepare.placing.is_none() {
+            let order = self.gallery.laid.as_ref().map_or(&[][..], |l| l.order.as_slice());
+            self.index = to_open(&set, at, self.gallery.cursor, order);
+        }
+        // The Kit a press on the ground asked stands until a photo is picked.
+        self.gallery.kit_asked &= set.is_empty();
+        (self.selected, self.gallery.anchor) = (set, anchor);
+    }
+
+    /// Where ⇧ runs from, none once the ground let it go (`Gallery::anchor`).
     pub fn anchor(&self) -> Option<usize> {
-        (!(self.gallery.let_go && self.selected.is_empty())).then_some(self.index)
+        self.gallery.anchor
     }
 
     /// The tile the keys stand on, ringed: the cursor while the selection holds it, as a gesture picking elsewhere
@@ -115,19 +163,14 @@ impl Studio {
         let to = here.map_or(0, |h| destination(h, step, &blocks, laid.layout.columns));
         let Some(&reached) = laid.order.get(to).filter(|_| here != Some(to)) else { return };
         match self.anchor().filter(|a| shift && here.is_some() && laid.cell_of(*a).is_some()) {
-            Some(anchor) => self.selected = run(&laid.order, anchor, reached),
-            None => (self.index, self.selected) = (reached, BTreeSet::from([reached])),
+            Some(anchor) => self.select(run(&laid.order, anchor, reached), Some(anchor), reached, Moves::BOTH),
+            None => self.select_alone(reached, Moves::BOTH),
         }
-        (self.gallery.kit_asked, self.gallery.let_go) = (false, false);
-        (self.gallery.cursor, self.gallery.aim) = (Some(reached), Some(reached));
         cx.notify();
     }
 
-    /// Return in the grid: the tile the keys stand on opened, else the photo selected.
+    /// Return in the grid: the photo to open opened, the tile the keys stand on while picked (`to_open`).
     pub fn open_cursor(&mut self, cx: &mut Context<Self>) {
-        if let Some(c) = self.cursor() {
-            self.index = c;
-        }
         self.gallery.cursor = None;
         self.edit(cx);
     }
@@ -142,10 +185,13 @@ impl Studio {
         };
         let cells: BTreeSet<usize> = laid.order.iter().enumerate().filter(|(_, i)| self.selected.contains(i)).map(|(k, _)| k).collect();
         let bands = completed(&ranges, &cells, laid.cell_of(self.index));
-        let whole: Vec<usize> = bands.into_iter().flat_map(|b| ranges[b].clone()).filter_map(|k| laid.order.get(k).copied()).collect();
-        self.selected.extend(whole);
-        if let Some(&first) = laid.order.iter().find(|i| self.selected.contains(i)).filter(|_| !self.selected.contains(&self.index)) {
-            (self.index, self.gallery.aim) = (first, Some(first));
+        let whole = bands.into_iter().flat_map(|b| ranges[b].clone()).filter_map(|k| laid.order.get(k).copied());
+        let set: BTreeSet<usize> = self.selected.iter().copied().chain(whole).collect();
+        let first = laid.order.iter().copied().find(|i| set.contains(i)).unwrap_or(self.index);
+        let anchor = self.anchor().filter(|a| set.contains(a)).unwrap_or(first);
+        match set.contains(&self.index) {
+            true => self.select(set, Some(anchor), self.index, Moves::NONE),
+            false => self.select(set, Some(anchor), first, Moves::REVEAL),
         }
         cx.notify();
     }
@@ -186,6 +232,18 @@ mod tests {
         assert!(picked(&BTreeSet::new(), Some(2), &order, 7, false, true).is_some());
         // The run follows the order shown, not the photos' places in the folder.
         assert_eq!(run(&[4, 0, 2, 1], 0, 1), BTreeSet::from([0, 1, 2]));
+    }
+
+    #[test]
+    fn the_photo_to_open_is_the_one_stood_on_while_picked_else_the_ringed_one_else_the_first_shown() {
+        let (order, set) = ([4, 2, 0, 1], BTreeSet::from([0, 2]));
+        assert_eq!(to_open(&set, 0, None, &order), 0, "the photo pressed, still picked");
+        assert_eq!(to_open(&set, 1, Some(0), &order), 0, "pressed out with ⌘: the one the keys stand on");
+        assert_eq!(to_open(&set, 1, Some(1), &order), 2, "else the first picked in the order shown");
+        assert_eq!(to_open(&BTreeSet::new(), 3, Some(2), &order), 3, "none picked: the photo stood on");
+        // Twins: the photo pressed out kept as the one to open, or the least index taken for the first shown.
+        assert_ne!(to_open(&set, 1, Some(1), &order), 1);
+        assert_ne!(to_open(&set, 1, None, &order), *set.first().unwrap());
     }
 
     #[test]

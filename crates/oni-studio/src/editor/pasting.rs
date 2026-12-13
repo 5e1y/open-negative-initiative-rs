@@ -9,10 +9,10 @@ use oni_core::store::{PasteCheck, RollPaste};
 use oni_i18n::{tr, trn};
 
 impl Studio {
-    /// ⌘V: the copy laid on the open photo or the gallery's selection, one step; another roll's look asked first.
+    /// ⌘V: the copy laid on every photo the gestures reach, one step; another roll's look asked first.
     pub fn paste_settings(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
         self.board_in();
-        let targets = self.targets();
+        let targets = self.reach();
         match self.store.paste_check(&targets) {
             PasteCheck::Nothing => {}
             PasteCheck::Ready => self.lay_paste(&targets, cx),
@@ -84,15 +84,20 @@ impl Studio {
         cx.notify();
     }
 
-    /// The photos a gesture reaches: a tree row's menu's, else the open one, or the gallery's selection.
-    pub fn targets(&self) -> Vec<String> {
+    /// The photos a gesture reaches, every one alike: a menu's own, else the editor's, the open photo and the frames of
+    /// its sheet in the folder's order, else the gallery's selection.
+    pub fn reach(&self) -> Vec<String> {
         if let Some(scope) = &self.scope {
             return scope.clone();
         }
-        match self.editing {
-            true => vec![self.path().to_string()],
-            false => self.selected.iter().map(|&i| self.paths[i].clone()).collect(),
+        if !self.editing {
+            return self.selected.iter().map(|&i| self.paths[i].clone()).collect();
         }
+        let mut frames: Vec<String> = std::iter::once(self.path().to_string()).chain(self.store.together().iter().cloned()).collect();
+        if frames.len() > 1 {
+            frames.sort_by_key(|p| self.paths.iter().position(|q| q == p));
+        }
+        frames
     }
 
     /// The copy laid on `targets`, the open photo among them rendered and written again, each other's tile drawn again; a

@@ -183,9 +183,7 @@ impl Studio {
             if let (true, Some(a), Some(b)) = (shift, place(self.index), place(at)) {
                 picked.extend(shown[a.min(b)..=a.max(b)].iter().copied());
             }
-            self.selected = picked;
-            if self.selected.len() > 1 { self.join_selection(cx) } else if self.leave_together(cx) { self.offer() }
-            return cx.notify();
+            return self.join_selection(picked, cx);
         }
         self.walk_to(at, cx);
         cx.notify();

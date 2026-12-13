@@ -9,6 +9,7 @@ use oni_engine::library::{Filter, gear_names};
 use oni_i18n::tr;
 use oni_library::index::gear_key;
 use oni_settings::Medal;
+use std::collections::BTreeSet;
 
 /// What a line of the filter's menu keeps.
 #[derive(Clone, Debug, PartialEq)]
@@ -73,7 +74,8 @@ pub fn picked(filter: &Filter, pick: Pick) -> Filter {
 }
 
 impl Studio {
-    /// The photos the gallery shows, by index, in the folder's order.
+    /// The photos the gallery shows, by index, in the folder's order: ascending, so a search halves it, as a whole roll
+    /// picked would make a scan of it quadratic.
     pub fn shown(&self) -> Vec<usize> {
         let gear = Filter { medal: None, ..self.gallery.filter.clone() };
         let medal = |p: &String| self.gallery.filter.medal.is_none_or(|m| self.gallery.medals.get(p).copied().unwrap_or_default() == m);
@@ -103,12 +105,15 @@ impl Studio {
     /// open photo and Prepare's roll stay, as only an opening moves them, and `back` lands on a photo it shows.
     fn filter_laid(&mut self, cx: &mut Context<Self>) {
         let shown = self.shown();
-        self.selected.retain(|i| shown.contains(i));
+        let mut kept: BTreeSet<usize> = self.selected.iter().copied().filter(|i| shown.binary_search(i).is_ok()).collect();
+        let at = match shown.binary_search(&self.index) {
+            Err(_) if !self.editing => shown.first().copied().unwrap_or(self.index),
+            _ => self.index,
+        };
         if self.editing {
-            self.selected.insert(self.index);
-        } else if self.prepare.placing.is_none() && !shown.contains(&self.index) {
-            self.index = shown.first().copied().unwrap_or(self.index);
+            kept.insert(self.index);
         }
+        self.select(kept, self.anchor(), at, crate::gallery::Moves::NONE);
         cx.notify();
     }
 

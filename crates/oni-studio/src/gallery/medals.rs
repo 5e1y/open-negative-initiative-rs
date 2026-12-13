@@ -163,10 +163,9 @@ pub const TILE_KEY: f32 = theme::MEDAL_SIZE + theme::SPACE_XS;
 pub const FOOT: f32 = marks::INSET + (marks::SEAL - theme::MEDAL_SIZE) / 2.0;
 
 impl Studio {
-    /// The medal on the open photo, or on every photo the gallery selects.
+    /// The medal on every photo the gestures reach.
     pub fn lay_medal(&mut self, medal: Medal, cx: &mut Context<Self>) {
-        let targets: Vec<String> = if self.editing { vec![self.path().to_string()] } else { self.selected.iter().map(|&i| self.paths[i].clone()).collect() };
-        self.lay_medal_on(targets, medal, cx);
+        self.lay_medal_on(self.reach(), medal, cx);
     }
 
     /// A tile's own key: the medal on that photo alone, the one it wears taken off.

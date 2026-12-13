@@ -32,7 +32,7 @@ impl Studio {
             this.store.copy_framing();
             cx.notify();
         }));
-        let on = match self.targets().len() {
+        let on = match self.reach().len() {
             1 => tr("Pastes the copied crop on this photo.").to_string(),
             n => tr("Pastes the copied crop on the {} selected photos.").replacen("{}", &n.to_string(), 1),
         };
@@ -54,9 +54,9 @@ impl Studio {
     /// The copied crop on the open photo or the gallery's selection, or on every photo prepared with the open one's
     /// roll, one step; each photo it reached drawn again.
     pub fn paste_framing(&mut self, roll: bool, cx: &mut Context<Self>) {
-        let mut targets = self.targets();
+        let mut targets = self.reach();
         if roll {
-            let Some(open) = targets.first().cloned().filter(|_| self.editing) else { return };
+            let Some(open) = self.editing.then(|| self.path().to_string()) else { return };
             let members = self.store.roll_key().map(|k| self.store.measured_with(k)).unwrap_or_default();
             targets.extend(members.into_iter().filter(|m| *m != open));
         }

@@ -57,8 +57,7 @@ pub(crate) fn newest_first(projects: &[Project]) -> Vec<(usize, &Project)> {
 impl Studio {
     /// The projects' rows: each project, then while it is open its photos the filter keeps, the picked lit.
     fn project_rows(&self) -> (Vec<Row>, Vec<(Id, Option<String>)>) {
-        let picked = self.picked_set();
-        let open = self.editing.then(|| self.paths.get(self.index).cloned()).flatten();
+        let picked: HashSet<String> = self.reach().into_iter().collect();
         let (mut rows, mut nodes) = (Vec::new(), Vec::new());
         for (k, p) in newest_first(&self.projects.file.projects) {
             let photos = self.tree_photos(p.id);
@@ -68,7 +67,7 @@ impl Studio {
             rows.push(Row { kind: Kind::Project, key, depth: 0, title, number: None, caption, expandable: !photos.is_empty(), expanded, selected });
             nodes.push((p.id, None));
             for (n, e) in photos.into_iter().enumerate().filter(|_| expanded) {
-                let lit = picked.contains(&e.path) || open.as_deref() == Some(e.path.as_str());
+                let lit = picked.contains(&e.path);
                 let title = studio::name_of(&e.path).to_string();
                 // Its medal in words, as the gallery's tile wears it.
                 let caption = oni_engine::medals::medal(self.gallery.medals.get(&e.path).copied().unwrap_or(e.label));
@@ -137,12 +136,12 @@ impl Studio {
             };
         }
         let gathered: HashSet<&str> = self.projects.pick.selection.iter().filter_map(|(_, p)| p.as_deref()).collect();
-        self.selected = self.paths.iter().enumerate().filter(|(_, p)| gathered.contains(p.as_str())).map(|(i, _)| i).collect();
+        let picked = self.paths.iter().enumerate().filter(|(_, p)| gathered.contains(p.as_str())).map(|(i, _)| i).collect();
         // Beside a photo, the open one stays among them, edited together with the others.
         if self.editing {
-            self.selected.insert(self.index);
-            if self.selected.len() > 1 { self.join_selection(cx) } else if self.leave_together(cx) { self.offer() }
+            return self.join_selection(picked, cx);
         }
+        self.select(picked, self.anchor(), self.index, crate::gallery::Moves::NONE);
         cx.notify();
     }
 

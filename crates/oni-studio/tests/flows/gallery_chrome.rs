@@ -79,6 +79,23 @@ fn show_the_selected_photo_finds_the_photo_opened_last_with_none_picked() {
 }
 
 #[test]
+fn show_the_selected_photo_finds_the_photo_picked_before_the_one_opened_last() {
+    let root = Root::new("chrome-show-picked");
+    common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
+    let steps = [
+        "wait 2500", "select 2", "edit", "until shown 20000", "back", "wait 1200", "state back", "tap 0", "wait 300", "state picked", "tap 0 cmd", "wait 300",
+        "state none",
+    ];
+    common::run(&root, &steps, &[]);
+    assert_eq!(root.state("back")["revealed"], "C.tif", "back from the editor, the photo left is picked and found\n{}", root.said());
+    let picked = root.state("picked");
+    assert_eq!((picked["selected"].clone(), picked["revealed"].clone()), (json!([0]), json!("A.tif")), "another picked is found, not the one opened last");
+    // Twin: none picked, the photo opened last is found again.
+    let none = root.state("none");
+    assert_eq!((none["selected"].clone(), none["revealed"].clone()), (json!([]), json!("C.tif")));
+}
+
+#[test]
 fn a_filter_laid_in_the_editor_keeps_the_open_photo_and_the_gallery_comes_back_on_one_it_shows() {
     let root = Root::new("chrome-filter-editor");
     let frames = common::roll(&root, &["A.tif", "B.tif"]);

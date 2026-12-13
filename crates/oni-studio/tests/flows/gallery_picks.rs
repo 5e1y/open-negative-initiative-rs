@@ -49,6 +49,21 @@ fn the_keys_stand_on_the_photo_a_shift_press_reached() {
 }
 
 #[test]
+fn a_photo_taken_out_with_command_is_never_the_one_return_opens() {
+    let root = Root::new("picks-out");
+    common::roll(&root, &["A.tif", "B.tif", "C.tif"]);
+    let steps = ["wait 2000", "tap 0", "tap 2 cmd", "state both", "tap 2 cmd", "state out", "keys enter", "until shown 6000", "state opened"];
+    common::run(&root, &steps, &[]);
+    assert_eq!(root.state("both")["photo"], json!("C.tif"), "the photo ⌘ took in is the one to open: {}", root.said());
+    let out = root.state("out");
+    assert_eq!((out["selected"].clone(), out["photo"].clone()), (json!([0]), json!("A.tif")), "taken out, the first picked is");
+    let opened = root.state("opened");
+    assert_eq!((opened["editing"].clone(), opened["photo"].clone(), opened["together"].clone()), (json!(true), json!("A.tif"), json!(false)));
+    // Twin: the photo ⌘ pressed last, though no longer picked, opened beside what is.
+    assert_ne!(opened["photo"], json!("C.tif"));
+}
+
+#[test]
 fn a_press_on_the_ground_lets_the_anchor_go_and_an_arrow_at_the_edge_changes_nothing() {
     let root = Root::new("picks-ground");
     common::roll(&root, &["A.tif", "B.tif", "C.tif", "D.tif", "E.tif"]);

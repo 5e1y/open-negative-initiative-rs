@@ -161,7 +161,7 @@ impl Studio {
         if self.editing {
             return Vec::new();
         }
-        self.targets().into_iter().filter(|p| self.gallery.gear.get(p).is_some_and(|e| e.film.is_some())).collect()
+        self.reach().into_iter().filter(|p| self.gallery.gear.get(p).is_some_and(|e| e.film.is_some())).collect()
     }
 
     /// The root's listeners for every menu item the window answers, an item unbound standing greyed. What reaches no
@@ -231,7 +231,7 @@ impl Studio {
             }
         };
         // An item stands greyed where its gesture cannot act: on nothing picked, beside no photo, or off a roll.
-        let n = if self.editing { 1 } else { self.selected.len() };
+        let n = self.reach().len();
         let (editing, gallery, roll) = (self.editing, !self.editing, self.on_a_roll());
         let single = editing && !self.together();
         let painting = editing && self.editor.tab == Tab::Dedust;

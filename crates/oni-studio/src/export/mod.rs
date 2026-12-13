@@ -103,23 +103,12 @@ pub fn proof(support: &Path) -> oni_engine::proof::Wanted {
 }
 
 impl Studio {
-    /// The photos the export writes: those the sheet opened on while it stands, else `export_scope`'s.
+    /// The photos the export writes: those the sheet opened on while it stands, else those the gestures reach.
     pub fn export_targets(&self) -> Vec<String> {
         match self.export.sheet.open {
             true => self.export.sheet.line.paths.iter().map(|p| p.to_string_lossy().into_owned()).collect(),
-            false => self.export_scope(),
+            false => self.reach(),
         }
-    }
-
-    /// The photos the gestures reach; in the editor, the open one and the frames edited together with it, in the folder's
-    /// order, as the selection the editor works on.
-    pub(crate) fn export_scope(&self) -> Vec<String> {
-        if self.scope.is_some() || !self.editing || !self.together() {
-            return self.targets();
-        }
-        let mut frames: Vec<String> = std::iter::once(self.path().to_string()).chain(self.store.together().iter().cloned()).collect();
-        frames.sort_by_key(|p| self.paths.iter().position(|q| q == p));
-        frames
     }
 
     /// The settings the editor holds and its sidecars may not yet: the open photo's and each frame's edited together.

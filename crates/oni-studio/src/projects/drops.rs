@@ -83,13 +83,13 @@ impl Studio {
 
     /// The photos a drag from the tree's row of `path` carries: the photos picked holding it, else itself.
     fn row_carries(&self, path: &str) -> HashSet<String> {
-        let picked = self.picked_set();
+        let picked: HashSet<String> = self.reach().into_iter().collect();
         if picked.contains(path) { picked } else { HashSet::from([path.to_string()]) }
     }
 
     /// Whether `carried` laid beside `target` would move a photo, weighed on a copy, so no line promises a drop in vain.
     fn lands(&self, carried: &HashSet<String>, target: &str, past: bool) -> bool {
-        project::reorder_drop(&mut self.projects.file.projects.clone(), &self.reach(), carried, target, past)
+        project::reorder_drop(&mut self.projects.file.projects.clone(), &self.rows_reach(), carried, target, past)
     }
 
     /// `carried` laid beside `target` in its project, those of another leaving it: one step of the Undo key, the

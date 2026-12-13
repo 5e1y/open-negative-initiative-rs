@@ -153,7 +153,8 @@ impl Studio {
         let Some(opening) = self.gallery.opening.take() else { return };
         let first = opening.photo.is_empty() && !self.paths.is_empty();
         if let Some(at) = if first { Some(0) } else { self.paths.iter().position(|p| *p == opening.photo) } {
-            (self.index, self.selected) = (at, std::collections::BTreeSet::from([at]));
+            self.index = at;
+            self.select_alone(at, crate::gallery::Moves::NONE);
             self.edit(cx);
         }
         self.left_out(opening.left);

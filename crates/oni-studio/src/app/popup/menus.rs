@@ -22,8 +22,8 @@ impl Studio {
     }
 
     /// A photo's menu on the photos the gestures reach, `i` made one of them first: selected alone outside the gallery's
-    /// selection, the keys standing on it; in the editor, a tree row's photo alone, the open one left as it is; Edit offered on one photo, from the
-    /// gallery and on a row whose photo is not the open one.
+    /// selection, the keys standing on it; in the editor, a row's photo the editor does not show alone, those it shows
+    /// left as they are. Edit offered on one photo, from the gallery and on a row whose photo the editor does not show.
     pub(super) fn cell_menu(&mut self, i: usize, at: Point<Pixels>, edit: bool, cx: &mut Context<Self>) {
         self.cell_menu_on(i, at, edit, None, cx);
     }
@@ -32,13 +32,12 @@ impl Studio {
     /// out of reach is counted first, and each verb that writes beside an original or moves it counts the others.
     pub(crate) fn cell_menu_on(&mut self, i: usize, at: Point<Pixels>, edit: bool, gathered: Option<Vec<String>>, cx: &mut Context<Self>) {
         let Some(photo) = self.paths.get(i).cloned() else { return };
-        let scope = gathered.or_else(|| (self.editing && i != self.index).then(|| vec![photo]));
+        let scope = gathered.or_else(|| (self.editing && !self.reach().contains(&photo)).then(|| vec![photo]));
         if !self.editing && !self.selected.contains(&i) {
-            self.selected = [i].into();
-            (self.index, self.gallery.cursor) = (i, Some(i));
+            self.select_alone(i, crate::gallery::Moves::RING);
         }
         let edit = edit && scope.as_ref().map_or(!self.editing, |s| s.len() == 1);
-        let reached = scope.clone().unwrap_or_else(|| self.targets());
+        let reached = scope.clone().unwrap_or_else(|| self.reach());
         let counted = |count: usize, one: &'static str, many: String| SharedString::from(if count > 1 { many } else { tr(one).to_string() });
         if self.gallery.trash_open {
             let n = reached.len();
@@ -100,18 +99,6 @@ impl Studio {
         let photos = photos.iter().cloned().collect();
         let reach = oni_library::project::Reach::rows(&self.projects.rows);
         oni_library::project::shown_in(&self.projects.file.projects, &reach, &photos).into_iter().map(|(p, _)| (p.id, p.name.clone())).collect()
-    }
-
-    /// Reset Settings on a tree row's photos, the open photo left as it is: each back to its rests and what its
-    /// automations keep, as the gallery resets its selection; a photo whose original is away left out, said.
-    pub(super) fn reset_scope(&mut self) {
-        if self.moving_said(tr("Reset Settings")) {
-            return;
-        }
-        let targets = self.targets();
-        self.store.reset_frames_read(&targets, oni_engine::measuring::kept, oni_engine::measuring::white::kept);
-        self.failure_told(tr("Reset Settings"));
-        targets.iter().for_each(|t| self.gallery.drawer.ask_first(t));
     }
 
     /// Edit on a menu's photo: a tree row's opened in the open one's place, else the gallery's photo opened.

@@ -8,9 +8,10 @@ use oni_core::{Command, Each};
 use oni_params::{Eyes, Prefs, Tab, rest};
 
 impl Studio {
+    /// The open photo and each frame shown with it back to its imported state, each read off its own settings and the
+    /// readings kept for it.
     pub fn reset_photo(&mut self, cx: &mut Context<Self>) {
-        let next = rest::photo(&Reader, self.path(), self.settings());
-        self.command(Command::Write(Box::new(next)), cx);
+        self.command(Command::Each(Each::new(|path, s| rest::photo(&Reader, path, s))), cx);
     }
 
     /// The block back to its rests on the open photo and on each frame shown with it, each read off its own settings

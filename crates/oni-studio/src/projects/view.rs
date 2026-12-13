@@ -10,7 +10,6 @@ use crate::ds::theme::px;
 use oni_i18n::tr;
 use oni_library::index::Entry;
 use oni_settings::Id;
-use std::collections::BTreeSet;
 
 impl Studio {
     /// The projects' layout and filter, their tree or the empty list's note, then the New Project key at the foot.
@@ -69,7 +68,7 @@ impl Studio {
             self.walk_to(i, cx);
             return cx.notify();
         }
-        (self.selected, self.index, self.gallery.aim) = (BTreeSet::from([i]), i, Some(i));
+        self.select_alone(i, crate::gallery::Moves::REVEAL);
         if clicks >= 2 {
             self.edit(cx);
         }
@@ -100,7 +99,7 @@ impl Studio {
                 let photo = at(self).and_then(|id| Some(self.tree_photos(id).get(*numbers.get(1)?)?.path.clone()));
                 photo.into_iter().for_each(|path| self.project_photo_clicked(&path, 1, cx));
             }
-            "add" => at(self).into_iter().for_each(|id| self.join(id, self.picked_set(), cx)),
+            "add" => at(self).into_iter().for_each(|id| self.join(id, self.reach().into_iter().collect(), cx)),
             "remove" => self.remove_from_project(cx),
             "rename" => self.projects.open.into_iter().for_each(|id| self.renamed(id, arg.to_string(), cx)),
             "describe" => self.described_project().into_iter().for_each(|id| self.described(id, arg, cx)),

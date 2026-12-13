@@ -12,7 +12,7 @@ use std::path::Path;
 impl Studio {
     /// The confirm, once the reach of the selection's rolls is read.
     pub fn ask_reset_roll(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let (picked, library) = (self.targets(), self.paths.clone());
+        let (picked, library) = (self.reach(), self.paths.clone());
         if picked.is_empty() {
             return;
         }
@@ -77,7 +77,8 @@ impl Studio {
         self.store.set_archive_paths(self.paths.clone());
         self.index = self.paths.iter().position(|p| *p == shown).unwrap_or(0);
         // A project left with no photo lists none, and none stays picked.
-        self.selected = self.paths.get(self.index).map(|_| self.index).into_iter().collect();
+        let picked = self.paths.get(self.index).map(|_| self.index);
+        self.select(picked.into_iter().collect(), picked, self.index, crate::gallery::Moves::NONE);
         self.unprepared_read();
     }
 }

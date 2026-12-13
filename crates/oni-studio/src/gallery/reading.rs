@@ -201,7 +201,8 @@ impl Studio {
         self.gallery.sides.bands = rolls.map(|folder| Bands { folder, rolls: Vec::new() });
         (self.projects.showing, self.gallery.fresh.refreshing) = (None, None);
         self.unreached_left();
-        (self.index, self.selected, self.gallery.filter) = (0, BTreeSet::new(), Default::default());
+        (self.index, self.gallery.filter) = (0, Default::default());
+        self.select(BTreeSet::new(), None, 0, crate::gallery::Moves::NONE);
         self.prepare.clear();
         self.roll = None;
         self.marks_emptied();
@@ -242,7 +243,7 @@ impl Studio {
         self.gallery.cloud.extend(marks.cloud);
         self.gallery.companions.extend(marks.companions);
         self.info_stale();
-        self.keep_on_shown();
+        self.keep_on_shown(crate::gallery::Moves::NONE);
     }
 
     /// The folder shown read again, `held` laid at once in place of its photos, the open photo, the selection by path,
@@ -274,11 +275,13 @@ impl Studio {
             }
         }
         let at: HashMap<&str, usize> = self.paths.iter().enumerate().map(|(i, p)| (p.as_str(), i)).collect();
-        self.index = at.get(open.as_str()).copied().unwrap_or(0);
-        self.selected = before.iter().filter_map(|p| at.get(p.as_str()).copied()).chain([self.index]).collect();
+        let index = at.get(open.as_str()).copied().unwrap_or(0);
+        let picked = before.iter().filter_map(|p| at.get(p.as_str()).copied()).chain([index]).collect();
         for gone in self.gallery.tiles.retain(|p| at.contains_key(p.as_str())) {
             cx.drop_image(gone, None);
         }
+        self.index = index;
+        self.select(picked, Some(index), index, crate::gallery::Moves::NONE);
         self.ask_tree_tiles();
         self.index_shown(cx);
         self.refresh_said();
@@ -322,7 +325,7 @@ impl Studio {
                 (this.gallery.seals, this.gallery.away, this.gallery.cloud) = (marks.seals, marks.away, marks.cloud);
                 this.gallery.companions = marks.companions;
                 this.info_stale();
-                this.keep_on_shown();
+                this.keep_on_shown(crate::gallery::Moves::NONE);
                 if draft {
                     this.resume_draft(cx);
                 }

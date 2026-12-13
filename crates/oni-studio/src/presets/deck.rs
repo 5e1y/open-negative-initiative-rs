@@ -75,7 +75,7 @@ impl Studio {
     /// The deck: the hint over it, then its band of cards risen `rise` of the way out of the tab's top edge; deaf while
     /// it sinks closed, so the canvas's edge stays the photo's.
     fn preset_deck(&self, open: bool, rise: f32, cx: &Context<Self>) -> Stateful<Div> {
-        let (can_apply, can_update) = (!self.preset_targets().is_empty(), self.editing);
+        let (can_apply, can_update) = (!self.reach().is_empty(), self.editing);
         let mut row = div().absolute().left_0().right_0().top(px((BAND * (1.0 - rise)).round())).h(px(BAND)).flex().px(px(theme::SPACE_LG)).gap(px(theme::SPACE_SM));
         row = row.child(self.new_preset_card(can_update, open, cx));
         let mut roll = div().id("preset-roll").flex_1().min_w_0().h(px(BAND)).flex().gap(px(theme::SPACE_SM)).overflow_x_scroll();
@@ -87,7 +87,7 @@ impl Studio {
         if !open {
             return zone;
         }
-        let words = hint(self.shelf.held.len(), self.preset_targets().len());
+        let words = hint(self.shelf.held.len(), self.reach().len());
         let badge = div().px(px(theme::PRESET_HINT_PAD)).py(px(theme::SPACE_XS)).rounded(theme::radius_badge()).bg(c(theme::PRESET_HINT));
         let badge = badge.text_size(px(theme::CAPTION_SIZE)).text_color(c(theme::WHITE)).whitespace_nowrap().child(words);
         let hinted = div().absolute().left_0().right_0().bottom(px(ZONE)).flex().justify_center().child(badge);

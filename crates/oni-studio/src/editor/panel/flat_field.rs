@@ -205,9 +205,9 @@ impl Studio {
         vec![ds::button_group([load, rename, folder]).into_any_element(), apply.into_any_element()]
     }
 
-    /// The gallery's selection but the open photo, which Apply to Selection writes the flat-field on.
+    /// The photos the gestures reach but the open photo, whose flat-field Apply to Selection writes on them.
     fn flat_picked(&self) -> Vec<String> {
-        self.selected.iter().filter(|&&i| i != self.index).map(|&i| self.paths[i].clone()).collect()
+        self.reach().into_iter().filter(|p| p != self.path()).collect()
     }
 
     /// The open photo's flat-field written on the rest of the selection as one step, off the interface thread.

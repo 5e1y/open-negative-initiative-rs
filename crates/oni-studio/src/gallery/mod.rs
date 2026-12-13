@@ -21,6 +21,7 @@ pub mod tile_marks;
 pub mod tiles;
 
 pub use drawer::{DRAWN, Drawer, Tile};
+pub use keys::Moves;
 
 use crate::studio::Studio;
 use crate::ds::theme;
@@ -56,7 +57,7 @@ pub struct Gallery {
     pub laid: Option<grid::Laid>,
     /// The photo the next grid laid shows, scrolled the least to reveal it.
     pub aim: Option<usize>,
-    /// The photo the editor showed last, which Show the Selected Photo finds first while the gallery shows it.
+    /// The photo the editor showed last, which Show the Selected Photo finds with none picked while the gallery shows it.
     pub opened: Option<String>,
     /// The photos in view the drawer was last told to draw first.
     pub viewed: Vec<String>,
@@ -83,8 +84,9 @@ pub struct Gallery {
     pub band_field: Option<gpui::EntityId>,
     /// The tile the grid's keys stand on, ringed: the one last pressed or reached, while the selection holds it.
     pub cursor: Option<usize>,
-    /// A press on the ground outside the ONI Trash let the anchor go: ⇧ picks alone until a photo is picked again.
-    pub let_go: bool,
+    /// Where ⇧ runs from: the photo last pressed alone or with ⌘, or reached by a key; none once a press on the ground
+    /// outside the ONI Trash let it go, ⇧ then picking alone until a photo is picked again.
+    pub anchor: Option<usize>,
     /// The medals a hand just gave or took off, landing or leaving on their tiles.
     pub struck: std::collections::HashMap<String, striking::Struck>,
     /// The history's revision last read, and the photos its steps wrote since, their tiles drawn again at rest.
@@ -130,7 +132,7 @@ impl Gallery {
             carried: None,
             band_field: None,
             cursor: None,
-            let_go: false,
+            anchor: None,
             struck: Default::default(),
             written: Default::default(),
             homing: None,
@@ -210,14 +212,12 @@ impl Studio {
     /// the anchor in the order shown (`keys::picked`).
     pub fn pick(&mut self, i: usize, clicks: usize, m: Modifiers, cx: &mut Context<Self>) {
         let anchor = self.anchor();
-        (self.gallery.kit_asked, self.gallery.let_go, self.gallery.cursor) = (false, false, Some(i));
         self.chosen_in_gallery();
         let order = self.gallery.laid.as_ref().map_or_else(|| self.shown(), |l| l.order.clone());
         if let Some((selected, anchor)) = keys::picked(&self.selected, anchor, &order, i, m.secondary(cx), m.shift) {
-            (self.selected, self.index) = (selected, anchor);
+            self.select(selected, Some(anchor), i, Moves::RING);
         } else {
-            self.selected = BTreeSet::from([i]);
-            self.index = i;
+            self.select_alone(i, Moves::RING);
             match clicks >= 2 {
                 true => self.edit(cx),
                 false if !self.gallery.trash_open => {
@@ -247,7 +247,7 @@ impl Studio {
         self.editing = true;
         self.editor.viewport.next_photo(oni_engine::viewport::KEEP_ZOOM.load(std::sync::atomic::Ordering::Relaxed));
         self.open(cx);
-        self.join_selection(cx);
+        self.join_selection(self.selected.clone(), cx);
     }
 
     /// Back to the gallery, the photo's sidecar written and its tile drawn again first, the photo flying into its tile.
@@ -262,12 +262,11 @@ impl Studio {
         self.lay_split(None, cx);
         self.editing = false;
         self.canvas.update(cx, |c, cx| c.leave(cx));
-        self.selected = BTreeSet::from([self.index]);
+        self.select_alone(self.index, Moves::NONE);
         // A filter laid in the editor may have left the open photo out: the gallery lands on the next it shows.
-        self.keep_on_shown();
+        self.keep_on_shown(Moves::REVEAL);
         self.editor.panel.drag = None;
         self.listing = None;
-        self.gallery.aim = Some(self.index);
         self.redraw_written();
         self.gallery.drawer.ask_first(self.path());
         self.let_go_kept();

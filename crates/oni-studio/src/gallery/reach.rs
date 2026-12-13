@@ -126,7 +126,7 @@ impl Studio {
         self.prepare.marks_read = true;
         self.gallery.away = self.paths.iter().map(|p| (p.clone(), presence)).collect();
         self.gallery.unreached = Some((folder.to_string_lossy().into_owned(), presence));
-        self.keep_on_shown();
+        self.keep_on_shown(crate::gallery::Moves::NONE);
         let (support, generation) = (self.support.clone(), self.gallery.reading);
         let (tx, mut rx) = futures::channel::mpsc::unbounded();
         cx.background_executor()

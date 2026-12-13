@@ -153,7 +153,7 @@ impl Studio {
 
     /// Paste's, Paste All's, Trash's and Export's helps, the photos they reach counted past one.
     fn paste_help(&self) -> String {
-        let (n, chord) = (self.targets().len(), format!("{}V", keys().command));
+        let (n, chord) = (self.reach().len(), format!("{}V", keys().command));
         let words = if n > 1 { tr("Paste settings to {} photos ({})").replacen("{}", &n.to_string(), 1) } else { tr("Paste settings ({})").to_string() };
         words.replacen("{}", &chord, 1)
     }
@@ -165,7 +165,7 @@ impl Studio {
     }
 
     fn trash_help(&self) -> String {
-        let (n, chord) = (self.targets().len(), format!("{}{}", keys().command, keys().delete));
+        let (n, chord) = (self.reach().len(), format!("{}{}", keys().command, keys().delete));
         let words = if n > 1 { tr("Move {} Photos to ONI Trash ({})").replacen("{}", &n.to_string(), 1) } else { tr("Move to ONI Trash ({})").to_string() };
         words.replacen("{}", &chord, 1)
     }
@@ -183,7 +183,7 @@ impl Studio {
 
     /// Whether Reset has anything to lay: photos picked, unless the open photo alone already rests.
     pub(crate) fn can_reset(&self) -> bool {
-        let n = self.targets().len();
+        let n = self.reach().len();
         n > 0 && (n != 1 || !self.editing || *self.settings() != oni_core::parameters::reset_blank(self.settings()))
     }
 
@@ -193,7 +193,7 @@ impl Studio {
         let reset = bar_key("reset", "history", word(fold, tr("Reset")), self.live(self.can_reset()), false).told(chord(tr("Reset the settings ({})"), &format!("{}R", keys().command_shift)));
         let reset = held(reset.on_click(cx.listener(|this, _e, _w, cx| this.reset_targets(cx))));
         let trash = (!self.editing).then(|| {
-            let key = bar_key_inked("trash", "trash", word(fold, tr("Trash")), self.live(!self.targets().is_empty()), false, theme::DESTRUCTIVE).told(self.trash_help());
+            let key = bar_key_inked("trash", "trash", word(fold, tr("Trash")), self.live(!self.reach().is_empty()), false, theme::DESTRUCTIVE).told(self.trash_help());
             held(key.on_click(cx.listener(|this, _e, _w, cx| this.move_to_trash(cx))))
         });
         let rule = || (fold == Fold::Whole).then(|| div().flex().child(rule()).child(gap()));
@@ -317,25 +317,20 @@ impl Studio {
 
     /// ⌘A from the editor: every photo of the roll shown together, as film; pressed again, the open photo alone.
     pub fn show_sheet(&mut self, cx: &mut Context<Self>) {
-        if self.together() {
-            self.leave_together(cx);
-            self.offer();
-            return cx.notify();
-        }
-        self.selected = self.shown().into_iter().collect();
-        self.join_selection(cx);
+        let picked = if self.together() { [self.index].into() } else { self.shown().into_iter().collect() };
+        self.join_selection(picked, cx);
     }
 
-    /// Reset: the open photo, or the gallery's selection, back to its rests and what its automations keep, one step; a
-    /// photo whose original is away left out, said.
+    /// Reset: every photo the gestures reach back to its rests and what its automations keep, one step, those the editor
+    /// shows as any edit reaches them; a photo whose original is away left out, said.
     pub fn reset_targets(&mut self, cx: &mut Context<Self>) {
-        if self.editing {
+        if self.editing && self.scope.is_none() {
             return self.reset_photo(cx);
         }
         if self.moving_said(oni_i18n::tr("Reset Settings")) {
             return cx.notify();
         }
-        let targets = self.targets();
+        let targets = self.reach();
         self.store.reset_frames_read(&targets, oni_engine::measuring::kept, oni_engine::measuring::white::kept);
         self.failure_told(oni_i18n::tr("Reset Settings"));
         targets.iter().for_each(|t| self.gallery.drawer.ask_first(t));

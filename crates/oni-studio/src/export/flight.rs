@@ -84,7 +84,7 @@ impl Studio {
     }
 
     fn export_flight(&self, cx: &App) -> Option<Flying> {
-        let lone = self.editing && !self.together() && self.editor.split.is_none() && self.targets() == [self.path().to_string()];
+        let lone = self.editing && !self.together() && self.editor.split.is_none() && self.reach() == [self.path().to_string()];
         let image = self.gallery.tiles.get(self.path()).cloned().filter(|_| lone)?;
         let c = self.canvas.read(cx);
         let shown = c.shown.as_ref().filter(|l| l.path == self.path())?;

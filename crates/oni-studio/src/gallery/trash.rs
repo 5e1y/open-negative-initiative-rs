@@ -13,14 +13,14 @@ impl Studio {
     /// ⌘⌫: the targets marked off this thread as one step; in the editor the next photo shown opens.
     pub fn move_to_trash(&mut self, cx: &mut Context<Self>) {
         if !self.gallery.trash_open {
-            self.mark(self.targets(), Some(Date::now()), None, cx);
+            self.mark(self.reach(), Some(Date::now()), None, cx);
         }
     }
 
     /// ⇧⌘⌫: the photos the trash's view selects back in their folder, one step.
     pub fn restore(&mut self, cx: &mut Context<Self>) {
         if self.gallery.trash_open {
-            let picked = self.targets().into_iter().filter(|p| self.gallery.trashed.contains(p)).collect();
+            let picked = self.reach().into_iter().filter(|p| self.gallery.trashed.contains(p)).collect();
             self.mark(picked, None, None, cx);
         }
     }
@@ -63,7 +63,7 @@ impl Studio {
         self.relist();
         self.marks_read();
         if self.gallery.trash_open {
-            self.selected.clear();
+            self.select(BTreeSet::new(), None, self.index, crate::gallery::Moves::NONE);
         }
         let undrawn: Vec<String> = self.paths.iter().filter(|p| !self.gallery.tiles.made(p)).cloned().collect();
         undrawn.iter().for_each(|p| self.gallery.drawer.ask(p));
@@ -122,21 +122,22 @@ impl Studio {
     pub fn marks_read(&mut self) {
         (self.gallery.medals, self.gallery.trashed, self.gallery.gear) = crate::gallery::medals::read(&self.paths);
         self.info_stale();
-        self.keep_on_shown();
+        self.keep_on_shown(crate::gallery::Moves::NONE);
     }
 
-    /// The photo shown moved to the next one shown, else the one before, when it is no longer shown; the editor's own
-    /// stays, as no filter takes the photo from under it.
-    pub fn keep_on_shown(&mut self) {
+    /// The selection kept to the photos shown, the photo shown moved to the next one shown, else the one before, when it
+    /// is no longer shown, with `moves`; the editor's own stays, as no filter takes the photo from under it.
+    pub fn keep_on_shown(&mut self, moves: crate::gallery::Moves) {
         let shown = self.shown();
-        if !shown.contains(&self.index) && !self.editing {
-            let after = shown.iter().find(|&&i| i > self.index).or(shown.last());
-            self.index = after.copied().unwrap_or(0);
+        let mut at = self.index;
+        if shown.binary_search(&at).is_err() && !self.editing {
+            at = shown.iter().copied().find(|&i| i > at).or(shown.last().copied()).unwrap_or(0);
         }
-        self.selected.retain(|i| shown.contains(i));
+        let kept: BTreeSet<usize> = self.selected.iter().copied().filter(|i| shown.binary_search(i).is_ok()).collect();
         // In the ONI Trash none picked is a state of its own, its key restoring every photo.
-        if self.selected.is_empty() && shown.contains(&self.index) && !self.gallery.trash_open {
-            self.selected = BTreeSet::from([self.index]);
+        match kept.is_empty() && shown.binary_search(&at).is_ok() && !self.gallery.trash_open {
+            true => self.select_alone(at, moves),
+            false => self.select(kept, self.anchor(), at, moves),
         }
     }
 }

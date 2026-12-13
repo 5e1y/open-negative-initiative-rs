@@ -74,7 +74,7 @@ impl Studio {
     /// The lines of the photos the export writes, read off this thread: those the editor holds as it holds them, each
     /// other as its sidecar keeps it.
     pub fn read_lines(&mut self, cx: &mut Context<Self>) {
-        let paths: Vec<PathBuf> = self.export_scope().into_iter().map(PathBuf::from).collect();
+        let paths: Vec<PathBuf> = self.reach().into_iter().map(PathBuf::from).collect();
         let live = self.held_live();
         let l = &mut self.export.sheet.line;
         l.reading += 1;

@@ -1,6 +1,7 @@
 //! The Projects tab's gallery: every project holding a photo, one band each under its name, newest first, the rating
 //! filter kept; the archive it stands over laid back as it was once the tab goes back to the Archive.
 
+use crate::gallery::Moves;
 use crate::gallery::bands::Bands;
 use crate::studio::Studio;
 use gpui::Context;
@@ -15,6 +16,7 @@ pub struct Left {
     bands: Option<Bands>,
     index: usize,
     selected: BTreeSet<usize>,
+    anchor: Option<usize>,
     scroll: f32,
     gear: (Option<String>, Option<String>),
     seals: HashMap<String, crate::gallery::reading::Seal>,
@@ -88,7 +90,8 @@ impl Studio {
         self.paths.remove(i);
         self.store.set_archive_paths(self.paths.clone());
         self.index = self.index.min(self.paths.len().saturating_sub(1));
-        (self.selected, self.gallery.aim, self.gallery.homing) = (BTreeSet::new(), None, None);
+        self.select(BTreeSet::new(), None, self.index, Moves::NONE);
+        (self.gallery.aim, self.gallery.homing) = (None, None);
         self.unprepared_read();
     }
 
@@ -114,13 +117,16 @@ impl Studio {
         let (seals, away, cloud, companions) = (g.seals.clone(), g.away.clone(), g.cloud.clone(), g.companions.clone());
         let (medals, trashed, marked_gear) = (g.medals.clone(), g.trashed.clone(), g.gear.clone());
         let (bands, scroll) = (g.sides.bands.take(), std::mem::replace(&mut g.scroll, 0.0));
-        let (index, selected) = (self.index, std::mem::take(&mut self.selected));
+        let (index, selected, anchor) = (self.index, std::mem::take(&mut self.selected), self.anchor());
         self.paths = paths;
-        let held = Left { paths: left, bands, index, selected, scroll, gear, seals, away, cloud, companions, medals, trashed, marked_gear, waiting, reading };
+        let held = Left { paths: left, bands, index, selected, anchor, scroll, gear, seals, away, cloud, companions, medals, trashed, marked_gear, waiting, reading };
         self.projects.left = Some(held);
         (self.projects.surface, self.projects.showing) = (listed, Some(every_project()));
         self.index = open.and_then(|p| self.paths.iter().position(|q| *q == p)).unwrap_or(0);
-        self.selected = if self.editing { BTreeSet::from([self.index]) } else { BTreeSet::new() };
+        match self.editing {
+            true => self.select_alone(self.index, Moves::NONE),
+            false => self.select(BTreeSet::new(), None, self.index, Moves::NONE),
+        }
         (self.gallery.trash_open, self.gallery.trash_picked) = (false, None);
         self.prepare.clear();
         self.prepare.unprepared = self.named_at(&self.projects.left.as_ref().map(|l| l.waiting.clone()).unwrap_or_default());
@@ -159,14 +165,14 @@ impl Studio {
         (g.sides.bands, g.scroll) = (left.bands, left.scroll);
         self.paths = self.keeping(left.paths, open.clone());
         self.index = open.and_then(|p| self.paths.iter().position(|q| *q == p)).unwrap_or(left.index.min(self.paths.len().saturating_sub(1)));
-        self.selected = if self.editing { BTreeSet::from([self.index]) } else { left.selected };
-        self.selected.retain(|&i| i < self.paths.len());
+        let mut picked = if self.editing { BTreeSet::from([self.index]) } else { left.selected };
+        picked.retain(|&i| i < self.paths.len());
         self.store.set_archive_paths(self.paths.clone());
-        self.gallery.aim = Some(self.index);
+        self.select(picked, left.anchor.filter(|&a| a < self.paths.len()), self.index, Moves::REVEAL);
         // Shown at once as the tab found them; a gesture on the projects may have moved them, so they are read again.
         (self.prepare.unprepared, self.prepare.marks_read) = (self.named_at(&left.waiting), false);
         self.info_stale();
-        self.keep_on_shown();
+        self.keep_on_shown(Moves::NONE);
         self.scope_laid();
         self.paths.iter().for_each(|p| self.gallery.drawer.ask(p));
         match left.reading {
@@ -238,7 +244,7 @@ impl Studio {
                 self.projects.expanded.insert(id);
                 self.walk_to(i, cx);
             }
-            None if !self.editing => self.selected.clear(),
+            None if !self.editing => self.select(BTreeSet::new(), None, self.index, Moves::NONE),
             None => {}
         }
         cx.notify();

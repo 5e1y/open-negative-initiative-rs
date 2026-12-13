@@ -130,12 +130,8 @@ impl Studio {
         }
     }
 
-    fn reach(&self) -> Reach<'_> {
+    fn rows_reach(&self) -> Reach<'_> {
         Reach::rows(&self.projects.rows)
-    }
-
-    pub fn picked_set(&self) -> HashSet<String> {
-        self.targets().into_iter().collect()
     }
 
     fn project_named(&self, id: Id) -> String {
@@ -150,7 +146,7 @@ impl Studio {
     /// A project's photos in its order, those in the trash left out.
     pub fn project_entries(&self, id: Id) -> Vec<Entry> {
         let Some(p) = self.projects.file.projects.iter().find(|p| p.id == id) else { return Vec::new() };
-        let resolved = project::resolve(std::slice::from_ref(p), &self.reach());
+        let resolved = project::resolve(std::slice::from_ref(p), &self.rows_reach());
         resolved.into_iter().flatten().flatten().filter(|e| e.trashed_at.is_none()).cloned().collect()
     }
 
@@ -215,7 +211,7 @@ impl Studio {
     /// New Project: the photos picked, each leaving the project it sat in, else an empty one; `empty` makes it empty
     /// whatever is picked, as the Projects column's key does.
     pub fn new_project(&mut self, empty: bool, cx: &mut Context<Self>) -> Option<Id> {
-        let picked = if empty { HashSet::new() } else { self.picked_set() };
+        let picked: HashSet<String> = if empty { HashSet::new() } else { self.reach().into_iter().collect() };
         let mut made = None;
         self.regroup(
             tr("New Project"),
@@ -232,9 +228,9 @@ impl Studio {
     /// Add to Project, asked first when it takes photos from another project, as a photo sits in one.
     pub fn add_to_project(&mut self, at: usize, cx: &mut Context<Self>) {
         let Some(id) = self.projects.file.projects.get(at).map(|p| p.id) else { return };
-        let picked = self.picked_set();
+        let picked: HashSet<String> = self.reach().into_iter().collect();
         let target = self.project_named(id);
-        let leaving = project::leaving(&self.projects.file.projects, &self.reach(), &picked, id);
+        let leaving = project::leaving(&self.projects.file.projects, &self.rows_reach(), &picked, id);
         let lines: Vec<String> = leaving
             .iter()
             .map(|(p, n)| trn("One photo leaves “{project}”.", "{n} photos leave “{project}”.", *n as u64).replace("{project}", &p.name))
@@ -284,7 +280,7 @@ impl Studio {
 
     /// The photos picked leave project `id`, said with where one still shows; the project left empty stays.
     pub fn remove_from(&mut self, id: Id, cx: &mut Context<Self>) {
-        let (picked, name) = (self.picked_set(), self.project_named(id));
+        let (picked, name): (HashSet<String>, _) = (self.reach().into_iter().collect(), self.project_named(id));
         let mut said = String::new();
         self.regroup(
             tr("Remove from Project"),
@@ -303,7 +299,7 @@ impl Studio {
     /// Delete Project, asked first as real curation work, counting what it shows; the photos stay where they are.
     pub fn ask_delete_project(&mut self, cx: &mut Context<Self>) {
         let Some(id) = self.projects.open else { return };
-        let shadowed = project::shadowed(&self.projects.file.projects, &self.reach());
+        let shadowed = project::shadowed(&self.projects.file.projects, &self.rows_reach());
         let Some((title, message, key)) = self.projects.file.projects.iter().zip(shadowed).find(|(p, _)| p.id == id).map(|(p, n)| project::delete_prompt(p, n))
         else {
             return;

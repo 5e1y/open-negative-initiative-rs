@@ -47,7 +47,7 @@ impl Studio {
         let line = div().h(px(theme::STATUS_HEIGHT + 2.0 * theme::SPACE_SM)).flex_none().flex().items_center().pl(px(theme::SPACE_LG)).pr(px(theme::SPACE_LG));
         // A roll's Prepare says what its measure does, with no medal or hint beside it.
         let preparing = self.prepare_status();
-        let rated = !self.targets().is_empty() && (self.editing || !self.gallery.trash_open) && preparing.is_none();
+        let rated = !self.reach().is_empty() && (self.editing || !self.gallery.trash_open) && preparing.is_none();
         let line = line.gap(px(theme::SPACE_LG)).overflow_hidden().when(rated, |d| d.child(self.medal_keys(cx)));
         // Its words stand for any load under way, as its own writing does.
         if let Some(said) = preparing {
@@ -113,7 +113,7 @@ impl Studio {
     /// Rating: three medals that rate the open photo or the selection, the one it wears lit; one photo's own takes it off.
     /// Each is on Tab's walk, Return or Space laying it, as a tile's are not, the grid keeping the keyboard there.
     fn medal_keys(&self, cx: &Context<Self>) -> Div {
-        let targets = self.targets();
+        let targets = self.reach();
         let worn: Vec<Medal> = targets.iter().map(|p| self.gallery.medals.get(p).copied().unwrap_or_default()).collect();
         let current = worn.first().copied().filter(|m| worn.iter().all(|w| w == m));
         let alone = targets.len() == 1;
@@ -126,7 +126,7 @@ impl Studio {
             let key = crate::gallery::medals::medal_key(id.clone(), i + 1, sides, lit, landing, tip);
             let key = crate::ds::keycap::focus::tabbed(key, &id, px(theme::MINI_KEY / 2.0), false, true);
             key.on_click(cx.listener(move |this, _e, _w, cx| {
-                let off = this.targets().len() == 1 && lit;
+                let off = this.reach().len() == 1 && lit;
                 this.lay_medal(if off { Medal::None } else { medal }, cx);
             }))
         });

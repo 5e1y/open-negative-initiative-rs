@@ -2,6 +2,7 @@
 //! keeps the selection, which a release without a drag narrows to that tile; the lead photo's ghost follows the pointer.
 
 use crate::ds::theme::{self, c, px};
+use crate::gallery::Moves;
 use crate::studio::Studio;
 use gpui::{Context, IntoElement, ObjectFit, Pixels, Point, Render, RenderImage, Window, div, img, prelude::*};
 use std::sync::Arc;
@@ -51,12 +52,13 @@ impl Studio {
         Ghost { picture: self.gallery.tiles.get(path).cloned(), size: (tile.0.round(), tile.1.round()), held: Point::default() }
     }
 
-    /// A plain press on a tile of a wider selection keeps it, for a drag to carry; whether it did.
+    /// A plain press on a tile of a wider selection keeps it, for a drag to carry, the keys and ⇧ standing on that tile;
+    /// whether it did.
     pub fn press_kept(&mut self, i: usize, clicks: usize, plain: bool) -> bool {
         let kept = plain && clicks == 1 && self.selected.len() > 1 && self.selected.contains(&i);
         self.gallery.kept_press = kept.then_some(i);
         if kept {
-            self.index = i;
+            self.select(self.selected.clone(), Some(i), i, Moves::RING);
         }
         kept
     }
@@ -64,7 +66,7 @@ impl Studio {
     /// A release on the tile pressed with no drag between: the selection narrows to it.
     pub fn released(&mut self, i: usize, cx: &mut Context<Self>) {
         if self.gallery.kept_press.take() == Some(i) {
-            self.selected = [i].into();
+            self.select_alone(i, Moves::NONE);
             cx.notify();
         }
     }
@@ -73,7 +75,7 @@ impl Studio {
     pub fn dropped_on_project(&mut self, at: usize, dragged: &Dragged, cx: &mut Context<Self>) {
         self.gallery.kept_press = None;
         if !self.selected.contains(&dragged.0) {
-            self.selected = [dragged.0].into();
+            self.select_alone(dragged.0, Moves::NONE);
         }
         self.add_to_project(at, cx);
     }

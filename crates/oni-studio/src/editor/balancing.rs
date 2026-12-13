@@ -24,32 +24,16 @@ fn auto_of(id: &str) -> Option<Auto> {
 }
 
 impl Studio {
-    /// The photos a balance press reaches: the frames of a contact sheet, else the selection the open photo belongs to,
-    /// else the open photo.
-    fn balance_targets(&self) -> Vec<String> {
-        if self.together() {
-            return std::iter::once(self.path().to_string()).chain(self.store.together().iter().cloned()).collect();
-        }
-        match self.balances_selection() {
-            true => self.selected.iter().map(|&i| self.paths[i].clone()).collect(),
-            false => vec![self.path().to_string()],
-        }
-    }
-
-    fn balances_selection(&self) -> bool {
-        self.editing && self.selected.len() > 1 && self.selected.contains(&self.index)
-    }
-
     /// What a balance press reaches, told under its keys before the press; none while it reaches the open photo alone.
     pub fn balance_reach(&self) -> Option<String> {
-        let count = self.balance_targets().len();
+        let count = self.reach().len();
         choice::asks_choice(count).then(|| tr!("Acts on {count} photos.", count = count))
     }
 
     /// A balance segment pressed with several photos selected, Each or Average asked; false leaves the press to the
     /// open photo alone. Original reads nothing and lays at once.
     pub fn balance_several(&mut self, id: &str, _window: &mut Window, cx: &mut Context<Self>) -> bool {
-        let (Some(auto), targets) = (auto_of(id), self.balance_targets()) else { return false };
+        let (Some(auto), targets) = (auto_of(id), self.reach()) else { return false };
         if !choice::asks_choice(targets.len()) {
             return false;
         }
@@ -170,7 +154,7 @@ impl Studio {
     /// The press on `auto` over the selection, the strategy at `strategy` in Each, Average, unasked, for the scripts.
     pub fn balance_unasked(&mut self, auto: &str, strategy: usize, cx: &mut Context<Self>) {
         let (Some(auto), Some(&strategy)) = (auto_of(&format!("balance.{auto}")), choice::STRATEGIES.get(strategy)) else { return };
-        let targets = self.balance_targets();
+        let targets = self.reach();
         self.run_balance(targets, strategy, auto, cx);
     }
 }

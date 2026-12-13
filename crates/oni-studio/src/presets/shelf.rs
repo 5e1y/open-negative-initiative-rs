@@ -57,11 +57,6 @@ impl Studio {
         }
     }
 
-    /// What a press lays a preset on: the open photo, else the gallery's selection.
-    pub fn preset_targets(&self) -> Vec<String> {
-        if self.editing { vec![self.path().to_string()] } else { self.selected.iter().map(|&i| self.paths[i].clone()).collect() }
-    }
-
     pub fn hover_preset(&mut self, card: Option<usize>, cx: &mut Context<Self>) {
         if self.shelf.hovered != card {
             self.shelf.hovered = card;
@@ -108,7 +103,7 @@ impl Studio {
 
     /// The preset on every target as one step; one naming the balance key measures each target after.
     pub fn apply_preset(&mut self, card: usize, cx: &mut Context<Self>) {
-        let (Some(preset), targets) = (self.shelf.held.get(card).cloned(), self.preset_targets()) else { return };
+        let (Some(preset), targets) = (self.shelf.held.get(card).cloned(), self.reach()) else { return };
         if targets.is_empty() || self.moving_said(oni_i18n::tr("Something Went Wrong")) {
             return cx.notify();
         }

@@ -29,7 +29,7 @@ impl Studio {
 
     /// The open photo, or the gallery's selection, on another film type, one step.
     fn film_type(&mut self, mode: ConversionMode, cx: &mut Context<Self>) {
-        let targets = self.targets();
+        let targets = self.reach();
         if self.settings().mode != mode && self.store.apply_mode(mode, &targets) > 0 {
             self.pasted(cx);
         }

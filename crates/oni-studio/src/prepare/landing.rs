@@ -169,7 +169,8 @@ impl Studio {
         if !whole || !prepared.contains(&self.index) {
             self.index = prepared.first().copied().unwrap_or(self.index);
         }
-        self.selected = if whole { prepared } else { BTreeSet::from([self.index]) };
+        let picked = if whole { prepared } else { BTreeSet::from([self.index]) };
+        self.select(picked, Some(self.index), self.index, crate::gallery::Moves::NONE);
         self.edit(cx);
         self.prepare.landed = (!whole && roll.len() > 1).then(|| self.path().to_string());
         self.tell_fell_back();

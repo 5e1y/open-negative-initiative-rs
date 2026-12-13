@@ -222,7 +222,7 @@ impl Studio {
         match act {
             Act::Edit => self.edit_scope(cx),
             // The Finder shows what the disk holds: a photo whose original is away is left out, as its line counts.
-            Act::Reveal => oni_engine::system::reveal_all(&self.targets().iter().filter(|p| !self.gallery.away.contains_key(*p)).map(PathBuf::from).collect::<Vec<_>>()),
+            Act::Reveal => oni_engine::system::reveal_all(&self.reach().iter().filter(|p| !self.gallery.away.contains_key(*p)).map(PathBuf::from).collect::<Vec<_>>()),
             Act::Copy => self.copy_settings(cx),
             Act::Paste => self.paste_settings(window, cx),
             Act::Trash => self.move_to_trash(cx),
@@ -240,14 +240,13 @@ impl Studio {
             Act::RemovePreset(i) => self.remove_export_preset(i, cx),
             Act::Line(i, choice) => self.line_typed(i, &choice, cx),
             Act::NewRoll => self.ask_new_roll(window, cx),
-            Act::Ungroup => self.ungroup(self.targets(), cx),
+            Act::Ungroup => self.ungroup(self.reach(), cx),
             Act::NewProject => self.new_project_named(false, window, cx),
             Act::AddTo | Act::Heading => {}
             Act::AddToProject(i) => self.add_to_project(i, cx),
             Act::RemoveFromProject(id) => self.remove_from(id, cx),
             // The sheet keeps the photos it opened on: a tree row's is written as its sidecar keeps it, the open one left open.
             Act::Export => self.toggle_export_sheet(cx),
-            Act::Reset if self.scope.is_some() => self.reset_scope(),
             Act::Reset => self.reset_targets(cx),
             Act::Filter(pick) => self.filter_pick(pick, cx),
             Act::Mask(line) => self.mask_chosen(line, cx),

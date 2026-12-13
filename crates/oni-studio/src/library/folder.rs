@@ -50,12 +50,12 @@ impl Studio {
         self.notice.tell(tr("Refresh"), refreshed(&before, &self.paths, away));
     }
 
-    /// The photo Show the Selected Photo finds: the one the editor showed last while the gallery shows it, else the
-    /// first selected in its order.
+    /// The photo Show the Selected Photo finds: the first selected in the order shown, else with none picked the one the
+    /// editor showed last, while the gallery shows it.
     pub fn selected_shown(&self) -> Option<usize> {
         let shown = self.shown();
-        let opened = self.gallery.opened.as_ref().and_then(|o| shown.iter().copied().find(|&i| self.paths.get(i) == Some(o)));
-        opened.or_else(|| shown.into_iter().find(|i| self.selected.contains(i)))
+        let opened = || self.gallery.opened.as_ref().and_then(|o| shown.iter().copied().find(|&i| self.paths.get(i) == Some(o)));
+        shown.iter().copied().find(|i| self.selected.contains(i)).or_else(opened)
     }
 
     /// The gallery scrolled to the photo `selected_shown` finds, as it is laid next.

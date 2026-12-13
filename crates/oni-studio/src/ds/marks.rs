@@ -42,10 +42,10 @@ pub fn hovered() -> Div {
     round(MARKER)
 }
 
-/// The selection's ring where the hand's lies, on the ground round the tile: it reads apart from a scan's own white
-/// border, which a ring on the photo melts into.
+/// The selection's ring where the hand's lies, on the ground round the tile in the ground's own ink: it reads apart
+/// from a scan's own white border, which a ring on the photo melts into.
 pub fn selected_round() -> Div {
-    round(theme::WHITE)
+    round(theme::TEXT)
 }
 
 fn round(ink: Colour) -> Div {

@@ -7,6 +7,7 @@ use crate::scripting::shot;
 use crate::studio::Studio;
 pub use crate::scripting::script::{Step, asked};
 use gpui::{AsyncApp, Entity, Focusable, WeakEntity};
+use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
 
 /// The window drawn as it stands before a step reads or presses it: gpui stops drawing a window others hide,
@@ -87,10 +88,14 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                 let _ = studio.update(cx, |s, cx| s.export_to(&to, cx));
             }
             Step::Select(picked) => {
+                // As a hand picks: in the gallery the photos alone, the first anchored; beside a photo, a sheet with it.
                 let _ = studio.update(cx, |s, cx| {
-                    s.selected = picked.iter().copied().filter(|&i| i < s.paths.len()).collect();
-                    s.index = s.selected.first().copied().unwrap_or(s.index);
-                    s.selected.insert(s.index);
+                    let set: BTreeSet<usize> = picked.iter().copied().filter(|&i| i < s.paths.len()).collect();
+                    match set.first().copied() {
+                        Some(_) if s.editing => s.join_selection(set, cx),
+                        Some(first) => s.select(set, Some(first), first, crate::gallery::Moves::NONE),
+                        None => {}
+                    }
                     cx.notify();
                 });
             }
@@ -146,7 +151,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             }
             Step::PhotoFlat(what) => drop(studio.update(cx, |s, cx| s.photo_flat(&what, cx))),
             Step::ResetRoll => drop(studio.update(cx, |s, cx| {
-                let reach = oni_library::roll_membership::reset_reach(&s.targets(), &s.paths);
+                let reach = oni_library::roll_membership::reset_reach(&s.reach(), &s.paths);
                 s.reset_roll(&reach, cx);
             })),
             Step::JoinRoll => drop(studio.update(cx, |s, cx| s.join_roll(cx))),
@@ -272,7 +277,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
             Step::Paste => {
                 let _ = studio.update(cx, |s, cx| {
                     s.board_in();
-                    s.lay_paste(&s.targets(), cx)
+                    s.lay_paste(&s.reach(), cx)
                 });
             }
             Step::Fold(name) => {
@@ -286,7 +291,7 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                 let _ = studio.update(cx, |s, cx| s.resize_brush(by, cx));
             }
             Step::Reset => {
-                let _ = studio.update(cx, |s, cx| s.reset_photo(cx));
+                let _ = studio.update(cx, |s, cx| s.reset_targets(cx));
             }
             Step::ResetBlock(name) => {
                 let _ = studio.update(cx, |s, cx| {

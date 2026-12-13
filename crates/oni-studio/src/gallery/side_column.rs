@@ -129,7 +129,7 @@ impl Studio {
     /// The trash's one key and whether it restores the photos picked: Restore All… with none picked, none while the trash
     /// holds nothing.
     pub fn trash_key(&self) -> Option<(String, bool)> {
-        let picked = self.targets().iter().filter(|p| self.gallery.trashed.contains(*p)).count();
+        let picked = self.reach().iter().filter(|p| self.gallery.trashed.contains(*p)).count();
         match (self.trash_held().len(), picked) {
             (0, 0) => None,
             (_, 0) => Some((tr("Restore All…").to_string(), false)),

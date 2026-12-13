@@ -145,7 +145,7 @@ fn the_light_values_are_slints() {
 }
 
 /// The lines that lay a mark over the photo, each found once by its words: a ring, a guide, a badge and its ink.
-const OVER_PHOTO: [(&str, &str, &str); 12] = [
+const OVER_PHOTO: [(&str, &str, &str); 11] = [
     ("dedust/marks.rs", include_str!("../../editor/tools/dedust/marks.rs"), "rounded_full().border_1().border_color("),
     ("dedust/marks.rs", include_str!("../../editor/tools/dedust/marks.rs"), "dash: Some(theme::SOURCE_DASH)"),
     ("compare.rs", include_str!("../../editor/tools/compare.rs"), "let (thick, ink) = if held"),
@@ -157,7 +157,6 @@ const OVER_PHOTO: [(&str, &str, &str); 12] = [
     ("marks.rs", include_str!("../marks.rs"), "div().absolute().inset_0().rounded(theme::radius_card()).border_2()"),
     ("presets/deck.rs", include_str!("../../presets/deck.rs"), "bg(c(theme::PRESET_HINT))"),
     ("presets/deck.rs", include_str!("../../presets/deck.rs"), "whitespace_nowrap().child(words)"),
-    ("library/column.rs", include_str!("../../library/column.rs"), "picture.when(open"),
 ];
 
 /// The names the light appearance lays anew that `line` lays.

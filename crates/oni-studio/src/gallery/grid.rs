@@ -112,9 +112,9 @@ impl Studio {
         // A press on the ground between the tiles picks none and, outside the ONI Trash, lets the anchor go; in a folder
         // the Kit takes the roll's column.
         grid = grid.on_mouse_down(MouseButton::Left, cx.listener(|this, _e, _w, cx| {
-            this.selected.clear();
+            let anchor = this.anchor().filter(|_| this.gallery.trash_open);
+            this.select(Default::default(), anchor, this.index, crate::gallery::Moves::NONE);
             this.chosen_in_gallery();
-            this.gallery.let_go |= !this.gallery.trash_open;
             this.gallery.kit_asked |= !this.gallery.trash_open && this.projects.showing.is_none();
             cx.notify();
         }));
@@ -156,9 +156,7 @@ impl Studio {
             .on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, _w, cx| {
                 cx.stop_propagation();
                 let plain = e.modifiers == Modifiers::default();
-                if this.press_kept(i, e.click_count, plain) {
-                    this.gallery.cursor = Some(i);
-                } else {
+                if !this.press_kept(i, e.click_count, plain) {
                     this.pick(i, e.click_count, e.modifiers, cx)
                 }
             }))
