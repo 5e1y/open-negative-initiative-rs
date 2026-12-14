@@ -337,7 +337,14 @@ pub async fn run(steps: Vec<Step>, studio: WeakEntity<Studio>, canvas: Entity<Ca
                 let _ = rx.await;
                 drop(kept);
             }
-            Step::Close(false) => drop(studio.update(cx, |s, cx| s.close_asks(cx))),
+            Step::Close(false) => {
+                // As the window's close: its writes handed to the disk, waited for while their disk answers, the window live.
+                let _ = studio.update(cx, |s, cx| s.closing(cx));
+                while studio.update(cx, |s, _| s.close_held()).unwrap_or(false) {
+                    waited(50, &studio, cx).await;
+                }
+                let _ = studio.update(cx, |s, _| s.close_recorded(None));
+            }
             Step::Close(true) => drop(studio.update(cx, |s, cx| s.close_cancelled(cx))),
             Step::CloseAsked => cx.update(crate::app::quitting::asked),
             Step::Quit => {

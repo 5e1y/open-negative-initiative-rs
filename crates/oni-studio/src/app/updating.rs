@@ -137,10 +137,9 @@ impl Studio {
         self.updates.downloading = false;
         match kept {
             Ok(path) => match oni_engine::update_install::prepare(&path) {
-                Ok(()) => {
-                    self.flush(cx);
-                    return cx.quit();
-                }
+                // The update installs once the app ends, which waits for the writes and asks where it would lose work.
+                Ok(()) if self.may_close(cx) => return cx.quit(),
+                Ok(()) => {}
                 Err(why) => {
                     timing::line(&format!("update left to install by hand: {why}"));
                     system::reveal(&path);

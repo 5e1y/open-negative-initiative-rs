@@ -37,15 +37,17 @@ impl Studio {
         Some(ds::veil("unsaved-veil", card).into_any_element())
     }
 
-    /// Retry writes the edits the sheet names again, Discard lets them go and reopens the photo shown among them on its
-    /// sidecar, Keep for Now (none) leaves them until another photo's are kept.
+    /// Retry hands the edits the sheet names to the disk again, their end said as the writer answers; Discard lets them go
+    /// and reopens the photo shown among them on its sidecar, Keep for Now (none) leaves them until another photo's are kept.
     pub fn unsaved_answered(&mut self, retry: Option<bool>, cx: &mut Context<Self>) {
         let Some(named) = self.unsaved_named() else { return };
         match retry {
-            Some(true) => match self.store.retry_unsaved(Some(&named)) {
-                Some(refused) => self.say_in_status(refused, cx),
-                None => self.say_in_status(tr("The kept edits are saved."), cx),
-            },
+            Some(true) => {
+                if let Some(refused) = self.store.retry_unsaved(Some(&named)) {
+                    self.say_in_status(refused, cx);
+                }
+                self.sidecars_answered(cx);
+            }
             Some(false) => {
                 if self.store.discard_unsaved(&named) && self.editing {
                     self.edit(cx);
@@ -82,10 +84,13 @@ impl Studio {
         .detach();
     }
 
+    /// The disks mounted changed: the kept edits handed to the disk again, said saved once all land.
     fn volumes_moved(&mut self, cx: &mut Context<Self>) {
-        if !self.store.unsaved().is_empty() && self.store.retry_unsaved(None).is_none() && self.store.unsaved().is_empty() {
-            self.converting.kept_for_now.clear();
-            self.say_in_status(tr("The kept edits are saved."), cx);
+        if !self.store.unsaved().is_empty() {
+            if let Some(refused) = self.store.retry_unsaved(None) {
+                self.say_in_status(refused, cx);
+            }
+            self.sidecars_answered(cx);
         }
         self.migrate(false, cx);
         cx.notify();

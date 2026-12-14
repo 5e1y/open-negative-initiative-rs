@@ -101,7 +101,7 @@ impl Studio {
         for then in std::mem::take(&mut self.after_disk) {
             self.after_disk(then, cx);
         }
-        crate::app::quitting::close_goes_on(cx);
+        self.close_goes_on(cx);
         cx.notify();
     }
 }

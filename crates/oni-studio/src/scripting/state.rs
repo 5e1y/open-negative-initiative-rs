@@ -9,11 +9,11 @@ use std::path::Path;
 impl Studio {
     /// Whether what a script's `until` waits on is reached: `prepared` (no Prepare under way or awaited), `landing` (a
     /// roll measured being written), `shown` (a picture on the canvas), `standing` (a preview standing for it), `dust` (no De-dust reading), `kit` (no call to
-    /// The Lens DB), `exported`, `editing`, `written` (no gesture's photos being written), `saved` (the open photos' sidecars hold
-    /// what they show), `tiles` (every correction's dust drawn), `balanced` (no balance over the selection under way).
+    /// The Lens DB), `exported`, `editing`, `written` (no gesture's photos nor sidecar write waiting), `saved` (the open photos'
+    /// sidecars hold what they show), `tiles` (every correction's dust drawn), `balanced` (no balance over the selection under way).
     pub fn reached(&self, what: &str, cx: &Context<Self>) -> bool {
         match what {
-            "written" => !self.store.deferring(),
+            "written" => !self.store.deferring() && !self.store.writer().is_some_and(|w| w.busy(std::time::Duration::MAX)),
             "saved" => self.store.kept(),
             "prepared" => self.prepare.unprepared.is_empty() && self.prepare.progress.is_none() && self.prepare.placing.is_none(),
             "landing" => self.prepare.writing.is_some(),
@@ -39,6 +39,17 @@ impl Studio {
         let photos = self.store.lives();
         let shown = |p: &oni_params::Param| p.value_over(&photos).map(|v| (p.id.to_string(), v.same().map_or(json!("mixed"), |v| json!(v))));
         oni_params::all().iter().filter_map(shown).collect()
+    }
+
+    /// The open photos' writes: whether their sidecars hold what they show, whether a write waits or runs, and each slider's
+    /// value as the open photo's sidecar file holds it, read past any write not yet on disk.
+    fn writes_state(&self) -> Value {
+        let waiting = self.store.writer().is_some_and(|w| w.busy(std::time::Duration::MAX));
+        let file = self.store.path().and_then(|p| std::fs::read(oni_settings::sidecar::url_for(Path::new(p))).ok());
+        let filed = file.and_then(|bytes| oni_settings::document::decode(&bytes).ok()).map(|d| d.settings);
+        let value = |s: &oni_settings::PipelineSettings, p: &oni_params::Param| Some((p.id.to_string(), json!(p.value_over(&[s])?.same()?)));
+        let values = filed.map(|s| oni_params::all().iter().filter_map(|p| value(&s, p)).collect::<Map<String, Value>>());
+        json!({ "saved": self.store.kept(), "waiting": waiting, "filed": values })
     }
 
     /// The sliders, choices and switches the photos shown hold apart.
@@ -151,7 +162,7 @@ impl Studio {
         state["hint"] = json!(self.status_hint());
         state["read_only"] = json!(self.editing && self.store.path().is_some() && !self.store.writable());
         state["migration"] = self.migration_state();
-        state["unsaved"] = self.unsaved_state();
+        (state["unsaved"], state["writes"]) = (self.unsaved_state(), self.writes_state());
         state["filter_face"] = json!(crate::gallery::filter::face(&self.gallery.filter));
         state["copying"] = json!({ "asked": self.editor.copying.rows, "at_once": self.editor.copying.at_once, "board": self.store.board.settings.is_some() });
         state["fitted"] = json!(self.editor.viewport.scale.is_none());

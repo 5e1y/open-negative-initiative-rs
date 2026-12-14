@@ -89,8 +89,18 @@ fn a_post_returns_at_once_and_a_silent_volume_holds_only_its_own() {
     writer.settle(&[&heard]);
     assert_eq!(filed(&heard), 0.5, "another volume writes while one is silent");
     laying(&writer, Some("silent"));
+    assert!(writer.busy(Duration::MAX) && !writer.busy(Duration::ZERO), "a write under way is busy until its disk is silent");
     let stall = writer.under_way().into_iter().find(|s| s.volume.as_deref() == Some("silent")).unwrap();
     assert_eq!(stall.originals, std::slice::from_ref(&quiet), "the silent disk names the photo it holds");
+    writer.drain(Duration::from_millis(50));
+    // Twin: a drain that waits on every disk is held by the silent one.
+    let (drained, gone) = mpsc::channel();
+    let waiting = writer.clone();
+    std::thread::spawn(move || {
+        waiting.drain(Duration::MAX);
+        let _ = drained.send(());
+    });
+    assert!(gone.recv_timeout(Duration::from_millis(300)).is_err(), "a drain past no silence waits for the disk");
     let (done, finished) = mpsc::channel();
     let path = quiet.clone();
     std::thread::spawn(move || done.send(crate::sidecar::write(&edited(0.6), &path, WriteOptions::default()).is_ok()).unwrap());

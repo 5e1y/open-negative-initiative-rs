@@ -22,5 +22,6 @@ pub mod updating;
 pub mod reporting;
 pub mod stock_files;
 pub mod told;
+pub mod answered;
 pub mod settings;
 pub mod watchdog;

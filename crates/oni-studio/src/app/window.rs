@@ -260,7 +260,8 @@ pub fn run() {
                 }
                 let focus = cx.focus_handle();
                 window.focus(&focus, cx);
-                let store = EditorStore::new(Archive::new(paths.clone(), oni_decode::decodes_via_mosaic));
+                let mut store = EditorStore::new(Archive::new(paths.clone(), oni_decode::decodes_via_mosaic));
+                crate::app::answered::attach(&mut store, cx);
                 let shelf = crate::presets::shelf::Shelf::load(&support);
                 let gallery = crate::gallery::Gallery::new(drawer, None, oni_engine::gallery::kept_columns(&preferences));
                 let mut studio = Studio {
@@ -304,11 +305,14 @@ pub fn run() {
                     loading: Default::default(),
                 };
                 // The open photo's last edits and the text typed in a field written as the window closes or the app quits,
-                // a close that would lose work asked first.
+                // a close that would lose work asked first; a quit waits for every write but those of a disk not answering.
                 let me = cx.entity().downgrade();
                 window.on_window_should_close(cx, move |_window, cx| me.update(cx, |s, cx| s.may_close(cx)).unwrap_or(true));
                 cx.on_app_quit(|s, cx| {
                     let _ = s.closing(cx);
+                    if let Some(writer) = s.store.writer() {
+                        writer.drain(crate::app::quitting::UNANSWERED);
+                    }
                     async {}
                 })
                 .detach();

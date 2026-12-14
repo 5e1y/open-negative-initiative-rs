@@ -5,6 +5,7 @@ use super::writer::{Outcome, Snapshot, Stamp, stamp};
 use crate::settings::PipelineSettings;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Condvar, LazyLock, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 
@@ -29,6 +30,9 @@ struct Slot {
 /// writer chosen by it; a path holds one slot an original, told apart by its stamp, as two cards of the same name hold.
 static SLOTS: LazyLock<Mutex<HashMap<PathBuf, Vec<Slot>>>> = LazyLock::new(Mutex::default);
 static MOVED: Condvar = Condvar::new();
+
+/// Moves on at every write that ends: what a wait on the disks reads to tell one that answers.
+static BEAT: AtomicU64 = AtomicU64::new(0);
 
 fn slots() -> MutexGuard<'static, HashMap<PathBuf, Vec<Slot>>> {
     SLOTS.lock().unwrap_or_else(PoisonError::into_inner)
@@ -104,6 +108,11 @@ pub(crate) fn take(original: &Path) -> Option<(Snapshot, bool)> {
     Some((slot.snapshot.clone(), slot.refusal.is_some()))
 }
 
+/// How many writes have ended in this run.
+pub(crate) fn beat() -> u64 {
+    BEAT.load(Ordering::Relaxed)
+}
+
 /// The write of `original` made over `made_over` laid with `outcome`: landed it is done, refused its edits wait for the
 /// hand; whether a write of the path waits to be laid after it, none where the hand dropped it or a move took it.
 pub(crate) fn ended(original: &Path, made_over: Option<Stamp>, outcome: &Outcome) -> Option<bool> {
@@ -127,7 +136,23 @@ pub(crate) fn ended(original: &Path, made_over: Option<Stamp>, outcome: &Outcome
 
 /// A write's end told to every wait on the disks, once its writer counts it ended.
 pub(crate) fn rang() {
+    let s = slots();
+    // Moved on under the lock, so a wait that read it there misses no end.
+    BEAT.fetch_add(1, Ordering::Relaxed);
+    drop(s);
     MOVED.notify_all();
+}
+
+/// Returns once a write ended since `beat` was read, or at `until`.
+pub(crate) fn wait_beat(beat: u64, until: Option<Instant>) {
+    let mut s = slots();
+    while BEAT.load(Ordering::Relaxed) == beat {
+        match until.map(|u| u.saturating_duration_since(Instant::now())) {
+            Some(left) if left.is_zero() => return,
+            Some(left) => s = MOVED.wait_timeout(s, left).unwrap_or_else(PoisonError::into_inner).0,
+            None => s = MOVED.wait(s).unwrap_or_else(PoisonError::into_inner),
+        }
+    }
 }
 
 /// The kept edits of the file now at `snapshot`'s original gone, as a write made on the spot carrying them landed.

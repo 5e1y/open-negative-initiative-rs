@@ -16,10 +16,14 @@ thread_local! {
     static UNANSWERED_TOLD: Cell<Option<u64>> = const { Cell::new(None) };
 }
 
+/// The name of `volume`, its root as the writer was told it; none for the boot disk.
+pub(crate) fn disk_name(volume: Option<&str>) -> Option<String> {
+    volume.map(paths::name).filter(|n| !n.is_empty()).or_else(|| volume.map(|v| v.trim_end_matches('/').to_owned()))
+}
+
 /// What the notice says of a disk that does not answer: its name, none for the boot disk.
 fn not_answering(volume: Option<&str>) -> String {
-    let disk = volume.map(paths::name).filter(|n| !n.is_empty()).or_else(|| volume.map(|v| v.trim_end_matches('/').to_owned()));
-    match disk {
+    match disk_name(volume) {
         Some(disk) => oni_i18n::tr!(
             "The disk “{disk}” is not answering. The settings are kept in memory and will be written as soon as it answers.",
             disk = named(&disk)
@@ -130,11 +134,11 @@ impl Studio {
         .detach();
     }
 
-    /// A disk that keeps a write past `UNANSWERED` told once, the notice taken back once it answers.
+    /// A disk that keeps a write past `UNANSWERED` told once, the notice taken back once it answers; a close that waits
+    /// on the writes goes on past that disk's.
     pub fn tell_unanswered(&mut self, cx: &mut Context<Self>) {
-        let silent = |s: &oni_settings::sidecar::writer::Stall| s.since.elapsed() >= crate::app::quitting::UNANSWERED;
-        let stalls = self.store.writer().map(|w| w.under_way()).unwrap_or_default();
-        let stalled = stalls.into_iter().filter(silent).min_by_key(|s| s.since);
+        self.close_goes_on(cx);
+        let stalled = crate::app::quitting::silent(self.store.writer()).into_iter().next();
         match (stalled, UNANSWERED_TOLD.get()) {
             (Some(stall), None) => {
                 self.notice.tell(tr("Saving the settings"), not_answering(stall.volume.as_deref()));

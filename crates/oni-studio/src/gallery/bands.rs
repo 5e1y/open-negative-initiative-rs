@@ -29,6 +29,9 @@ pub struct Band {
 /// `folder`'s own photos, else each roll's under it in the gallery's order with its band and the folder of rolls,
 /// handed to `each` as each is listed until it says stop, with the rolls looked at so far of all. Reads the disk.
 pub fn each_roll(folder: &Path, mut each: impl FnMut(&str, Vec<String>, Option<Band>, (usize, usize)) -> bool) {
+    // The folder in the archive's spelling, the one the survey lists its photos under, whichever spelling opened it.
+    let root = paths::canonical(folder);
+    let folder = Path::new(&root);
     let own = crate::library::folder::photos(folder);
     if !own.is_empty() || !folder.is_dir() {
         if !own.is_empty() {
@@ -36,7 +39,6 @@ pub fn each_roll(folder: &Path, mut each: impl FnMut(&str, Vec<String>, Option<B
         }
         return;
     }
-    let root = paths::normal(&folder.to_string_lossy()).into_owned();
     let survey = oni_library::roots::surveyed(std::slice::from_ref(&root), &|| true, &Computer::system());
     let entries: Vec<Entry> = survey.images.iter().map(|p| Entry::new(p, survey.dated.get(p).copied().unwrap_or_else(Date::now), "")).collect();
     let groups = folders::groups(&root, &entries, &survey.rolls, &survey.made);
@@ -245,6 +247,27 @@ mod tests {
         // Twin: a roll's own folder lists its photos alone, no band.
         let (own, none) = listed(&root.join("2024/Roll 1"));
         assert_eq!((own.len(), none), (2, None));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A folder of rolls opened through `/private` lists the photos its shorter spelling does, under that spelling.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_folder_of_rolls_lists_its_photos_whichever_spelling_opened_it() {
+        let root = std::env::temp_dir().join(format!("oni-bands-spelt-{}", std::process::id()));
+        std::fs::create_dir_all(root.join("Roll 1")).unwrap();
+        oni_fixtures::tiff::linear_tiff(&root.join("Roll 1/F0.tif"), 8, 8, 1.0);
+        let short = paths::canonical(&root);
+        let long = format!("/private{short}");
+        assert!(!short.starts_with("/private/") && Path::new(&long).is_dir(), "{short} has a /private spelling");
+        let (by_short, by_long) = (listed(Path::new(&short)), listed(Path::new(&long)));
+        assert_eq!(by_long, by_short);
+        assert_eq!((by_long.0.len(), by_long.1.map(|b| b.folder)), (1, Some(short.clone())));
+        // Twin: the survey's photos grouped under the folder as written land no roll.
+        let survey = oni_library::roots::survey(std::slice::from_ref(&long), &|| true);
+        let entries: Vec<Entry> = survey.images.iter().map(|p| Entry::new(p, Date::now(), "")).collect();
+        assert!(folders::groups(&long, &entries, &survey.rolls, &survey.made).is_empty());
+        assert!(!folders::groups(&short, &entries, &survey.rolls, &survey.made).is_empty());
         let _ = std::fs::remove_dir_all(&root);
     }
 }
