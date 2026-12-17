@@ -294,10 +294,18 @@ impl Core {
             open: None,
         };
         let counter = &self.counter;
+        let photos = st.photos.clone();
         let ended = roll_measure::measure(
             asked,
             &counter.stop,
-            |_| {
+            |landed| {
+                if let Some(photo) = photos.iter().position(|p| p == landed.path) {
+                    let voted = match landed.roll {
+                        roll_measure::SoFar::Frames(_, voted) | roll_measure::SoFar::Slides(_, voted) => voted,
+                    };
+                    let negative = landed.tile.and_then(crate::shown);
+                    counter.measured.lock().unwrap_or_else(|e| e.into_inner()).push(crate::Measured { photo: photo as u32, negative, voted });
+                }
                 counter.done.fetch_add(1, Ordering::Relaxed);
             },
             &|_, _| {},

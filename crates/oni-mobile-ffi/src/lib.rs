@@ -43,7 +43,7 @@ pub(crate) fn failed(reason: impl Into<String>) -> OniError {
 pub(crate) type Done<T> = Result<T, OniError>;
 
 /// A picture on the sRGB screen: its RGBA bytes, rows top first.
-#[derive(uniffi::Record)]
+#[derive(uniffi::Record, Clone)]
 pub struct Picture {
     pub width: u32,
     pub height: u32,
@@ -87,8 +87,53 @@ pub struct Progress {
     pub stage: Stage,
 }
 
+/// A frame Prepare has measured: its photo, its negative as the measure read it, and whether it voted for the roll.
+#[derive(uniffi::Record, Clone)]
+pub struct Measured {
+    pub photo: u32,
+    pub negative: Option<Picture>,
+    pub voted: bool,
+}
+
+/// The longest side of a measured frame's picture: a film strip's frame and the hero shown while the next is read.
+const MEASURED_SIDE: usize = 480;
+
+/// A measure's tile, linear and premultiplied, as the sRGB screen shows it, reduced by whole blocks to `MEASURED_SIDE`.
+pub(crate) fn shown(tile: &oni_measure::tiles::Picture) -> Option<Picture> {
+    let (w, h) = (tile.width, tile.height);
+    if w == 0 || h == 0 || tile.pixels.len() != w * h {
+        return None;
+    }
+    let k = w.max(h).div_ceil(MEASURED_SIDE).max(1);
+    let (sw, sh) = (w / k, h / k);
+    let code = |v: f32| {
+        let v = v.clamp(0.0, 1.0);
+        let e = if v <= 0.003_130_8 { 12.92 * v } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 };
+        (e * 255.0).round() as u8
+    };
+    let mut rgba = Vec::with_capacity(sw * sh * 4);
+    for y in 0..sh {
+        for x in 0..sw {
+            let mut sum = [0.0f32; 4];
+            for dy in 0..k {
+                for dx in 0..k {
+                    let p = tile.pixels[(y * k + dy) * w + x * k + dx];
+                    sum.iter_mut().zip(p).for_each(|(s, v)| *s += v);
+                }
+            }
+            let n = (k * k) as f32;
+            let a = sum[3] / n;
+            let un = |c: f32| if a > 0.0 { c / n / a } else { 0.0 };
+            rgba.extend([code(un(sum[0])), code(un(sum[1])), code(un(sum[2])), 255]);
+        }
+    }
+    Some(Picture::of((rgba, sw, sh)))
+}
+
 #[derive(Default)]
 struct Counter {
+    /// Prepare's frames in the order they were measured.
+    measured: Mutex<Vec<Measured>>,
     done: AtomicU32,
     total: AtomicU32,
     running: AtomicBool,
@@ -106,6 +151,7 @@ impl Counter {
         self.stop.store(false, Ordering::Relaxed);
         *self.stages.lock().unwrap_or_else(|e| e.into_inner()) = vec![(Stage::Waiting, None); total];
         *self.spent.lock().unwrap_or_else(|e| e.into_inner()) = [0.0; 4];
+        self.measured.lock().unwrap_or_else(|e| e.into_inner()).clear();
         self.running.store(true, Ordering::Relaxed);
     }
 
@@ -280,6 +326,11 @@ impl Core {
         self.counter.read()
     }
 
+    /// The frames Prepare has measured from the `since`-th on, in the order they were: the screen asks only what it lacks.
+    pub fn measured(&self, since: u32) -> Vec<Measured> {
+        self.counter.measured.lock().unwrap_or_else(|e| e.into_inner()).iter().skip(since as usize).cloned().collect()
+    }
+
     /// Stops Prepare or an export at its next frame.
     pub fn stop(&self) {
         self.counter.stop.store(true, Ordering::Relaxed);
@@ -320,5 +371,24 @@ impl From<String> for OniError {
 impl Core {
     pub(crate) fn lock(&self) -> MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(|e| e.into_inner())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_measured_tile_is_shown_halved_in_blocks_on_the_srgb_curve() {
+        // A linear grey of 0.2158 is the sRGB code 128; one red pixel in four at 0.856 lifts the block's red to code 165.
+        let (w, h) = (960, 482);
+        let lit = |i: usize| (i / w) % 2 == 0 && (i % w) % 2 == 0;
+        let pixels = (0..w * h).map(|i| [if lit(i) { 0.856 } else { 0.2158 }, 0.2158, 0.2158, 1.0]).collect();
+        let tile = oni_measure::tiles::Picture { width: w, height: h, pixels };
+        let shown = shown(&tile).expect("a picture");
+        assert_eq!((shown.width, shown.height), (480, 241));
+        assert_eq!(&shown.rgba[..4], &[165, 128, 128, 255]);
+        // Twin: the block's mean written as a plain byte, off the curve, is another code.
+        assert_ne!(shown.rgba[1], (0.2158f32 * 255.0).round() as u8);
     }
 }

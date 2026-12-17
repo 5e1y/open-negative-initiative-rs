@@ -22929,5 +22929,12 @@
     "title": "The phone's tracks are lit in the desktop's hues",
     "status": "done",
     "detail": "`Control::Slider` carries the track's `Lit` (level, a hue's ramp, two hues end to end, metal) from `oni_params::Slider::lit` and the knob's `Ink`, so Temperature runs blue to yellow, Tint green to magenta and each filter in its own hues, as the desktop's rail lays them."
+  },
+  {
+    "id": 6202,
+    "type": "feature",
+    "title": "The phone sees each frame Prepare measures",
+    "status": "done",
+    "detail": "`Core::measured(since)` lists the frames Prepare has measured in the order they landed, each its photo, its negative as the measure read it (the measure's own tile on the sRGB curve, reduced in whole blocks to 480 pixels, no render of its own) and whether it voted for the roll's reference, so the phone's Preparing screen shows the roll filling as it is read."
   }
 ]
