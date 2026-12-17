@@ -22971,5 +22971,12 @@
     "title": "The phone's strip tiles are kept on disk",
     "status": "done",
     "detail": "`Core::thumbnail` draws through `thumbnails::drawn` and keeps the JPEG under a key of the photo's path (the phone has no library fingerprint): a roll reopens on its tiles with no decode, and a tile is drawn again only once its sidecar no longer depicts it, so an edit still refreshes it."
+  },
+  {
+    "id": 6208,
+    "type": "perf",
+    "title": "The phone's slider reads back itself alone; a roll says what it was prepared on",
+    "status": "done",
+    "detail": "`Core::set_slider` returns the slider as it now reads, so a finger's move redraws its own control instead of the whole panel built and marshalled on every move (the panel is read again once the hand lifts); `Roll` carries the film and stock it was prepared on, read from its first prepared frame and its roll marker, so Prepare again starts from them."
   }
 ]

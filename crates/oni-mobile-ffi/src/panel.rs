@@ -200,8 +200,9 @@ impl Core {
         st.store.flush();
     }
 
-    /// Slider `id` at `position` on its track, from 0 to 1.
-    pub fn set_slider(&self, id: String, position: f32) -> Done<()> {
+    /// Slider `id` at `position` on its track, from 0 to 1, and the slider as it now reads: a finger's move redraws its
+    /// own control alone, the whole panel read again once the hand lifts.
+    pub fn set_slider(&self, id: String, position: f32) -> Done<Control> {
         let p = param(&id)?;
         let oni_params::Control::Slider(k) = &p.control else {
             return Err(failed("Not a slider."));
@@ -209,9 +210,10 @@ impl Core {
         let mut st = self.lock();
         let value = k.at(st.settings(), position);
         st.store.apply(Command::Set { knob: k.knob, value });
+        let read = control(p, st.settings()).ok_or_else(|| failed("The slider is out of reach."));
         drop(st);
         self.draw();
-        Ok(())
+        read
     }
 
     /// Slider `id` back on its rest, as a double tap lays it.

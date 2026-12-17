@@ -27,6 +27,15 @@ pub enum Film {
 }
 
 impl Film {
+    /// The film a photo's conversion reads, none for a mode the phone does not prepare.
+    fn of(mode: ConversionMode) -> Option<Film> {
+        match mode {
+            ConversionMode::Negative => Some(Film::Colour),
+            ConversionMode::Monochrome => Some(Film::Monochrome),
+            _ => None,
+        }
+    }
+
     fn mode(self) -> ConversionMode {
         match self {
             Film::Colour => ConversionMode::Negative,
@@ -43,6 +52,9 @@ pub struct Roll {
     pub prepared: Vec<bool>,
     /// Why no sidecar can be written in the roll's folder, the system's own words; none when one can.
     pub refusal: Option<String>,
+    /// The film and stock it was prepared on, which preparing it again starts from; none for a roll never prepared.
+    pub film: Option<Film>,
+    pub stock: Option<String>,
 }
 
 /// A refusal in the system's own words, with the kind and the number the phone's log and a report carry.
@@ -201,12 +213,14 @@ impl Core {
         let folder = PathBuf::from(folder);
         let photos = photos_in(&folder)?;
         st.store.set_archive_paths(photos.clone());
-        let prepared = photos.iter().map(|p| oni_engine::prepare::prepared(p)).collect();
+        let prepared: Vec<bool> = photos.iter().map(|p| oni_engine::prepare::prepared(p)).collect();
         let names = photos.iter().map(|p| name_of(p)).collect();
         (st.folder, st.photos, st.open, st.flat) = (Some(folder.clone()), photos, None, None);
         st.negatives.clear();
         self.screens.release();
-        Ok(Roll { name: name_of(&folder.to_string_lossy()), photos: names, prepared, refusal: refusal(&folder) })
+        let film = st.photos.iter().zip(&prepared).find(|(_, ready)| **ready).and_then(|(p, _)| Film::of(kept(p).mode));
+        let stock = film.and(oni_library::folders::roll(&folder.to_string_lossy()).and_then(|f| f.stock));
+        Ok(Roll { name: name_of(&folder.to_string_lossy()), photos: names, prepared, refusal: refusal(&folder), film, stock })
     }
 
     /// Photo `index` of the strip, as developed once prepared, else as its file holds it: the gallery's tile, kept on
