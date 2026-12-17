@@ -60,6 +60,6 @@ fn main() {
     core.press("balance.original".into()).unwrap();
     write("second_original.ppm", &core.render(1600, false).unwrap());
     write("thumb.ppm", &core.thumbnail(1, 300).unwrap());
-    let to = core.export(vec![0], true).unwrap();
+    let to = core.export(vec![0], true, None).unwrap();
     println!("exported to {} ({:?})", to.folder, t.elapsed());
 }

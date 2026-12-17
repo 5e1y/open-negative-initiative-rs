@@ -147,6 +147,9 @@ pub struct Photo {
     pub awaiting_base: bool,
     pub can_undo: bool,
     pub can_redo: bool,
+    /// Its quarter turns clockwise, 0 to 3, and whether it is flipped left to right, as its settings hold them.
+    pub quarter_turns: u32,
+    pub mirrored: bool,
 }
 
 /// The engine's own reader, an automation's eyes.
@@ -282,6 +285,8 @@ impl State {
             awaiting_base: reference(s).is_some_and(|r| r.awaiting_base),
             can_undo: self.store.can_undo(),
             can_redo: self.store.can_redo(),
+            quarter_turns: s.geometry.quarter_turns.rem_euclid(4) as u32,
+            mirrored: s.geometry.mirrored,
         })
     }
 
@@ -316,6 +321,7 @@ impl Core {
         (st.folder, st.photos, st.open, st.flat) = (Some(folder.clone()), photos, None, None);
         st.negatives.clear();
         self.screens.release();
+        self.unlooked();
         let film = st.photos.iter().zip(&prepared).find(|(_, ready)| **ready).and_then(|(p, _)| Film::of(kept(p).mode));
         let stock = film.and(oni_library::folders::roll(&folder.to_string_lossy()).and_then(|f| f.stock));
         let stock_name = stock.as_deref().and_then(stock_named);
@@ -327,6 +333,21 @@ impl Core {
     pub fn refusal(&self) -> Option<String> {
         let folder = self.lock().folder.clone()?;
         refusal(&folder)
+    }
+
+    /// The open roll's writes its folder refused, tried again once it takes one: none when every one landed, else the
+    /// first refusal; while the folder still refuses, the system's words, nothing written.
+    pub fn heal(&self) -> Option<String> {
+        let mut st = self.lock();
+        let folder = st.folder.clone()?;
+        if let Some(words) = refusal(&folder) {
+            return Some(words);
+        }
+        // The refusal said before is the one tried again, its words now its outcome's.
+        st.store.failure = None;
+        let retried = st.store.retry_unsaved(None);
+        let flushed = st.store.flush();
+        retried.or(flushed).or_else(|| st.store.failure.take())
     }
 
     /// The open roll's photos, by their index, whose roll still awaits its film base picked, as their sidecars hold it.
@@ -353,8 +374,7 @@ impl Core {
             }
             st.photos.get(index as usize).cloned().ok_or_else(|| failed("No such photo."))?
         };
-        // The phone keeps no library and no fingerprint: a tile is named by its photo's path.
-        let key = format!("phone-{:016x}", path.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)));
+        let key = tile_key(&path);
         let (jpeg, tile) = oni_engine::thumbnails::drawn(&self.apart, &self.previews, &path, Screen::Srgb, 0, (&self.support, &key))
             .map_err(|_| failed(tr("The photo cannot be read.")))?;
         if let Some(jpeg) = jpeg
@@ -404,24 +424,39 @@ impl Core {
         Ok(())
     }
 
-    /// Photo `index` as Prepare reads it on `film`, through the flat-field, uninverted and whole, `side` on its long side.
+    /// Photo `index` as Prepare reads it on `film`, through the flat-field, uninverted and whole, `side` on its long side;
+    /// its glimpse kept on disk, which `prepare_glimpse` shows at once the next time.
     pub fn prepare_picture(&self, index: u32, film: Film, side: u32) -> Done<Picture> {
-        let (path, flat) = {
-            let st = self.lock();
-            (st.photos.get(index as usize).cloned().ok_or_else(|| failed("No such photo."))?, st.flat.clone())
-        };
-        let mut s = oni_engine::prepare::uncropped(&kept(&path)).carried(film.mode());
-        if let Some((_, flat)) = flat {
-            s.flat_field = flat;
-        }
+        let (path, s) = self.prepared_on(index, film)?;
         let side = side as usize;
         let sizing = move |_: (f64, f64), _: f64| side;
-        oni_engine::thumbnails::framed(&self.apart, &self.previews, &path, &s.per_pixel_only(), &sizing, Screen::Srgb).map(Picture::of).map_err(failed)
+        let picture = oni_engine::thumbnails::framed(&self.apart, &self.previews, &path, &s.per_pixel_only(), &sizing, Screen::Srgb).map_err(failed)?;
+        let (w, h) = glimpse_size(picture.1, picture.2);
+        let kept = oni_engine::thumbnails::jpeg(&reduced(&picture.0, picture.1, picture.2, w, h), w, h)
+            .ok_or_else(|| std::io::Error::other("no JPEG of the glimpse"))
+            .and_then(|jpeg| oni_engine::thumbnails::persist(&self.support, &glimpse_key(&path, &s), &jpeg));
+        if let Err(e) = kept {
+            oni_engine::timing::line(&format!("prepare: a glimpse is not kept: {e}"));
+        }
+        Ok(Picture::of(picture))
+    }
+
+    /// Photo `index` as Prepare showed it last on `film` and the flat-field now chosen, else its strip tile while that
+    /// shows its file unconverted; none otherwise. Read from the disk alone, no decode and no GPU, so a step opens on it.
+    pub fn prepare_glimpse(&self, index: u32, film: Film) -> Option<Picture> {
+        let (path, s) = self.prepared_on(index, film).ok()?;
+        let screen = Screen::Srgb;
+        let glimpse = oni_engine::thumbnails::load(&self.support, &glimpse_key(&path, &s), screen);
+        glimpse.or_else(|| oni_engine::thumbnails::kept_scan(&self.support, &tile_key(&path), &kept(&path), screen)).map(Picture::of)
     }
 
     /// PREPARE ROLL: every photo but the flat-field measured on `film` and `stock` inside `window`, then written as one
     /// roll; the number of photos written. Blocks until done: `progress` counts it, `stop` ends it.
     pub fn prepare(&self, film: Film, stock: String, window: Window) -> Done<u32> {
+        // An export counts its frames on the same counter: a Prepare waits for its end.
+        if self.counter.exporting.load(Ordering::Acquire) {
+            return Err(failed(tr("An export is running.")));
+        }
         let mut st = self.lock();
         let folder = st.folder.clone().ok_or_else(|| failed("No roll is open."))?;
         let flat = st.flat.clone();
@@ -503,6 +538,8 @@ impl Core {
 
     /// Opens photo `index` of the roll, laying what the automatic modes read on it as it opens.
     pub fn open_photo(&self, index: u32) -> Done<Photo> {
+        // An export yields to a photo opening, from the hand's tap to its first frame asked.
+        let _opening = self.screens.viewing.opening();
         let mut st = self.lock();
         let path = st.photos.get(index as usize).cloned().ok_or_else(|| failed("No such photo."))?;
         // A photo its roll has not measured opens nothing, as the studio's gallery keeps it.
@@ -536,12 +573,39 @@ impl Core {
         let around = [i + 1, i.wrapping_sub(1), i + 2, i.wrapping_sub(2)];
         let neighbours = around.iter().filter_map(|n| st.photos.get(*n).cloned()).collect();
         let photo = st.photo();
+        // The size its header reads, so the view is laid before its first frame; a roll awaiting its base opens fitted.
+        let s = st.settings();
+        let full = oni_decode::full_size(Path::new(&path)).map(|(w, h)| oni_engine::render::shown((w as f64, h as f64), s));
+        let (turn, keep) = (crate::screen::Turn::of(s), !reference(s).is_some_and(|r| r.awaiting_base));
         drop(st);
-        self.opened(index, neighbours);
+        self.opened(index, neighbours, full, turn, keep);
         if let Some(why) = unread {
             self.screens.refuse(why);
         }
         photo
+    }
+
+    /// Photo `index`, which its roll's Prepare left out, joined to the roll and opened: the roll's preparation and settings
+    /// laid on it from the open photo, else the roll's first prepared one, its own look kept, written outside the undo.
+    pub fn measure_photo(&self, index: u32) -> Done<Photo> {
+        let (path, donor) = {
+            let mut st = self.lock();
+            let path = st.photos.get(index as usize).cloned().ok_or_else(|| failed(tr("This photo is no longer in the roll.")))?;
+            if self.flat_field(&st) == Some(index as usize) {
+                return Err(failed(tr("The flat-field is not measured with its roll.")));
+            }
+            st.store.flush();
+            let open = st.path().ok().filter(|p| oni_engine::prepare::prepared(p)).map(|_| st.settings().clone());
+            let first = || st.photos.iter().find(|p| oni_engine::prepare::prepared(p)).map(|p| kept(p));
+            let donor = open.or_else(first).ok_or_else(|| failed(tr("No photo of this roll is prepared yet: prepare the roll first.")))?;
+            (path, donor)
+        };
+        if !oni_engine::prepare::prepared(&path) {
+            let file = Path::new(&path);
+            let joined = |loaded: &PipelineSettings| oni_core::store::joining(&donor, &path, loaded).unwrap_or_else(|| loaded.clone());
+            oni_settings::sidecar::update(file, oni_decode::decodes_via_mosaic(file), joined).map_err(|e| failed(e.to_string()))?;
+        }
+        self.open_photo(index)
     }
 
     /// The open photo's keys as they stand.
@@ -649,14 +713,17 @@ impl Core {
         });
     }
 
-    pub fn export(&self, indices: Vec<u32>, jpeg: bool) -> Done<Exported> {
+    /// The photos at `indices` written as JPEG or 16-bit TIFF on the sRGB screen to folder `to`, made if missing, else
+    /// to the roll's `exports`; each photo's settings read once before its first file, the roll free meanwhile.
+    pub fn export(&self, indices: Vec<u32>, jpeg: bool, to: Option<String>) -> Done<Exported> {
         let (folder, photos) = {
             let mut st = self.lock();
             st.store.flush();
             let folder = st.folder.clone().ok_or_else(|| failed("No roll is open."))?;
             (folder, indices.iter().filter_map(|i| st.photos.get(*i as usize).map(|p| (*i, p.clone()))).collect::<Vec<_>>())
         };
-        let to = folder.join("exports");
+        let _exporting = Exporting::on(&self.counter);
+        let to = to.map_or_else(|| folder.join("exports"), PathBuf::from);
         let began = std::time::Instant::now();
         let ended = |files, landed, stopped, failure, seconds, total| Exported {
             folder: to.to_string_lossy().into_owned(),
@@ -674,9 +741,7 @@ impl Core {
             let failure = ExportFailure { photo: None, writing: true, reason };
             return Ok(ended(Vec::new(), Vec::new(), false, Some(failure), vec![0.0; 4], began.elapsed().as_secs_f64()));
         }
-        let mut settings = oni_export::Settings::default();
-        settings.set_space(oni_colour::Space::Srgb);
-        settings.set_format(if jpeg { oni_export::Format::Jpeg } else { oni_export::Format::Tiff16 });
+        let settings = export_settings(jpeg);
         // The ledger of the files ONI exported: one the last export wrote is replaced, never another file.
         let mut ledger = Ledger::in_support(&self.support);
         let named: Vec<PathBuf> = photos.iter().map(|(_, p)| oni_export::destination(&to, Path::new(p), "", settings.format())).collect();
@@ -711,7 +776,11 @@ impl Core {
             &mut ledger,
             true,
             &counter.stop,
-            &|i, stage| counter.reached(i, stage.into()),
+            &|i, stage| {
+                counter.reached(i, stage.into());
+                // The photo the hand looks at renders first: each stage waits on the viewer, never past its bound.
+                self.screens.viewing.yielded(YIELD);
+            },
             &laid,
             |i| {
                 counter.landed(i);
@@ -797,6 +866,84 @@ impl Core {
     }
 }
 
+/// The phone keeps no library and no fingerprint: a strip tile is named by its photo's path.
+fn tile_key(path: &str) -> String {
+    format!("phone-{:016x}", fnv(path.bytes()))
+}
+
+fn fnv(bytes: impl IntoIterator<Item = u8>) -> u64 {
+    bytes.into_iter().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3))
+}
+
+/// A Prepare glimpse's name: its photo, its film, its flat-field, its turn and the reading of its decode, so any of them
+/// changed finds none.
+fn glimpse_key(path: &str, s: &PipelineSettings) -> String {
+    let flat = s.flat_field.custom.as_deref().filter(|_| s.flat_field.mask == oni_settings::frame::FlatFieldMask::Custom).unwrap_or("");
+    let turn = (s.geometry.quarter_turns.rem_euclid(4), s.geometry.mirrored);
+    let said = format!("{path}\0{:?}\0{flat}\0{turn:?}\0{}", s.mode, render::Reading::of(s).stamp());
+    format!("phone-glimpse-{:016x}", fnv(said.bytes()))
+}
+
+/// A glimpse's long side, in pixels.
+const GLIMPSE: usize = 384;
+
+/// A picture of `w` by `h` brought to `GLIMPSE` on its long side, its shape kept; a smaller one kept as it is.
+fn glimpse_size(w: usize, h: usize) -> (usize, usize) {
+    let long = w.max(h).max(1);
+    if long <= GLIMPSE {
+        return (w, h);
+    }
+    let side = |n: usize| ((n * GLIMPSE) as f64 / long as f64).round().max(1.0) as usize;
+    (side(w), side(h))
+}
+
+/// RGBA `rgba` of `w` by `h` averaged over boxes into `sw` by `sh`.
+fn reduced(rgba: &[u8], w: usize, h: usize, sw: usize, sh: usize) -> Vec<u8> {
+    let mut out = Vec::with_capacity(sw * sh * 4);
+    for y in 0..sh {
+        let (y0, y1) = (y * h / sh, ((y + 1) * h / sh).max(y * h / sh + 1));
+        for x in 0..sw {
+            let (x0, x1) = (x * w / sw, ((x + 1) * w / sw).max(x * w / sw + 1));
+            let mut sum = [0u32; 4];
+            for row in y0..y1 {
+                for p in rgba[(row * w + x0) * 4..(row * w + x1) * 4].chunks_exact(4) {
+                    sum.iter_mut().zip(p).for_each(|(s, v)| *s += u32::from(*v));
+                }
+            }
+            let n = ((y1 - y0) * (x1 - x0)) as u32;
+            out.extend(sum.map(|s| ((s + n / 2) / n) as u8));
+        }
+    }
+    out
+}
+
+/// The longest an export's stage waits on the viewer's work.
+const YIELD: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// The phone's export: the sRGB screen, as JPEG or 16-bit TIFF, the desktop's defaults beside.
+pub(crate) fn export_settings(jpeg: bool) -> oni_export::Settings {
+    let mut settings = oni_export::Settings::default();
+    settings.set_space(oni_colour::Space::Srgb);
+    settings.set_format(if jpeg { oni_export::Format::Jpeg } else { oni_export::Format::Tiff16 });
+    settings
+}
+
+/// An export running, which a Prepare refuses to share the counter with, marked until it drops.
+struct Exporting<'a>(&'a crate::Counter);
+
+impl<'a> Exporting<'a> {
+    fn on(counter: &'a crate::Counter) -> Exporting<'a> {
+        counter.exporting.store(true, Ordering::Release);
+        Exporting(counter)
+    }
+}
+
+impl Drop for Exporting<'_> {
+    fn drop(&mut self) {
+        self.0.exporting.store(false, Ordering::Release);
+    }
+}
+
 /// What stopped an export, in words the screen shows: the photo, the engine's reason, its kind, and for a write the
 /// system's own refusal when the folder gives it again.
 fn refused(photo: &str, to: &Path, why: Failure) -> String {
@@ -808,6 +955,31 @@ fn refused(photo: &str, to: &Path, why: Failure) -> String {
 }
 
 impl Core {
+    /// Photo `index`'s path and the settings Prepare reads it on with `film` and the flat-field chosen.
+    fn prepared_on(&self, index: u32, film: Film) -> Done<(String, PipelineSettings)> {
+        let (path, flat) = {
+            let st = self.lock();
+            (st.photos.get(index as usize).cloned().ok_or_else(|| failed("No such photo."))?, st.flat.clone())
+        };
+        let mut s = oni_engine::prepare::uncropped(&kept(&path)).carried(film.mode());
+        if let Some((_, flat)) = flat {
+            s.flat_field = flat;
+        }
+        Ok((path, s))
+    }
+
+    /// The roll's flat-field among its photos: the one Prepare takes now, else the one its prepared frames' mask was
+    /// made from, by the name its mask keeps.
+    pub(crate) fn flat_field(&self, st: &State) -> Option<usize> {
+        if let Some((i, _)) = &st.flat {
+            return Some(*i);
+        }
+        let donor = st.photos.iter().find(|p| oni_engine::prepare::prepared(p)).map(|p| kept(p))?;
+        let custom = donor.flat_field.custom.filter(|_| donor.flat_field.mask == oni_settings::frame::FlatFieldMask::Custom)?;
+        let name = oni_engine::flat_fields::entries(&self.support).into_iter().find(|e| e.id == custom)?.name;
+        st.photos.iter().position(|p| Path::new(p).file_stem().is_some_and(|s| s.to_string_lossy() == name))
+    }
+
     fn geometry(&self, turn: impl FnOnce(&mut oni_settings::frame::Geometry, (f64, f64))) -> Done<Photo> {
         let mut st = self.lock();
         let image = st.negative()?.full();
@@ -939,7 +1111,7 @@ pub(crate) mod tests {
         let Some((root, core)) = roll("refused", 1, None) else { return println!("SKIPPED the export: no device") };
         // A file where the folder should be refuses it, as a read-only roll would, root or not.
         std::fs::write(root.join("roll").join("exports"), b"in the way").unwrap();
-        let exported = core.export(vec![0], true).expect("an export that says its failure");
+        let exported = core.export(vec![0], true, None).expect("an export that says its failure");
         let failure = exported.failure.expect("a failure");
         assert_eq!((failure.photo, failure.writing), (None, true));
         assert!(exported.files.is_empty() && exported.photos.is_empty() && !exported.stopped);
@@ -949,7 +1121,7 @@ pub(crate) mod tests {
     #[test]
     fn a_photo_that_cannot_be_read_ends_the_export_its_files_before_kept() {
         let Some((root, core)) = roll("unread", 3, Some(1)) else { return println!("SKIPPED the export: no device") };
-        let exported = core.export(vec![0, 1, 2], true).expect("an export that says its failure");
+        let exported = core.export(vec![0, 1, 2], true, None).expect("an export that says its failure");
         let failure = exported.failure.clone().expect("a failure");
         assert_eq!((failure.photo, failure.writing), (Some(1), false), "{}", failure.reason);
         assert_eq!(exported.files.len(), exported.photos.len());
@@ -960,6 +1132,128 @@ pub(crate) mod tests {
         }
         // Twin: the broken photo has no file.
         assert!(!exported.photos.contains(&1));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn an_export_runs_on_the_settings_it_read_first_the_roll_free_meanwhile() {
+        let Some((root, core)) = prepared("snapshot") else { return println!("SKIPPED the snapshot: no device or nothing read") };
+        let (tx, rx) = std::sync::mpsc::channel();
+        let exporting = core.clone();
+        std::thread::spawn(move || {
+            let _ = tx.send(exporting.export(vec![0, 1, 2], true, None));
+        });
+        let since = std::time::Instant::now();
+        while !core.counter.running.load(Ordering::Relaxed) {
+            assert!(since.elapsed().as_secs() < 30, "the export began");
+            std::thread::yield_now();
+        }
+        // The roll held throughout and the last frame's sidecar rewritten under its feet.
+        let held = core.lock();
+        let last = root.join("roll").join("N2.png");
+        let exposure = oni_params::get("lighting.exposure").and_then(oni_params::Param::slider).unwrap().knob;
+        oni_settings::sidecar::update(&last, false, |s| exposure.set(s, exposure.get(s) + 1.0)).expect("a rewrite");
+        let exported = rx.recv_timeout(std::time::Duration::from_secs(60)).expect("no frame waits on the roll").expect("an export");
+        drop(held);
+        assert_eq!(exported.files.len(), 3);
+        let marks: Vec<Mark> = core.frames().iter().map(|m| m.export).collect();
+        assert_eq!(marks, vec![Mark::Current, Mark::Current, Mark::Stale], "the last frame written as it stood first");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_prepare_waits_for_an_export_s_end() {
+        let Some((root, core)) = roll("exporting", 1, None) else { return println!("SKIPPED the refusal: no device") };
+        let stock = core.default_stock(Film::Colour).expect("a stock");
+        let window = Window { x: 0.1, y: 0.1, width: 0.8, height: 0.8 };
+        {
+            let _running = Exporting::on(&core.counter);
+            let refused = core.prepare(Film::Colour, stock.clone(), window).err().map(|e| e.to_string());
+            assert!(refused.is_some_and(|r| r.contains(tr("An export is running."))));
+        }
+        // Twin: the export ended, the Prepare runs, whatever it then reads.
+        let ran = core.prepare(Film::Colour, stock, window).err().map(|e| e.to_string());
+        assert!(!ran.is_some_and(|r| r.contains(tr("An export is running."))));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_photo_its_prepare_left_out_joins_its_roll_its_own_look_kept() {
+        let Some((root, core)) = prepared("measure") else { return println!("SKIPPED the measure: no device or nothing read") };
+        let folder = root.join("roll");
+        let late = folder.join("N3.png");
+        image::RgbImage::from_fn(300, 200, |x, y| image::Rgb([(190 - (x + y) / 4) as u8, (130 - (x + 2 * y) / 8) as u8, (95 - y / 4) as u8])).save(&late).unwrap();
+        let exposure = oni_params::get("lighting.exposure").and_then(oni_params::Param::slider).unwrap().knob;
+        oni_settings::sidecar::update(&late, false, |s| exposure.set(s, 0.7)).expect("its own look");
+        core.open_roll(folder.to_string_lossy().into_owned()).expect("the roll");
+        assert!(core.open_photo(3).is_err(), "never measured, it opens nothing");
+        let mark = core.lock().store.history().undo_mark();
+        let photo = core.measure_photo(3).expect("a photo joined");
+        assert_eq!(photo.index, 3);
+        let (joined, first) = (kept(&late.to_string_lossy()), kept(&folder.join("N0.png").to_string_lossy()));
+        assert!(oni_engine::prepare::prepared(&late.to_string_lossy()));
+        assert_eq!(joined.roll_reference.as_ref().map(|r| r.id), first.roll_reference.as_ref().map(|r| r.id));
+        assert_eq!(exposure.get(&joined), 0.7, "its own look");
+        assert_eq!(core.lock().store.history().undo_mark(), mark, "written outside the undo");
+        // Twin: a photo past the roll, the flat-field and a roll never prepared are refused.
+        assert!(core.measure_photo(9).is_err());
+        core.set_flat(Some(3)).expect("a flat-field");
+        assert!(core.measure_photo(3).is_err());
+        let Some((bare, untouched)) = roll("measure-none", 2, None) else { return };
+        assert!(untouched.measure_photo(0).is_err());
+        let _ = std::fs::remove_dir_all(&root);
+        let _ = std::fs::remove_dir_all(&bare);
+    }
+
+    #[test]
+    fn a_roll_heals_once_its_folder_takes_its_writes_again() {
+        let Some((root, core)) = roll("heal", 1, None) else { return println!("SKIPPED the heal: no device") };
+        let path = opened(&core, &root);
+        // A folder where the probe and the sidecar go refuses both, root or not.
+        let (probe, sidecar) = (root.join("roll").join(".oni-write-check.json"), oni_settings::sidecar::url_for(Path::new(&path)));
+        std::fs::create_dir_all(&probe).unwrap();
+        std::fs::create_dir_all(&sidecar).unwrap();
+        core.set_slider("lighting.exposure".into(), 0.8).expect("a slider");
+        core.flush();
+        assert!(core.heal().is_some(), "the folder still refuses");
+        assert!(sidecar.is_dir(), "nothing written");
+        std::fs::remove_dir_all(&probe).unwrap();
+        std::fs::remove_dir_all(&sidecar).unwrap();
+        assert_eq!(core.heal(), None);
+        let exposure = oni_params::get("lighting.exposure").and_then(oni_params::Param::slider).unwrap().knob;
+        // Twin: the edit the folder refused is the one written.
+        assert_ne!(exposure.get(&kept(&path)), exposure.get(&PipelineSettings::default()));
+        assert_eq!(exposure.get(&kept(&path)), exposure.get(core.lock().settings()));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_prepare_step_opens_on_its_glimpse_else_on_the_strip_s_scan() {
+        let Some((root, core)) = roll("glimpse", 2, None) else { return println!("SKIPPED the glimpse: no device") };
+        let folder = root.join("roll");
+        image::RgbImage::from_fn(800, 500, |x, y| image::Rgb([(x / 4) as u8, (y / 2) as u8, 90])).save(folder.join("P1.png")).unwrap();
+        assert!(core.prepare_glimpse(0, Film::Colour).is_none(), "nothing kept yet");
+        core.thumbnail(0, 0).expect("a tile");
+        let scan = core.prepare_glimpse(0, Film::Colour).expect("the strip's scan");
+        assert_eq!((scan.width, scan.height), (64, 48));
+        let picture = core.prepare_picture(1, Film::Colour, 1000).expect("Prepare's picture");
+        let glimpse = core.prepare_glimpse(1, Film::Colour).expect("its glimpse");
+        assert_eq!(glimpse.width.max(glimpse.height), 384);
+        let shape = |p: &Picture| f64::from(p.width) / f64::from(p.height);
+        assert!((shape(&glimpse) / shape(&picture) - 1.0).abs() < 0.01, "{}x{} of {}x{}", glimpse.width, glimpse.height, picture.width, picture.height);
+        // Another flat-field finds no glimpse, and photo 1 has no strip tile to stand in.
+        core.set_flat(Some(0)).expect("a flat-field");
+        assert!(core.prepare_glimpse(1, Film::Colour).is_none());
+        core.set_flat(None).expect("no flat-field");
+        assert!(core.prepare_glimpse(1, Film::Colour).is_some());
+        // Twin: a sidecar turning photo 0 refuses the scan its tile shows unturned.
+        oni_settings::sidecar::update(&folder.join("P0.png"), false, |s| {
+            let mut out = s.clone();
+            out.geometry.rotate(1, (64.0, 48.0));
+            out
+        })
+        .expect("a turn");
+        assert!(core.prepare_glimpse(0, Film::Colour).is_none());
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -1051,7 +1345,7 @@ pub(crate) mod tests {
         let marks = core.frames();
         assert!(marks[0].edited && !marks[1].edited, "{marks:?}");
         assert_eq!(core.export_record(), None);
-        let exported = core.export(vec![0], true).expect("an export");
+        let exported = core.export(vec![0], true, None).expect("an export");
         assert_eq!(exported.photos, vec![0]);
         assert_eq!(core.frames()[0], FrameMark { edited: true, export: Mark::Current, jpeg: Some(true) });
         // Twin: edited since its export, the file stands for another look.

@@ -227,6 +227,18 @@ impl Slider {
         }
     }
 
+    /// `figure` at one more place, the readout a slow, fine move shows.
+    pub fn figure_fine(&self, stored: f32, long: Option<f64>, language: oni_i18n::Language) -> Figure {
+        let figure = match (self.on_scan, long) {
+            (Some(f), Some(long)) => Readout::Pixels.figure_finer(f(stored, long), 1, language),
+            _ => self.readout.figure_finer(self.shown(stored), 1, language),
+        };
+        match self.axis {
+            Some(axis) => axis.leant(figure, language),
+            None => figure,
+        }
+    }
+
     /// What its value is, which settles the units its readout may write.
     pub fn quantity(&self) -> Quantity {
         Quantity::of(self.knob)

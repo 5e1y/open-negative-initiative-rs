@@ -86,6 +86,13 @@ pub fn load(support: &Path, fingerprint: &str, screen: Screen) -> Option<(Vec<u8
     decoded(&data, screen)
 }
 
+/// The tile kept under `key` while it shows the scan as its file holds it and `settings` leave the photo unconverted, so
+/// its frame stands uncropped and unturned; none for any other tile.
+pub fn kept_scan(support: &Path, key: &str, settings: &oni_settings::PipelineSettings, screen: Screen) -> Option<(Vec<u8>, usize, usize)> {
+    let scan = !crate::scans::is_converted(settings) && depicted(support, key)? == of_scan();
+    scan.then(|| load(support, key, screen)).flatten()
+}
+
 pub fn decoded(data: &[u8], screen: Screen) -> Option<(Vec<u8>, usize, usize)> {
     let mut decoder = jpeg_decoder::Decoder::new(data);
     let pixels = decoder.decode().ok()?;

@@ -251,6 +251,12 @@ impl Readout {
         figure(self.scaled(v), places, signed, unit, language)
     }
 
+    /// `figure` at `extra` more places, as a slow hand reads it.
+    pub fn figure_finer(self, v: f32, extra: usize, language: Language) -> Figure {
+        let (places, signed, unit) = self.shape();
+        figure(self.scaled(v), places + extra, signed, unit, language)
+    }
+
     /// What its number counts.
     pub fn unit(self) -> Unit {
         self.shape().2

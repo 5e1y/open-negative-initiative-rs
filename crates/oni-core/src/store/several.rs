@@ -138,22 +138,17 @@ impl EditorStore {
         }
         let Some(reference) = self.settings().roll_reference.clone() else { return 0 };
         let donor = self.settings().clone();
-        let all: BTreeSet<roll_settings::Field> = roll_settings::Field::ALL.into_iter().collect();
         let label = |n: usize| trn("Join the roll", "Join the roll with {n} photos", n as u64);
         let finish = Finish::named(label, Vec::new()).when_changed().joining(RollKey::Measured(reference.id));
-        let join = move |path: &str, loaded: &PipelineSettings| {
-            if RollKey::of(path, loaded).is_some() {
-                return None;
-            }
-            let mut joined = roll_settings::copied(&all, &donor, loaded);
-            joined.roll_reference = Some(reference.clone());
-            // The windows were placed on the decode the roll read; a joining RAW keeps no primaries.
-            joined.primaries_converted = donor.primaries_converted && !loaded.decoded_from_mosaic;
-            Some(joined)
-        };
+        let join = move |path: &str, loaded: &PipelineSettings| joining(&donor, path, loaded);
         let step = self.lay_open(paths, &join);
         let deferred = self.deferred(step, paths, finish, join);
         self.launched(deferred)
+    }
+
+    /// Each target turned and mirrored as `turned` lays it, its crop turning with it, one step.
+    pub fn lay_orientation(&mut self, targets: &[String], turned: impl Fn(&str, &PipelineSettings) -> PipelineSettings + Send + Sync + 'static) -> usize {
+        self.lay_on(targets, turned, |n| trn("Orientation on {n} photo", "Orientation on {n} photos", n as u64))
     }
 
     /// `applyFilm`: `set_film`, its step counting the photos; `None` ungroups.
@@ -228,6 +223,21 @@ impl EditorStore {
         let deferred = deferred.preserving();
         self.launched(deferred)
     }
+}
+
+/// The photo at `path`, read as `loaded`, joining the roll `donor` stands on: the roll's preparation and settings, its own
+/// look kept; none where `donor` stands on no roll or the photo already stands on one.
+pub fn joining(donor: &PipelineSettings, path: &str, loaded: &PipelineSettings) -> Option<PipelineSettings> {
+    let reference = donor.roll_reference.clone()?;
+    if RollKey::of(path, loaded).is_some() {
+        return None;
+    }
+    let all: BTreeSet<roll_settings::Field> = roll_settings::Field::ALL.into_iter().collect();
+    let mut joined = roll_settings::copied(&all, donor, loaded);
+    joined.roll_reference = Some(reference);
+    // The windows were placed on the decode the roll read; a joining RAW keeps no primaries.
+    joined.primaries_converted = donor.primaries_converted && !loaded.decoded_from_mosaic;
+    Some(joined)
 }
 
 #[cfg(test)]

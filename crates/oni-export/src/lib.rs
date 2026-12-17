@@ -1,6 +1,7 @@
 //! Exported files of Open Negative Initiative: one writer for TIFF and JPEG, the metadata the hand
 //! stated and nothing else, resize on one edge, the size estimate, the presets and the HDR gain map.
 
+pub mod copy;
 pub mod file;
 pub mod gain_map;
 pub mod ifd;

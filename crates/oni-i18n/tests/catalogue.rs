@@ -182,7 +182,7 @@ fn sources() -> Vec<(Text, BTreeSet<String>)> {
         }
     };
     let mut rust = Vec::new();
-    for dir in ["crates/oni-engine/src", "crates/oni-core/src", "crates/oni-library/src", "crates/oni-export/src", "crates/oni-params/src", "crates/oni-studio/src"] {
+    for dir in ["crates/oni-engine/src", "crates/oni-core/src", "crates/oni-library/src", "crates/oni-export/src", "crates/oni-params/src", "crates/oni-studio/src", "crates/oni-mobile-ffi/src"] {
         files(&root.join(dir), "rs", &mut rust);
     }
     for file in &rust {

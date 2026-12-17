@@ -4,14 +4,20 @@
 uniffi::setup_scaffolding!();
 
 mod exports;
+mod hand;
+mod orient;
 mod panel;
 mod roll;
 mod screen;
+mod weight;
 
 pub use exports::{ExportRecord, FrameMark, Mark};
 pub use panel::{Block, Control, Entry, Key};
 pub use roll::{BaseProbe, Brand, ExportFailure, Exported, Extent, Film, Photo, PrepareFailure, PrepareFault, Roll, Stock, Window};
-pub use screen::{Bounds, Displayed, Edge, Mat, Watcher};
+pub use hand::{Detent, Felt};
+pub use orient::Orientation;
+pub use weight::Weights;
+pub use screen::{Bands, Bounds, Displayed, Mat, View, Watcher, Zoom};
 
 use oni_core::EditorStore;
 use oni_core::store::Archive;
@@ -139,12 +145,14 @@ pub(crate) fn shown(tile: &oni_measure::tiles::Picture) -> Option<Picture> {
 }
 
 #[derive(Default)]
-struct Counter {
+pub(crate) struct Counter {
     /// Prepare's frames in the order they were measured.
     measured: Mutex<Vec<Measured>>,
     done: AtomicU32,
     total: AtomicU32,
     running: AtomicBool,
+    /// An export runs, whose frames this counter counts.
+    exporting: AtomicBool,
     /// The step's first frame is being read.
     begun: AtomicBool,
     stop: AtomicBool,

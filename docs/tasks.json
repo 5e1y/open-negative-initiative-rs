@@ -23125,5 +23125,89 @@
     "title": "Phone: an export's photos told as they land, its earliest frame in flight, and the photos awaiting their base",
     "status": "done",
     "detail": "Export frames overlap and land out of order: `Core::exported(since)` lists the photos landed in landing order without the editor's lock, and `Progress.at` names the photo whose stage is told, the earliest frame begun and not landed (the frame at `done` could be one already written). `Core::awaiting()` lists the roll's photos whose sidecars still await a film base."
+  },
+  {
+    "id": 6230,
+    "type": "feature",
+    "title": "Phone: the photo laid between four bands, told as they move",
+    "status": "done",
+    "detail": "`Core::inset(Bands { left, top, right, bottom }, settled)` replaces the one edge: `Stage::of` cuts the four bands, a pixel left across and down at least, and `Displayed` is told whenever a band, the stage, a gesture, a view set, a double tap or the mat moves the photo, once each (`Look::moved`). `Core::stage(width, height)` lays a canvas no surface shows."
+  },
+  {
+    "id": 6231,
+    "type": "feature",
+    "title": "Phone: a pinch that gives way past Fit and its stop, held a moment on Fit and 100 %, a view set whole and kept across photos",
+    "status": "done",
+    "detail": "`gesture` returns `Felt { fitted, scale, caught, bound, loose }`: the hand's raw scale below Fit shows fit × (1 − 0.15 (1 − e^(−3 over))), from 0.9 of the stop a third with a hard stop at max(400 %, 8 × Fit), a pan past an edge a third up to `rubber(reach)`; Fit and 100 % catch within 4 % and let go past 6 %; a detent caught and a stop met are told once. `set_view(scale, cx, cy, held)`, `view()` and `rest()` let an animation run in Kotlin; `Displayed.most` names the stop. Another photo keeps the loupe where its shape is within 2 %, its scale too where its size is, else the same scale against Fit; fitted while its base is awaited and when a roll opens."
+  },
+  {
+    "id": 6232,
+    "type": "feature",
+    "title": "Phone: where an opened photo lies known before its first frame",
+    "status": "done",
+    "detail": "`open_photo` lays the view on the size its header reads, cut and turned (`render::shown`), so `displayed()` answers at once; the first frame tells again only where the decode's size differs, and a frame of the photo left never resizes the one opened."
+  },
+  {
+    "id": 6233,
+    "type": "feature",
+    "title": "Phone: a slider's fine readout and a control back on its rest by its id",
+    "status": "done",
+    "detail": "`Control::Slider.fine` is its readout at one more place (`Slider::figure_fine`, French `−0,482`), carried by `set_slider`; `Core::rest_control(id)` lays a slider on its rest, a choice on the option the fresh frame holds, a switch on its rest, one step, a held gesture released (`rest_slider` stays)."
+  },
+  {
+    "id": 6234,
+    "type": "feature",
+    "title": "Phone: every control says it rests, a choice that a hand retouched",
+    "status": "done",
+    "detail": "`at_rest` on sliders and keys as on choices and switches; `Control::Choice.retouched` says a value the option lays moved since (the option taken again from another would change the photo), as a paper's compression moved after the paper."
+  },
+  {
+    "id": 6235,
+    "type": "feature",
+    "title": "Phone: a photo's quarter turns and mirror in its keys",
+    "status": "done",
+    "detail": "`Photo.quarter_turns` (0 to 3) and `Photo.mirrored`, read from its settings wherever a photo is told."
+  },
+  {
+    "id": 6236,
+    "type": "feature",
+    "title": "Phone: the roll turned as the open photo stands, one step",
+    "status": "done",
+    "detail": "`Core::orientation()` gives the open photo's turns and mirror and how many of the roll's frames stand otherwise, its flat-field left out; `orient_roll()` lays them on those frames, each crop turning with it, through `EditorStore::lay_orientation`, one step an undo takes back whole. Tiles need no invalidation: they are keyed by the look, which holds the geometry."
+  },
+  {
+    "id": 6237,
+    "type": "feature",
+    "title": "Phone: an export runs on the settings it read first and yields to the photo the hand looks at",
+    "status": "done",
+    "detail": "Each job's settings are read before the first file and nothing in a frame's path takes the roll's lock; each export stage waits while a photo opens or the screen paints a frame asked, 2 s at most (`Viewing`); a Prepare refuses to start while an export runs, which shares its counter."
+  },
+  {
+    "id": 6238,
+    "type": "feature",
+    "title": "Phone: an export weighed before it runs, and a TIFF copied as JPEG",
+    "status": "done",
+    "detail": "`Core::weigh(indices)` renders the open photo's preview once and lays its encoded bytes per pixel over the frames' kept pixels (`export::sample`, `oni_export::estimate`), as JPEG and as 16-bit TIFF; `Core::jpeg_copy(tiff, folder)` writes a TIFF the phone exported as the JPEG its export would write, its profile and stated metadata kept (`oni_export::copy`), never rendered again."
+  },
+  {
+    "id": 6239,
+    "type": "feature",
+    "title": "Phone: a photo its roll's Prepare left out joins the roll",
+    "status": "done",
+    "detail": "`Core::measure_photo(index)` lays the roll's preparation and settings on a photo no Prepare wrote, its own look kept (`store::joining`, shared with Join the roll), from the open photo if prepared else the roll's first, written outside the undo, then opens it; the flat-field, a photo past the roll and a roll never prepared are refused in words."
+  },
+  {
+    "id": 6240,
+    "type": "feature",
+    "title": "Phone: a roll's refused writes healed, an export to a folder of its own",
+    "status": "done",
+    "detail": "`Core::heal()` probes the roll's folder and, once it takes a write, writes again what it refused, saying the first refusal left; while it refuses, its words and nothing written. `export(indices, jpeg, to)` writes to `to`, made if missing, else the roll's `exports`, with the same ledger and clash rules."
+  },
+  {
+    "id": 6241,
+    "type": "feature",
+    "title": "Phone: a Prepare step opens on its last picture at once",
+    "status": "done",
+    "detail": "`prepare_picture` keeps a 384 px glimpse under its photo, film, flat-field, turn and decode's reading; `Core::prepare_glimpse(index, film)` returns it, else the strip's tile while it shows the file unconverted (`thumbnails::kept_scan`), else none, from the disk alone. The FFI's texts join the catalogue check."
   }
 ]

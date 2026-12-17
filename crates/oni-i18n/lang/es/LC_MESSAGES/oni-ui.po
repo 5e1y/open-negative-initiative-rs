@@ -389,7 +389,7 @@ msgstr "Digital"
 msgid "Open Negative Initiative"
 msgstr "Open Negative Initiative"
 
-#: crates/oni-engine/src/thumbnails/drawing.rs
+#: crates/oni-engine/src/thumbnails/drawing.rs crates/oni-mobile-ffi/src/roll.rs
 msgid "the render engine failed earlier"
 msgstr "el motor de renderizado falló antes"
 
@@ -1214,6 +1214,12 @@ msgstr[0] "Unir al rollo"
 msgstr[1] "Unir al rollo con {n} fotos"
 
 #: crates/oni-core/src/store/several.rs
+msgid "Orientation on {n} photo"
+msgid_plural "Orientation on {n} photos"
+msgstr[0] "Orientación en {n} foto"
+msgstr[1] "Orientación en {n} fotos"
+
+#: crates/oni-core/src/store/several.rs
 msgid "{label} · {n} photo"
 msgid_plural "{label} · {n} photos"
 msgstr[0] "{label} · {n} foto"
@@ -1539,7 +1545,7 @@ msgstr[1] "Las otras {n} fotos fueron a la Papelera de ONI."
 msgid "The RAW file could not be decoded."
 msgstr "No se pudo decodificar el archivo RAW."
 
-#: crates/oni-export/src/lib.rs
+#: crates/oni-export/src/lib.rs crates/oni-mobile-ffi/src/weight.rs
 msgid "Full-resolution rendering failed."
 msgstr "Ha fallado el renderizado a resolución completa."
 
@@ -2465,7 +2471,7 @@ msgstr "Eliminar polvo y arañazos"
 msgid "Unmirror"
 msgstr "Quitar reflejo"
 
-#: crates/oni-studio/src/app/menus/bar.rs
+#: crates/oni-mobile-ffi/src/panel.rs crates/oni-studio/src/app/menus/bar.rs
 msgid "Mirror Horizontally"
 msgstr "Reflejar horizontalmente"
 
@@ -3343,11 +3349,11 @@ msgstr "Omitir"
 msgid "Pick the film base for more accurate blacks across your roll"
 msgstr "Elige la base de la película para unos negros más precisos en todo tu rollo"
 
-#: crates/oni-studio/src/editor/film_base/mod.rs
+#: crates/oni-mobile-ffi/src/roll.rs crates/oni-studio/src/editor/film_base/mod.rs
 msgid "Pick the Film Base"
 msgstr "Elegir la base de la película"
 
-#: crates/oni-studio/src/editor/film_base/mod.rs
+#: crates/oni-mobile-ffi/src/roll.rs crates/oni-studio/src/editor/film_base/mod.rs
 msgid "Nothing could be read there: click inside the photo, on bare film."
 msgstr "No se pudo leer nada ahí: haz clic dentro de la foto, sobre película sin imagen."
 
@@ -3355,11 +3361,11 @@ msgstr "No se pudo leer nada ahí: haz clic dentro de la foto, sobre película s
 msgid "Film Base"
 msgstr "Base de la película"
 
-#: crates/oni-studio/src/editor/film_base/mod.rs
+#: crates/oni-mobile-ffi/src/roll.rs crates/oni-studio/src/editor/film_base/mod.rs
 msgid "Skip the Film Base"
 msgstr "Omitir la base de la película"
 
-#: crates/oni-studio/src/editor/history.rs
+#: crates/oni-mobile-ffi/src/panel.rs crates/oni-studio/src/editor/history.rs
 msgid "Edits"
 msgstr "Ediciones"
 
@@ -3411,7 +3417,7 @@ msgstr "Elegir en Ajustes el balance con el que se abre una foto antes de cualqu
 msgid "Crop before using the automatic balance"
 msgstr "Recorta antes de usar el balance automático"
 
-#: crates/oni-studio/src/editor/panel/automations.rs
+#: crates/oni-mobile-ffi/src/panel.rs crates/oni-studio/src/editor/panel/automations.rs
 msgid "Auto found nothing to read on this photo."
 msgstr "Auto no encontró nada que leer en esta foto."
 
@@ -3719,7 +3725,7 @@ msgstr "Reflejar verticalmente"
 msgid "Free"
 msgstr "Libre"
 
-#: crates/oni-studio/src/editor/tools/crop/choices.rs
+#: crates/oni-mobile-ffi/src/panel.rs crates/oni-studio/src/editor/tools/crop/choices.rs
 msgid "Rotate"
 msgstr "Girar"
 
@@ -5531,7 +5537,7 @@ msgstr "Pasadas RGB"
 msgid "Digitised with"
 msgstr "Digitalizado con"
 
-#: crates/oni-studio/src/prepare/landing.rs
+#: crates/oni-mobile-ffi/src/roll.rs crates/oni-studio/src/prepare/landing.rs
 msgid "No frame of this roll could be measured: the files could not be read, or the measuring window holds nothing to balance."
 msgstr "No se pudo medir ningún fotograma de este rollo: no se pudieron leer los archivos, o la ventana de medición no contiene nada que equilibrar."
 
@@ -6056,3 +6062,31 @@ msgstr "Publica las tarjetas en tu historia y etiqueta a {} con {}. Un clic en u
 #: crates/oni-studio/src/wrapped/view.rs
 msgid "Save card {number}"
 msgstr "Guardar la tarjeta {number}"
+
+#: crates/oni-mobile-ffi/src/roll.rs
+msgid "The photo cannot be read."
+msgstr "La foto no se puede leer."
+
+#: crates/oni-mobile-ffi/src/roll.rs
+msgid "An export is running."
+msgstr "Hay una exportación en curso."
+
+#: crates/oni-mobile-ffi/src/roll.rs
+msgid "Prepare the Roll was stopped."
+msgstr "Preparar el rollo se ha detenido."
+
+#: crates/oni-mobile-ffi/src/roll.rs
+msgid "The roll could not be written."
+msgstr "No se pudo escribir el rollo."
+
+#: crates/oni-mobile-ffi/src/roll.rs
+msgid "This photo is no longer in the roll."
+msgstr "Esta foto ya no está en el rollo."
+
+#: crates/oni-mobile-ffi/src/roll.rs
+msgid "The flat-field is not measured with its roll."
+msgstr "El flat-field no se mide con su rollo."
+
+#: crates/oni-mobile-ffi/src/roll.rs
+msgid "No photo of this roll is prepared yet: prepare the roll first."
+msgstr "Ninguna foto de este rollo está preparada todavía: prepara primero el rollo."

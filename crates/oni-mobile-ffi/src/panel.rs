@@ -97,7 +97,15 @@ pub struct Readout {
 impl Readout {
     /// Slider `k`'s readout of `stored` on `s` in `language`, beside its rest.
     fn of(k: &oni_params::control::Slider, s: &PipelineSettings, stored: f32, rest: f32, language: oni_i18n::Language) -> Readout {
-        let figure = |v: f32| k.figure(v, None, language);
+        Readout::by(k, s, stored, rest, |v| k.figure(v, None, language))
+    }
+
+    /// The same at one more place, as a slow, fine move shows it.
+    fn fine(k: &oni_params::control::Slider, s: &PipelineSettings, stored: f32, rest: f32, language: oni_i18n::Language) -> Readout {
+        Readout::by(k, s, stored, rest, |v| k.figure_fine(v, None, language))
+    }
+
+    fn by(k: &oni_params::control::Slider, s: &PipelineSettings, stored: f32, rest: f32, figure: impl Fn(f32) -> oni_params::Figure) -> Readout {
         let (low, high) = k.travel(s);
         let (shown, rested) = (figure(stored), figure(rest));
         let widest = [figure(low).value, figure(high).value, rested.value.clone()].into_iter().max_by_key(|v| v.chars().count()).unwrap_or_default();
@@ -149,11 +157,15 @@ pub enum Control {
         rest: f32,
         notches: Vec<f32>,
         readout: Readout,
+        /// The readout at one more place, which a slow, fine move shows.
+        fine: Readout,
         idle: bool,
         idle_reason: Option<Idle>,
         keys: Vec<Key>,
         lit: Lit,
         knob: Option<Ink>,
+        /// On its rest or as the fresh frame holds it: `departed`'s contrary.
+        at_rest: bool,
         departed: bool,
     },
     Choice {
@@ -165,6 +177,8 @@ pub enum Control {
         idle_reason: Option<Idle>,
         at_rest: bool,
         departed: bool,
+        /// A value the option lays moved by hand since: taking the option again would change the photo.
+        retouched: bool,
     },
     Switch {
         id: String,
@@ -179,6 +193,7 @@ pub enum Control {
         id: String,
         label: String,
         keys: Vec<Key>,
+        at_rest: bool,
         departed: bool,
     },
 }
@@ -237,11 +252,13 @@ fn control(p: &Param, s: &PipelineSettings) -> Option<Control> {
                 rest: k.position(s, rest),
                 notches,
                 readout: Readout::of(k, s, stored, rest, oni_i18n::current()),
+                fine: Readout::fine(k, s, stored, rest, oni_i18n::current()),
                 idle,
                 idle_reason,
                 keys: keys_on(p, s, &fresh),
                 lit: k.lit().into(),
                 knob: k.knob_hue.map(Ink::from),
+                at_rest: stored == rest || stored == k.knob.get(&fresh),
                 departed: stored != rest && stored != k.knob.get(&fresh),
             }
         }
@@ -251,7 +268,11 @@ fn control(p: &Param, s: &PipelineSettings) -> Option<Control> {
                 .map(|e| Entry { key: e.key.map(str::to_string), name: tr(e.name).to_string(), group: tr(e.group).to_string() })
                 .collect();
             let departed = (c.chosen)(s) != (c.chosen)(&fresh);
-            Control::Choice { id, label, options, chosen: (c.chosen)(s).map(str::to_string), idle, idle_reason, at_rest: !departed, departed }
+            // Taken afresh from another option, the one chosen lays what it lays; a value moved since stands apart.
+            let chosen = (c.chosen)(s);
+            let other = if chosen.is_some() { None } else { (c.options)(s, prefs()).into_iter().find_map(|e| e.key) };
+            let retouched = (c.choose)(&(c.choose)(s, other), chosen) != *s;
+            Control::Choice { id, label, options, chosen: (c.chosen)(s).map(str::to_string), idle, idle_reason, at_rest: !departed, departed, retouched }
         }
         oni_params::Control::Switch(w) => {
             let departed = (w.on)(s) != (w.rest)(s);
@@ -260,7 +281,7 @@ fn control(p: &Param, s: &PipelineSettings) -> Option<Control> {
         oni_params::Control::Keys => {
             let keys = keys_on(p, s, &fresh);
             let departed = keys.iter().any(|k| k.departed);
-            Control::Keys { id, label, keys, departed }
+            Control::Keys { id, label, keys, at_rest: !departed, departed }
         }
         oni_params::Control::Drawn(_) => return None,
     })
@@ -319,12 +340,27 @@ impl Core {
     /// Slider `id` back on its rest, as a double tap lays it.
     pub fn rest_slider(&self, id: String) -> Done<()> {
         let p = param(&id)?;
-        let oni_params::Control::Slider(k) = &p.control else {
+        let oni_params::Control::Slider(_) = &p.control else {
             return Err(failed("Not a slider."));
         };
+        self.rest_control(id)
+    }
+
+    /// Control `id` back on its rest, as a double tap lays it, one step: a slider on its rest, a choice on the option the
+    /// fresh frame holds, a switch on its rest; a hand's gesture held is let go with it.
+    pub fn rest_control(&self, id: String) -> Done<()> {
+        let p = param(&id)?;
         let mut st = self.lock();
-        let value = k.rest.of(k.knob, st.settings(), oni_core::auto::Modes::current());
-        st.store.apply(Command::Set { knob: k.knob, value });
+        let s = st.settings().clone();
+        let command = match &p.control {
+            oni_params::Control::Slider(k) => Command::Set { knob: k.knob, value: k.rest.of(k.knob, &s, oni_core::auto::Modes::current()) },
+            oni_params::Control::Choice(c) => c.taken((c.chosen)(&oni_core::compare::reference(&s))),
+            oni_params::Control::Switch(w) => w.turned((w.rest)(&s)),
+            _ => return Err(failed("This control has no rest.")),
+        };
+        // Recorded as it lands, with a hand's gesture still held.
+        st.store.hold();
+        st.store.apply(command);
         st.store.release();
         st.store.flush();
         drop(st);
@@ -616,6 +652,84 @@ mod tests {
         assert!(departed(&core, &id), "{id}");
         core.undo();
         assert!(!departed(&core, &id), "{id} after the undo");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_fine_readout_reads_one_more_place_in_the_app_s_language() {
+        let exposure = param("lighting.exposure").unwrap().slider().unwrap();
+        let s = PipelineSettings::default();
+        let french = oni_i18n::Language::French;
+        assert_eq!(Readout::fine(exposure, &s, -0.482, 0.0, french).value, "−0,482");
+        // Twin: the plain readout stops a place short.
+        assert_eq!(Readout::of(exposure, &s, -0.482, 0.0, french).value, "−0,48");
+    }
+
+    #[test]
+    fn a_choice_is_retouched_once_a_value_it_lays_moves() {
+        let p = param("tone.paper").unwrap();
+        let oni_params::Control::Choice(c) = &p.control else { panic!("a choice") };
+        let base = PipelineSettings { mode: oni_settings::ConversionMode::Negative, ..PipelineSettings::default() };
+        let key = (c.options)(&base, prefs()).into_iter().rev().find_map(|e| e.key).expect("a paper");
+        let papered = (c.choose)(&base, Some(key));
+        let retouched = |s: &PipelineSettings| match control(p, s) {
+            Some(Control::Choice { retouched, chosen, .. }) => (retouched, chosen),
+            _ => panic!("a choice"),
+        };
+        assert_eq!(retouched(&papered), (false, Some(key.to_string())));
+        let compression = param("tone.compression").unwrap().slider().unwrap();
+        let now = compression.position(&papered, compression.knob.get(&papered));
+        let moved = moved("tone.compression", &papered, if now > 0.5 { 0.1 } else { 0.9 });
+        // Twin: the paper still chosen, its compression moved by hand.
+        assert_eq!(retouched(&moved), (true, Some(key.to_string())));
+        // Every option of every choice, freshly taken, is no retouch.
+        for p in oni_params::all() {
+            let oni_params::Control::Choice(c) = &p.control else { continue };
+            for s in [PipelineSettings::default(), base.clone()] {
+                for e in (c.options)(&s, prefs()) {
+                    let taken = (c.choose)(&s, e.key);
+                    if let Some(Control::Choice { retouched, .. }) = control(p, &taken) {
+                        assert!(!retouched, "{} {:?}", p.id, e.key);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_control_rests_by_its_id_one_step() {
+        let Some((root, core)) = crate::roll::tests::prepared("rest-control") else {
+            return println!("SKIPPED the rest: no device or nothing read");
+        };
+        core.open_photo(0).expect("a prepared photo");
+        core.begin_gesture();
+        core.set_slider("lighting.exposure".into(), 0.8).expect("a slider");
+        core.end_gesture();
+        assert!(departed(&core, "lighting.exposure"));
+        // Past the history's join window, as a hand's double tap comes after its drag.
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        core.rest_control("lighting.exposure".into()).expect("a rest");
+        assert!(!departed(&core, "lighting.exposure"), "on its rest");
+        assert!(!core.lock().store.holding());
+        core.undo();
+        assert!(departed(&core, "lighting.exposure"), "one step undoes it");
+        let switch = core.panel().unwrap().into_iter().flat_map(|b| b.controls).find_map(|c| match c {
+            Control::Switch { id, on, idle: false, .. } => Some((id, on)),
+            _ => None,
+        });
+        if let Some((id, on)) = switch {
+            core.switch(id.clone(), !on).expect("a switch");
+            core.rest_control(id.clone()).expect("a rest");
+            assert!(!departed(&core, &id), "{id}");
+        }
+        // Twin: keys have no rest of their own.
+        let keys = core.panel().unwrap().into_iter().flat_map(|b| b.controls).find_map(|c| match c {
+            Control::Keys { id, .. } => Some(id),
+            _ => None,
+        });
+        if let Some(id) = keys {
+            assert!(core.rest_control(id).is_err());
+        }
         let _ = std::fs::remove_dir_all(&root);
     }
 
