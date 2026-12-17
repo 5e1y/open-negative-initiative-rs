@@ -24,8 +24,9 @@ struct Job {
     photo: u32,
     path: String,
     settings: PipelineSettings,
-    /// Compare's reference, shown in the photo's place while a finger holds it.
+    /// Compare's reference, laid over the photo by `blend`, 0 to 1, while a finger holds it.
     before: Option<PipelineSettings>,
+    blend: f32,
     viewport: Viewport,
     stage: Stage,
     coarse: bool,
@@ -38,7 +39,8 @@ struct Look {
     viewport: Viewport,
     stage: Stage,
     full: (f64, f64),
-    comparing: bool,
+    /// How far Compare's reference covers the photo, 0 to 1.
+    compare: f64,
     canvas: (f64, f64),
     inset: (Edge, f64),
 }
@@ -132,6 +134,9 @@ fn corners((x, y, w, h): (f64, f64, f64, f64), size: (f64, f64)) -> [f32; 4] {
 #[uniffi::export(callback_interface)]
 pub trait Watcher: Send + Sync {
     fn landed(&self, photo: u32);
+    /// The first frame laid on a surface just attached, `width` by `height` pixels: what stood in for the photo while
+    /// the surface changed may go.
+    fn presented(&self, width: u32, height: u32);
     /// The photo laid on the screen anew: a zoom, a pan, an inset, a turn or another photo moved where it lies.
     fn displayed(&self, at: Displayed);
     /// What the screen or a write met that the person must see, in the system's own words.
@@ -146,6 +151,8 @@ struct Canvas {
     srgb: bool,
     /// Configured by the render thread alone, the only one drawing on it, so the interface never waits on the GPU.
     configured: bool,
+    /// No frame has been laid on it yet.
+    fresh: bool,
     _window: Window,
 }
 
@@ -191,6 +198,7 @@ struct Laid { dst: vec4<f32>, flags: vec4<f32> }
 @group(0) @binding(0) var<uniform> laid: Laid;
 @group(0) @binding(1) var picture: texture_2d<f32>;
 @group(0) @binding(2) var filtered: sampler;
+@group(0) @binding(3) var over: texture_2d<f32>;
 struct Out { @builtin(position) at: vec4<f32>, @location(0) uv: vec2<f32> }
 @vertex fn vs(@builtin(vertex_index) i: u32) -> Out {
     let c = vec2<f32>(f32(i & 1u), f32(i >> 1u));
@@ -202,13 +210,63 @@ struct Out { @builtin(position) at: vec4<f32>, @location(0) uv: vec2<f32> }
 fn linear(c: vec3<f32>) -> vec3<f32> {
     return select(pow((c + 0.055) / 1.055, vec3<f32>(2.4)), c / 12.92, c <= vec3<f32>(0.04045));
 }
+// The two pictures crossfade on the screen's codes, as any fade the interface draws.
 @fragment fn fs(i: Out) -> @location(0) vec4<f32> {
-    let c = textureSample(picture, filtered, i.uv).rgb;
+    let c = mix(textureSample(picture, filtered, i.uv).rgb, textureSample(over, filtered, i.uv).rgb, laid.flags.y);
     return vec4<f32>(select(c, linear(c), laid.flags.x > 0.5), 1.0);
 }
 "#;
 
+/// One frame of the blit: where its pictures lie in clip space, whether the target encodes sRGB itself, and what it lays.
+struct Laying<'a> {
+    corners: [f32; 4],
+    srgb: bool,
+    pictures: Pictures<'a>,
+}
+
 impl Blit {
+    /// `laying` drawn on `target`, the rest of it on the ground.
+    fn draw(&self, device: &wgpu::Device, queue: &wgpu::Queue, target: &wgpu::TextureView, laying: Laying) {
+        let Laying { corners: [x0, y0, x1, y1], srgb, pictures } = laying;
+        let (over, blend) = pictures.over.unwrap_or((pictures.photo, 0.0));
+        let laid: [f32; 8] = [x0, y0, x1, y1, if srgb { 1.0 } else { 0.0 }, blend.clamp(0.0, 1.0), 0.0, 0.0];
+        use wgpu::util::DeviceExt;
+        let bytes: Vec<u8> = laid.iter().flat_map(|v| v.to_ne_bytes()).collect();
+        let block = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("blit"), contents: &bytes, usage: wgpu::BufferUsages::UNIFORM });
+        let (picture, over) = (pictures.photo.create_view(&Default::default()), over.create_view(&Default::default()));
+        let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("blit"),
+            layout: &self.layout,
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: block.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&picture) },
+                wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Sampler(&self.sampler) },
+                wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::TextureView(&over) },
+            ],
+        });
+        let ground = if srgb { ((GROUND + 0.055) / 1.055).powf(2.4) } else { GROUND };
+        let mut encoder = device.create_command_encoder(&Default::default());
+        {
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("blit"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: target,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color { r: ground, g: ground, b: ground, a: 1.0 }), store: wgpu::StoreOp::Store },
+                })],
+                depth_stencil_attachment: None,
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+            pass.set_pipeline(&self.pipeline);
+            pass.set_bind_group(0, &group, &[]);
+            pass.draw(0..4, 0..1);
+        }
+        queue.submit([encoder.finish()]);
+    }
+
     fn new(device: &wgpu::Device, format: wgpu::TextureFormat) -> Blit {
         let entry = |binding, ty| wgpu::BindGroupLayoutEntry { binding, visibility: wgpu::ShaderStages::VERTEX_FRAGMENT, ty, count: None };
         let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
@@ -224,6 +282,14 @@ impl Blit {
                     },
                 ),
                 entry(2, wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering)),
+                entry(
+                    3,
+                    wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                ),
             ],
         });
         let pipeline_layout =
@@ -257,10 +323,17 @@ impl Blit {
 /// The open photo's full resolution, by its path and reading, once a view reads past its preview.
 type Whole = Arc<Mutex<Option<(String, Reading, Source)>>>;
 
-/// What a frame did: it never reached the screen, or it was laid there, with where the photo now lies if that moved.
+/// What a frame did: it never reached the screen, or it was laid there, with where the photo now lies if that moved and
+/// the surface's size if it is the first frame laid on it.
 enum Painted {
     Unseen,
-    Laid(Option<Displayed>),
+    Laid(Option<Displayed>, Option<(u32, u32)>),
+}
+
+/// What `present` lays: the photo, and a picture crossfaded over it by a share, 0 to 1.
+struct Pictures<'a> {
+    photo: &'a wgpu::Texture,
+    over: Option<(&'a wgpu::Texture, f32)>,
 }
 
 /// The render thread's own: the GPU, the engine, the kernels and what it keeps between frames.
@@ -271,7 +344,8 @@ struct Painter {
     negatives: Negatives,
     display: display::Gpu,
     blit: Option<Blit>,
-    target: Option<((u32, u32), wgpu::Texture)>,
+    /// The photo's encoded picture and the one crossfaded over it, kept while their size holds.
+    targets: [Option<((u32, u32), wgpu::Texture)>; 2],
     whole: Whole,
     /// The views that need the full resolution, read by the one thread that builds it.
     building: Arc<Latest<Job>>,
@@ -329,7 +403,7 @@ impl Screens {
             negatives,
             display: display::Gpu::new(&gpu.device),
             blit: None,
-            target: None,
+            targets: Default::default(),
             whole: whole.clone(),
             building,
             canvas: canvas.clone(),
@@ -359,7 +433,7 @@ impl Screens {
                 let painted = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| painter.paint(&job))).unwrap_or_else(|p| {
                     // What the frame held half built goes with it; the canvas and the view stay whole, so the next frame paints.
                     painter.blit = None;
-                    painter.target = None;
+                    painter.targets = Default::default();
                     painter.canvas.clear_poison();
                     painter.look.clear_poison();
                     Err(format!("The screen's frame panicked: {}", said(p.as_ref())))
@@ -369,11 +443,14 @@ impl Screens {
                     painter.asked.put(job.clone());
                 }
                 match painted {
-                    Ok(Painted::Laid(moved)) => {
+                    Ok(Painted::Laid(moved, first)) => {
                         let watcher = told.lock().ok();
                         let watcher = watcher.as_ref().and_then(|w| w.as_ref());
                         if let (Some(shown), Some(w)) = (moved, watcher) {
                             w.displayed(shown);
+                        }
+                        if let (Some((width, height)), Some(w)) = (first, watcher) {
+                            w.presented(width, height);
                         }
                         if waits.compare_exchange(job.photo + 1, 0, Ordering::AcqRel, Ordering::Relaxed).is_ok()
                             && let Some(w) = watcher
@@ -441,8 +518,8 @@ impl Screens {
         let Some(job) = self.last.lock().ok().and_then(|l| l.clone()) else {
             return;
         };
-        let before = if look.comparing { job.before.or_else(|| Some(oni_core::compare::reference(&job.settings))) } else { None };
-        self.ask(Job { viewport: look.viewport, stage: look.stage, coarse, before, ..job });
+        let before = if look.compare > 0.0 { job.before.or_else(|| Some(oni_core::compare::reference(&job.settings))) } else { None };
+        self.ask(Job { viewport: look.viewport, stage: look.stage, coarse, before, blend: look.compare as f32, ..job });
     }
 
     fn look(&self) -> Look {
@@ -526,30 +603,26 @@ impl Painter {
         let negative = self.negatives.of(&self.engine, &job.path, reading.clone())?;
         let whole = self.whole(&job.path, &reading);
         let view = View { viewport: job.viewport, size: job.stage.size, full: whole.clone(), coarse: job.coarse };
-        let (source, placed) = {
+        let (after, before, placed) = {
             let mut engine = self.engine.lock()?;
             let (after, placed) = engine.resident(&negative, &job.settings, Some(&view))?;
             let before = engine.before(&negative, job.before.as_ref(), Some(&view))?;
-            (before.unwrap_or(after), placed)
+            (after, before, placed)
         };
-        let e = source.extent();
-        let texture = match &self.target {
-            Some((size, t)) if *size == (e.w, e.h) => t.clone(),
-            _ => {
-                let t = display::Gpu::target(&self.device, e.w, e.h);
-                self.target = Some(((e.w, e.h), t.clone()));
-                t
-            }
+        // The reference whole once it covers the photo, the photo alone while it lies under it.
+        let (photo, over) = match before {
+            Some(before) if job.blend >= 1.0 => (before, None),
+            before => (after, before.filter(|_| job.blend > 0.0)),
         };
-        let picture = source.view().ok_or("a resident render is one texture")?;
-        self.display.run(&self.device, &self.queue, picture, &Params::new(Screen::Srgb, e.w, e.h, 0), &texture);
+        let photo = self.encoded(0, &photo)?;
+        let over = over.map(|o| self.encoded(1, &o)).transpose()?;
         let (at, size) = (job.stage.at, job.stage.size);
         let laid = placed.map_or((at.0, at.1, size.0, size.1), |p| (at.0 + p.x, at.1 + p.y, p.width, p.height));
-        if !self.present(&texture, laid)? {
+        let Some(first) = self.present(Pictures { photo: &photo, over: over.as_ref().map(|o| (o, job.blend)) }, laid)? else {
             return Ok(Painted::Unseen);
-        }
+        };
         let Some(p) = placed else {
-            return Ok(Painted::Laid(None));
+            return Ok(Painted::Laid(None, first));
         };
         if let Ok(mut look) = self.look.lock() {
             look.full = p.full;
@@ -560,14 +633,31 @@ impl Painter {
             self.build_whole(job);
         }
         let shown = Displayed::of(&job.viewport, p.full, job.stage);
-        Ok(Painted::Laid((self.laid.replace(shown) != Some(shown)).then_some(shown)))
+        Ok(Painted::Laid((self.laid.replace(shown) != Some(shown)).then_some(shown), first))
     }
 
-    /// `texture` laid at `laid`, `x`, `y`, `w`, `h` in the surface's pixels from its top left, then shown; whether it was.
-    fn present(&mut self, texture: &wgpu::Texture, laid: (f64, f64, f64, f64)) -> Result<bool, String> {
+    /// `source` encoded for the screen in target `slot`, kept while its size holds.
+    fn encoded(&mut self, slot: usize, source: &Source) -> Result<wgpu::Texture, String> {
+        let e = source.extent();
+        let texture = match &self.targets[slot] {
+            Some((size, t)) if *size == (e.w, e.h) => t.clone(),
+            _ => {
+                let t = display::Gpu::target(&self.device, e.w, e.h);
+                self.targets[slot] = Some(((e.w, e.h), t.clone()));
+                t
+            }
+        };
+        let picture = source.view().ok_or("a resident render is one texture")?;
+        self.display.run(&self.device, &self.queue, picture, &Params::new(Screen::Srgb, e.w, e.h, 0), &texture);
+        Ok(texture)
+    }
+
+    /// `pictures` laid at `laid`, `x`, `y`, `w`, `h` in the surface's pixels from its top left, then shown; once shown,
+    /// the surface's size if it is the first frame laid on it.
+    fn present(&mut self, pictures: Pictures, laid: (f64, f64, f64, f64)) -> Result<Option<Option<(u32, u32)>>, String> {
         let mut held = self.canvas.lock().unwrap_or_else(PoisonError::into_inner);
         let Some(c) = held.as_mut() else {
-            return Ok(false);
+            return Ok(None);
         };
         if !c.configured {
             c.configure(&self.device)?;
@@ -591,56 +681,21 @@ impl Painter {
             // The compositor holds every image while the app is away: wgpu says to skip the frame and ask again later.
             wgpu::CurrentSurfaceTexture::Timeout => {
                 self.timed_out = true;
-                return Ok(false);
+                return Ok(None);
             }
-            wgpu::CurrentSurfaceTexture::Occluded => return Ok(false),
+            wgpu::CurrentSurfaceTexture::Occluded => return Ok(None),
             other => return Err(format!("the screen's surface gave no frame: {other:?}")),
         };
         // Laid on the whole surface, which the view's region may not fill.
-        let [x0, y0, x1, y1] = corners(laid, (f64::from(c.config.width), f64::from(c.config.height)));
-        let laid: [f32; 8] = [x0, y0, x1, y1, if c.srgb { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0];
-        use wgpu::util::DeviceExt;
-        let bytes: Vec<u8> = laid.iter().flat_map(|v| v.to_ne_bytes()).collect();
-        let block =
-            self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("blit"), contents: &bytes, usage: wgpu::BufferUsages::UNIFORM });
-        let picture = texture.create_view(&Default::default());
-        let group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("blit"),
-            layout: &blit.layout,
-            entries: &[
-                wgpu::BindGroupEntry { binding: 0, resource: block.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&picture) },
-                wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Sampler(&blit.sampler) },
-            ],
-        });
+        let corners = corners(laid, (f64::from(c.config.width), f64::from(c.config.height)));
         let target = frame.texture.create_view(&Default::default());
-        let ground = if c.srgb { ((GROUND + 0.055) / 1.055).powf(2.4) } else { GROUND };
-        let mut encoder = self.device.create_command_encoder(&Default::default());
-        {
-            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("blit"),
-                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: &target,
-                    depth_slice: None,
-                    resolve_target: None,
-                    ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color { r: ground, g: ground, b: ground, a: 1.0 }), store: wgpu::StoreOp::Store },
-                })],
-                depth_stencil_attachment: None,
-                timestamp_writes: None,
-                occlusion_query_set: None,
-                multiview_mask: None,
-            });
-            pass.set_pipeline(&blit.pipeline);
-            pass.set_bind_group(0, &group, &[]);
-            pass.draw(0..4, 0..1);
-        }
-        self.queue.submit([encoder.finish()]);
+        blit.draw(&self.device, &self.queue, &target, Laying { corners, srgb: c.srgb, pictures });
         if let Some(refused) = pollster::block_on(drawn.pop()) {
             return Err(format!("the screen's surface was left undrawn: {refused}"));
         }
         self.queue.present(frame);
         self.shown.fetch_add(1, Ordering::Relaxed);
-        Ok(true)
+        Ok(Some(std::mem::take(&mut c.fresh).then_some((c.config.width, c.config.height))))
     }
 }
 
@@ -706,7 +761,7 @@ impl Core {
                 caps.formats
             );
         }
-        *held = Some(Canvas { surface, config, srgb, configured: false, _window: window });
+        *held = Some(Canvas { surface, config, srgb, configured: false, fresh: true, _window: window });
         drop(held);
         s.view(|look| look.stage_on((f64::from(width), f64::from(height)), look.inset));
         // The photo on show is drawn again on the new surface, its first frame awaited as a photo's just opened.
@@ -737,7 +792,8 @@ impl Core {
         self.screens.canvas.clear_poison();
     }
 
-    /// Told each time a photo's first frame lands, a frame moves the photo or the screen refuses.
+    /// Told each time a photo's first frame lands, a surface's first frame is laid, a frame moves the photo or the screen
+    /// refuses.
     pub fn watch(&self, watcher: Box<dyn Watcher>) {
         if let Ok(mut w) = self.screens.watcher.lock() {
             *w = Some(watcher);
@@ -784,9 +840,10 @@ impl Core {
         self.screens.look().displayed()
     }
 
-    /// While a finger holds the photo, its reference before any edit in its place.
-    pub fn compare(&self, on: bool) {
-        self.screens.view(|look| look.comparing = on);
+    /// Compare's reference, the photo before any edit, laid over it by `t`: 0 the photo alone, 1 the reference whole, a
+    /// crossfade between, which a hand animates frame by frame while a finger holds the photo.
+    pub fn compare(&self, t: f64) {
+        self.screens.view(|look| look.compare = t.clamp(0.0, 1.0));
         self.screens.again(false);
     }
 
@@ -870,8 +927,8 @@ impl Core {
             (i as u32, path, st.settings().clone())
         };
         let look = self.screens.look();
-        let before = look.comparing.then(|| oni_core::compare::reference(&settings));
-        self.screens.ask(Job { photo, path, settings, before, viewport: look.viewport, stage: look.stage, coarse: false });
+        let before = (look.compare > 0.0).then(|| oni_core::compare::reference(&settings));
+        self.screens.ask(Job { photo, path, settings, before, blend: look.compare as f32, viewport: look.viewport, stage: look.stage, coarse: false });
     }
 
     /// Another photo opened: fitted, its first frame awaited, its neighbours decoded ahead into the disk cache.
@@ -879,7 +936,7 @@ impl Core {
         self.screens.view(|look| {
             look.viewport.fit();
             look.full = (0.0, 0.0);
-            look.comparing = false;
+            look.compare = 0.0;
         });
         self.screens.awaited.store(index + 1, Ordering::Release);
         self.draw();
@@ -978,6 +1035,46 @@ mod tests {
         assert!((astray.on_photo(tap).unwrap().0 - under.0).abs() > 0.05);
         look.toggle(tap);
         assert!(look.viewport.is_fitted());
+    }
+
+    /// Compare's reference crossfades over the photo on the screen's codes: a quarter of white over black is code 64.
+    #[test]
+    fn the_reference_crossfades_over_the_photo_by_its_share() {
+        let Ok(gpu) = oni_graph::gpu() else { return println!("SKIPPED the crossfade: no device") };
+        let (device, queue) = (&gpu.device, &gpu.queue);
+        // A picture of one grey, cleared as a pass's target: the encoded targets take no copy.
+        let filled = |grey: f64| {
+            let t = display::Gpu::target(device, 4, 4);
+            let mut encoder = device.create_command_encoder(&Default::default());
+            drop(encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: None,
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: &t.create_view(&Default::default()),
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color { r: grey, g: grey, b: grey, a: 1.0 }), store: wgpu::StoreOp::Store },
+                })],
+                depth_stencil_attachment: None,
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            }));
+            queue.submit([encoder.finish()]);
+            t
+        };
+        let (photo, reference) = (filled(0.0), filled(1.0));
+        let blit = Blit::new(device, wgpu::TextureFormat::Rgba8Unorm);
+        let laid = |over: Option<(&wgpu::Texture, f32)>| {
+            let target = display::Gpu::target(device, 4, 4);
+            let laying = Laying { corners: [-1.0, 1.0, 1.0, -1.0], srgb: false, pictures: Pictures { photo: &photo, over } };
+            blit.draw(device, queue, &target.create_view(&Default::default()), laying);
+            display::read_back(device, queue, &target, 4, 4).expect("the target read back")[0]
+        };
+        assert_eq!(laid(Some((&reference, 0.25))), 64);
+        assert_eq!(laid(Some((&reference, 1.0))), 255);
+        assert_eq!(laid(Some((&reference, 0.0))), 0);
+        // Twin: the photo laid alone, its reference left out, stays black.
+        assert_ne!(laid(None), 64);
     }
 
     #[test]

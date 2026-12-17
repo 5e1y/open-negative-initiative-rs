@@ -336,7 +336,7 @@ impl Studio {
         let on = roll.clone();
         let _ = std::thread::Builder::new().name("prepare".into()).spawn(move || {
             let read = |l: roll_measure::Landed<'_>| drop(tx.unbounded_send(Heard::Read(Box::new(floor::Landed::of(l, film)))));
-            let ended = roll_measure::measure(asked, &stop, read, &|done, total| drop(tx.unbounded_send(Heard::Laying(done, total))));
+            let ended = roll_measure::measure(asked, &stop, &|_| {}, read, &|done, total| drop(tx.unbounded_send(Heard::Laying(done, total))));
             let _ = tx.unbounded_send(Heard::Ended(ended, landing::landing_of(&on)));
         });
         cx.spawn(async move |this, cx| {

@@ -78,12 +78,14 @@ impl From<oni_engine::export::batch::Stage> for Stage {
     }
 }
 
-/// How far a long step has gone: `done` frames of `total` are written, and the next one is at `stage`.
+/// How far a long step has gone: `done` frames of `total` are written, and the next one is at `stage`. A step running is
+/// `begun` once its first frame is being read: before, it reads what the whole roll needs first and counts nothing.
 #[derive(uniffi::Record)]
 pub struct Progress {
     pub done: u32,
     pub total: u32,
     pub running: bool,
+    pub begun: bool,
     pub stage: Stage,
 }
 
@@ -137,6 +139,8 @@ struct Counter {
     done: AtomicU32,
     total: AtomicU32,
     running: AtomicBool,
+    /// The step's first frame is being read.
+    begun: AtomicBool,
     stop: AtomicBool,
     /// The furthest stage each frame of the step has reached, and since when.
     stages: Mutex<Vec<(Stage, Option<std::time::Instant>)>>,
@@ -152,11 +156,18 @@ impl Counter {
         *self.stages.lock().unwrap_or_else(|e| e.into_inner()) = vec![(Stage::Waiting, None); total];
         *self.spent.lock().unwrap_or_else(|e| e.into_inner()) = [0.0; 4];
         self.measured.lock().unwrap_or_else(|e| e.into_inner()).clear();
+        self.begun.store(false, Ordering::Relaxed);
         self.running.store(true, Ordering::Relaxed);
+    }
+
+    /// A frame of the step is being read.
+    fn reading(&self) {
+        self.begun.store(true, Ordering::Relaxed);
     }
 
     /// Frame `frame` has entered `stage`; frames overlap, so a stage never goes back.
     fn reached(&self, frame: usize, stage: Stage) {
+        self.reading();
         if let Some(at) = self.stages.lock().unwrap_or_else(|e| e.into_inner()).get_mut(frame) {
             self.close(at);
             *at = (at.0.max(stage), Some(std::time::Instant::now()));
@@ -190,7 +201,8 @@ impl Counter {
     fn read(&self) -> Progress {
         let done = self.done.load(Ordering::Relaxed);
         let stage = self.stages.lock().unwrap_or_else(|e| e.into_inner()).get(done as usize).map_or(Stage::Waiting, |at| at.0);
-        Progress { done, total: self.total.load(Ordering::Relaxed), running: self.running.load(Ordering::Relaxed), stage }
+        let running = self.running.load(Ordering::Relaxed);
+        Progress { done, total: self.total.load(Ordering::Relaxed), running, begun: running && self.begun.load(Ordering::Relaxed), stage }
     }
 }
 
@@ -377,6 +389,22 @@ impl Core {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_step_is_begun_from_its_first_frame_read_to_its_end() {
+        let counter = Counter::default();
+        counter.begin(3);
+        assert!(counter.read().running && !counter.read().begun, "a roll's setup is no frame");
+        counter.reading();
+        assert!(counter.read().begun);
+        counter.running.store(false, Ordering::Relaxed);
+        assert!(!counter.read().begun, "an ended step is begun no more");
+        // Twin: the next step starts unbegun, never on the last one's state.
+        counter.begin(2);
+        assert!(!counter.read().begun);
+        counter.reached(0, Stage::Decoding);
+        assert!(counter.read().begun, "an export's frame reaching a stage is read");
+    }
 
     #[test]
     fn a_measured_tile_is_shown_halved_in_blocks_on_the_srgb_curve() {

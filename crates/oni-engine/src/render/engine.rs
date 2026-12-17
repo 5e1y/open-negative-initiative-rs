@@ -49,11 +49,17 @@ impl Negative {
 
     /// The image `settings` show of the full frame, cut and turned, in its pixels: what a view's scale reasons on.
     pub fn shown(&self, settings: &PipelineSettings) -> (f64, f64) {
-        // Stage 0's cut on the full frame's own grid: the preview's, scaled up, is a few pixels off 1:1.
-        let whole = Rect::new(0, 0, self.full_width.round() as u32, self.full_height.round() as u32);
-        let cut = oni_pipeline::geometry::extent(&settings.geometry, whole, 1.0);
-        (f64::from(cut.w), f64::from(cut.h))
+        shown(self.full(), settings)
     }
+}
+
+/// The image `settings` show of a frame of `full` pixels, cut and turned: with `oni_decode::full_size`, a photo's
+/// shown size read from its header alone.
+pub fn shown(full: (f64, f64), settings: &PipelineSettings) -> (f64, f64) {
+    // Stage 0's cut on the full frame's own grid: the preview's, scaled up, is a few pixels off 1:1.
+    let whole = Rect::new(0, 0, full.0.round() as u32, full.1.round() as u32);
+    let cut = oni_pipeline::geometry::extent(&settings.geometry, whole, 1.0);
+    (f64::from(cut.w), f64::from(cut.h))
 }
 
 /// A wgpu device the whole app shares: the render graph, the display kernel and the window's canvas.

@@ -42,12 +42,12 @@ pub struct Ended {
     pub stopped: bool,
 }
 
-/// The roll measured off the interface thread until `stop`, each frame told to `landed` as it is read and the modes'
-/// readings counted to `laying`, done of total; a digital roll is no measure.
-pub fn measure(asked: Asked, stop: &AtomicBool, landed: impl FnMut(Landed), laying: &(dyn Fn(usize, usize) + Sync)) -> Ended {
+/// The roll measured off the interface thread until `stop`, each frame told to `reading` as its read begins and to
+/// `landed` as it is read, the modes' readings counted to `laying`, done of total; a digital roll is no measure.
+pub fn measure(asked: Asked, stop: &AtomicBool, reading: &dyn Fn(&str), landed: impl FnMut(Landed), laying: &(dyn Fn(usize, usize) + Sync)) -> Ended {
     match asked.film {
-        ConversionMode::Positive => slides(asked, stop, landed, laying),
-        _ => negatives(asked, stop, landed, laying),
+        ConversionMode::Positive => slides(asked, stop, reading, landed, laying),
+        _ => negatives(asked, stop, reading, landed, laying),
     }
 }
 
@@ -60,7 +60,7 @@ fn stops_of(paths: &[String]) -> impl Fn(&str) -> f32 {
     }
 }
 
-fn negatives(asked: Asked, stop: &AtomicBool, mut landed: impl FnMut(Landed), laying: &(dyn Fn(usize, usize) + Sync)) -> Ended {
+fn negatives(asked: Asked, stop: &AtomicBool, reading: &dyn Fn(&str), mut landed: impl FnMut(Landed), laying: &(dyn Fn(usize, usize) + Sync)) -> Ended {
     let Asked { frames: paths, film, window, mask, stock, modes, open } = asked;
     let stops = stops_of(&paths);
     let m = crate::measuring::measurer();
@@ -91,6 +91,7 @@ fn negatives(asked: Asked, stop: &AtomicBool, mut landed: impl FnMut(Landed), la
         if stop.load(Ordering::Relaxed) {
             break;
         }
+        reading(path);
         let (before, writable, start) = measured_from(path);
         if !writable {
             continue;
@@ -137,7 +138,7 @@ fn negatives(asked: Asked, stop: &AtomicBool, mut landed: impl FnMut(Landed), la
 
 /// A slide roll: every slide on the window, its gains at rest on the decode's white, its windows from the roll's black,
 /// the densest its scan still resolves, to the backlight; never a roll reference.
-fn slides(asked: Asked, stop: &AtomicBool, mut landed: impl FnMut(Landed), laying: &(dyn Fn(usize, usize) + Sync)) -> Ended {
+fn slides(asked: Asked, stop: &AtomicBool, reading: &dyn Fn(&str), mut landed: impl FnMut(Landed), laying: &(dyn Fn(usize, usize) + Sync)) -> Ended {
     let Asked { frames: paths, window, mask, modes, open, .. } = asked;
     let stops = stops_of(&paths);
     let m = crate::measuring::measurer();
@@ -151,6 +152,7 @@ fn slides(asked: Asked, stop: &AtomicBool, mut landed: impl FnMut(Landed), layin
         if stop.load(Ordering::Relaxed) {
             break;
         }
+        reading(path);
         let before = match &open {
             Some((p, live)) if p == path => Some(live.clone()),
             _ => sidecar::read(Path::new(path), mosaic(path)).ok().filter(|l| l.writable).map(|l| l.settings),

@@ -162,6 +162,13 @@ pub(crate) fn kept(path: &str) -> PipelineSettings {
     oni_settings::sidecar::read(file, oni_decode::decodes_via_mosaic(file)).map(|l| l.settings).unwrap_or_default()
 }
 
+/// The photo at `path` as its tile shows it, from its header and its sidecar alone.
+fn frame_size(path: &str) -> Option<Extent> {
+    let (w, h) = oni_decode::full_size(Path::new(path))?;
+    let (width, height) = render::shown((w as f64, h as f64), &kept(path));
+    Some(Extent { width, height })
+}
+
 fn name_of(path: &str) -> String {
     Path::new(path).file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned())
 }
@@ -252,6 +259,13 @@ impl Core {
         Ok(Picture::of(tile))
     }
 
+    /// Each photo's size as its tile shows it, cut and turned, in full-resolution pixels: read from its file's header and
+    /// its sidecar, no pixel decoded, so the strip lays true-aspect tiles before any lands; none for a file unread.
+    pub fn frame_sizes(&self) -> Vec<Option<Extent>> {
+        let photos = self.lock().photos.clone();
+        photos.iter().map(|p| frame_size(p)).collect()
+    }
+
     /// The stocks a roll of `film` is prepared on, under their brands.
     pub fn stocks(&self, film: Film) -> Vec<Brand> {
         let mode = film.mode();
@@ -327,6 +341,7 @@ impl Core {
         let ended = roll_measure::measure(
             asked,
             &counter.stop,
+            &|_| counter.reading(),
             |landed| {
                 if let Some(photo) = photos.iter().position(|p| p == landed.path) {
                     let voted = match landed.roll {
@@ -588,5 +603,32 @@ impl Core {
         drop(st);
         self.draw();
         photo
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A tile's size is its file's header turned and cut as its sidecar says, read without decoding.
+    #[test]
+    fn a_frame_s_size_is_its_header_s_turned_by_its_sidecar() {
+        let root = std::env::temp_dir().join(format!("oni-frame-size-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let (plain, turned) = (root.join("Plain.png"), root.join("Turned.png"));
+        for file in [&plain, &turned] {
+            image::RgbImage::new(6, 4).save(file).unwrap();
+        }
+        let mut s = PipelineSettings::default();
+        s.geometry.quarter_turns = 1;
+        oni_settings::sidecar::write(&s, &turned, Default::default()).unwrap();
+        let size = |p: &Path| frame_size(&p.to_string_lossy()).map(|e| (e.width, e.height));
+        assert_eq!(size(&plain), Some((6.0, 4.0)));
+        assert_eq!(size(&turned), Some((4.0, 6.0)));
+        // Twin: the header alone, the sidecar's turn left out, reads the turned photo on its side.
+        let header = oni_decode::full_size(&turned).map(|(w, h)| (w as f64, h as f64));
+        assert_ne!(header, size(&turned));
+        assert_eq!(size(&root.join("Missing.png")), None);
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

@@ -22992,5 +22992,33 @@
     "title": "Phone: the photo fitted whole in the stage a sheet leaves on any edge, its view set whole, where it lies told as it moves",
     "status": "done",
     "detail": "`Core::inset(edge, amount, settled)` takes the band a sheet or a docked panel lays over one of the surface's edges (`Edge`: left, top, right, bottom) and fits the photo whole in the stage left, on the same surface, its pinch, pan, double tap and pick read in that stage's own pixels. `Core::set_view(scale, cx, cy)` sets the view whole, the photo's point at the stage's centre as far as a pan reaches, on 100 % exactly, fitted at or below the fitted scale, so a hand's animation lays it frame by frame. The screen tells its watcher where the photo lies (`Watcher::displayed`, a `Displayed`: the photo's rectangle and the stage's in the surface's pixels, the scale and the fitted one, the full resolution) whenever a frame it lays moves it, and `Core::displayed` reads it at once. `Core::extent` gives the open photo's size at full resolution as cut and turned (`Negative::shown`, what the view's scale reasons on), so a picture drawn without the surface reaches 100 % too."
+  },
+  {
+    "id": 6211,
+    "type": "feature",
+    "title": "Phone: Compare's reference crossfades over the photo by a share",
+    "status": "done",
+    "detail": "`Core::compare(t)` takes how far Compare's reference, the photo before any edit, covers the photo, 0 to 1, in place of a switch, so a hand animates the crossfade frame by frame. The screen encodes the photo and the reference, both kept by the engine while their recipe and region hold (`Engine::resident`, `Engine::before`), and its blit mixes them on the screen's codes, as any fade the interface draws; at 1 the reference alone is encoded, at 0 the kept reference goes."
+  },
+  {
+    "id": 6212,
+    "type": "feature",
+    "title": "Phone: a surface's first frame told as it is laid",
+    "status": "done",
+    "detail": "`Watcher::presented(width, height)` is told once a surface just attached has its first frame laid on it, with its size, so what stood in for the photo while the surface changed (a rotation, a panel docked) gives way on the engine's frame, never before it."
+  },
+  {
+    "id": 6213,
+    "type": "feature",
+    "title": "Phone: a step is begun once its first frame is read",
+    "status": "done",
+    "detail": "`Progress::begun` says a Prepare or an export running has begun reading its first frame: before it the step reads what the whole roll needs (its frames' exposures, the reader) and counts nothing, and once it ends it is begun no more, so a screen never takes the last step's state for this one's. `roll_measure::measure` tells `reading` as each frame's read begins."
+  },
+  {
+    "id": 6214,
+    "type": "feature",
+    "title": "Phone: each photo's shown size read from its header",
+    "status": "done",
+    "detail": "`Core::frame_sizes()` gives each photo of the roll its size as its tile shows it, cut and turned, read from its file's header (`oni_decode::full_size`) and its sidecar's geometry (`render::shown`, which `Negative::shown` now reasons on too), no pixel decoded, so the strip lays true-aspect tiles before any lands."
   }
 ]

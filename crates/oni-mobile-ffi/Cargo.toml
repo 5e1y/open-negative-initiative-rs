@@ -30,3 +30,6 @@ pollster.workspace = true
 uniffi = "0.31"
 wgpu.workspace = true
 oni-hack = { version = "0.1", path = "../oni-hack" }
+
+[dev-dependencies]
+image = { version = "0.25", default-features = false, features = ["png"] }
