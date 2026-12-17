@@ -22796,5 +22796,19 @@
     "title": "The phone's editor: one roll, its Prepare and its photos over the engine, for Kotlin",
     "status": "done",
     "detail": "New crate `oni-mobile-ffi` (UniFFI, cdylib): a roll opened from a folder (no library, no project), its photos listed as the desktop lists them; Prepare as the studio runs it (`roll_measure::measure` then `land_roll` with the folder's roll marker), on a colour or black and white negative, its stock and a photo taken as the flat-field, inside a measuring window; the film base picked or skipped as the editor does; a photo opened with its automatic modes laid (`Opening`), the Roll and Colour tabs' sliders, choices, switches and automatic keys laid from `oni_params` (the drawn plots, More Colour Settings, Details and De-dust left to the desktop), each edit a command of the one `EditorStore`, undo and redo included; the photo rendered at a side the phone asks, Compare on `compare::reference`; rotation and mirror; export to the roll's `exports` folder in sRGB, JPEG or 16-bit TIFF. Sidecars are the desktop's, so a roll edited on the phone opens on the Mac as it was left. `arboard` is left out on Android, whose pasteboard is the app's. `examples/smoke.rs` drives the whole flow on a folder of RAWs on the host (lavapipe): open, Prepare, skip the base, panel, render, an edit, Compare, a tile, an export.\n\nOwner's request: a mobile ONI, the engine behind an ultra simple interface, Android first."
+  },
+  {
+    "id": 6183,
+    "type": "fix",
+    "title": "Android writes its sidecars: the atomic write's lock taken with flock",
+    "status": "done",
+    "detail": "Rust's `File::try_lock` is unsupported on Android, so every atomic write refused (`Unwritable`): no sidecar, flat-field or roll marker was written, a roll prepared on the phone asked to be prepared again and a photo opened on its plain inversion. `oni_settings::atomic` takes the lock through `flock(LOCK_EX | LOCK_NB)` on Android, std's lock elsewhere."
+  },
+  {
+    "id": 6184,
+    "type": "feature",
+    "title": "The phone draws the photo straight on its screen, as the studio's canvas does",
+    "status": "done",
+    "detail": "`oni-mobile-ffi::screen`: the open photo rendered on its own thread from a latest-value slot (`latest::Latest`), the region the view shows at the screen's scale (`Engine::resident`), encoded by the display kernel and laid on the window's surface by a blit, no pixel read back; pinch, pan and a double tap at 100 % move the engine's `Viewport`, rendered coarse under the hand and sharp as it lifts; the full resolution decoded behind once the view reads past the preview; Compare through `Engine::before`; one cache of three negatives shared by the editor and the screen; the open photo's neighbours decoded ahead into the disk cache and the kernels compiled at start. Kotlin's `Native.window` hands the surface's native window over JNI."
   }
 ]

@@ -20,10 +20,12 @@ oni-core = { path = "../oni-core" }
 oni-decode.workspace = true
 oni-engine = { path = "../oni-engine" }
 oni-export = { path = "../oni-export" }
+oni-graph = { path = "../oni-graph" }
 oni-i18n = { path = "../oni-i18n" }
 oni-library = { path = "../oni-library" }
 oni-measure = { path = "../oni-measure" }
 oni-params = { path = "../oni-params" }
 oni-settings.workspace = true
 uniffi = "0.31"
+wgpu.workspace = true
 oni-hack = { version = "0.1", path = "../oni-hack" }

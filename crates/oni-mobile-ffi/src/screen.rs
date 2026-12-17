@@ -1,0 +1,725 @@
+//! The photo drawn straight on the phone's screen, as the desktop's canvas draws it: the region the view shows rendered
+//! at the screen's scale, encoded on the GPU and laid on the window's own surface, no pixel read back. One render
+//! thread takes the latest view asked, so a finger never waits behind a render it has moved past.
+
+use crate::{Core, Done, Negatives, failed};
+use oni_engine::display::{self, Params, Screen};
+use oni_engine::latest::{Latest, Taken};
+use oni_engine::render::{self, Device, Reading, Shared, View};
+use oni_engine::viewport::{self, Viewport};
+use oni_graph::Source;
+use oni_settings::PipelineSettings;
+use std::ffi::c_void;
+use std::path::Path;
+use std::ptr::NonNull;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Arc, Mutex};
+
+/// The window's ground, ONI's canvas grey, as the sRGB code each channel holds.
+const GROUND: f64 = 13.0 / 255.0;
+
+/// What the screen is asked to show.
+#[derive(Clone)]
+struct Job {
+    photo: u32,
+    path: String,
+    settings: PipelineSettings,
+    /// Compare's reference, shown in the photo's place while a finger holds it.
+    before: Option<PipelineSettings>,
+    viewport: Viewport,
+    size: (f64, f64),
+    coarse: bool,
+}
+
+/// What the screen shows of the photo: its view, the screen's size and the image's displayed size in full pixels.
+#[derive(Clone, Copy, Default)]
+struct Look {
+    viewport: Viewport,
+    size: (f64, f64),
+    full: (f64, f64),
+    comparing: bool,
+}
+
+/// Told when a photo's first frame lands, so the screen lifts what stood in for it.
+#[uniffi::export(callback_interface)]
+pub trait Watcher: Send + Sync {
+    fn landed(&self, photo: u32);
+}
+
+/// The window's surface and the reference to the window it holds, dropped after the surface.
+struct Canvas {
+    surface: wgpu::Surface<'static>,
+    config: wgpu::SurfaceConfiguration,
+    /// The surface encodes sRGB itself, so the blit hands it linear light.
+    srgb: bool,
+    _window: Window,
+}
+
+/// A native window's reference, released as it drops.
+struct Window(NonNull<c_void>);
+
+// SAFETY: a window reference may be released from any thread; only the render thread draws through it.
+unsafe impl Send for Window {}
+
+impl Drop for Window {
+    fn drop(&mut self) {
+        #[cfg(target_os = "android")]
+        // SAFETY: the reference `Native.window` took.
+        unsafe {
+            ANativeWindow_release(self.0.as_ptr());
+        }
+    }
+}
+
+/// Lays an encoded picture on the surface at its place, filtered, the rest on the ground.
+struct Blit {
+    pipeline: wgpu::RenderPipeline,
+    layout: wgpu::BindGroupLayout,
+    sampler: wgpu::Sampler,
+    format: wgpu::TextureFormat,
+}
+
+const BLIT: &str = r#"
+struct Laid { dst: vec4<f32>, flags: vec4<f32> }
+@group(0) @binding(0) var<uniform> laid: Laid;
+@group(0) @binding(1) var picture: texture_2d<f32>;
+@group(0) @binding(2) var smooth: sampler;
+struct Out { @builtin(position) at: vec4<f32>, @location(0) uv: vec2<f32> }
+@vertex fn vs(@builtin(vertex_index) i: u32) -> Out {
+    let c = vec2<f32>(f32(i & 1u), f32(i >> 1u));
+    var o: Out;
+    o.at = vec4<f32>(mix(laid.dst.x, laid.dst.z, c.x), mix(laid.dst.y, laid.dst.w, c.y), 0.0, 1.0);
+    o.uv = c;
+    return o;
+}
+fn linear(c: vec3<f32>) -> vec3<f32> {
+    return select(pow((c + 0.055) / 1.055, vec3<f32>(2.4)), c / 12.92, c <= vec3<f32>(0.04045));
+}
+@fragment fn fs(i: Out) -> @location(0) vec4<f32> {
+    let c = textureSample(picture, smooth, i.uv).rgb;
+    return vec4<f32>(select(c, linear(c), laid.flags.x > 0.5), 1.0);
+}
+"#;
+
+impl Blit {
+    fn new(device: &wgpu::Device, format: wgpu::TextureFormat) -> Blit {
+        let entry = |binding, ty| wgpu::BindGroupLayoutEntry {
+            binding,
+            visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
+            ty,
+            count: None,
+        };
+        let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("blit"),
+            entries: &[
+                entry(
+                    0,
+                    wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                ),
+                entry(
+                    1,
+                    wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                ),
+                entry(
+                    2,
+                    wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                ),
+            ],
+        });
+        let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("blit"),
+            bind_group_layouts: &[Some(&layout)],
+            immediate_size: 0,
+        });
+        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("blit"),
+            source: wgpu::ShaderSource::Wgsl(BLIT.into()),
+        });
+        let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("blit"),
+            layout: Some(&pipeline_layout),
+            vertex: wgpu::VertexState {
+                module: &module,
+                entry_point: Some("vs"),
+                compilation_options: Default::default(),
+                buffers: &[],
+            },
+            fragment: Some(wgpu::FragmentState {
+                module: &module,
+                entry_point: Some("fs"),
+                compilation_options: Default::default(),
+                targets: &[Some(wgpu::ColorTargetState {
+                    format,
+                    blend: None,
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+            }),
+            primitive: wgpu::PrimitiveState {
+                topology: wgpu::PrimitiveTopology::TriangleStrip,
+                ..Default::default()
+            },
+            depth_stencil: None,
+            multisample: wgpu::MultisampleState::default(),
+            multiview_mask: None,
+            cache: None,
+        });
+        let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
+            ..Default::default()
+        });
+        Blit {
+            pipeline,
+            layout,
+            sampler,
+            format,
+        }
+    }
+}
+
+/// The open photo's full resolution, by its path and reading, once a view reads past its preview.
+type Whole = Arc<Mutex<Option<(String, Reading, Source)>>>;
+
+/// The render thread's own: the GPU, the engine, the kernels and what it keeps between frames.
+struct Painter {
+    device: wgpu::Device,
+    queue: wgpu::Queue,
+    engine: Shared,
+    negatives: Negatives,
+    display: display::Gpu,
+    blit: Option<Blit>,
+    target: Option<((u32, u32), wgpu::Texture)>,
+    whole: Whole,
+    canvas: Arc<Mutex<Option<Canvas>>>,
+    look: Arc<Mutex<Look>>,
+    asked: Arc<Latest<Job>>,
+}
+
+/// The screen: the window's canvas, the view the finger lays, and the render thread's slot.
+pub(crate) struct Screens {
+    canvas: Arc<Mutex<Option<Canvas>>>,
+    look: Arc<Mutex<Look>>,
+    asked: Arc<Latest<Job>>,
+    /// The last job asked, which a gesture asks again on its new view.
+    last: Mutex<Option<Job>>,
+    /// The photo whose first frame the watcher waits for, plus one; none at zero.
+    awaited: Arc<AtomicU32>,
+    watcher: Arc<Mutex<Option<Box<dyn Watcher>>>>,
+    instance: wgpu::Instance,
+    adapter: wgpu::Adapter,
+    device: wgpu::Device,
+}
+
+impl Screens {
+    pub fn new(gpu: &Device, engine: Shared, negatives: Negatives) -> Screens {
+        let (canvas, look, asked): (
+            Arc<Mutex<Option<Canvas>>>,
+            Arc<Mutex<Look>>,
+            Arc<Latest<Job>>,
+        ) = Default::default();
+        let (awaited, watcher): (Arc<AtomicU32>, Arc<Mutex<Option<Box<dyn Watcher>>>>) =
+            Default::default();
+        let mut painter = Painter {
+            device: gpu.device.clone(),
+            queue: gpu.queue.clone(),
+            engine,
+            negatives,
+            display: display::Gpu::new(&gpu.device),
+            blit: None,
+            target: None,
+            whole: Arc::default(),
+            canvas: canvas.clone(),
+            look: look.clone(),
+            asked: asked.clone(),
+        };
+        let (waits, told) = (awaited.clone(), watcher.clone());
+        let _ = std::thread::Builder::new()
+            .name("screen".into())
+            .spawn(move || {
+                loop {
+                    let Taken::Value(job) = painter.asked.take(None) else {
+                        continue;
+                    };
+                    match painter.paint(&job) {
+                        Ok(true)
+                            if waits
+                                .compare_exchange(
+                                    job.photo + 1,
+                                    0,
+                                    Ordering::AcqRel,
+                                    Ordering::Relaxed,
+                                )
+                                .is_ok() =>
+                        {
+                            if let Some(w) = told.lock().ok().as_ref().and_then(|w| w.as_ref()) {
+                                w.landed(job.photo);
+                            }
+                        }
+                        Ok(_) => {}
+                        // A photo that cannot render is not waited for: the screen shows its ground and the strip goes on.
+                        Err(e) => {
+                            oni_engine::timing::line(&format!("screen: {e}"));
+                            if waits
+                                .compare_exchange(
+                                    job.photo + 1,
+                                    0,
+                                    Ordering::AcqRel,
+                                    Ordering::Relaxed,
+                                )
+                                .is_ok()
+                                && let Some(w) = told.lock().ok().as_ref().and_then(|w| w.as_ref())
+                            {
+                                w.landed(job.photo);
+                            }
+                        }
+                    }
+                }
+            });
+        Screens {
+            canvas,
+            look,
+            asked,
+            last: Mutex::default(),
+            awaited,
+            watcher,
+            instance: gpu.instance.clone(),
+            adapter: gpu.adapter.clone(),
+            device: gpu.device.clone(),
+        }
+    }
+
+    fn ask(&self, job: Job) {
+        if let Ok(mut last) = self.last.lock() {
+            *last = Some(job.clone());
+        }
+        self.asked.put(job);
+    }
+
+    /// The last job asked again on the view as it now stands.
+    fn again(&self, coarse: bool) {
+        let look = self.look();
+        let Some(job) = self.last.lock().ok().and_then(|l| l.clone()) else {
+            return;
+        };
+        let before = if look.comparing {
+            job.before
+                .or_else(|| Some(oni_core::compare::reference(&job.settings)))
+        } else {
+            None
+        };
+        self.ask(Job {
+            viewport: look.viewport,
+            size: look.size,
+            coarse,
+            before,
+            ..job
+        });
+    }
+
+    fn look(&self) -> Look {
+        self.look.lock().map(|l| *l).unwrap_or_default()
+    }
+
+    fn view(&self, change: impl FnOnce(&mut Look)) {
+        if let Ok(mut look) = self.look.lock() {
+            change(&mut look);
+        }
+    }
+}
+
+impl Painter {
+    fn whole(&self, path: &str, reading: &Reading) -> Option<Source> {
+        self.whole
+            .lock()
+            .ok()?
+            .as_ref()
+            .filter(|(p, r, _)| p == path && r == reading)
+            .map(|(.., s)| s.clone())
+    }
+
+    /// The full resolution decoded off this thread, then the view asked again sharp unless a newer one waits.
+    fn build_whole(&self, job: &Job) {
+        let reading = Reading::of(&job.settings);
+        let (whole, engine, asked, job) = (
+            self.whole.clone(),
+            self.engine.clone(),
+            self.asked.clone(),
+            job.clone(),
+        );
+        let _ = std::thread::Builder::new()
+            .name("whole".into())
+            .spawn(move || {
+                let Ok(decoded) = render::decode_full(Path::new(&job.path), reading.clone()) else {
+                    return;
+                };
+                let Ok(full) = engine.lock().and_then(|mut e| e.full(decoded)) else {
+                    return;
+                };
+                if let Ok(mut w) = whole.lock() {
+                    *w = Some((job.path.clone(), reading, full));
+                }
+                if !asked.waiting() {
+                    asked.put(Job {
+                        coarse: false,
+                        ..job
+                    });
+                }
+            });
+    }
+
+    /// The job rendered and laid on the window; whether it reached the screen.
+    fn paint(&mut self, job: &Job) -> Result<bool, String> {
+        if self.canvas.lock().map_err(|e| e.to_string())?.is_none() {
+            return Ok(false);
+        }
+        let reading = Reading::of(&job.settings);
+        let negative = self
+            .negatives
+            .of(&self.engine, &job.path, reading.clone())?;
+        let whole = self.whole(&job.path, &reading);
+        let view = View {
+            viewport: job.viewport,
+            size: job.size,
+            full: whole.clone(),
+            coarse: job.coarse,
+        };
+        let (source, placed) = {
+            let mut engine = self.engine.lock()?;
+            let (after, placed) = engine.resident(&negative, &job.settings, Some(&view))?;
+            let before = engine.before(&negative, job.before.as_ref(), Some(&view))?;
+            (before.unwrap_or(after), placed)
+        };
+        let e = source.extent();
+        let texture = match &self.target {
+            Some((size, t)) if *size == (e.w, e.h) => t.clone(),
+            _ => {
+                let t = display::Gpu::target(&self.device, e.w, e.h);
+                self.target = Some(((e.w, e.h), t.clone()));
+                t
+            }
+        };
+        let picture = source.view().ok_or("a resident render is one texture")?;
+        self.display.run(
+            &self.device,
+            &self.queue,
+            picture,
+            &Params::new(Screen::Srgb, e.w, e.h, 0),
+            &texture,
+        );
+        let laid = placed.map_or((0.0, 0.0, job.size.0, job.size.1), |p| {
+            (p.x, p.y, p.width, p.height)
+        });
+        let shown = self.present(&texture, laid, job.size)?;
+        if let Some(p) = placed {
+            if let Ok(mut look) = self.look.lock() {
+                look.full = p.full;
+            }
+            let preview = f64::from(negative.size().0) / negative.full_width.max(1.0);
+            let scale = job.viewport.effective_scale(p.full, job.size);
+            if !job.coarse
+                && whole.is_none()
+                && viewport::enlarged(scale, preview, p.at_full_resolution)
+            {
+                self.build_whole(job);
+            }
+        }
+        Ok(shown)
+    }
+
+    /// `texture` laid at `x`, `y`, `w`, `h` of a screen of `size` drawable pixels, then shown; whether it was.
+    fn present(
+        &mut self,
+        texture: &wgpu::Texture,
+        (x, y, w, h): (f64, f64, f64, f64),
+        size: (f64, f64),
+    ) -> Result<bool, String> {
+        let held = self.canvas.lock().map_err(|e| e.to_string())?;
+        let Some(c) = held.as_ref() else {
+            return Ok(false);
+        };
+        if self
+            .blit
+            .as_ref()
+            .is_none_or(|b| b.format != c.config.format)
+        {
+            self.blit = Some(Blit::new(&self.device, c.config.format));
+        }
+        let blit = self.blit.as_ref().ok_or("no blit")?;
+        let frame = match c.surface.get_current_texture() {
+            wgpu::CurrentSurfaceTexture::Success(f)
+            | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
+            wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
+                c.surface.configure(&self.device, &c.config);
+                return Ok(false);
+            }
+            _ => return Ok(false),
+        };
+        let (sw, sh) = (size.0.max(1.0), size.1.max(1.0));
+        let laid: [f32; 8] = [
+            (x / sw * 2.0 - 1.0) as f32,
+            (1.0 - y / sh * 2.0) as f32,
+            ((x + w) / sw * 2.0 - 1.0) as f32,
+            (1.0 - (y + h) / sh * 2.0) as f32,
+            if c.srgb { 1.0 } else { 0.0 },
+            0.0,
+            0.0,
+            0.0,
+        ];
+        use wgpu::util::DeviceExt;
+        let bytes: Vec<u8> = laid.iter().flat_map(|v| v.to_ne_bytes()).collect();
+        let block = self
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("blit"),
+                contents: &bytes,
+                usage: wgpu::BufferUsages::UNIFORM,
+            });
+        let picture = texture.create_view(&Default::default());
+        let group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("blit"),
+            layout: &blit.layout,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: block.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::TextureView(&picture),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: wgpu::BindingResource::Sampler(&blit.sampler),
+                },
+            ],
+        });
+        let target = frame.texture.create_view(&Default::default());
+        let ground = if c.srgb {
+            ((GROUND + 0.055) / 1.055).powf(2.4)
+        } else {
+            GROUND
+        };
+        let mut encoder = self.device.create_command_encoder(&Default::default());
+        {
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("blit"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: &target,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(wgpu::Color {
+                            r: ground,
+                            g: ground,
+                            b: ground,
+                            a: 1.0,
+                        }),
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                depth_stencil_attachment: None,
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+            pass.set_pipeline(&blit.pipeline);
+            pass.set_bind_group(0, &group, &[]);
+            pass.draw(0..4, 0..1);
+        }
+        self.queue.submit([encoder.finish()]);
+        self.queue.present(frame);
+        Ok(true)
+    }
+}
+
+#[cfg(target_os = "android")]
+unsafe extern "C" {
+    fn ANativeWindow_fromSurface(env: *mut c_void, surface: *mut c_void) -> *mut c_void;
+    fn ANativeWindow_release(window: *mut c_void);
+}
+
+/// The native window behind a Java `Surface`, one reference taken that `attach` hands to the canvas.
+#[cfg(target_os = "android")]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_fr_courtillon_onimobile_roll_Native_window(
+    env: *mut c_void,
+    _class: *mut c_void,
+    surface: *mut c_void,
+) -> i64 {
+    // SAFETY: called by the JVM with its own environment and a live Surface.
+    unsafe { ANativeWindow_fromSurface(env, surface) as i64 }
+}
+
+#[uniffi::export]
+impl Core {
+    /// Draws from now on `window`, a reference from `Native.window` the screen keeps, `width` by `height` pixels.
+    pub fn attach(&self, window: u64, width: u32, height: u32) -> Done<()> {
+        let window =
+            Window(NonNull::new(window as *mut c_void).ok_or_else(|| failed("No window."))?);
+        let s = &self.screens;
+        let handle = wgpu::rwh::RawWindowHandle::AndroidNdk(
+            wgpu::rwh::AndroidNdkWindowHandle::new(window.0),
+        );
+        let display = wgpu::rwh::RawDisplayHandle::Android(wgpu::rwh::AndroidDisplayHandle::new());
+        // SAFETY: the window stays valid while the canvas holds its reference, dropped after the surface.
+        let surface = unsafe {
+            s.instance
+                .create_surface_unsafe(wgpu::SurfaceTargetUnsafe::RawHandle {
+                    raw_display_handle: Some(display),
+                    raw_window_handle: handle,
+                })
+        }
+        .map_err(|e| failed(e.to_string()))?;
+        let mut config = surface
+            .get_default_config(&s.adapter, width.max(1), height.max(1))
+            .ok_or_else(|| failed("The screen cannot be drawn on."))?;
+        if let Some(plain) = surface
+            .get_capabilities(&s.adapter)
+            .formats
+            .iter()
+            .find(|f| !f.is_srgb())
+        {
+            config.format = *plain;
+        }
+        config.present_mode = wgpu::PresentMode::Fifo;
+        config.desired_maximum_frame_latency = 1;
+        surface.configure(&s.device, &config);
+        let srgb = config.format.is_srgb();
+        *s.canvas.lock().map_err(|e| failed(e.to_string()))? = Some(Canvas {
+            surface,
+            config,
+            srgb,
+            _window: window,
+        });
+        s.view(|look| {
+            look.size = (f64::from(width), f64::from(height));
+            look.viewport.clamp(look.full, look.size);
+        });
+        s.again(false);
+        Ok(())
+    }
+
+    /// The window let go, before its surface is destroyed.
+    pub fn detach(&self) {
+        if let Ok(mut c) = self.screens.canvas.lock() {
+            *c = None;
+        }
+    }
+
+    /// Told each time a photo's first frame lands.
+    pub fn watch(&self, watcher: Box<dyn Watcher>) {
+        if let Ok(mut w) = self.screens.watcher.lock() {
+            *w = Some(watcher);
+        }
+    }
+
+    /// A pinch of `zoom` about `x`, `y` and a drag of `dx`, `dy`, in screen pixels, rendered lighter until `settle`;
+    /// never smaller than fitted.
+    pub fn gesture(&self, zoom: f64, x: f64, y: f64, dx: f64, dy: f64) {
+        self.screens.view(|look| {
+            let (full, size) = (look.full, look.size);
+            if full.0 <= 0.0 {
+                return;
+            }
+            if (zoom - 1.0).abs() > 1e-4 {
+                look.viewport.zoom_by(zoom, (x, y), full, size);
+            }
+            if look.viewport.effective_scale(full, size)
+                <= Viewport::default().effective_scale(full, size)
+            {
+                look.viewport.fit();
+            }
+            look.viewport.pan((dx, dy), full, size);
+        });
+        self.screens.again(true);
+    }
+
+    /// The finger lifted: the view rendered sharp.
+    pub fn settle(&self) {
+        self.screens.again(false);
+    }
+
+    /// A double tap: from fitted to 100 % about the tap, else fitted again.
+    pub fn toggle_zoom(&self, x: f64, y: f64) {
+        self.screens.view(|look| {
+            let (full, size) = (look.full, look.size);
+            if look.viewport.is_fitted() && full.0 > 0.0 {
+                let fit = look.viewport.effective_scale(full, size);
+                look.viewport.zoom_by(1.0 / fit, (x, y), full, size);
+            } else {
+                look.viewport.fit();
+            }
+        });
+        self.screens.again(false);
+    }
+
+    /// While a finger holds the photo, its reference before any edit in its place.
+    pub fn compare(&self, on: bool) {
+        self.screens.view(|look| look.comparing = on);
+        self.screens.again(false);
+    }
+
+    /// Where the screen point `x`, `y` lies on the photo shown, in fractions from its top left; none off the photo.
+    pub fn on_photo(&self, x: f64, y: f64) -> Option<Vec<f64>> {
+        let look = self.screens.look();
+        if look.full.0 <= 0.0 {
+            return None;
+        }
+        let scale = look.viewport.effective_scale(look.full, look.size);
+        let (w, h) = (look.full.0 * scale, look.full.1 * scale);
+        let (cx, cy) = Viewport::centre(look.size, look.viewport.offset);
+        let (fx, fy) = ((x - (cx - w / 2.0)) / w, (y - (cy - h / 2.0)) / h);
+        ((0.0..=1.0).contains(&fx) && (0.0..=1.0).contains(&fy)).then(|| vec![fx, fy])
+    }
+}
+
+impl Core {
+    /// The open photo asked of the screen as its settings now stand.
+    pub(crate) fn draw(&self) {
+        let (photo, path, settings) = {
+            let st = self.lock();
+            let Some(i) = st.open else { return };
+            let Ok(path) = st.path() else { return };
+            (i as u32, path, st.settings().clone())
+        };
+        let look = self.screens.look();
+        let before = look
+            .comparing
+            .then(|| oni_core::compare::reference(&settings));
+        self.screens.ask(Job {
+            photo,
+            path,
+            settings,
+            before,
+            viewport: look.viewport,
+            size: look.size,
+            coarse: false,
+        });
+    }
+
+    /// Another photo opened: fitted, its first frame awaited, its neighbours decoded ahead into the disk cache.
+    pub(crate) fn opened(&self, index: u32, neighbours: Vec<String>) {
+        self.screens.view(|look| {
+            look.viewport.fit();
+            look.full = (0.0, 0.0);
+            look.comparing = false;
+        });
+        self.screens.awaited.store(index + 1, Ordering::Release);
+        self.draw();
+        let _ = std::thread::Builder::new()
+            .name("ahead".into())
+            .spawn(move || {
+                for path in neighbours {
+                    render::keep(Path::new(&path), &Reading::of(&crate::roll::kept(&path)));
+                }
+            });
+    }
+}

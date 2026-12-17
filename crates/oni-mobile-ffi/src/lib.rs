@@ -5,9 +5,11 @@ uniffi::setup_scaffolding!();
 
 mod panel;
 mod roll;
+mod screen;
 
 pub use panel::{Block, Control, Entry, Key};
 pub use roll::{Brand, Film, Photo, Roll, Stock, Window};
+pub use screen::Watcher;
 
 use oni_core::EditorStore;
 use oni_core::store::Archive;
@@ -35,7 +37,9 @@ impl std::fmt::Display for OniError {
 impl std::error::Error for OniError {}
 
 pub(crate) fn failed(reason: impl Into<String>) -> OniError {
-    OniError::Failed { reason: reason.into() }
+    OniError::Failed {
+        reason: reason.into(),
+    }
 }
 
 pub(crate) type Done<T> = Result<T, OniError>;
@@ -50,7 +54,11 @@ pub struct Picture {
 
 impl Picture {
     fn of((rgba, width, height): (Vec<u8>, usize, usize)) -> Picture {
-        Picture { width: width as u32, height: height as u32, rgba }
+        Picture {
+            width: width as u32,
+            height: height as u32,
+            rgba,
+        }
     }
 }
 
@@ -79,7 +87,11 @@ impl Counter {
     }
 
     fn read(&self) -> Progress {
-        Progress { done: self.done.load(Ordering::Relaxed), total: self.total.load(Ordering::Relaxed), running: self.running.load(Ordering::Relaxed) }
+        Progress {
+            done: self.done.load(Ordering::Relaxed),
+            total: self.total.load(Ordering::Relaxed),
+            running: self.running.load(Ordering::Relaxed),
+        }
     }
 }
 
@@ -90,15 +102,16 @@ pub(crate) struct State {
     pub folder: Option<PathBuf>,
     pub photos: Vec<String>,
     pub open: Option<usize>,
-    /// The open photo's decode, kept while its reading holds.
-    pub negative: Option<(String, Reading, Arc<Negative>)>,
+    pub negatives: Negatives,
     /// The flat-field the next Prepare reads through, and the photo it was taken from.
     pub flat: Option<(usize, FlatField)>,
 }
 
 impl State {
     pub fn path(&self) -> Done<String> {
-        self.open.and_then(|i| self.photos.get(i).cloned()).ok_or_else(|| failed("No photo is open."))
+        self.open
+            .and_then(|i| self.photos.get(i).cloned())
+            .ok_or_else(|| failed("No photo is open."))
     }
 
     pub fn settings(&self) -> &PipelineSettings {
@@ -108,17 +121,44 @@ impl State {
     /// The open photo decoded as its settings read it, decoded again only once its reading moves.
     pub fn negative(&mut self) -> Done<Arc<Negative>> {
         let path = self.path()?;
-        let reading = Reading::of(self.settings());
-        if let Some((p, r, n)) = &self.negative
-            && *p == path
-            && *r == reading
-        {
-            return Ok(n.clone());
+        self.negatives
+            .of(&self.engine, &path, Reading::of(self.settings()))
+            .map_err(failed)
+    }
+}
+
+/// The photos decoded and laid on the GPU, the last used first, which the editor and the screen share: walking back to
+/// a photo left decodes nothing, and no photo is decoded twice.
+#[derive(Clone, Default)]
+pub(crate) struct Negatives(Arc<Mutex<Vec<(String, Reading, Arc<Negative>)>>>);
+
+/// About 50 MB each at the editor's size.
+const KEPT: usize = 3;
+
+impl Negatives {
+    /// `path` as `reading` reads it, decoded once; a caller asking while another decodes it waits for that decode.
+    pub fn of(
+        &self,
+        engine: &Shared,
+        path: &str,
+        reading: Reading,
+    ) -> Result<Arc<Negative>, String> {
+        let mut open = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(i) = open.iter().position(|(p, r, _)| p == path && *r == reading) {
+            let kept = open.remove(i);
+            let negative = kept.2.clone();
+            open.insert(0, kept);
+            return Ok(negative);
         }
-        let decoded = render::decode(Path::new(&path), reading.clone()).map_err(failed)?;
-        let negative = Arc::new(self.engine.prepare(decoded).map_err(failed)?);
-        self.negative = Some((path, reading, negative.clone()));
+        let decoded = render::decode(Path::new(path), reading.clone())?;
+        let negative = Arc::new(engine.prepare(decoded)?);
+        open.insert(0, (path.to_string(), reading, negative.clone()));
+        open.truncate(KEPT);
         Ok(negative)
+    }
+
+    pub fn clear(&self) {
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).clear();
     }
 }
 
@@ -130,6 +170,7 @@ pub struct Core {
     previews: Arc<Mutex<Previews>>,
     support: PathBuf,
     counter: Counter,
+    screens: screen::Screens,
 }
 
 #[uniffi::export]
@@ -147,16 +188,43 @@ impl Core {
         }
         oni_engine::migration::support(&support);
         oni_decode::cache::keep_in(caches.join("Decodes"), 1 << 30);
-        oni_engine::measuring::set_folders(&support, Some(oni_engine::patches::instance(&caches, &support)));
+        oni_engine::measuring::set_folders(
+            &support,
+            Some(oni_engine::patches::instance(&caches, &support)),
+        );
         let preferences = oni_engine::preferences::Preferences::load(&support);
         preferences.auto_modes().make_current();
-        oni_i18n::set(oni_engine::language::resolved(oni_i18n::Language::from_key(&language)));
+        oni_i18n::set(oni_engine::language::resolved(
+            oni_i18n::Language::from_key(&language),
+        ));
         let device = Device::open()?;
         let engine = Engine::shared(&device);
         let apart = engine.apart().map_err(failed)?;
+        // Every kernel compiled ahead of the first photo, one variant at a time behind the renders.
+        let warm = engine.clone();
+        let _ = std::thread::Builder::new()
+            .name("prewarm".into())
+            .spawn(move || warm.prewarm());
+        let negatives = Negatives::default();
+        let screens = screen::Screens::new(&device, engine.clone(), negatives.clone());
         let store = EditorStore::new(Archive::new(Vec::new(), oni_decode::decodes_via_mosaic));
-        let state = State { engine, store, folder: None, photos: Vec::new(), open: None, negative: None, flat: None };
-        Ok(Arc::new(Core { state: Mutex::new(state), apart, previews: Arc::new(Mutex::new(Previews::default())), support, counter: Counter::default() }))
+        let state = State {
+            engine,
+            store,
+            folder: None,
+            photos: Vec::new(),
+            open: None,
+            negatives,
+            flat: None,
+        };
+        Ok(Arc::new(Core {
+            state: Mutex::new(state),
+            apart,
+            previews: Arc::new(Mutex::new(Previews::default())),
+            support,
+            counter: Counter::default(),
+            screens,
+        }))
     }
 
     /// How far Prepare or an export has gone.

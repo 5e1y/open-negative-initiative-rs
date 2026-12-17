@@ -4616,6 +4616,7 @@ dependencies = [
  "oni-decode",
  "oni-engine",
  "oni-export",
+ "oni-graph",
  "oni-hack",
  "oni-i18n",
  "oni-library",
@@ -4623,6 +4624,7 @@ dependencies = [
  "oni-params",
  "oni-settings",
  "uniffi",
+ "wgpu",
 ]
 
 [[package]]
