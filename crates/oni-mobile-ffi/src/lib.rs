@@ -8,8 +8,8 @@ mod roll;
 mod screen;
 
 pub use panel::{Block, Control, Entry, Key};
-pub use roll::{Brand, Exported, Film, Photo, Roll, Stock, Window};
-pub use screen::Watcher;
+pub use roll::{Brand, Exported, Extent, Film, Photo, Roll, Stock, Window};
+pub use screen::{Bounds, Edge, Shown, Watcher};
 
 use oni_core::EditorStore;
 use oni_core::store::Archive;

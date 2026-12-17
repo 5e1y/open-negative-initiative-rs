@@ -103,6 +103,13 @@ pub struct Window {
     pub height: f64,
 }
 
+/// A photo's size, in pixels.
+#[derive(uniffi::Record, Clone, Copy, Debug, PartialEq)]
+pub struct Extent {
+    pub width: f64,
+    pub height: f64,
+}
+
 /// The open photo as the screen lays its keys.
 #[derive(uniffi::Record)]
 pub struct Photo {
@@ -446,6 +453,13 @@ impl Core {
             st.engine.lock().map_err(|_| failed(tr("the render engine failed earlier")))?.render(&negative, &s, Some(side as usize)).map_err(failed)?;
         let (w, h) = (linear.width, linear.height);
         Ok(Picture::of((render::encoded(&linear, &Params::new(Screen::Srgb, w as u32, h as u32, 0), 1), w, h)))
+    }
+
+    /// The open photo's size in full-resolution pixels, cut and turned as shown: a picture's zoom reaches 100 % at it.
+    pub fn extent(&self) -> Done<Extent> {
+        let mut st = self.lock();
+        let (width, height) = st.negative()?.shown(st.settings());
+        Ok(Extent { width, height })
     }
 
     /// The open photo turned by `quarters` quarter turns clockwise, its frame with it.

@@ -68,10 +68,7 @@ impl Engine {
             return Ok((self.proof.laid(&mut self.graph, image, settings)?, None, None));
         };
         let ratio = negative.size().0 as f64 / negative.full_width;
-        // Stage 0's cut on the full frame's own grid: the preview's, scaled up, is a few pixels off 1:1.
-        let whole = Rect::new(0, 0, negative.full_width.round() as u32, negative.full_height.round() as u32);
-        let cut = oni_pipeline::geometry::extent(&settings.geometry, whole, 1.0);
-        let full = (f64::from(cut.w), f64::from(cut.h));
+        let full = negative.shown(settings);
         let vp = view.viewport;
         let scale = vp.effective_scale(full, view.size);
         let placement = vp.placement(full, view.size);

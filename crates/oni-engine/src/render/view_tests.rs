@@ -25,6 +25,7 @@ fn at_a_hundred_percent_a_cut_frame_shows_its_full_pixels_one_for_one() {
     let cut = geometry::extent(&settings.geometry, Rect::new(0, 0, fw as u32, fh as u32), 1.0);
     assert!(placed.at_full_resolution);
     assert_eq!(placed.full, (f64::from(cut.w), f64::from(cut.h)), "the full frame's size, as stage 0 cuts it");
+    assert_eq!(negative.shown(&settings), placed.full, "the size a picture's zoom reasons on is the view's");
     let e = source.extent();
     assert_eq!((placed.width, placed.height), (f64::from(e.w), f64::from(e.h)), "each texel on one drawable pixel");
     // Twin: the size read off the preview's cut and scaled up stretches the full render past 1:1.

@@ -81,7 +81,7 @@ impl Viewport {
     }
 
     /// To an absolute scale, so a rung lands on its number rather than an ulp beside it.
-    pub(crate) fn zoom_to(&mut self, wanted: f64, around: (f64, f64), full: Size, view: Size) {
+    pub fn zoom_to(&mut self, wanted: f64, around: (f64, f64), full: Size, view: Size) {
         let current = self.effective_scale(full, view);
         let target = clamped(wanted);
         if target == current {

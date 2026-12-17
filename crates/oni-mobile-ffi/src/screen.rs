@@ -27,25 +27,99 @@ struct Job {
     /// Compare's reference, shown in the photo's place while a finger holds it.
     before: Option<PipelineSettings>,
     viewport: Viewport,
-    size: (f64, f64),
+    stage: Stage,
     coarse: bool,
 }
 
-/// What the screen shows of the photo: its view, the region it is laid in and the image's displayed size in full
-/// pixels; the region is the surface's top, less the band the interface lays over its foot.
+/// What the screen shows of the photo: its view, the stage it is fitted in and the image's displayed size in full
+/// pixels; the stage is the surface less the band the interface lays over one of its edges.
 #[derive(Clone, Copy, Default)]
 struct Look {
     viewport: Viewport,
-    size: (f64, f64),
+    stage: Stage,
     full: (f64, f64),
     comparing: bool,
     canvas: (f64, f64),
-    inset: f64,
+    inset: (Edge, f64),
 }
 
-/// The surface's top left `canvas` less a band of `inset` pixels at its foot, a pixel high at least.
-fn region(canvas: (f64, f64), inset: f64) -> (f64, f64) {
-    (canvas.0, (canvas.1 - inset.max(0.0)).max(1.0))
+/// The surface's edge a sheet or a panel covers.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, uniffi::Enum)]
+pub enum Edge {
+    Left,
+    Top,
+    Right,
+    #[default]
+    Bottom,
+}
+
+/// Where the photo is fitted on the surface: its corner from the surface's top left and its size, in pixels.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct Stage {
+    at: (f64, f64),
+    size: (f64, f64),
+}
+
+impl Stage {
+    /// `canvas` less a band of `amount` pixels along `edge`, a pixel across at least.
+    fn of(canvas: (f64, f64), (edge, amount): (Edge, f64)) -> Stage {
+        let (w, h) = canvas;
+        let cut = |len: f64| amount.clamp(0.0, (len - 1.0).max(0.0));
+        match edge {
+            Edge::Left => Stage { at: (cut(w), 0.0), size: (w - cut(w), h) },
+            Edge::Top => Stage { at: (0.0, cut(h)), size: (w, h - cut(h)) },
+            Edge::Right => Stage { at: (0.0, 0.0), size: (w - cut(w), h) },
+            Edge::Bottom => Stage { at: (0.0, 0.0), size: (w, h - cut(h)) },
+        }
+    }
+
+    /// A point of the surface in the stage's own pixels.
+    fn local(&self, (x, y): (f64, f64)) -> (f64, f64) {
+        (x - self.at.0, y - self.at.1)
+    }
+
+    fn bounds(&self) -> Bounds {
+        Bounds { left: self.at.0, top: self.at.1, right: self.at.0 + self.size.0, bottom: self.at.1 + self.size.1 }
+    }
+}
+
+/// A rectangle of the surface, in its pixels from its top left.
+#[derive(Clone, Copy, Debug, PartialEq, uniffi::Record)]
+pub struct Bounds {
+    pub left: f64,
+    pub top: f64,
+    pub right: f64,
+    pub bottom: f64,
+}
+
+/// What the screen shows of the photo: the whole photo's rectangle, past the stage once zoomed, the stage it is fitted
+/// in, its scale against its full resolution (1 at 100 %) and the scale fitting it, and that full resolution in pixels.
+#[derive(Clone, Copy, Debug, PartialEq, uniffi::Record)]
+pub struct Shown {
+    pub photo: Bounds,
+    pub stage: Bounds,
+    pub scale: f64,
+    pub fit: f64,
+    pub fitted: bool,
+    pub full_width: f64,
+    pub full_height: f64,
+}
+
+impl Shown {
+    /// `viewport` over an image of `full` pixels fitted in `stage`, as the screen lays it.
+    fn of(viewport: &Viewport, full: (f64, f64), stage: Stage) -> Shown {
+        let (x, y, w, h) = viewport.placement(full, stage.size).image;
+        let (x, y) = (x + stage.at.0, y + stage.at.1);
+        Shown {
+            photo: Bounds { left: x, top: y, right: x + w, bottom: y + h },
+            stage: stage.bounds(),
+            scale: viewport.effective_scale(full, stage.size),
+            fit: Viewport::default().effective_scale(full, stage.size),
+            fitted: viewport.is_fitted(),
+            full_width: full.0,
+            full_height: full.1,
+        }
+    }
 }
 
 /// The rectangle `x`, `y`, `w`, `h` of a surface of `size` pixels as the blit's clip-space corners.
@@ -54,10 +128,12 @@ fn corners((x, y, w, h): (f64, f64, f64, f64), size: (f64, f64)) -> [f32; 4] {
     [(x / sw * 2.0 - 1.0) as f32, (1.0 - y / sh * 2.0) as f32, ((x + w) / sw * 2.0 - 1.0) as f32, (1.0 - (y + h) / sh * 2.0) as f32]
 }
 
-/// Told when a photo's first frame lands, so the screen lifts what stood in for it.
+/// Told when a photo's first frame lands, so the screen lifts what stood in for it, and where each frame lays the photo.
 #[uniffi::export(callback_interface)]
 pub trait Watcher: Send + Sync {
     fn landed(&self, photo: u32);
+    /// The photo laid on the screen anew: a zoom, a pan, an inset, a turn or another photo moved where it lies.
+    fn displayed(&self, shown: Shown);
     /// What the screen or a write met that the person must see, in the system's own words.
     fn refused(&self, reason: String);
 }
@@ -181,6 +257,12 @@ impl Blit {
 /// The open photo's full resolution, by its path and reading, once a view reads past its preview.
 type Whole = Arc<Mutex<Option<(String, Reading, Source)>>>;
 
+/// What a frame did: it never reached the screen, or it was laid there, with where the photo now lies if that moved.
+enum Painted {
+    Unseen,
+    Laid(Option<Shown>),
+}
+
 /// The render thread's own: the GPU, the engine, the kernels and what it keeps between frames.
 struct Painter {
     device: wgpu::Device,
@@ -199,6 +281,8 @@ struct Painter {
     shown: Arc<AtomicU32>,
     /// The last acquire ran out of time: its job is asked again.
     timed_out: bool,
+    /// Where the last frame laid the photo, told to the watcher as it moves.
+    laid: Option<Shown>,
 }
 
 /// The screen: the window's canvas, the view the finger lays, and the render thread's slot.
@@ -253,6 +337,7 @@ impl Screens {
             asked: asked.clone(),
             shown: shown.clone(),
             timed_out: false,
+            laid: None,
         };
         let (waits, told) = (awaited.clone(), watcher.clone());
         // A wgpu error is told to the person, whose phone shows no log: a frame it voided stays black, its clear too.
@@ -284,12 +369,19 @@ impl Screens {
                     painter.asked.put(job.clone());
                 }
                 match painted {
-                    Ok(true) if waits.compare_exchange(job.photo + 1, 0, Ordering::AcqRel, Ordering::Relaxed).is_ok() => {
-                        if let Some(w) = told.lock().ok().as_ref().and_then(|w| w.as_ref()) {
+                    Ok(Painted::Laid(moved)) => {
+                        let watcher = told.lock().ok();
+                        let watcher = watcher.as_ref().and_then(|w| w.as_ref());
+                        if let (Some(shown), Some(w)) = (moved, watcher) {
+                            w.displayed(shown);
+                        }
+                        if waits.compare_exchange(job.photo + 1, 0, Ordering::AcqRel, Ordering::Relaxed).is_ok()
+                            && let Some(w) = watcher
+                        {
                             w.landed(job.photo);
                         }
                     }
-                    Ok(_) => {}
+                    Ok(Painted::Unseen) => {}
                     // A photo that cannot render is not waited for: the screen shows its ground and the strip goes on.
                     Err(e) => {
                         oni_engine::timing::line(&format!("screen: {e}"));
@@ -350,7 +442,7 @@ impl Screens {
             return;
         };
         let before = if look.comparing { job.before.or_else(|| Some(oni_core::compare::reference(&job.settings))) } else { None };
-        self.ask(Job { viewport: look.viewport, size: look.size, coarse, before, ..job });
+        self.ask(Job { viewport: look.viewport, stage: look.stage, coarse, before, ..job });
     }
 
     fn look(&self) -> Look {
@@ -425,15 +517,15 @@ impl Painter {
         self.building.put(job.clone());
     }
 
-    /// The job rendered and laid on the window; whether it reached the screen.
-    fn paint(&mut self, job: &Job) -> Result<bool, String> {
+    /// The job rendered and laid on the window; once it reached the screen, where it laid the photo if that moved.
+    fn paint(&mut self, job: &Job) -> Result<Painted, String> {
         if self.canvas.lock().unwrap_or_else(PoisonError::into_inner).is_none() {
-            return Ok(false);
+            return Ok(Painted::Unseen);
         }
         let reading = Reading::of(&job.settings);
         let negative = self.negatives.of(&self.engine, &job.path, reading.clone())?;
         let whole = self.whole(&job.path, &reading);
-        let view = View { viewport: job.viewport, size: job.size, full: whole.clone(), coarse: job.coarse };
+        let view = View { viewport: job.viewport, size: job.stage.size, full: whole.clone(), coarse: job.coarse };
         let (source, placed) = {
             let mut engine = self.engine.lock()?;
             let (after, placed) = engine.resident(&negative, &job.settings, Some(&view))?;
@@ -451,19 +543,24 @@ impl Painter {
         };
         let picture = source.view().ok_or("a resident render is one texture")?;
         self.display.run(&self.device, &self.queue, picture, &Params::new(Screen::Srgb, e.w, e.h, 0), &texture);
-        let laid = placed.map_or((0.0, 0.0, job.size.0, job.size.1), |p| (p.x, p.y, p.width, p.height));
-        let shown = self.present(&texture, laid)?;
-        if let Some(p) = placed {
-            if let Ok(mut look) = self.look.lock() {
-                look.full = p.full;
-            }
-            let preview = f64::from(negative.size().0) / negative.full_width.max(1.0);
-            let scale = job.viewport.effective_scale(p.full, job.size);
-            if !job.coarse && whole.is_none() && viewport::enlarged(scale, preview, p.at_full_resolution) {
-                self.build_whole(job);
-            }
+        let (at, size) = (job.stage.at, job.stage.size);
+        let laid = placed.map_or((at.0, at.1, size.0, size.1), |p| (at.0 + p.x, at.1 + p.y, p.width, p.height));
+        if !self.present(&texture, laid)? {
+            return Ok(Painted::Unseen);
         }
-        Ok(shown)
+        let Some(p) = placed else {
+            return Ok(Painted::Laid(None));
+        };
+        if let Ok(mut look) = self.look.lock() {
+            look.full = p.full;
+        }
+        let preview = f64::from(negative.size().0) / negative.full_width.max(1.0);
+        let scale = job.viewport.effective_scale(p.full, size);
+        if !job.coarse && whole.is_none() && viewport::enlarged(scale, preview, p.at_full_resolution) {
+            self.build_whole(job);
+        }
+        let shown = Shown::of(&job.viewport, p.full, job.stage);
+        Ok(Painted::Laid((self.laid.replace(shown) != Some(shown)).then_some(shown)))
     }
 
     /// `texture` laid at `laid`, `x`, `y`, `w`, `h` in the surface's pixels from its top left, then shown; whether it was.
@@ -611,11 +708,7 @@ impl Core {
         }
         *held = Some(Canvas { surface, config, srgb, configured: false, _window: window });
         drop(held);
-        s.view(|look| {
-            look.canvas = (f64::from(width), f64::from(height));
-            look.size = region(look.canvas, look.inset);
-            look.viewport.clamp(look.full, look.size);
-        });
+        s.view(|look| look.stage_on((f64::from(width), f64::from(height)), look.inset));
         // The photo on show is drawn again on the new surface, its first frame awaited as a photo's just opened.
         if let Some(photo) = s.last.lock().ok().and_then(|l| l.as_ref().map(|j| j.photo)) {
             s.awaited.store(photo + 1, Ordering::Release);
@@ -624,14 +717,10 @@ impl Core {
         Ok(())
     }
 
-    /// The interface covers the surface's foot by `bottom` pixels: the photo is laid in what is left above it, rendered
-    /// light until `settled`.
-    pub fn inset(&self, bottom: f64, settled: bool) {
-        self.screens.view(|look| {
-            look.inset = bottom;
-            look.size = region(look.canvas, bottom);
-            look.viewport.clamp(look.full, look.size);
-        });
+    /// The interface covers `amount` pixels along the surface's `edge`, any edge's band laid before let go: the photo is
+    /// fitted whole in the stage left, on the same surface, rendered light until `settled`.
+    pub fn inset(&self, edge: Edge, amount: f64, settled: bool) {
+        self.screens.view(|look| look.stage_on(look.canvas, (edge, amount)));
         self.screens.again(!settled);
     }
 
@@ -648,7 +737,7 @@ impl Core {
         self.screens.canvas.clear_poison();
     }
 
-    /// Told each time a photo's first frame lands.
+    /// Told each time a photo's first frame lands, a frame moves the photo or the screen refuses.
     pub fn watch(&self, watcher: Box<dyn Watcher>) {
         if let Ok(mut w) = self.screens.watcher.lock() {
             *w = Some(watcher);
@@ -658,19 +747,15 @@ impl Core {
     /// A pinch of `zoom` about `x`, `y` and a drag of `dx`, `dy`, in screen pixels, rendered lighter until `settle`;
     /// never smaller than fitted.
     pub fn gesture(&self, zoom: f64, x: f64, y: f64, dx: f64, dy: f64) {
-        self.screens.view(|look| {
-            let (full, size) = (look.full, look.size);
-            if full.0 <= 0.0 {
-                return;
-            }
-            if (zoom - 1.0).abs() > 1e-4 {
-                look.viewport.zoom_by(zoom, (x, y), full, size);
-            }
-            if look.viewport.effective_scale(full, size) <= Viewport::default().effective_scale(full, size) {
-                look.viewport.fit();
-            }
-            look.viewport.pan((dx, dy), full, size);
-        });
+        self.screens.view(|look| look.gesture(zoom, (x, y), (dx, dy)));
+        self.screens.again(true);
+    }
+
+    /// The view set whole: `scale` against the full resolution (1 at 100 %, none or at most fitted fits it) with the
+    /// photo's point `cx`, `cy`, fractions from its top left, at the stage's centre as far as a pan reaches; rendered
+    /// lighter until `settle`, so a hand's animation sets it each frame.
+    pub fn set_view(&self, scale: Option<f64>, cx: f64, cy: f64) {
+        self.screens.view(|look| look.set(scale, (cx, cy)));
         self.screens.again(true);
     }
 
@@ -681,15 +766,7 @@ impl Core {
 
     /// A double tap: from fitted to 100 % about the tap, else fitted again.
     pub fn toggle_zoom(&self, x: f64, y: f64) {
-        self.screens.view(|look| {
-            let (full, size) = (look.full, look.size);
-            if look.viewport.is_fitted() && full.0 > 0.0 {
-                let fit = look.viewport.effective_scale(full, size);
-                look.viewport.zoom_by(1.0 / fit, (x, y), full, size);
-            } else {
-                look.viewport.fit();
-            }
-        });
+        self.screens.view(|look| look.toggle((x, y)));
         self.screens.again(false);
     }
 
@@ -699,7 +776,12 @@ impl Core {
         if look.full.0 <= 0.0 {
             return Zoom { fitted: true, scale: 0.0 };
         }
-        Zoom { fitted: look.viewport.is_fitted(), scale: look.viewport.effective_scale(look.full, look.size) }
+        Zoom { fitted: look.viewport.is_fitted(), scale: look.viewport.effective_scale(look.full, look.stage.size) }
+    }
+
+    /// Where the view lays the photo now, as the watcher's `displayed` tells it; none before its first frame.
+    pub fn shown(&self) -> Option<Shown> {
+        self.screens.look().shown()
     }
 
     /// While a finger holds the photo, its reference before any edit in its place.
@@ -710,15 +792,64 @@ impl Core {
 
     /// Where the screen point `x`, `y` lies on the photo shown, in fractions from its top left; none off the photo.
     pub fn on_photo(&self, x: f64, y: f64) -> Option<Vec<f64>> {
-        let look = self.screens.look();
-        if look.full.0 <= 0.0 {
-            return None;
+        self.screens.look().on_photo((x, y)).map(|(fx, fy)| vec![fx, fy])
+    }
+}
+
+impl Look {
+    /// The surface of `canvas` pixels with `inset` over one edge: the photo fitted in what is left.
+    fn stage_on(&mut self, canvas: (f64, f64), inset: (Edge, f64)) {
+        self.canvas = canvas;
+        self.inset = inset;
+        self.stage = Stage::of(canvas, inset);
+        self.viewport.clamp(self.full, self.stage.size);
+    }
+
+    /// The view as the screen lays it; none while the image's size is unknown.
+    fn shown(&self) -> Option<Shown> {
+        (self.full.0 > 0.0).then(|| Shown::of(&self.viewport, self.full, self.stage))
+    }
+
+    fn gesture(&mut self, zoom: f64, at: (f64, f64), by: (f64, f64)) {
+        let (full, size) = (self.full, self.stage.size);
+        if full.0 <= 0.0 {
+            return;
         }
-        let scale = look.viewport.effective_scale(look.full, look.size);
-        let (w, h) = (look.full.0 * scale, look.full.1 * scale);
-        let (cx, cy) = Viewport::centre(look.size, look.viewport.offset);
-        let (fx, fy) = ((x - (cx - w / 2.0)) / w, (y - (cy - h / 2.0)) / h);
-        ((0.0..=1.0).contains(&fx) && (0.0..=1.0).contains(&fy)).then(|| vec![fx, fy])
+        if (zoom - 1.0).abs() > 1e-4 {
+            self.viewport.zoom_by(zoom, self.stage.local(at), full, size);
+        }
+        if self.viewport.effective_scale(full, size) <= Viewport::default().effective_scale(full, size) {
+            self.viewport.fit();
+        }
+        self.viewport.pan(by, full, size);
+    }
+
+    fn set(&mut self, scale: Option<f64>, (cx, cy): (f64, f64)) {
+        let (full, size) = (self.full, self.stage.size);
+        let fit = Viewport::default().effective_scale(full, size);
+        match scale.map(|s| s.clamp(viewport::RANGE.0, viewport::RANGE.1)) {
+            Some(s) if full.0 > 0.0 && s > fit => {
+                // The image's centre sits `offset` from the stage's, so the point at `cx`, `cy` lands on the stage's.
+                self.viewport = Viewport { scale: Some(s), offset: ((0.5 - cx) * full.0 * s, (0.5 - cy) * full.1 * s) };
+                self.viewport.clamp(full, size);
+            }
+            _ => self.viewport.fit(),
+        }
+    }
+
+    fn toggle(&mut self, at: (f64, f64)) {
+        let (full, size) = (self.full, self.stage.size);
+        if self.viewport.is_fitted() && full.0 > 0.0 {
+            self.viewport.zoom_to(1.0, self.stage.local(at), full, size);
+        } else {
+            self.viewport.fit();
+        }
+    }
+
+    fn on_photo(&self, (x, y): (f64, f64)) -> Option<(f64, f64)> {
+        let p = self.shown()?.photo;
+        let (fx, fy) = ((x - p.left) / (p.right - p.left), (y - p.top) / (p.bottom - p.top));
+        ((0.0..=1.0).contains(&fx) && (0.0..=1.0).contains(&fy)).then_some((fx, fy))
     }
 }
 
@@ -740,7 +871,7 @@ impl Core {
         };
         let look = self.screens.look();
         let before = look.comparing.then(|| oni_core::compare::reference(&settings));
-        self.screens.ask(Job { photo, path, settings, before, viewport: look.viewport, size: look.size, coarse: false });
+        self.screens.ask(Job { photo, path, settings, before, viewport: look.viewport, stage: look.stage, coarse: false });
     }
 
     /// Another photo opened: fitted, its first frame awaited, its neighbours decoded ahead into the disk cache.
@@ -780,14 +911,73 @@ mod tests {
         assert_eq!(said(other.as_ref()), "no words");
     }
 
+    /// A look of an image of `full` pixels on a surface of `canvas` pixels with `inset` over one edge.
+    fn looking(full: (f64, f64), canvas: (f64, f64), inset: (Edge, f64)) -> Look {
+        let mut look = Look { full, ..Look::default() };
+        look.stage_on(canvas, inset);
+        look
+    }
+
     #[test]
-    fn a_photo_laid_above_an_inset_fills_the_surface_top_alone() {
-        let size = region((1080.0, 2000.0), 1000.0);
-        assert_eq!(size, (1080.0, 1000.0));
-        assert_eq!(corners((0.0, 0.0, size.0, size.1), (1080.0, 2000.0)), [-1.0, 1.0, 1.0, 0.0]);
-        assert_eq!(region((1080.0, 2000.0), 2500.0), (1080.0, 1.0), "a band past the surface leaves a pixel");
-        // Twin: laid against the region instead of the surface, the photo would stretch over the band to its foot.
-        assert_eq!(corners((0.0, 0.0, size.0, size.1), size), [-1.0, 1.0, 1.0, -1.0]);
+    fn a_photo_is_fitted_whole_in_the_stage_a_band_leaves_on_any_edge() {
+        // Upright, a 3:2 frame under a sheet 1000 px tall: 1080 wide, centred in the 1000 px above it.
+        let upright = looking((6000.0, 4000.0), (1080.0, 2000.0), (Edge::Bottom, 1000.0)).shown().unwrap();
+        assert_eq!(upright.photo, Bounds { left: 0.0, top: 140.0, right: 1080.0, bottom: 860.0 });
+        assert_eq!(upright.stage, Bounds { left: 0.0, top: 0.0, right: 1080.0, bottom: 1000.0 });
+        // On its side, a 2:3 frame beside a panel down the left: centred in the 1600 px right of it.
+        let beside = looking((4000.0, 6000.0), (2400.0, 1080.0), (Edge::Left, 800.0)).shown().unwrap();
+        assert_eq!(beside.photo, Bounds { left: 1240.0, top: 0.0, right: 1960.0, bottom: 1080.0 });
+        assert_eq!((beside.scale, beside.fit, beside.fitted), (0.18, 0.18, true));
+        // Twin: the stage laid from the surface's corner puts the frame under the panel's edge.
+        let cornered = Shown::of(&Viewport::default(), (4000.0, 6000.0), Stage { at: (0.0, 0.0), size: (1600.0, 1080.0) });
+        assert_ne!(cornered.photo, beside.photo);
+        assert_eq!(Stage::of((1080.0, 2000.0), (Edge::Bottom, 2500.0)).size, (1080.0, 1.0), "a band past the surface leaves a pixel");
+    }
+
+    #[test]
+    fn a_photo_laid_beside_an_inset_lands_on_the_stage_of_the_surface() {
+        let stage = Stage::of((1080.0, 2000.0), (Edge::Top, 1000.0));
+        let (at, size) = (stage.at, stage.size);
+        assert_eq!(corners((at.0, at.1, size.0, size.1), (1080.0, 2000.0)), [-1.0, 0.0, 1.0, -1.0]);
+        // Twin: laid against the stage instead of the surface, the photo would stretch over the band.
+        assert_eq!(corners((at.0, at.1, size.0, size.1), size), [-1.0, -1.0, 1.0, -3.0]);
+    }
+
+    #[test]
+    fn a_view_set_lays_the_point_asked_at_the_stage_centre() {
+        let mut look = looking((6000.0, 4000.0), (2400.0, 1080.0), (Edge::Left, 800.0));
+        look.set(Some(1.0), (0.3, 0.6));
+        let shown = look.shown().unwrap();
+        let point = |s: &Shown, (fx, fy): (f64, f64)| (s.photo.left + fx * (s.photo.right - s.photo.left), s.photo.top + fy * (s.photo.bottom - s.photo.top));
+        assert_eq!(point(&shown, (0.3, 0.6)), (1600.0, 540.0));
+        assert_eq!((shown.scale, shown.fitted), (1.0, false), "on 100 %, not an ulp beside it");
+        // Twin: the offset signed the other way lays the point as far on the other side.
+        let mirrored = Shown::of(&Viewport { scale: Some(1.0), offset: (-1200.0, 400.0) }, look.full, look.stage);
+        assert_ne!(point(&mirrored, (0.3, 0.6)), (1600.0, 540.0));
+        // A scale no larger than fitted fits, and a point past the edge is held where a pan reaches.
+        look.set(Some(0.1), (0.3, 0.6));
+        assert!(look.viewport.is_fitted());
+        look.set(Some(1.0), (1.0, 1.0));
+        let corner = look.shown().unwrap().photo;
+        assert_eq!((corner.right, corner.bottom), (2400.0, 1080.0));
+    }
+
+    #[test]
+    fn a_double_tap_holds_the_point_under_it_on_a_stage_set_aside() {
+        let mut look = looking((6000.0, 4000.0), (2400.0, 1080.0), (Edge::Left, 800.0));
+        let tap = (1500.0, 500.0);
+        let under = look.on_photo(tap).unwrap();
+        assert_eq!(look.on_photo((400.0, 500.0)), None, "the band beside the stage is off the fitted photo");
+        look.toggle(tap);
+        assert_eq!(look.viewport.scale, Some(1.0));
+        let after = look.on_photo(tap).unwrap();
+        assert!((after.0 - under.0).abs() < 1e-9 && (after.1 - under.1).abs() < 1e-9, "{under:?} {after:?}");
+        // Twin: zoomed about the surface's point, not the stage's, the tapped point walks away.
+        let mut astray = looking((6000.0, 4000.0), (2400.0, 1080.0), (Edge::Left, 800.0));
+        astray.viewport.zoom_to(1.0, tap, astray.full, astray.stage.size);
+        assert!((astray.on_photo(tap).unwrap().0 - under.0).abs() > 0.05);
+        look.toggle(tap);
+        assert!(look.viewport.is_fitted());
     }
 
     #[test]
