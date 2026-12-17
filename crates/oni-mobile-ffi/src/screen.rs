@@ -207,12 +207,24 @@ impl Screens {
             shown: shown.clone(),
         };
         let (waits, told) = (awaited.clone(), watcher.clone());
+        // A wgpu error is told to the person, whose phone shows no log: a frame it voided stays black, its clear too.
+        let told_wgpu = watcher.clone();
+        gpu.device.on_uncaptured_error(Arc::new(move |e: wgpu::Error| {
+            let reason = format!("wgpu: {e}");
+            oni_engine::timing::line(&reason);
+            if let Some(w) = told_wgpu.lock().ok().as_ref().and_then(|w| w.as_ref()) {
+                w.refused(reason);
+            }
+        }));
         let _ = std::thread::Builder::new().name("screen".into()).spawn(move || {
             loop {
                 let Taken::Value(job) = painter.asked.take(None) else {
                     continue;
                 };
-                match painter.paint(&job) {
+                // A panic ends its frame, not the screen: this thread is the only one that paints.
+                let painted = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| painter.paint(&job)))
+                    .unwrap_or_else(|_| Err("The screen's frame panicked.".into()));
+                match painted {
                     Ok(true) if waits.compare_exchange(job.photo + 1, 0, Ordering::AcqRel, Ordering::Relaxed).is_ok() => {
                         if let Some(w) = told.lock().ok().as_ref().and_then(|w| w.as_ref()) {
                             w.landed(job.photo);

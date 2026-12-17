@@ -181,8 +181,9 @@ impl State {
             if p == path { oni_core::balance::opened(&s, outcome.as_ref(), default).unwrap_or(s) } else { s }
         };
         self.store.lay_base(reference, step, followed);
-        self.store.flush();
-        Ok(())
+        // A write the disk refused is said, as the bar's commands say it.
+        let flushed = self.store.flush();
+        self.store.failure.take().or(flushed).map_or(Ok(()), |why| Err(failed(why)))
     }
 }
 
@@ -330,8 +331,13 @@ impl Core {
     pub fn open_photo(&self, index: u32) -> Done<Photo> {
         let mut st = self.lock();
         let path = st.photos.get(index as usize).cloned().ok_or_else(|| failed("No such photo."))?;
+        // A photo its roll has not measured opens nothing, as the studio's gallery keeps it.
+        if !oni_engine::prepare::prepared(&path) {
+            return Err(failed("This photo is not prepared yet: prepare the roll first."));
+        }
         st.store.flush();
-        st.store.open(&path).map_err(|e| failed(e.to_string()))?;
+        // A sidecar that cannot be read is said and the frame opens on its rest, as the studio's does.
+        let unread = st.store.open(&path).err().map(|e| e.to_string());
         st.open = Some(index as usize);
         for a in oni_params::automations() {
             let s = st.settings().clone();
@@ -352,6 +358,9 @@ impl Core {
         let photo = st.photo();
         drop(st);
         self.opened(index, neighbours);
+        if let Some(why) = unread {
+            self.screens.refuse(why);
+        }
         photo
     }
 

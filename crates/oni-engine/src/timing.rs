@@ -28,6 +28,25 @@ enum Written {
 
 static SINK: OnceLock<Sink> = OnceLock::new();
 
+#[cfg(target_os = "android")]
+#[link(name = "log")]
+unsafe extern "C" {
+    fn __android_log_write(priority: i32, tag: *const std::ffi::c_char, text: *const std::ffi::c_char) -> i32;
+}
+
+/// A line on stderr, which Android shows nowhere, so on its system log there; a closed stderr fails the write, which
+/// `eprintln!` would turn into this thread's end.
+fn echoed(line: &str) {
+    #[cfg(target_os = "android")]
+    {
+        let text = std::ffi::CString::new(line.replace('\0', " ")).unwrap_or_default();
+        // SAFETY: both strings are NUL-terminated and outlive the call.
+        unsafe { __android_log_write(4, c"oni".as_ptr(), text.as_ptr()) };
+    }
+    #[cfg(not(target_os = "android"))]
+    let _ = writeln!(std::io::stderr().lock(), "{line}");
+}
+
 fn sink() -> &'static Sink {
     SINK.get_or_init(|| {
         let (tx, rx) = channel::<Written>();
@@ -40,8 +59,7 @@ fn sink() -> &'static Sink {
                         Written::Line(stamped) => {
                             // Masked here, off the caller's thread: no line reaches the file with a path or a marked name.
                             let stamped = crate::anonymity::scrubbed(&stamped, &home);
-                            // A closed stderr fails the write, which `eprintln!` turns into this thread's end.
-                            let _ = writeln!(std::io::stderr().lock(), "{stamped}");
+                            echoed(&stamped);
                             if let Ok(mut file) = sink().file.lock()
                                 && let Some(f) = file.as_mut()
                             {
