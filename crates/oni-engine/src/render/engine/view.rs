@@ -47,6 +47,21 @@ impl Engine {
         Ok(Some(source))
     }
 
+    /// What `view` shows of the photo on `settings` from what is resident, the preview or the full frame it carries,
+    /// and where it lands: a loupe's, kept apart so the canvas's renders stay; never the full frame built.
+    pub fn magnified(&mut self, negative: &Negative, settings: &PipelineSettings, view: &View) -> Result<(Source, Option<Placed>), String> {
+        let (image, region, placed) = self.composed(negative, settings, Some(view), false)?;
+        let key = (image.key(), region);
+        if let Some((k, source)) = &self.fitted.loupe
+            && *k == key
+        {
+            return Ok((source.clone(), placed));
+        }
+        let source = self.one_texture(&image, region)?;
+        self.fitted.loupe = Some((key, source.clone()));
+        Ok((source, placed))
+    }
+
     /// The recipe `resident` materialises, the region it keeps and where it lands.
     fn composed(&mut self, negative: &Negative, settings: &PipelineSettings, view: Option<&View>, primary: bool) -> Result<(Image, Option<Rect>, Option<Placed>), String> {
         let request = Request { full_width: Some(negative.full_width), ..Request::default() };
@@ -223,6 +238,8 @@ pub(crate) struct Fitting {
     pub(super) kept: Option<((u64, u64), Source)>,
     /// Compare's before, with the recipe it was made from.
     pub(super) before: Option<((u64, Option<Rect>), Source)>,
+    /// A loupe's region, with the recipe it was made from, apart from the canvas's renders.
+    pub(super) loupe: Option<((u64, Option<Rect>), Source)>,
     /// The canvas's last renders, each with its recipe.
     pub(super) shown: Vec<(u64, Source)>,
     /// A digital photo's scans, from the preview and from the full frame, each with its recipe, and whether the last

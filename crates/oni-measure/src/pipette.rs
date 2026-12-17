@@ -14,11 +14,13 @@ pub fn radius(stored: f64) -> f64 {
     if stored.is_finite() { stored.clamp(RADIUS_RANGE.0, RADIUS_RANGE.1) } else { DEFAULT_RADIUS }
 }
 
-/// The three fractions of the window the disc holds, and how many pixels it held.
+/// The three fractions of the window the disc holds, how many pixels it held, and how unevenly: each channel's mean
+/// absolute deviation over its mean, the largest of the three (`roll::BASE_UNEVEN` parts bare film from the rest).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Reading {
     pub fractions: [f32; 3],
     pub pixels: usize,
+    pub spread: f32,
 }
 
 /// The disc centred on `unit`, a point of the image with y downward; `None` outside the frame.
@@ -51,7 +53,23 @@ pub fn read(graduated: &Plane, unit: Point, radius: f64) -> Option<Reading> {
         }
     }
     let fractions = mean(&samples)?;
-    Some(Reading { fractions, pixels: samples.len() })
+    Some(Reading { fractions, pixels: samples.len(), spread: spread(&samples) })
+}
+
+/// The largest channel's mean absolute deviation over its mean: a median's would read even any disc less than half on
+/// an edge or a speck; a channel whose mean is zero reads its deviation alone.
+fn spread(samples: &[[f32; 3]]) -> f32 {
+    let n = samples.len() as f32;
+    if samples.is_empty() {
+        return 0.0;
+    }
+    (0..3)
+        .map(|c| {
+            let m = samples.iter().map(|s| s[c]).sum::<f32>() / n;
+            let deviation = samples.iter().map(|s| (s[c] - m).abs()).sum::<f32>() / n;
+            if m.abs() > 0.0 { deviation / m.abs() } else { deviation }
+        })
+        .fold(0.0, f32::max)
 }
 
 /// The mean on the graduated axis, affine in density: log-normal grain's brightest grains drag no

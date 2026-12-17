@@ -90,3 +90,29 @@ fn the_disc_reading_a_picked_bare_film_is_found_where_it_lies() {
     let (_, far) = pipette::nearest(&pixels, w, h, [0.05, 0.9, 0.1], 4.0, 4).unwrap();
     assert!(far > oni_measure::key::BASE_FOUND, "{far}");
 }
+
+/// A flat plane reads even; its twin, the same plane split by an edge or speckled with noise under the disc, uneven.
+#[test]
+fn a_disc_on_one_plane_reads_even_and_across_an_edge_or_noise_uneven() {
+    use oni_measure::roll::BASE_UNEVEN;
+    let (width, height) = (200usize, 100usize);
+    let centre = Point::new(100.5 / 200.0, 50.5 / 100.0);
+    let flat = Plane::flat(width, height, [0.3, 0.4, 0.5, 1.0]);
+    let even = read(&flat, centre, 4.0).unwrap();
+    assert!(even.spread < 1e-6, "{}", even.spread);
+    // A grain of 1 % about the bare film's level reads even.
+    let mut grained = flat.clone();
+    grained.pixels.iter_mut().enumerate().for_each(|(i, p)| p[0] *= if i % 2 == 0 { 1.01 } else { 0.99 });
+    assert!(read(&grained, centre, 4.0).unwrap().spread < BASE_UNEVEN);
+    // Twin: an edge through the disc reads uneven, the image a third of the disc as well as half of it.
+    let edged = |reach: usize| {
+        let mut p = flat.clone();
+        (0..height).for_each(|y| (0..reach).for_each(|x| p.pixels[y * width + x] = [0.9, 0.9, 0.9, 1.0]));
+        read(&p, centre, 4.0).unwrap().spread
+    };
+    assert!(edged(101) > BASE_UNEVEN && edged(99) > BASE_UNEVEN, "{} {}", edged(101), edged(99));
+    // Twin: noise of a third of the level, dust or the image's detail, reads uneven.
+    let mut noisy = flat.clone();
+    noisy.pixels.iter_mut().enumerate().for_each(|(i, p)| p[1] *= [0.6, 1.0, 1.4][(i * 7 + i / width) % 3]);
+    assert!(read(&noisy, centre, 4.0).unwrap().spread > BASE_UNEVEN);
+}

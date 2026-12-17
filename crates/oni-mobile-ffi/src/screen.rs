@@ -2,7 +2,7 @@
 //! at the screen's scale, encoded on the GPU and laid on the window's own surface, no pixel read back. One render
 //! thread takes the latest view asked, so a finger never waits behind a render it has moved past.
 
-use crate::{Core, Done, Negatives, failed};
+use crate::{Core, Done, Negatives, Picture, failed};
 use oni_engine::display::{self, Params, Screen};
 use oni_engine::latest::{Latest, Taken};
 use oni_engine::render::{self, Device, Reading, Shared, View};
@@ -26,7 +26,11 @@ struct Job {
     settings: PipelineSettings,
     /// Compare's reference, laid over the photo by `blend`, 0 to 1, while a finger holds it.
     before: Option<PipelineSettings>,
+    /// The control Compare's reference holds at rest, none for the photo before any edit.
+    without: Option<String>,
     blend: f32,
+    /// The split's seam in surface pixels and how far right of it the photo has come back, 0 to 1.
+    split: Option<(f32, f32)>,
     viewport: Viewport,
     stage: Stage,
     coarse: bool,
@@ -34,15 +38,54 @@ struct Job {
 
 /// What the screen shows of the photo: its view, the stage it is fitted in and the image's displayed size in full
 /// pixels; the stage is the surface less the band the interface lays over one of its edges.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Default)]
 struct Look {
     viewport: Viewport,
     stage: Stage,
     full: (f64, f64),
     /// How far Compare's reference covers the photo, 0 to 1.
     compare: f64,
+    /// The split's seam, its x in surface pixels, and how far right of it the photo has come back, 0 to 1.
+    split: Option<(f64, f64)>,
+    /// The control Compare's reference holds at rest, none for the photo before any edit.
+    without: Option<String>,
     canvas: (f64, f64),
     inset: (Edge, f64),
+    /// The quarter turns and the mirror the last frame laid the photo with.
+    turn: Turn,
+}
+
+/// How a frame turns the photo: its quarter turns clockwise, 0 to 3, and whether it is flipped left to right.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct Turn {
+    quarters: u8,
+    mirrored: bool,
+}
+
+impl Turn {
+    fn of(s: &PipelineSettings) -> Turn {
+        Turn { quarters: s.geometry.quarter_turns.rem_euclid(4) as u8, mirrored: s.geometry.mirrored }
+    }
+}
+
+/// Compare's reference of `s`: control `without` alone at rest, else the photo before any edit.
+fn reference(without: Option<&str>, s: &PipelineSettings) -> PipelineSettings {
+    match without.and_then(oni_params::get) {
+        Some(p) => p.rested(s).unwrap_or_else(|| s.clone()),
+        None => oni_core::compare::reference(s),
+    }
+}
+
+impl Look {
+    /// Whether a frame lays Compare's reference: it covers the photo by a share, or a split shows it.
+    fn compares(&self) -> bool {
+        self.compare > 0.0 || self.split.is_some()
+    }
+
+    /// The split as the blit's uniform carries it.
+    fn split(&self) -> Option<(f32, f32)> {
+        self.split.map(|(seam, after)| (seam as f32, after as f32))
+    }
 }
 
 /// The surface's edge a sheet or a panel covers.
@@ -105,11 +148,14 @@ pub struct Displayed {
     pub fitted: bool,
     pub full_width: f64,
     pub full_height: f64,
+    /// The quarter turns clockwise, 0 to 3, and the mirror the frame lays: a turn of a square photo moves no bound.
+    pub quarters: u8,
+    pub mirrored: bool,
 }
 
 impl Displayed {
-    /// `viewport` over an image of `full` pixels fitted in `stage`, as the screen lays it.
-    fn of(viewport: &Viewport, full: (f64, f64), stage: Stage) -> Displayed {
+    /// `viewport` over an image of `full` pixels fitted in `stage`, turned by `turn`, as the screen lays it.
+    fn of(viewport: &Viewport, full: (f64, f64), stage: Stage, turn: Turn) -> Displayed {
         let (x, y, w, h) = viewport.placement(full, stage.size).image;
         let (x, y) = (x + stage.at.0, y + stage.at.1);
         Displayed {
@@ -120,6 +166,8 @@ impl Displayed {
             fitted: viewport.is_fitted(),
             full_width: full.0,
             full_height: full.1,
+            quarters: turn.quarters,
+            mirrored: turn.mirrored,
         }
     }
 }
@@ -210,9 +258,14 @@ struct Out { @builtin(position) at: vec4<f32>, @location(0) uv: vec2<f32> }
 fn linear(c: vec3<f32>) -> vec3<f32> {
     return select(pow((c + 0.055) / 1.055, vec3<f32>(2.4)), c / 12.92, c <= vec3<f32>(0.04045));
 }
-// The two pictures crossfade on the screen's codes, as any fade the interface draws.
+// The two pictures crossfade on the screen's codes, as any fade the interface draws; right of a split's seam the
+// photo comes back by `flags.w`, the seam drawn white with a dark edge each side.
 @fragment fn fs(i: Out) -> @location(0) vec4<f32> {
-    let c = mix(textureSample(picture, filtered, i.uv).rgb, textureSample(over, filtered, i.uv).rgb, laid.flags.y);
+    let seam = laid.flags.z;
+    let t = select(laid.flags.y * (1.0 - laid.flags.w), laid.flags.y, i.at.x < seam);
+    var c = mix(textureSample(picture, filtered, i.uv).rgb, textureSample(over, filtered, i.uv).rgb, t);
+    let d = abs(i.at.x - seam);
+    c = select(select(c, mix(c, vec3<f32>(0.0), 0.35), d < 1.5), mix(c, vec3<f32>(1.0), 0.8), d < 0.5);
     return vec4<f32>(select(c, linear(c), laid.flags.x > 0.5), 1.0);
 }
 "#;
@@ -224,12 +277,23 @@ struct Laying<'a> {
     pictures: Pictures<'a>,
 }
 
+/// No seam: every pixel lies right of one this far left, and the photo there is never brought back.
+const NO_SEAM: f32 = -1.0e9;
+
+/// The blit's uniform: the corners, the sRGB flag, the reference's share, the split's seam and how far right of it the
+/// photo has come back.
+fn uniform(corners: [f32; 4], srgb: bool, blend: f32, split: Option<(f32, f32)>) -> [f32; 8] {
+    let [x0, y0, x1, y1] = corners;
+    let (seam, after) = split.unwrap_or((NO_SEAM, 0.0));
+    [x0, y0, x1, y1, if srgb { 1.0 } else { 0.0 }, blend.clamp(0.0, 1.0), seam, after.clamp(0.0, 1.0)]
+}
+
 impl Blit {
     /// `laying` drawn on `target`, the rest of it on the ground.
     fn draw(&self, device: &wgpu::Device, queue: &wgpu::Queue, target: &wgpu::TextureView, laying: Laying) {
-        let Laying { corners: [x0, y0, x1, y1], srgb, pictures } = laying;
+        let Laying { corners, srgb, pictures } = laying;
         let (over, blend) = pictures.over.unwrap_or((pictures.photo, 0.0));
-        let laid: [f32; 8] = [x0, y0, x1, y1, if srgb { 1.0 } else { 0.0 }, blend.clamp(0.0, 1.0), 0.0, 0.0];
+        let laid = uniform(corners, srgb, blend, pictures.split.filter(|_| pictures.over.is_some()));
         use wgpu::util::DeviceExt;
         let bytes: Vec<u8> = laid.iter().flat_map(|v| v.to_ne_bytes()).collect();
         let block = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("blit"), contents: &bytes, usage: wgpu::BufferUsages::UNIFORM });
@@ -330,10 +394,34 @@ enum Painted {
     Laid(Option<Displayed>, Option<(u32, u32)>),
 }
 
-/// What `present` lays: the photo, and a picture crossfaded over it by a share, 0 to 1.
+/// What `present` lays: the photo, a picture crossfaded over it by a share, 0 to 1, and the split's seam and return.
 struct Pictures<'a> {
     photo: &'a wgpu::Texture,
     over: Option<(&'a wgpu::Texture, f32)>,
+    split: Option<(f32, f32)>,
+}
+
+/// What the last frame encoded in the two target slots: its job, the after in slot 0 and the reference in slot 1, the
+/// full resolution it read and where it laid them; a frame changing Compare's share or its split alone lays them again.
+struct Encoded {
+    job: Job,
+    whole: bool,
+    laid: (f64, f64, f64, f64),
+}
+
+impl Job {
+    /// Whether `other` lays the same pictures as this job, at most Compare's share and split differing.
+    fn renders_as(&self, other: &Job) -> bool {
+        let Job { photo, path, settings, before, without, viewport, stage, coarse, blend: _, split: _ } = self;
+        *photo == other.photo
+            && *path == other.path
+            && *settings == other.settings
+            && *before == other.before
+            && *without == other.without
+            && *viewport == other.viewport
+            && *stage == other.stage
+            && *coarse == other.coarse
+    }
 }
 
 /// The render thread's own: the GPU, the engine, the kernels and what it keeps between frames.
@@ -357,6 +445,8 @@ struct Painter {
     timed_out: bool,
     /// Where the last frame laid the photo, told to the watcher as it moves.
     laid: Option<Displayed>,
+    /// What the target slots hold, when the last frame encoded both pictures.
+    encoded: Option<Encoded>,
 }
 
 /// The screen: the window's canvas, the view the finger lays, and the render thread's slot.
@@ -379,6 +469,9 @@ pub(crate) struct Screens {
     instance: wgpu::Instance,
     adapter: wgpu::Adapter,
     device: wgpu::Device,
+    queue: wgpu::Queue,
+    /// The display kernel a loupe encodes with, made on its first use.
+    loupe: Mutex<Option<display::Gpu>>,
 }
 
 impl Screens {
@@ -412,6 +505,7 @@ impl Screens {
             shown: shown.clone(),
             timed_out: false,
             laid: None,
+            encoded: None,
         };
         let (waits, told) = (awaited.clone(), watcher.clone());
         // A wgpu error is told to the person, whose phone shows no log: a frame it voided stays black, its clear too.
@@ -434,6 +528,7 @@ impl Screens {
                     // What the frame held half built goes with it; the canvas and the view stay whole, so the next frame paints.
                     painter.blit = None;
                     painter.targets = Default::default();
+                    painter.encoded = None;
                     painter.canvas.clear_poison();
                     painter.look.clear_poison();
                     Err(format!("The screen's frame panicked: {}", said(p.as_ref())))
@@ -488,6 +583,8 @@ impl Screens {
             instance: gpu.instance.clone(),
             adapter: gpu.adapter.clone(),
             device: gpu.device.clone(),
+            queue: gpu.queue.clone(),
+            loupe: Mutex::default(),
         }
     }
 
@@ -518,12 +615,15 @@ impl Screens {
         let Some(job) = self.last.lock().ok().and_then(|l| l.clone()) else {
             return;
         };
-        let before = if look.compare > 0.0 { job.before.or_else(|| Some(oni_core::compare::reference(&job.settings))) } else { None };
-        self.ask(Job { viewport: look.viewport, stage: look.stage, coarse, before, blend: look.compare as f32, ..job });
+        // A reference of another kind, or of none, is made again from the settings the job lays.
+        let kept = job.before.filter(|_| job.without == look.without);
+        let before = look.compares().then(|| kept.unwrap_or_else(|| reference(look.without.as_deref(), &job.settings)));
+        let (without, split) = (look.without.clone(), look.split());
+        self.ask(Job { viewport: look.viewport, stage: look.stage, coarse, before, without, blend: look.compare as f32, split, ..job });
     }
 
     fn look(&self) -> Look {
-        self.look.lock().map(|l| *l).unwrap_or_default()
+        self.look.lock().map(|l| l.clone()).unwrap_or_default()
     }
 
     fn view(&self, change: impl FnOnce(&mut Look)) {
@@ -600,8 +700,17 @@ impl Painter {
             return Ok(Painted::Unseen);
         }
         let reading = Reading::of(&job.settings);
-        let negative = self.negatives.of(&self.engine, &job.path, reading.clone())?;
         let whole = self.whole(&job.path, &reading);
+        // Compare's share or its split alone moved: the pictures last encoded are laid again, nothing rendered.
+        let again = self.encoded.as_ref().filter(|e| e.job.renders_as(job) && e.whole == whole.is_some()).map(|e| e.laid);
+        if let Some(laid) = again
+            && let (Some((_, photo)), Some((_, over))) = (self.targets[0].clone(), self.targets[1].clone())
+        {
+            let pictures = Pictures { photo: &photo, over: Some((&over, job.blend)), split: job.split };
+            return Ok(self.present(pictures, laid)?.map_or(Painted::Unseen, |first| Painted::Laid(None, first)));
+        }
+        self.encoded = None;
+        let negative = self.negatives.of(&self.engine, &job.path, reading.clone())?;
         let view = View { viewport: job.viewport, size: job.stage.size, full: whole.clone(), coarse: job.coarse };
         let (after, before, placed) = {
             let mut engine = self.engine.lock()?;
@@ -609,30 +718,35 @@ impl Painter {
             let before = engine.before(&negative, job.before.as_ref(), Some(&view))?;
             (after, before, placed)
         };
-        // The reference whole once it covers the photo, the photo alone while it lies under it.
+        // The reference whole once it covers the photo, the photo alone while it lies under it; a split keeps both.
         let (photo, over) = match before {
-            Some(before) if job.blend >= 1.0 => (before, None),
-            before => (after, before.filter(|_| job.blend > 0.0)),
+            Some(before) if job.blend >= 1.0 && job.split.is_none() => (before, None),
+            before => (after, before.filter(|_| job.blend > 0.0 || job.split.is_some())),
         };
         let photo = self.encoded(0, &photo)?;
         let over = over.map(|o| self.encoded(1, &o)).transpose()?;
         let (at, size) = (job.stage.at, job.stage.size);
         let laid = placed.map_or((at.0, at.1, size.0, size.1), |p| (at.0 + p.x, at.1 + p.y, p.width, p.height));
-        let Some(first) = self.present(Pictures { photo: &photo, over: over.as_ref().map(|o| (o, job.blend)) }, laid)? else {
+        if over.is_some() {
+            self.encoded = Some(Encoded { job: job.clone(), whole: whole.is_some(), laid });
+        }
+        let pictures = Pictures { photo: &photo, over: over.as_ref().map(|o| (o, job.blend)), split: job.split };
+        let Some(first) = self.present(pictures, laid)? else {
             return Ok(Painted::Unseen);
         };
         let Some(p) = placed else {
             return Ok(Painted::Laid(None, first));
         };
+        let turn = Turn::of(&job.settings);
         if let Ok(mut look) = self.look.lock() {
-            look.full = p.full;
+            (look.full, look.turn) = (p.full, turn);
         }
         let preview = f64::from(negative.size().0) / negative.full_width.max(1.0);
         let scale = job.viewport.effective_scale(p.full, size);
         if !job.coarse && whole.is_none() && viewport::enlarged(scale, preview, p.at_full_resolution) {
             self.build_whole(job);
         }
-        let shown = Displayed::of(&job.viewport, p.full, job.stage);
+        let shown = Displayed::of(&job.viewport, p.full, job.stage, turn);
         Ok(Painted::Laid((self.laid.replace(shown) != Some(shown)).then_some(shown), first))
     }
 
@@ -697,6 +811,25 @@ impl Painter {
         self.shown.fetch_add(1, Ordering::Relaxed);
         Ok(Some(std::mem::take(&mut c.fresh).then_some((c.config.width, c.config.height))))
     }
+}
+
+/// `region`'s RGBA pixels of `size` laid at `laid`, `x`, `y`, `w`, `h` in a square of `side` pixels, each pixel the
+/// nearest the region holds, the rest ONI's ground.
+fn laid_on_ground(region: &[u8], size: (usize, usize), (x, y, w, h): (f64, f64, f64, f64), side: usize) -> Vec<u8> {
+    let ground = (GROUND * 255.0).round() as u8;
+    let mut out = Vec::with_capacity(side * side * 4);
+    for row in 0..side {
+        for column in 0..side {
+            let (u, v) = ((column as f64 + 0.5 - x) / w, (row as f64 + 0.5 - y) / h);
+            if (0.0..1.0).contains(&u) && (0.0..1.0).contains(&v) {
+                let (i, j) = (((u * size.0 as f64) as usize).min(size.0 - 1), ((v * size.1 as f64) as usize).min(size.1 - 1));
+                out.extend_from_slice(&region[(j * size.0 + i) * 4..][..4]);
+            } else {
+                out.extend([ground, ground, ground, 255]);
+            }
+        }
+    }
+    out
 }
 
 /// A panic's own words, as `panic!` and the standard library's asserts lay them.
@@ -847,6 +980,66 @@ impl Core {
         self.screens.again(false);
     }
 
+    /// A split of the photo at the seam `seam`, its x in surface pixels, as `gesture` and `on_photo` count them, so it
+    /// stands upright however the photo is zoomed, turned or mirrored: left of it Compare's reference by `compare`'s
+    /// share, right of it the same share less `after`, 0 to 1, as the photo comes back; none ends the split.
+    pub fn split(&self, seam: Option<f64>, after: f64) {
+        self.screens.view(|look| look.split = seam.map(|x| (x, after.clamp(0.0, 1.0))));
+        self.screens.again(false);
+    }
+
+    /// Compare's reference made of the photo with control `id` alone at rest, none back to the photo before any edit;
+    /// false, and nothing laid, where that control already stands at rest. No step, no sidecar written.
+    pub fn compare_without(&self, id: Option<String>) -> bool {
+        let rests = match id.as_deref() {
+            None => true,
+            Some(id) => {
+                let st = self.lock();
+                st.path().is_ok() && oni_params::get(id).and_then(|p| p.rested(st.settings())).is_some()
+            }
+        };
+        if rests {
+            self.screens.view(|look| look.without = id);
+            self.screens.again(false);
+        }
+        rests
+    }
+
+    /// The open photo developed as the screen shows it, Compare left out: a square `side` pixels across centred on the
+    /// photo's point `x`, `y`, fractions from its top left, at `magnify` times the scale shown; ONI's ground off the
+    /// photo. Read from what is resident, the full resolution only once built, never building it.
+    pub fn loupe(&self, x: f64, y: f64, magnify: f64, side: u32) -> Done<Picture> {
+        let (look, side) = (self.screens.look(), side.max(1));
+        if look.stage.size.0 < 1.0 || look.stage.size.1 < 1.0 {
+            return Err(failed("The photo is not on the screen."));
+        }
+        let mut st = self.lock();
+        let (path, settings) = (st.path()?, st.settings().clone());
+        let negative = st.negative()?;
+        let full = negative.shown(&settings);
+        let scale = magnify * look.viewport.effective_scale(full, look.stage.size);
+        let viewport = Viewport { scale: Some(scale), offset: ((0.5 - x) * full.0 * scale, (0.5 - y) * full.1 * scale) };
+        let size = f64::from(side);
+        let reading = Reading::of(&settings);
+        let whole = self.screens.whole.lock().ok().and_then(|w| w.as_ref().filter(|(p, r, _)| *p == path && *r == reading).map(|(.., s)| s.clone()));
+        let view = View { viewport, size: (size, size), full: whole, coarse: false };
+        let (source, placed) = st.engine.lock()?.magnified(&negative, &settings, &view)?;
+        drop(st);
+        let e = source.extent();
+        let picture = source.view().ok_or_else(|| failed("A loupe's region is one texture."))?;
+        let s = &self.screens;
+        let target = display::Gpu::target(&s.device, e.w, e.h);
+        {
+            let mut kernel = s.loupe.lock().unwrap_or_else(PoisonError::into_inner);
+            let kernel = kernel.get_or_insert_with(|| display::Gpu::new(&s.device));
+            kernel.run(&s.device, &s.queue, picture, &Params::new(Screen::Srgb, e.w, e.h, 0), &target);
+        }
+        let region = display::read_back(&s.device, &s.queue, &target, e.w, e.h).ok_or_else(|| failed("The loupe could not be read back."))?;
+        let laid = placed.map_or((0.0, 0.0, size, size), |p| (p.x, p.y, p.width, p.height));
+        let side = side as usize;
+        Ok(Picture::of((laid_on_ground(&region, (e.w as usize, e.h as usize), laid, side), side, side)))
+    }
+
     /// Where the screen point `x`, `y` lies on the photo shown, in fractions from its top left; none off the photo.
     pub fn on_photo(&self, x: f64, y: f64) -> Option<Vec<f64>> {
         self.screens.look().on_photo((x, y)).map(|(fx, fy)| vec![fx, fy])
@@ -864,7 +1057,7 @@ impl Look {
 
     /// The view as the screen lays it; none while the image's size is unknown.
     fn displayed(&self) -> Option<Displayed> {
-        (self.full.0 > 0.0).then(|| Displayed::of(&self.viewport, self.full, self.stage))
+        (self.full.0 > 0.0).then(|| Displayed::of(&self.viewport, self.full, self.stage, self.turn))
     }
 
     fn gesture(&mut self, zoom: f64, at: (f64, f64), by: (f64, f64)) {
@@ -927,8 +1120,9 @@ impl Core {
             (i as u32, path, st.settings().clone())
         };
         let look = self.screens.look();
-        let before = (look.compare > 0.0).then(|| oni_core::compare::reference(&settings));
-        self.screens.ask(Job { photo, path, settings, before, blend: look.compare as f32, viewport: look.viewport, stage: look.stage, coarse: false });
+        let before = look.compares().then(|| reference(look.without.as_deref(), &settings));
+        let (without, split) = (look.without.clone(), look.split());
+        self.screens.ask(Job { photo, path, settings, before, without, blend: look.compare as f32, split, viewport: look.viewport, stage: look.stage, coarse: false });
     }
 
     /// Another photo opened: fitted, its first frame awaited, its neighbours decoded ahead into the disk cache.
@@ -937,6 +1131,8 @@ impl Core {
             look.viewport.fit();
             look.full = (0.0, 0.0);
             look.compare = 0.0;
+            look.split = None;
+            look.without = None;
         });
         self.screens.awaited.store(index + 1, Ordering::Release);
         self.draw();
@@ -986,7 +1182,7 @@ mod tests {
         assert_eq!(beside.photo, Bounds { left: 1240.0, top: 0.0, right: 1960.0, bottom: 1080.0 });
         assert_eq!((beside.scale, beside.fit, beside.fitted), (0.18, 0.18, true));
         // Twin: the stage laid from the surface's corner puts the frame under the panel's edge.
-        let cornered = Displayed::of(&Viewport::default(), (4000.0, 6000.0), Stage { at: (0.0, 0.0), size: (1600.0, 1080.0) });
+        let cornered = Displayed::of(&Viewport::default(), (4000.0, 6000.0), Stage { at: (0.0, 0.0), size: (1600.0, 1080.0) }, Turn::default());
         assert_ne!(cornered.photo, beside.photo);
         assert_eq!(Stage::of((1080.0, 2000.0), (Edge::Bottom, 2500.0)).size, (1080.0, 1.0), "a band past the surface leaves a pixel");
     }
@@ -1009,7 +1205,7 @@ mod tests {
         assert_eq!(point(&shown, (0.3, 0.6)), (1600.0, 540.0));
         assert_eq!((shown.scale, shown.fitted), (1.0, false), "on 100 %, not an ulp beside it");
         // Twin: the offset signed the other way lays the point as far on the other side.
-        let mirrored = Displayed::of(&Viewport { scale: Some(1.0), offset: (-1200.0, 400.0) }, look.full, look.stage);
+        let mirrored = Displayed::of(&Viewport { scale: Some(1.0), offset: (-1200.0, 400.0) }, look.full, look.stage, look.turn);
         assert_ne!(point(&mirrored, (0.3, 0.6)), (1600.0, 540.0));
         // A scale no larger than fitted fits, and a point past the edge is held where a pan reaches.
         look.set(Some(0.1), (0.3, 0.6));
@@ -1066,7 +1262,7 @@ mod tests {
         let blit = Blit::new(device, wgpu::TextureFormat::Rgba8Unorm);
         let laid = |over: Option<(&wgpu::Texture, f32)>| {
             let target = display::Gpu::target(device, 4, 4);
-            let laying = Laying { corners: [-1.0, 1.0, 1.0, -1.0], srgb: false, pictures: Pictures { photo: &photo, over } };
+            let laying = Laying { corners: [-1.0, 1.0, 1.0, -1.0], srgb: false, pictures: Pictures { photo: &photo, over, split: None } };
             blit.draw(device, queue, &target.create_view(&Default::default()), laying);
             display::read_back(device, queue, &target, 4, 4).expect("the target read back")[0]
         };
@@ -1075,6 +1271,119 @@ mod tests {
         assert_eq!(laid(Some((&reference, 0.0))), 0);
         // Twin: the photo laid alone, its reference left out, stays black.
         assert_ne!(laid(None), 64);
+    }
+
+    /// The split's seam and return ride in the uniform's last two floats; with no split, no pixel lies left of a seam.
+    #[test]
+    fn a_split_lays_its_seam_and_return_in_the_uniform() {
+        let corners = [-1.0, 1.0, 1.0, -1.0];
+        assert_eq!(uniform(corners, true, 0.7, Some((540.0, 0.25))), [-1.0, 1.0, 1.0, -1.0, 1.0, 0.7, 540.0, 0.25]);
+        let off = uniform(corners, false, 0.7, None);
+        assert_eq!(off[4..], [0.0, 0.7, NO_SEAM, 0.0]);
+        // Twin: a seam of zero would put the whole photo right of it, fading it back by a stale return.
+        assert_ne!(off[6], 0.0);
+    }
+
+    /// A job moving Compare's share or its split alone lays the pictures already encoded; any other change renders.
+    #[test]
+    fn a_seam_moved_asks_no_new_render() {
+        let job = Job {
+            photo: 0,
+            path: "P.tif".into(),
+            settings: PipelineSettings::default(),
+            before: Some(PipelineSettings::default()),
+            without: None,
+            blend: 1.0,
+            split: Some((300.0, 0.0)),
+            viewport: Viewport::default(),
+            stage: Stage::default(),
+            coarse: false,
+        };
+        let moved = Job { split: Some((420.0, 0.6)), blend: 0.8, ..job.clone() };
+        assert!(job.renders_as(&moved));
+        // Twin: an edit under the finger renders again.
+        let mut edited = moved.clone();
+        edited.settings.gains.stops[0] += 0.1;
+        assert!(!job.renders_as(&edited));
+        assert!(!job.renders_as(&Job { without: Some("lighting.exposure".into()), ..moved }));
+    }
+
+    /// Left of the seam the reference by Compare's share, right of it less the return, the seam white between dark edges.
+    #[test]
+    fn a_split_shows_the_reference_left_of_its_seam() {
+        let Ok(gpu) = oni_graph::gpu() else { return println!("SKIPPED the split: no device") };
+        let (device, queue) = (&gpu.device, &gpu.queue);
+        let filled = |grey: f64| {
+            let t = display::Gpu::target(device, 8, 1);
+            let mut encoder = device.create_command_encoder(&Default::default());
+            drop(encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: None,
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: &t.create_view(&Default::default()),
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color { r: grey, g: grey, b: grey, a: 1.0 }), store: wgpu::StoreOp::Store },
+                })],
+                depth_stencil_attachment: None,
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            }));
+            queue.submit([encoder.finish()]);
+            t
+        };
+        let (photo, reference) = (filled(0.0), filled(1.0));
+        let blit = Blit::new(device, wgpu::TextureFormat::Rgba8Unorm);
+        let laid = |split: Option<(f32, f32)>| {
+            let target = display::Gpu::target(device, 8, 1);
+            let pictures = Pictures { photo: &photo, over: Some((&reference, 1.0)), split };
+            blit.draw(device, queue, &target.create_view(&Default::default()), Laying { corners: [-1.0, 1.0, 1.0, -1.0], srgb: false, pictures });
+            let rgba = display::read_back(device, queue, &target, 8, 1).expect("the target read back");
+            (0..8).map(|x| rgba[x * 4]).collect::<Vec<u8>>()
+        };
+        let split = laid(Some((4.5, 0.5)));
+        assert_eq!(split[0], 255, "left: the reference whole");
+        assert!(split[7].abs_diff(128) <= 1, "right: half come back, {split:?}");
+        assert!(split[4].abs_diff(230) <= 1, "the seam: white at 80 % over the right, {split:?}");
+        assert!(split[3].abs_diff(166) <= 1, "its edge: black at 35 % over the left, {split:?}");
+        // Twin: no split lays the reference whole on every pixel.
+        assert_eq!(laid(None), vec![255; 8]);
+    }
+
+    #[test]
+    fn a_mirror_or_a_half_turn_of_a_square_photo_is_a_new_displayed() {
+        let look = looking((4000.0, 4000.0), (1080.0, 2000.0), (Edge::Bottom, 0.0));
+        let plain = Displayed::of(&look.viewport, look.full, look.stage, Turn::default());
+        let mut s = PipelineSettings::default();
+        s.geometry.mirrored = true;
+        s.geometry.quarter_turns = 6;
+        let turned = Displayed::of(&look.viewport, look.full, look.stage, Turn::of(&s));
+        assert_eq!((turned.quarters, turned.mirrored), (2, true));
+        assert_ne!(plain, turned);
+        // Twin: the bounds alone, which the change test read before, do not move.
+        assert_eq!((plain.photo, plain.stage), (turned.photo, turned.stage));
+    }
+
+    /// A loupe's centre is the screen's render at that point; past the photo's edge it shows the ground.
+    #[test]
+    fn a_loupe_shows_the_render_at_its_point_and_the_ground_past_the_photo() {
+        let Some((root, core)) = crate::roll::tests::roll("loupe", 1, None) else { return println!("SKIPPED the loupe: no device") };
+        crate::roll::tests::opened(&core, &root);
+        core.screens.view(|look| look.stage_on((640.0, 480.0), (Edge::Bottom, 0.0)));
+        let main = core.render(64, false).expect("a render");
+        let pixel = |p: &Picture, x: usize, y: usize| p.rgba[(y * p.width as usize + x) * 4..][..3].to_vec();
+        let (x, y) = (0.3, 0.6);
+        let loupe = core.loupe(x, y, 2.0, 33).expect("a loupe");
+        assert_eq!((loupe.width, loupe.height), (33, 33));
+        let at = pixel(&main, (x * f64::from(main.width)) as usize, (y * f64::from(main.height)) as usize);
+        let centre = pixel(&loupe, 16, 16);
+        assert!(at.iter().zip(&centre).all(|(a, c)| a.abs_diff(*c) <= 6), "{at:?} {centre:?}");
+        // Twin: centred on the photo's corner, the loupe's far corner lies off the photo, on the ground.
+        let corner = core.loupe(0.0, 0.0, 2.0, 33).expect("a loupe");
+        let ground = (GROUND * 255.0).round() as u8;
+        assert_eq!(pixel(&corner, 0, 0), vec![ground; 3]);
+        assert_ne!(pixel(&corner, 32, 32), vec![ground; 3]);
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

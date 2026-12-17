@@ -37,15 +37,15 @@ pub(super) fn all() -> Vec<Param> {
         slider("flat.amount", oni_i18n::marked("Amount"), FLAT, Stage::Capture, flat, Slider::on(Knob::FlatFieldAmount, FlatField::AMOUNT_RANGE, Readout::Percent))
             .clears(|s| s.flat_field = FlatField::default())
             .shown(scanned)
-            .idle(unmasked),
+            .idle_because(unmasked, no_flat),
         slider("flat.temperature", oni_i18n::marked("Temperature"), FLAT, Stage::Capture, flat, Slider::on(Knob::FlatFieldTemperature, FlatField::COLOUR_RANGE, Readout::SignedPercent))
             .axis(Axis::Warmth)
             .shown(scanned_colour)
-            .idle(unmasked),
+            .idle_because(unmasked, no_flat),
         slider("flat.tint", oni_i18n::marked("Tint"), FLAT, Stage::Capture, flat, Slider::on(Knob::FlatFieldTint, FlatField::COLOUR_RANGE, Readout::SignedPercent))
             .axis(Axis::Tint)
             .shown(scanned_colour)
-            .idle(unmasked),
+            .idle_because(unmasked, no_flat),
         // A file naming no colour profile is read as sRGB until the hand names the encoding its scanner wrote.
         choice("scan.encoding", oni_i18n::marked("Read as"), PROFILE, Stage::Decode, encoding, encodings()).shown(undeclared).clears(|s| s.source_encoding = None),
         // On, LibRaw's matrix carries the camera's colours into ONI's; a film's RAW rests off it, a digital photo's on it.
@@ -110,6 +110,11 @@ fn scanned_colour(s: &PipelineSettings, prefs: Prefs) -> bool {
 }
 
 /// No mask laid, the switch off or one yet to choose: the flat-field's sliders would move nothing.
+/// Why the flat-field's sliders wait: a flat-field taken brings them in.
+fn no_flat(_: &PipelineSettings) -> Option<Why> {
+    Some(Why { said: oni_i18n::marked("Available with a flat-field"), unlocks: Some(Unlock::FlatField) })
+}
+
 fn unmasked(s: &PipelineSettings) -> bool {
     let flat = &s.flat_field;
     flat.mask == FlatFieldMask::None || (flat.mask == FlatFieldMask::Custom && flat.custom.is_none())

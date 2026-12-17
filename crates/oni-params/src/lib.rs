@@ -104,6 +104,23 @@ pub struct Param {
     pub told: Option<fn(&PipelineSettings) -> Option<String>>,
     /// Whether the render leaves it out on the photo: shown out of reach, its value kept.
     pub idle: fn(&PipelineSettings) -> bool,
+    /// Why the render leaves it out on the photo, and what would bring it in; read where `idle` holds.
+    pub why: fn(&PipelineSettings) -> Option<Why>,
+}
+
+/// Why a parameter stands idle, in English the screen translates (`oni_i18n::marked`), and what would bring it in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Why {
+    pub said: &'static str,
+    pub unlocks: Option<Unlock>,
+}
+
+/// What changes the photo so an idle parameter acts: its film type, a flat-field taken, a measuring window.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Unlock {
+    FilmType,
+    FlatField,
+    Window,
 }
 
 impl Param {
@@ -183,6 +200,18 @@ impl Param {
     /// A slider's rest on the photo under the automatic modes `modes`.
     pub fn rest(&self, s: &PipelineSettings, modes: Modes) -> Option<f32> {
         self.slider().map(|k| k.rest.of(k.knob, s, modes))
+    }
+
+    /// `s` with this control alone at rest, none where it already stands there: a slider on the rest its double tap
+    /// lays, a switch on its rest, a choice on the option the imported photo stands on, a choice having no rest of its own.
+    pub fn rested(&self, s: &PipelineSettings) -> Option<PipelineSettings> {
+        let rested = match &self.control {
+            Control::Slider(k) => k.knob.set(s, k.rest.of(k.knob, s, Modes::current())),
+            Control::Switch(w) => (w.set)(s, (w.rest)(s)),
+            Control::Choice(c) => (c.choose)(s, (c.chosen)(&oni_core::compare::reference(s))),
+            Control::Keys | Control::Drawn(_) => return None,
+        };
+        (rested != *s).then_some(rested)
     }
 
     /// A double click's rest of its slider on every frame it reaches, each laid on its own rest under `modes`.

@@ -23020,5 +23020,61 @@
     "title": "Phone: each photo's shown size read from its header",
     "status": "done",
     "detail": "`Core::frame_sizes()` gives each photo of the roll its size as its tile shows it, cut and turned, read from its file's header (`oni_decode::full_size`) and its sidecar's geometry (`render::shown`, which `Negative::shown` now reasons on too), no pixel decoded, so the strip lays true-aspect tiles before any lands."
+  },
+  {
+    "id": 6215,
+    "type": "feature",
+    "title": "Phone Prepare: enough read, the roll written from the frames measured so far",
+    "status": "done",
+    "detail": "`roll_measure::measure_until` ends its reading at the next frame once `enough` is set and writes the roll from the frames that voted, the frames never read taking its reference through `balance::written`, no frame voted refused as before; `measure` calls it with no flag, the desktop untouched. The phone's `Core::commit()` sets it."
+  },
+  {
+    "id": 6216,
+    "type": "feature",
+    "title": "Phone: each photo's export and edit marks, from a record of its own",
+    "status": "done",
+    "detail": "`support/exports/<fnv64 of the folder>.json`, written atomically, keeps each photo's file with the look it rendered (FNV-1a 64 over the settings' sorted JSON, the format, sRGB and `RENDER_GENERATION`), its length and change time, and each frame's look as Prepare wrote it; an export records each file as it lands, the flat-field never. An automatic step on a photo no hand moved (opening's modes, a base picked or skipped) is taken as Prepare's look. `Core::frames()` marks each photo edited, and its export current, stale or none; `Core::export_record()` sums the roll's."
+  },
+  {
+    "id": 6217,
+    "type": "feature",
+    "title": "Phone export: a photo or the folder refused keeps the files written before it",
+    "status": "done",
+    "detail": "`Exported` says each file's photo (`photos`) and its `failure` (the photo, whether a write refused, the words); a photo that cannot be read or written, or an exports folder refused, ends the export with what landed kept, `Err` left to no roll open; the log line names the failure."
+  },
+  {
+    "id": 6218,
+    "type": "feature",
+    "title": "Phone: Compare split at a seam that stands upright on the screen",
+    "status": "done",
+    "detail": "`Core::split(seam, after)`: left of the seam, in surface pixels, Compare's reference by its share, right of it that share less the photo come back; the seam drawn in the blit's pass on the photo alone, white at 80 % with a dark edge each side. Both pictures kept while split, and a change of the share or the seam alone lays the textures last encoded again, nothing rendered."
+  },
+  {
+    "id": 6219,
+    "type": "feature",
+    "title": "Phone base pick: a probe of the bare film and a loupe on the developed photo",
+    "status": "done",
+    "detail": "`pipette::Reading::spread` (each channel's mean absolute deviation over its mean, the largest; a median's reads even any disc less than half on an edge) and `roll::BASE_UNEVEN`; `Measurer::base_reading`. `Core::probe_base` reads what a pick would, its swatch the bare film's light through the graduation, uneven past the threshold, its radius on the photo shown, laying nothing; `pick_base` reads through the same helper. `Core::loupe` renders a square about a photo point at a magnification of the shown scale from what is resident (`Engine::magnified`, its own slot), the ground past the photo."
+  },
+  {
+    "id": 6220,
+    "type": "feature",
+    "title": "Phone: Compare against one control at rest",
+    "status": "done",
+    "detail": "`Param::rested` lays one control at rest (a slider on its double tap's rest, a switch on its rest, a choice on the option the imported photo stands on); `Core::compare_without(id)` makes Compare's reference of it, refusing a control already at rest, no step and no write; `Core::render_without` for pictures."
+  },
+  {
+    "id": 6221,
+    "type": "feature",
+    "title": "Panel: an idle control says why and what brings it in",
+    "status": "done",
+    "detail": "`Param::why` gives each idle predicate its reason (`Why`, with an `Unlock`): the flat-field's sliders 'Available with a flat-field', the details' 'Not on a contact sheet'; the builder's `idle_because` takes both. The phone's controls carry `idle_reason` with the Prepare step that unlocks them."
+  },
+  {
+    "id": 6222,
+    "type": "feature",
+    "title": "Phone: where the photo lies tells its turn and mirror",
+    "status": "done",
+    "detail": "`Displayed` carries the quarter turns and the mirror the frame lays, so a mirror, a half turn or a square photo's turn, which move no bound, are told the moment they reach the screen."
   }
 ]

@@ -12,6 +12,10 @@ use oni_settings::{ConversionMode, Id, PipelineSettings};
 /// bare film can be a border a few pixels wide.
 pub const BASE_RADIUS: f64 = crate::pipette::RADIUS_RANGE.0;
 
+/// A base pick's disc whose `pipette::Reading::spread` passes this reads grain, dust or the image, not bare film: bare
+/// film's own grain lies well under it, an edge or a frame's detail far over.
+pub const BASE_UNEVEN: f32 = 0.1;
+
 /// The preference the base step's Picker Size is remembered under, in no sidecar or preset.
 pub const BASE_RADIUS_KEY: &str = "rollBaseRadius";
 

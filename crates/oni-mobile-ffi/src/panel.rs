@@ -102,6 +102,31 @@ pub struct Change {
     pub label: String,
 }
 
+/// The step of the roll's Prepare that brings an idle control in: its film type, a flat-field, its measuring window.
+#[derive(uniffi::Enum, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PrepareStep {
+    Film,
+    FlatField,
+    Window,
+}
+
+impl From<oni_params::Unlock> for PrepareStep {
+    fn from(u: oni_params::Unlock) -> PrepareStep {
+        match u {
+            oni_params::Unlock::FilmType => PrepareStep::Film,
+            oni_params::Unlock::FlatField => PrepareStep::FlatField,
+            oni_params::Unlock::Window => PrepareStep::Window,
+        }
+    }
+}
+
+/// Why a control stands idle, in the app's language, and the Prepare step that would bring it in, if one does.
+#[derive(uniffi::Record, Clone, Debug, PartialEq)]
+pub struct Idle {
+    pub said: String,
+    pub prepare: Option<PrepareStep>,
+}
+
 #[derive(uniffi::Enum)]
 pub enum Control {
     /// A value on its track: where it stands and where it rests, from 0 to 1, its notches there, its readout.
@@ -113,6 +138,7 @@ pub enum Control {
         notches: Vec<f32>,
         readout: Readout,
         idle: bool,
+        idle_reason: Option<Idle>,
         keys: Vec<Key>,
         lit: Lit,
         knob: Option<Ink>,
@@ -123,12 +149,14 @@ pub enum Control {
         options: Vec<Entry>,
         chosen: Option<String>,
         idle: bool,
+        idle_reason: Option<Idle>,
     },
     Switch {
         id: String,
         label: String,
         on: bool,
         idle: bool,
+        idle_reason: Option<Idle>,
     },
     Keys {
         id: String,
@@ -159,6 +187,7 @@ fn keys(p: &Param, s: &PipelineSettings) -> Vec<Key> {
 
 fn control(p: &Param, s: &PipelineSettings) -> Option<Control> {
     let (id, label, idle) = (p.id.to_string(), tr(p.label_on(s)).to_string(), (p.idle)(s));
+    let idle_reason = idle.then(|| (p.why)(s)).flatten().map(|w| Idle { said: tr(w.said).to_string(), prepare: w.unlocks.map(PrepareStep::from) });
     Some(match &p.control {
         oni_params::Control::Slider(k) => {
             let stored = k.knob.get(s);
@@ -172,6 +201,7 @@ fn control(p: &Param, s: &PipelineSettings) -> Option<Control> {
                 notches,
                 readout: k.figure(stored, None, oni_i18n::current()).into(),
                 idle,
+                idle_reason,
                 keys: keys(p, s),
                 lit: k.lit().into(),
                 knob: k.knob_hue.map(Ink::from),
@@ -182,9 +212,9 @@ fn control(p: &Param, s: &PipelineSettings) -> Option<Control> {
                 .into_iter()
                 .map(|e| Entry { key: e.key.map(str::to_string), name: tr(e.name).to_string(), group: tr(e.group).to_string() })
                 .collect();
-            Control::Choice { id, label, options, chosen: (c.chosen)(s).map(str::to_string), idle }
+            Control::Choice { id, label, options, chosen: (c.chosen)(s).map(str::to_string), idle, idle_reason }
         }
-        oni_params::Control::Switch(w) => Control::Switch { id, label, on: (w.on)(s), idle },
+        oni_params::Control::Switch(w) => Control::Switch { id, label, on: (w.on)(s), idle, idle_reason },
         oni_params::Control::Keys => Control::Keys { id, label, keys: keys(p, s) },
         oni_params::Control::Drawn(_) => return None,
     })
@@ -397,6 +427,22 @@ mod tests {
         assert!(order(taken[0].clone()) < order(taken[1].clone()), "the panel's order");
         // Twin: the same settings on both sides moved nothing a control shows.
         assert_eq!(changes(Some(&s), Some(&s), None), vec![Change { id: None, label: tr("Edits").to_string() }]);
+    }
+
+    #[test]
+    fn an_idle_control_says_why_and_the_step_that_brings_it_in() {
+        let reason = |s: &PipelineSettings| match control(param("flat.amount").unwrap(), s) {
+            Some(Control::Slider { idle, idle_reason, .. }) => (idle, idle_reason),
+            _ => panic!("a slider"),
+        };
+        let unmasked = PipelineSettings::default();
+        let (idle, why) = reason(&unmasked);
+        assert!(idle);
+        assert_eq!(why.map(|w| (w.said, w.prepare)), Some((tr("Available with a flat-field").to_string(), Some(PrepareStep::FlatField))));
+        // Twin: a masked photo's flat-field acts, and says nothing.
+        let mut masked = unmasked.clone();
+        masked.flat_field.mask = oni_settings::frame::FlatFieldMask::ValoiEasy35V1;
+        assert_eq!(reason(&masked), (false, None));
     }
 
     #[test]

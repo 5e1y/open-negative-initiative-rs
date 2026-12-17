@@ -45,9 +45,22 @@ pub struct Ended {
 /// The roll measured off the interface thread until `stop`, each frame told to `reading` as its read begins and to
 /// `landed` as it is read, the modes' readings counted to `laying`, done of total; a digital roll is no measure.
 pub fn measure(asked: Asked, stop: &AtomicBool, reading: &dyn Fn(&str), landed: impl FnMut(Landed), laying: &(dyn Fn(usize, usize) + Sync)) -> Ended {
+    measure_until(asked, stop, &AtomicBool::new(false), reading, landed, laying)
+}
+
+/// `measure`, which also ends its reading at the next frame once `enough` is set: the roll is then combined from the
+/// frames read so far and written on every frame, those never read included.
+pub fn measure_until(
+    asked: Asked,
+    stop: &AtomicBool,
+    enough: &AtomicBool,
+    reading: &dyn Fn(&str),
+    landed: impl FnMut(Landed),
+    laying: &(dyn Fn(usize, usize) + Sync),
+) -> Ended {
     match asked.film {
-        ConversionMode::Positive => slides(asked, stop, reading, landed, laying),
-        _ => negatives(asked, stop, reading, landed, laying),
+        ConversionMode::Positive => slides(asked, stop, enough, reading, landed, laying),
+        _ => negatives(asked, stop, enough, reading, landed, laying),
     }
 }
 
@@ -60,7 +73,7 @@ fn stops_of(paths: &[String]) -> impl Fn(&str) -> f32 {
     }
 }
 
-fn negatives(asked: Asked, stop: &AtomicBool, reading: &dyn Fn(&str), mut landed: impl FnMut(Landed), laying: &(dyn Fn(usize, usize) + Sync)) -> Ended {
+fn negatives(asked: Asked, stop: &AtomicBool, enough: &AtomicBool, reading: &dyn Fn(&str), mut landed: impl FnMut(Landed), laying: &(dyn Fn(usize, usize) + Sync)) -> Ended {
     let Asked { frames: paths, film, window, mask, stock, modes, open } = asked;
     let stops = stops_of(&paths);
     let m = crate::measuring::measurer();
@@ -87,8 +100,10 @@ fn negatives(asked: Asked, stop: &AtomicBool, reading: &dyn Fn(&str), mut landed
         }
         (before, writable, start)
     };
-    for path in &paths {
-        if stop.load(Ordering::Relaxed) {
+    let mut unread = paths.len();
+    for (i, path) in paths.iter().enumerate() {
+        if stop.load(Ordering::Relaxed) || enough.load(Ordering::Relaxed) {
+            unread = i;
             break;
         }
         reading(path);
@@ -121,6 +136,13 @@ fn negatives(asked: Asked, stop: &AtomicBool, reading: &dyn Fn(&str), mut landed
         }
         landed(Landed { path, tile: tile.as_ref(), roll: SoFar::Frames(&frames, frames.len() > voted) });
     }
+    // Enough read: the frames never reached ride on the roll its readers combined, as a blank frame does.
+    for path in &paths[unread..] {
+        let (before, writable, start) = measured_from(path);
+        if writable && !stop.load(Ordering::Relaxed) {
+            jobs.push(roll::Job { path: path.clone(), before, start });
+        }
+    }
     let stopped = stop.load(Ordering::Relaxed);
     // The bare film is picked in the editor, on the roll measured: until then its colour waits on it.
     let channels = jobs.first().is_some_and(|j| j.start.camera_channels);
@@ -138,7 +160,7 @@ fn negatives(asked: Asked, stop: &AtomicBool, reading: &dyn Fn(&str), mut landed
 
 /// A slide roll: every slide on the window, its gains at rest on the decode's white, its windows from the roll's black,
 /// the densest its scan still resolves, to the backlight; never a roll reference.
-fn slides(asked: Asked, stop: &AtomicBool, reading: &dyn Fn(&str), mut landed: impl FnMut(Landed), laying: &(dyn Fn(usize, usize) + Sync)) -> Ended {
+fn slides(asked: Asked, stop: &AtomicBool, enough: &AtomicBool, reading: &dyn Fn(&str), mut landed: impl FnMut(Landed), laying: &(dyn Fn(usize, usize) + Sync)) -> Ended {
     let Asked { frames: paths, window, mask, modes, open, .. } = asked;
     let stops = stops_of(&paths);
     let m = crate::measuring::measurer();
@@ -148,15 +170,18 @@ fn slides(asked: Asked, stop: &AtomicBool, reading: &dyn Fn(&str), mut landed: i
     let mut blank = Vec::new();
     let mut roll = SlideRoll::default();
     let mut readings = autos::Readings::new();
-    for path in &paths {
-        if stop.load(Ordering::Relaxed) {
+    let before_of = |path: &str| match &open {
+        Some((p, live)) if p == path => Some(live.clone()),
+        _ => sidecar::read(Path::new(path), mosaic(path)).ok().filter(|l| l.writable).map(|l| l.settings),
+    };
+    let mut unread = paths.len();
+    for (i, path) in paths.iter().enumerate() {
+        if stop.load(Ordering::Relaxed) || enough.load(Ordering::Relaxed) {
+            unread = i;
             break;
         }
         reading(path);
-        let before = match &open {
-            Some((p, live)) if p == path => Some(live.clone()),
-            _ => sidecar::read(Path::new(path), mosaic(path)).ok().filter(|l| l.writable).map(|l| l.settings),
-        };
+        let before = before_of(path);
         let mut tile = None;
         let mut read_one = false;
         if let Some(before) = before {
@@ -185,6 +210,13 @@ fn slides(asked: Asked, stop: &AtomicBool, reading: &dyn Fn(&str), mut landed: i
         }
         landed(Landed { path, tile: tile.as_ref(), roll: SoFar::Slides(&roll, read_one) });
     }
+    // Enough read: the slides never reached are levelled on the roll's black as the others.
+    for path in &paths[unread..] {
+        if let Some(before) = before_of(path).filter(|_| !stop.load(Ordering::Relaxed)) {
+            let start = roll::slide(&before, window, mask.as_ref(), stops(path));
+            written.push((path.clone(), before, start));
+        }
+    }
     // The decode's white at rest, the base each Source Balance rests on; the windows from the roll's black to the
     // backlight there.
     for (_, _, s) in &mut written {
@@ -203,4 +235,58 @@ fn slides(asked: Asked, stop: &AtomicBool, reading: &dyn Fn(&str), mut landed: i
 /// Whether the photo at `path` opens with no Prepare (`prepare::prepared`).
 pub fn prepared(path: &str) -> bool {
     super::prepared(path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Three negatives of an orange mask over a gradient, as a scanner writes them, in a folder of their own.
+    fn roll(name: &str) -> (std::path::PathBuf, Vec<String>) {
+        let root = std::env::temp_dir().join(format!("oni-measure-until-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let frames = (0..3)
+            .map(|i| {
+                let path = root.join(format!("frame{i}.tif"));
+                let picture = image::RgbImage::from_fn(240, 160, |x, y| {
+                    let t = (x + y + 40 * i) as f32 / 440.0;
+                    image::Rgb([(230.0 - 150.0 * t) as u8, (160.0 - 120.0 * t) as u8, (110.0 - 90.0 * t) as u8])
+                });
+                picture.save(&path).unwrap();
+                path.to_string_lossy().into_owned()
+            })
+            .collect();
+        (root, frames)
+    }
+
+    fn asked(frames: Vec<String>) -> Asked {
+        Asked { frames, film: ConversionMode::Negative, window: Rect::UNIT, mask: None, stock: None, modes: Modes::OFF, open: None }
+    }
+
+    #[test]
+    fn enough_read_writes_every_frame_on_the_frames_read() {
+        if crate::measuring::measurer().is_none() {
+            return println!("SKIPPED the measure: no device");
+        }
+        let (root, frames) = roll("enough");
+        let (stop, enough) = (AtomicBool::new(false), AtomicBool::new(false));
+        let mut read = 0;
+        let ended = measure_until(asked(frames.clone()), &stop, &enough, &|_| {}, |landed| {
+            read += 1;
+            if matches!(landed.roll, SoFar::Frames(_, true)) {
+                enough.store(true, Ordering::Relaxed);
+            }
+        }, &|_, _| {});
+        let written = ended.written.expect("a roll from the frames read");
+        assert_eq!(read, 1, "reading ends once a frame voted");
+        assert_eq!(written.iter().map(|(p, _, _)| p.clone()).collect::<Vec<_>>(), frames, "every frame written");
+        assert!(!ended.stopped);
+        let reference = |i: usize| written[i].2.roll_reference.clone().expect("on the roll");
+        assert_eq!(reference(2).id, reference(0).id, "a frame never read takes the roll's reference");
+        // Twin: a stop at the same frame writes nothing.
+        let ended = measure_until(asked(frames), &stop, &AtomicBool::new(false), &|_| {}, |_| stop.store(true, Ordering::Relaxed), &|_, _| {});
+        assert!(ended.written.is_none() && ended.stopped);
+        let _ = std::fs::remove_dir_all(&root);
+    }
 }

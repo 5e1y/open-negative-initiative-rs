@@ -1,0 +1,233 @@
+//! The phone's own record of a roll's exports, beside no sidecar: each file written with the look it was rendered on,
+//! and each frame's look as Prepare wrote it, so the strip says which photos were edited, exported or changed since.
+
+use crate::roll::{kept, name_of};
+use oni_settings::PipelineSettings;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+/// Bumped whenever the same settings export other pixels, so every file written before reads as changed since.
+pub(crate) const RENDER_GENERATION: u32 = 1;
+
+/// A file an export wrote for a photo: the look it rendered, its format, where it lies, and its length and change time
+/// then, which any other write of it moves.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+struct Written {
+    look: u64,
+    jpeg: bool,
+    file: String,
+    length: u64,
+    modified: u64,
+}
+
+/// A roll's record: the time its last file landed, its files by photo name, and each frame's look as Prepare wrote it.
+#[derive(Debug, Default, PartialEq, Serialize, Deserialize)]
+pub(crate) struct Record {
+    #[serde(default)]
+    at: i64,
+    #[serde(default)]
+    files: BTreeMap<String, Written>,
+    #[serde(default)]
+    prepared: BTreeMap<String, u64>,
+}
+
+/// Where a photo's export stands: never written or its file gone or replaced, written on the look it has now, or on
+/// another.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
+pub enum Mark {
+    None,
+    Current,
+    Stale,
+}
+
+/// A photo of the roll as the strip marks it: edited since Prepare, its export, and that export's format (JPEG or TIFF)
+/// while its file stands.
+#[derive(Clone, Copy, Debug, PartialEq, uniffi::Record)]
+pub struct FrameMark {
+    pub edited: bool,
+    pub export: Mark,
+    pub jpeg: Option<bool>,
+}
+
+/// The roll's last export: when its last file landed, in milliseconds since 1970, how many photos changed since and how
+/// many have a file standing.
+#[derive(Clone, Copy, Debug, PartialEq, uniffi::Record)]
+pub struct ExportRecord {
+    pub at_ms: i64,
+    pub changed: u32,
+    pub exported: u32,
+}
+
+fn fnv(bytes: impl IntoIterator<Item = u8>, from: u64) -> u64 {
+    bytes.into_iter().fold(from, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3))
+}
+
+const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
+
+/// What an export renders of `s` in `jpeg`'s format (none: the look alone, as Prepare wrote it), on the sRGB screen:
+/// FNV-1a over the settings' JSON, its keys in order, the format, the space and `RENDER_GENERATION`.
+pub(crate) fn fingerprint(s: &PipelineSettings, jpeg: Option<bool>) -> u64 {
+    let json = serde_json::to_value(s).map(|v| v.to_string()).unwrap_or_default();
+    let format = match jpeg {
+        Some(true) => "jpeg",
+        Some(false) => "tiff16",
+        None => "",
+    };
+    let tail = format!("|{format}|srgb|{RENDER_GENERATION}");
+    fnv(json.bytes().chain(tail.bytes()), FNV_OFFSET)
+}
+
+/// A file's length and change time in nanoseconds, none where it is gone.
+fn stamp(file: &Path) -> Option<(u64, u64)> {
+    let meta = std::fs::metadata(file).ok().filter(|m| m.is_file())?;
+    let modified = meta.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_nanos() as u64;
+    Some((meta.len(), modified))
+}
+
+impl Record {
+    /// The record of the roll in `folder`, kept in `support`: one file a roll, named by its folder's path.
+    fn path(support: &Path, folder: &Path) -> PathBuf {
+        let key = fnv(folder.to_string_lossy().bytes(), FNV_OFFSET);
+        support.join("exports").join(format!("{key:016x}.json"))
+    }
+
+    pub fn load(support: &Path, folder: &Path) -> Record {
+        std::fs::read(Record::path(support, folder)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+    }
+
+    /// Written whole through a rename, so a kill mid-write leaves the last record.
+    pub fn save(&self, support: &Path, folder: &Path) -> Result<(), String> {
+        let path = Record::path(support, folder);
+        std::fs::create_dir_all(path.parent().unwrap_or(support)).map_err(|e| e.to_string())?;
+        let bytes = serde_json::to_vec(self).map_err(|e| e.to_string())?;
+        oni_settings::atomic::write_atomically(&path, &bytes).map_err(|e| e.to_string())
+    }
+
+    /// `photo`'s file landed at `file`, rendered on `settings` in `jpeg`'s format, at `at` ms.
+    pub fn landed(&mut self, photo: &str, file: &Path, settings: &PipelineSettings, jpeg: bool, at: i64) {
+        let Some((length, modified)) = stamp(file) else { return };
+        let written = Written { look: fingerprint(settings, Some(jpeg)), jpeg, file: file.to_string_lossy().into_owned(), length, modified };
+        self.files.insert(name_of(photo), written);
+        self.at = at;
+    }
+
+    /// Each of `photos` as Prepare wrote it, on `settings`.
+    pub fn prepared(&mut self, photos: impl IntoIterator<Item = (String, PipelineSettings)>) {
+        for (path, s) in photos {
+            self.prepared.insert(name_of(&path), fingerprint(&s, None));
+        }
+    }
+
+    /// An automatic step moved `photo` from `before` to `after`: a photo no hand had moved from Prepare's look takes the
+    /// new one as its own, so the step reads as no edit.
+    pub fn followed(&mut self, photo: &str, before: &PipelineSettings, after: &PipelineSettings) -> bool {
+        let name = name_of(photo);
+        let (was, now) = (fingerprint(before, None), fingerprint(after, None));
+        match self.prepared.get_mut(&name) {
+            Some(look) if *look == was && was != now => {
+                *look = now;
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// `photo` as the strip marks it, on `settings`, what its sidecar holds now.
+    pub fn mark(&self, photo: &str, settings: &PipelineSettings) -> FrameMark {
+        let name = name_of(photo);
+        let edited = self.prepared.get(&name).is_some_and(|p| *p != fingerprint(settings, None));
+        let standing = self.files.get(&name).filter(|w| stamp(Path::new(&w.file)) == Some((w.length, w.modified)));
+        let export = match standing {
+            None => Mark::None,
+            Some(w) if w.look == fingerprint(settings, Some(w.jpeg)) => Mark::Current,
+            Some(_) => Mark::Stale,
+        };
+        FrameMark { edited, export, jpeg: standing.map(|w| w.jpeg) }
+    }
+
+    /// The roll's last export as `marks` stand; none before any file was written.
+    pub fn summary(&self, marks: &[FrameMark]) -> Option<ExportRecord> {
+        let count = |m: Mark| marks.iter().filter(|f| f.export == m).count() as u32;
+        (!self.files.is_empty()).then(|| ExportRecord { at_ms: self.at, changed: count(Mark::Stale), exported: count(Mark::Current) + count(Mark::Stale) })
+    }
+}
+
+/// Milliseconds since 1970.
+pub(crate) fn now_ms() -> i64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
+}
+
+/// The settings kept for each of `photos`, the open one's live.
+pub(crate) fn kept_all(photos: &[String], open: Option<(&str, &PipelineSettings)>) -> Vec<PipelineSettings> {
+    photos.iter().map(|p| open.filter(|(o, _)| *o == p).map_or_else(|| kept(p), |(_, s)| s.clone())).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn folder(name: &str) -> PathBuf {
+        let root = std::env::temp_dir().join(format!("oni-exports-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        root
+    }
+
+    #[test]
+    fn a_fingerprint_moves_with_the_look_and_the_format_alone() {
+        let s = PipelineSettings::default();
+        assert_eq!(fingerprint(&s, Some(true)), fingerprint(&s.clone(), Some(true)), "the same settings, the same print");
+        let mut warmer = s.clone();
+        warmer.gains.stops[0] += 0.1;
+        assert_ne!(fingerprint(&warmer, Some(true)), fingerprint(&s, Some(true)));
+        // Twin: the same look in TIFF is another file.
+        assert_ne!(fingerprint(&s, Some(false)), fingerprint(&s, Some(true)));
+    }
+
+    #[test]
+    fn a_file_reads_current_then_stale_then_gone() {
+        let (root, support) = (folder("marks"), folder("marks-support"));
+        let photo = root.join("A.tif").to_string_lossy().into_owned();
+        let file = root.join("exports-A.jpg");
+        std::fs::write(&file, b"jpeg").unwrap();
+        let s = PipelineSettings::default();
+        let mut record = Record::default();
+        record.prepared([(photo.clone(), s.clone())]);
+        assert_eq!(record.mark(&photo, &s), FrameMark { edited: false, export: Mark::None, jpeg: None });
+        record.landed(&photo, &file, &s, true, 42);
+        record.save(&support, &root).unwrap();
+        let record = Record::load(&support, &root);
+        assert_eq!(record.mark(&photo, &s), FrameMark { edited: false, export: Mark::Current, jpeg: Some(true) });
+        let mut edited = s.clone();
+        edited.gains.stops[1] += 0.2;
+        assert_eq!(record.mark(&photo, &edited), FrameMark { edited: true, export: Mark::Stale, jpeg: Some(true) });
+        assert_eq!(record.summary(&[record.mark(&photo, &edited)]), Some(ExportRecord { at_ms: 42, changed: 1, exported: 1 }));
+        // Twin: the file replaced by another of another length reads as no export.
+        std::fs::write(&file, b"another jpeg").unwrap();
+        assert_eq!(record.mark(&photo, &s).export, Mark::None);
+        std::fs::remove_file(&file).unwrap();
+        assert_eq!(record.mark(&photo, &s), FrameMark { edited: false, export: Mark::None, jpeg: None });
+        let _ = (std::fs::remove_dir_all(&root), std::fs::remove_dir_all(&support));
+    }
+
+    #[test]
+    fn an_automatic_step_on_an_untouched_photo_is_no_edit() {
+        let s = PipelineSettings::default();
+        let mut laid = s.clone();
+        laid.gains.stops[2] += 0.3;
+        let mut record = Record::default();
+        record.prepared([("A.tif".to_string(), s.clone())]);
+        assert!(record.followed("A.tif", &s, &laid));
+        assert!(!record.mark("A.tif", &laid).edited);
+        // Twin: a photo the hand had moved stays edited through the step.
+        let mut hand = s.clone();
+        hand.gains.stops[0] += 0.5;
+        let mut moved = hand.clone();
+        moved.gains.stops[2] += 0.3;
+        let mut record = Record::default();
+        record.prepared([("A.tif".to_string(), s)]);
+        assert!(!record.followed("A.tif", &hand, &moved));
+        assert!(record.mark("A.tif", &moved).edited);
+    }
+}

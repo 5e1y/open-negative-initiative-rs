@@ -3,7 +3,7 @@
 use crate::automation::{Automation, Balance, WhitePoint};
 use crate::control::{Bend, Choice, Control, Drawing, Drawn, Entry, Fill, Hue, Notches, Slider, Switch};
 use crate::readout::{Axis, Quantity, Readout};
-use crate::{Formula, Param, Prefs, Rest, Stage, Tab};
+use crate::{Formula, Param, Prefs, Rest, Stage, Tab, Unlock, Why};
 use oni_core::knob::{Channel, Knob};
 use oni_settings::PipelineSettings;
 
@@ -47,7 +47,7 @@ fn coloured(s: &PipelineSettings, _: Prefs) -> bool {
 /// A parameter laid by `control`, shown on every photo, nothing more to it.
 fn param(id: &'static str, label: &'static str, at: (Tab, &'static str), stage: Stage, formula: Formula, control: Control) -> Param {
     let (tab, block) = at;
-    Param { id, label, turned: None, tab, block, formula, control, stage, automations: Vec::new(), shown: always, clears: None, told: None, idle: never }
+    Param { id, label, turned: None, tab, block, formula, control, stage, automations: Vec::new(), shown: always, clears: None, told: None, idle: never, why: unexplained }
 }
 
 /// A channel's track from its complement to its own hue, as a move along it turns the print.
@@ -61,6 +61,10 @@ fn bipolar(c: Channel) -> Fill {
 
 fn never(_: &PipelineSettings) -> bool {
     false
+}
+
+fn unexplained(_: &PipelineSettings) -> Option<Why> {
+    None
 }
 
 /// A slider, shown on every photo.
@@ -101,7 +105,8 @@ trait Touch {
     fn automation(self, a: Box<dyn Automation>) -> Self;
     fn clears(self, f: fn(&mut PipelineSettings)) -> Self;
     fn told(self, f: fn(&PipelineSettings) -> Option<String>) -> Self;
-    fn idle(self, f: fn(&PipelineSettings) -> bool) -> Self;
+    /// Idle where `f` holds, for the reason `why` gives: an idle predicate never comes without its reason.
+    fn idle_because(self, f: fn(&PipelineSettings) -> bool, why: fn(&PipelineSettings) -> Option<Why>) -> Self;
 }
 
 impl Touch for Param {
@@ -154,8 +159,8 @@ impl Touch for Param {
         self
     }
 
-    fn idle(mut self, f: fn(&PipelineSettings) -> bool) -> Self {
-        self.idle = f;
+    fn idle_because(mut self, f: fn(&PipelineSettings) -> bool, why: fn(&PipelineSettings) -> Option<Why>) -> Self {
+        (self.idle, self.why) = (f, why);
         self
     }
 }

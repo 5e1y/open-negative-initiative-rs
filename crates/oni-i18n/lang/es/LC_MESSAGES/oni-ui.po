@@ -325,10 +325,6 @@ msgstr "la imagen está fuera del lienzo"
 msgid "the render is wider than one texture"
 msgstr "el renderizado es más ancho que una textura"
 
-#: crates/oni-engine/src/render/engine.rs crates/oni-engine/src/thumbnails/drawing.rs
-msgid "the render engine failed earlier"
-msgstr "el motor de renderizado falló antes"
-
 #: crates/oni-engine/src/report.rs
 msgid "Too many reports right now. Try again in an hour."
 msgstr "Demasiados informes ahora mismo. Inténtalo de nuevo dentro de una hora."
@@ -392,6 +388,10 @@ msgstr "Digital"
 #: crates/oni-engine/src/system.rs crates/oni-engine/src/updates.rs crates/oni-studio/src/app/settings.rs crates/oni-studio/src/app/window.rs
 msgid "Open Negative Initiative"
 msgstr "Open Negative Initiative"
+
+#: crates/oni-engine/src/thumbnails/drawing.rs
+msgid "the render engine failed earlier"
+msgstr "el motor de renderizado falló antes"
 
 #: crates/oni-engine/src/thumbnails/drawing.rs
 msgid "the thumbnail cannot be read back"
@@ -1984,6 +1984,10 @@ msgid "Wide, no data sheet"
 msgstr "Amplia, sin ficha"
 
 #: crates/oni-params/src/registry/details.rs
+msgid "Not on a contact sheet"
+msgstr "No en una hoja de contactos"
+
+#: crates/oni-params/src/registry/details.rs
 msgid "Angle"
 msgstr "Ángulo"
 
@@ -2070,6 +2074,10 @@ msgstr "Lineal"
 #: crates/oni-params/src/registry/roll.rs
 msgid "Display P3"
 msgstr "Display P3"
+
+#: crates/oni-params/src/registry/roll.rs
+msgid "Available with a flat-field"
+msgstr "Disponible con un flat-field"
 
 #: crates/oni-studio/src/app/asking.rs crates/oni-studio/src/app/reporting.rs crates/oni-studio/src/editor/copy_sheet.rs crates/oni-studio/src/editor/panel/header.rs crates/oni-studio/src/export/presets.rs crates/oni-studio/src/export/screen.rs crates/oni-studio/src/kit/offer.rs crates/oni-studio/src/library/converting.rs crates/oni-studio/src/prepare/panel.rs crates/oni-studio/src/presets/save.rs
 msgid "Cancel"

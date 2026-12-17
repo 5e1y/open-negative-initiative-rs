@@ -347,3 +347,53 @@ fn a_figure_is_set_apart_in_its_language() {
     // Twin: a French figure joined is not the English text.
     assert_ne!(dark.joined(), exposure.readout(-0.48, None));
 }
+
+/// Photos that set each idle parameter aside: one with no flat-field, one on a contact sheet.
+fn idling() -> Vec<PipelineSettings> {
+    let bare = PipelineSettings::rest(ConversionMode::default(), true);
+    let mut sheet = bare.clone();
+    sheet.sheet = Some(oni_settings::frame::ContactSheetGrid {
+        columns: 2,
+        rows: 2,
+        frames: 4,
+        tile: oni_settings::cg::Size { width: 1.0, height: 1.0 },
+        margin: 0.0,
+        windows: None,
+    });
+    vec![bare, sheet]
+}
+
+/// The parameters idle on one of `photos` with no reason to give.
+fn unexplained<'a>(params: impl IntoIterator<Item = &'a Param>, photos: &[PipelineSettings]) -> Vec<&'static str> {
+    params.into_iter().filter(|p| photos.iter().any(|s| (p.idle)(s) && (p.why)(s).is_none())).map(|p| p.id).collect()
+}
+
+#[test]
+fn every_idle_parameter_says_why() {
+    let photos = idling();
+    let idle: Vec<&str> = all().iter().filter(|p| photos.iter().any(|s| (p.idle)(s))).map(|p| p.id).collect();
+    assert!(idle.contains(&"flat.amount") && idle.contains(&"sharpen.amount"), "{idle:?}");
+    assert_eq!(unexplained(all(), &photos), Vec::<&str>::new());
+    let flat = get("flat.amount").unwrap();
+    assert_eq!((flat.why)(&photos[0]).and_then(|w| w.unlocks), Some(Unlock::FlatField));
+    // Twin: the same parameter idle with its reason dropped is caught.
+    let mute = Param { why: |_| None, ..registry::all().into_iter().find(|p| p.id == "flat.amount").unwrap() };
+    assert_eq!(unexplained([&mute], &photos), vec!["flat.amount"]);
+}
+
+#[test]
+fn a_control_rests_alone() {
+    let s = PipelineSettings::rest(ConversionMode::default(), true);
+    let exposure = get("lighting.exposure").unwrap();
+    let k = exposure.slider().unwrap();
+    let moved = get("colour.temperature").unwrap().slider().unwrap().knob.set(&k.knob.set(&s, 0.7), 0.3);
+    let rested = exposure.rested(&moved).expect("a moved slider comes back");
+    assert_eq!(k.knob.get(&rested), k.rest.of(k.knob, &moved, Modes::current()));
+    // Every other knob unchanged: the temperature moved stays moved.
+    let temperature = get("colour.temperature").unwrap().slider().unwrap();
+    assert_eq!(temperature.knob.get(&rested), temperature.knob.get(&moved));
+    assert_eq!(k.knob.set(&rested, k.knob.get(&moved)), moved, "only exposure differs");
+    // Twin: a slider already at rest gives none.
+    assert_eq!(exposure.rested(&rested), None);
+    assert!(get("crop.angle").is_some_and(|p| p.rested(&s).is_none()), "a control at rest");
+}

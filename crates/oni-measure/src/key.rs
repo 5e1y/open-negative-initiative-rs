@@ -158,9 +158,9 @@ pub fn bare(start: &PipelineSettings) -> PipelineSettings {
 }
 
 /// The bare film under the pick, read before the levels.
-fn base(r: &mut Reader, copy: Copy, start: &PipelineSettings, unit: Point, radius: f64) -> Option<[f32; 3]> {
+fn base(r: &mut Reader, copy: Copy, start: &PipelineSettings, unit: Point, radius: f64) -> Option<pipette::Reading> {
     let graduated = r.plane(copy, &bare(start), Stage::Levels)?;
-    pipette::read(&graduated, unit, radius).map(|x| x.fractions)
+    pipette::read(&graduated, unit, radius)
 }
 
 /// A file decoded on the CPU: linear Rec. 2020 pixels, and the full width of the frame they came from.
@@ -292,6 +292,11 @@ impl Measurer {
     /// The base picked on a frame, decoded and read on `start`, the settings its frame is measured
     /// from, so the base belongs to the decode the roll's frames are read on.
     pub fn base(&self, path: &str, start: &PipelineSettings, unit: Point, radius: f64) -> Option<[f32; 3]> {
+        self.base_reading(path, start, unit, radius).map(|x| x.fractions)
+    }
+
+    /// The disc `base` reads, with how unevenly it holds (`pipette::Reading::spread`).
+    pub fn base_reading(&self, path: &str, start: &PipelineSettings, unit: Point, radius: f64) -> Option<pipette::Reading> {
         self.with(path, start, |r, copy| base(r, copy, start, unit, radius))
     }
 

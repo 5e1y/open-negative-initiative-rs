@@ -3,12 +3,14 @@
 
 uniffi::setup_scaffolding!();
 
+mod exports;
 mod panel;
 mod roll;
 mod screen;
 
+pub use exports::{ExportRecord, FrameMark, Mark};
 pub use panel::{Block, Control, Entry, Key};
-pub use roll::{Brand, Exported, Extent, Film, Photo, Roll, Stock, Window};
+pub use roll::{BaseProbe, Brand, ExportFailure, Exported, Extent, Film, Photo, Roll, Stock, Window};
 pub use screen::{Bounds, Edge, Displayed, Watcher};
 
 use oni_core::EditorStore;
@@ -100,6 +102,13 @@ pub struct Measured {
 /// The longest side of a measured frame's picture: a film strip's frame and the hero shown while the next is read.
 const MEASURED_SIDE: usize = 480;
 
+/// A linear light, held to 0…1, as the sRGB screen's 8-bit code.
+pub(crate) fn srgb_code(v: f32) -> u8 {
+    let v = v.clamp(0.0, 1.0);
+    let e = if v <= 0.003_130_8 { 12.92 * v } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 };
+    (e * 255.0).round() as u8
+}
+
 /// A measure's tile, linear and premultiplied, as the sRGB screen shows it, reduced by whole blocks to `MEASURED_SIDE`.
 pub(crate) fn shown(tile: &oni_measure::tiles::Picture) -> Option<Picture> {
     let (w, h) = (tile.width, tile.height);
@@ -108,11 +117,6 @@ pub(crate) fn shown(tile: &oni_measure::tiles::Picture) -> Option<Picture> {
     }
     let k = w.max(h).div_ceil(MEASURED_SIDE).max(1);
     let (sw, sh) = (w / k, h / k);
-    let code = |v: f32| {
-        let v = v.clamp(0.0, 1.0);
-        let e = if v <= 0.003_130_8 { 12.92 * v } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 };
-        (e * 255.0).round() as u8
-    };
     let mut rgba = Vec::with_capacity(sw * sh * 4);
     for y in 0..sh {
         for x in 0..sw {
@@ -126,7 +130,7 @@ pub(crate) fn shown(tile: &oni_measure::tiles::Picture) -> Option<Picture> {
             let n = (k * k) as f32;
             let a = sum[3] / n;
             let un = |c: f32| if a > 0.0 { c / n / a } else { 0.0 };
-            rgba.extend([code(un(sum[0])), code(un(sum[1])), code(un(sum[2])), 255]);
+            rgba.extend([srgb_code(un(sum[0])), srgb_code(un(sum[1])), srgb_code(un(sum[2])), 255]);
         }
     }
     Some(Picture::of((rgba, sw, sh)))
@@ -142,6 +146,8 @@ struct Counter {
     /// The step's first frame is being read.
     begun: AtomicBool,
     stop: AtomicBool,
+    /// Prepare ends its reading at the next frame and writes the roll from the frames read.
+    commit: AtomicBool,
     /// The furthest stage each frame of the step has reached, and since when.
     stages: Mutex<Vec<(Stage, Option<std::time::Instant>)>>,
     /// Seconds spent in decoding, rendering, encoding and writing, summed over the frames.
@@ -153,6 +159,7 @@ impl Counter {
         self.done.store(0, Ordering::Relaxed);
         self.total.store(total as u32, Ordering::Relaxed);
         self.stop.store(false, Ordering::Relaxed);
+        self.commit.store(false, Ordering::Relaxed);
         *self.stages.lock().unwrap_or_else(|e| e.into_inner()) = vec![(Stage::Waiting, None); total];
         *self.spent.lock().unwrap_or_else(|e| e.into_inner()) = [0.0; 4];
         self.measured.lock().unwrap_or_else(|e| e.into_inner()).clear();
@@ -346,6 +353,11 @@ impl Core {
     /// Stops Prepare or an export at its next frame.
     pub fn stop(&self) {
         self.counter.stop.store(true, Ordering::Relaxed);
+    }
+
+    /// Prepare stops reading at its next frame and writes the roll from the frames measured so far, every frame on it.
+    pub fn commit(&self) {
+        self.counter.commit.store(true, Ordering::Relaxed);
     }
 
     /// Writes the open photo's edits to its sidecar now.
