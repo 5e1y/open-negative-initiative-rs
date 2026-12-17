@@ -22831,5 +22831,19 @@
     "title": "The phone's screen lets its swapchain go before taking the window again",
     "status": "done",
     "detail": "Coming back to the app handed the same window again, and a second swapchain on it was refused (ERROR_NATIVE_WINDOW_IN_USE_KHR): `attach` drops the canvas it holds before it makes the new surface, under the same lock. The surface prefers eight bits a channel and an opaque alpha, and counts the frames it lays (`screen_info`)."
+  },
+  {
+    "id": 6188,
+    "type": "fix",
+    "title": "The phone's blit shader no longer names its sampler with a reserved word",
+    "status": "done",
+    "detail": "WGSL reserves `smooth`; naga refused the blit's shader, so its pipeline and pass were invalid and the window showed the frame wgpu clears to black when a pass never ran. The sampler is `filtered`. A frame whose validation the device refused is refused to the screen (its words said, pictures take over) instead of presented, and a surface that times out or is occluded skips the frame as wgpu documents. Check: `the_blit_is_valid_on_every_format_a_surface_offers`, its twin the shader with `smooth`."
+  },
+  {
+    "id": 6189,
+    "type": "fix",
+    "title": "The phone's export replaces its own files, says each stage and the system's words",
+    "status": "done",
+    "detail": "`Core::export` kept no ledger, so a second export of a photo found its first JPEG foreign and stopped: it now keeps the support's ledger as the desktop does, replaces ONI's own files and names around anyone else's. `write_batch_heard` tells each frame's stage (decoding, rendering, encoding, writing) so the sheet moves within a photo; a stopped export is said stopped, a failure names the photo, its kind and the folder's own refusal. The engine's log and panics go to the support's log, as a phone sends stderr nowhere. Check: the batch's stage order per frame, with its twin."
   }
 ]

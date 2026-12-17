@@ -8,7 +8,7 @@ mod roll;
 mod screen;
 
 pub use panel::{Block, Control, Entry, Key};
-pub use roll::{Brand, Film, Photo, Roll, Stock, Window};
+pub use roll::{Brand, Exported, Film, Photo, Roll, Stock, Window};
 pub use screen::Watcher;
 
 use oni_core::EditorStore;
@@ -56,12 +56,35 @@ impl Picture {
     }
 }
 
-/// How far a long step has gone.
+/// Where the frame a step waits on stands; an export says it, Prepare never does.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, uniffi::Enum)]
+pub enum Stage {
+    Waiting,
+    Decoding,
+    Rendering,
+    Encoding,
+    Writing,
+}
+
+impl From<oni_engine::export::batch::Stage> for Stage {
+    fn from(stage: oni_engine::export::batch::Stage) -> Stage {
+        use oni_engine::export::batch::Stage as Engine;
+        match stage {
+            Engine::Decoding => Stage::Decoding,
+            Engine::Rendering => Stage::Rendering,
+            Engine::Encoding => Stage::Encoding,
+            Engine::Writing => Stage::Writing,
+        }
+    }
+}
+
+/// How far a long step has gone: `done` frames of `total` are written, and the next one is at `stage`.
 #[derive(uniffi::Record)]
 pub struct Progress {
     pub done: u32,
     pub total: u32,
     pub running: bool,
+    pub stage: Stage,
 }
 
 #[derive(Default)]
@@ -70,6 +93,8 @@ struct Counter {
     total: AtomicU32,
     running: AtomicBool,
     stop: AtomicBool,
+    /// The furthest stage each frame of the step has reached.
+    stages: Mutex<Vec<Stage>>,
 }
 
 impl Counter {
@@ -77,11 +102,21 @@ impl Counter {
         self.done.store(0, Ordering::Relaxed);
         self.total.store(total as u32, Ordering::Relaxed);
         self.stop.store(false, Ordering::Relaxed);
+        *self.stages.lock().unwrap_or_else(|e| e.into_inner()) = vec![Stage::Waiting; total];
         self.running.store(true, Ordering::Relaxed);
     }
 
+    /// Frame `frame` has entered `stage`; frames overlap, so a stage never goes back.
+    fn reached(&self, frame: usize, stage: Stage) {
+        if let Some(at) = self.stages.lock().unwrap_or_else(|e| e.into_inner()).get_mut(frame) {
+            *at = (*at).max(stage);
+        }
+    }
+
     fn read(&self) -> Progress {
-        Progress { done: self.done.load(Ordering::Relaxed), total: self.total.load(Ordering::Relaxed), running: self.running.load(Ordering::Relaxed) }
+        let done = self.done.load(Ordering::Relaxed);
+        let stage = self.stages.lock().unwrap_or_else(|e| e.into_inner()).get(done as usize).copied().unwrap_or(Stage::Waiting);
+        Progress { done, total: self.total.load(Ordering::Relaxed), running: self.running.load(Ordering::Relaxed), stage }
     }
 }
 
@@ -170,6 +205,9 @@ impl Core {
         oni_engine::migration::support(&support);
         oni_decode::cache::keep_in(caches.join("Decodes"), 1 << 30);
         oni_engine::measuring::set_folders(&support, Some(oni_engine::patches::instance(&caches, &support)));
+        // The phone has no console: the engine's log is a file in the support folder, a panic's words in it.
+        let _ = oni_engine::timing::open_file(&oni_engine::timing::log_path(&support));
+        oni_engine::timing::keep_panics();
         let preferences = oni_engine::preferences::Preferences::load(&support);
         preferences.auto_modes().make_current();
         oni_i18n::set(oni_engine::language::resolved(oni_i18n::Language::from_key(&language)));

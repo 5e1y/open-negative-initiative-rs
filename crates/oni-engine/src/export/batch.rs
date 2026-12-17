@@ -30,6 +30,17 @@ pub enum End<E> {
     Failed(usize, E),
 }
 
+/// Where a frame stands on its way to its file; a stage is reached once the one before it is done.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Stage {
+    Decoding,
+    /// Laid on the GPU, developed at full size and read back.
+    Rendering,
+    /// Resized, converted and compressed into the file's bytes.
+    Encoding,
+    Writing,
+}
+
 /// How the stages hand frames on: one at a time, or, for the check that sees the bound, unbounded.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Hand {
@@ -192,19 +203,49 @@ impl<T> Sender<T> {
 
 /// `writeExport`'s files: each frame decoded whole, rendered unproofed, written and its line kept in
 /// its sidecar; `landed(i)` once frame i is on disk.
-pub fn write_batch(engine: &Shared, jobs: &[Job], export: &Settings, ledger: &mut Ledger, replacing: bool, stop: &AtomicBool, landed: impl FnMut(usize)) -> (End<Failure>, usize) {
+pub fn write_batch(
+    engine: &Shared,
+    jobs: &[Job],
+    export: &Settings,
+    ledger: &mut Ledger,
+    replacing: bool,
+    stop: &AtomicBool,
+    landed: impl FnMut(usize),
+) -> (End<Failure>, usize) {
+    write_batch_heard(engine, jobs, export, ledger, replacing, stop, &|_, _| {}, landed)
+}
+
+/// `write_batch`, telling `reached(i, stage)` as frame i enters each stage, from the thread that runs it: a long
+/// frame shows where it stands before it lands.
+#[allow(clippy::too_many_arguments)]
+pub fn write_batch_heard(
+    engine: &Shared,
+    jobs: &[Job],
+    export: &Settings,
+    ledger: &mut Ledger,
+    replacing: bool,
+    stop: &AtomicBool,
+    reached: &(dyn Fn(usize, Stage) + Sync),
+    landed: impl FnMut(usize),
+) -> (End<Failure>, usize) {
     let ledger = Mutex::new(ledger);
     let decode = |i: usize| {
+        reached(i, Stage::Decoding);
         let job = &jobs[i];
         let held = ledger.lock().map_err(|_| Failure::Render)?;
         oni_export::lands(&job.target.path, &job.destination, &held, replacing)?;
         drop(held);
         full_decode(&job.target.path, Reading::of(&job.target.settings))
     };
-    let render = |i: usize, decoded| render_full_beside(engine, decoded, &jobs[i].target.settings);
+    let render = |i: usize, decoded| {
+        reached(i, Stage::Rendering);
+        render_full_beside(engine, decoded, &jobs[i].target.settings)
+    };
     let write = |i: usize, full| {
         let job = &jobs[i];
+        reached(i, Stage::Encoding);
         let bytes = oni_export::file_bytes(full, &job.target.settings.paper_correction, export, &job.metadata)?;
+        reached(i, Stage::Writing);
         let mut ledger = ledger.lock().map_err(|_| Failure::Render)?;
         oni_export::land(Landing { path: &job.destination, ledger: &mut ledger, replacing }, &bytes)?;
         drop(ledger);
@@ -311,9 +352,30 @@ mod tests {
                 let to = Landing { path: &named(&one, t), ledger: &mut Ledger::none(), replacing: false };
                 write_one(&engine, t, to, &export).unwrap();
             }
-            let jobs: Vec<Job> = targets.iter().map(|t| Job { target: t.clone(), destination: named(&many, t), metadata: ExifMetadata::default(), typed: Default::default() }).collect();
-            let (end, _) = write_batch(&engine, &jobs, &export, &mut Ledger::none(), false, &AtomicBool::new(false), |_| {});
+            let jobs: Vec<Job> = targets
+                .iter()
+                .map(|t| Job { target: t.clone(), destination: named(&many, t), metadata: ExifMetadata::default(), typed: Default::default() })
+                .collect();
+            let heard = Mutex::new(Vec::new());
+            let (end, _) = write_batch_heard(
+                &engine,
+                &jobs,
+                &export,
+                &mut Ledger::none(),
+                false,
+                &AtomicBool::new(false),
+                &|i, s| heard.lock().unwrap().push((i, s)),
+                |_| {},
+            );
             assert_eq!(end, End::Done);
+            // Each frame is heard in every stage, in order; twin: two stages swapped read differently.
+            let heard = heard.into_inner().unwrap();
+            let walked = [Stage::Decoding, Stage::Rendering, Stage::Encoding, Stage::Writing];
+            for i in 0..jobs.len() {
+                let seen: Vec<Stage> = heard.iter().filter(|(k, _)| *k == i).map(|(_, s)| *s).collect();
+                assert_eq!(seen, walked, "frame {i}");
+                assert_ne!(vec![walked[1], walked[0], walked[2], walked[3]], seen);
+            }
             for t in &targets {
                 let (a, b) = (undated(std::fs::read(named(&one, t)).unwrap()), undated(std::fs::read(named(&many, t)).unwrap()));
                 assert!(a == b, "{format:?} {} differs", t.path.display());

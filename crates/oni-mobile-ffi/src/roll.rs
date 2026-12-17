@@ -12,6 +12,10 @@ use oni_params::{Eyes, Opening};
 use oni_settings::cg::{Point, Rect};
 use oni_settings::frame::{FlatField, RollReference};
 use oni_settings::{ConversionMode, PipelineSettings};
+use oni_engine::export::batch::{End, Job};
+use oni_export::Failure;
+use oni_export::file::Ledger;
+use oni_export::landing::{Clash, plan};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 
@@ -41,12 +45,25 @@ pub struct Roll {
     pub refusal: Option<String>,
 }
 
+/// A refusal in the system's own words, with the kind and the number the phone's log and a report carry.
+fn system(e: &std::io::Error) -> String {
+    format!("{e} ({:?}, {:?})", e.kind(), e.raw_os_error())
+}
+
 /// Whether the folder takes a file written as a sidecar is, through the same writer: the system's refusal if not.
 fn refusal(folder: &Path) -> Option<String> {
     let probe = folder.join(".oni-write-check.json");
     let written = oni_settings::atomic::write_atomically(&probe, b"{}");
     let _ = std::fs::remove_file(&probe);
-    written.err().map(|e| format!("{e} ({:?}, {:?})", e.kind(), e.raw_os_error()))
+    written.err().map(|e| system(&e))
+}
+
+/// How an export ended: the folder written and each file in it, `stopped` when the hand ended it first.
+#[derive(uniffi::Record)]
+pub struct Exported {
+    pub folder: String,
+    pub files: Vec<String>,
+    pub stopped: bool,
 }
 
 #[derive(uniffi::Record)]
@@ -397,8 +414,8 @@ impl Core {
     }
 
     /// The photos at `indices` written to the roll's `exports` folder on the sRGB screen, as JPEG or 16-bit TIFF;
-    /// the folder written. Blocks until done: `progress` counts it, `stop` ends it.
-    pub fn export(&self, indices: Vec<u32>, jpeg: bool) -> Done<String> {
+    /// the files written. Blocks until done: `progress` counts it, `stop` ends it.
+    pub fn export(&self, indices: Vec<u32>, jpeg: bool) -> Done<Exported> {
         let (folder, paths) = {
             let mut st = self.lock();
             st.store.flush();
@@ -406,30 +423,61 @@ impl Core {
             (folder, indices.iter().filter_map(|i| st.photos.get(*i as usize).cloned()).collect::<Vec<_>>())
         };
         let to = folder.join("exports");
-        std::fs::create_dir_all(&to).map_err(|e| failed(e.to_string()))?;
+        std::fs::create_dir_all(&to).map_err(|e| failed(format!("{}: {}", to.display(), system(&e))))?;
         let mut settings = oni_export::Settings::default();
         settings.set_space(oni_colour::Space::Srgb);
         settings.set_format(if jpeg { oni_export::Format::Jpeg } else { oni_export::Format::Tiff16 });
-        let jobs: Vec<_> = paths
+        // The ledger of the files ONI exported: one the last export wrote is replaced, never another file.
+        let mut ledger = Ledger::in_support(&self.support);
+        let named: Vec<PathBuf> = paths.iter().map(|p| oni_export::destination(&to, Path::new(p), "", settings.format())).collect();
+        let sources: Vec<PathBuf> = paths.iter().map(PathBuf::from).collect();
+        let found = plan(&named, &sources, &ledger);
+        // A name taken by a file ONI did not export is named around, the Finder way; an earlier export keeps its name.
+        let destinations: Vec<PathBuf> =
+            named.into_iter().zip(&found.clashes).zip(found.renamed()).map(|((own, clash), free)| if *clash == Clash::Export { own } else { free }).collect();
+        let jobs: Vec<Job> = paths
             .iter()
-            .map(|p| oni_engine::export::batch::Job {
+            .zip(destinations)
+            .map(|(p, destination)| Job {
                 target: oni_engine::export::Target { path: PathBuf::from(p), settings: kept(p) },
-                destination: oni_export::destination(&to, Path::new(p), "", settings.format()),
+                destination,
                 metadata: oni_export::ExifMetadata::default(),
                 typed: Default::default(),
             })
             .collect();
         self.counter.begin(jobs.len());
         let counter = &self.counter;
-        let (end, _) =
-            oni_engine::export::batch::write_batch(&self.apart, &jobs, &settings, &mut oni_export::file::Ledger::none(), true, &counter.stop, |_| {
+        let mut written = Vec::new();
+        let (end, _) = oni_engine::export::batch::write_batch_heard(
+            &self.apart,
+            &jobs,
+            &settings,
+            &mut ledger,
+            true,
+            &counter.stop,
+            &|i, stage| counter.reached(i, stage.into()),
+            |i| {
                 counter.done.fetch_add(1, Ordering::Relaxed);
-            });
+                written.push(jobs[i].destination.to_string_lossy().into_owned());
+            },
+        );
         counter.running.store(false, Ordering::Relaxed);
+        let exported = |stopped| Exported { folder: to.to_string_lossy().into_owned(), files: written.clone(), stopped };
         match end {
-            oni_engine::export::batch::End::Failed(_, e) => Err(failed(e.to_string())),
-            _ => Ok(to.to_string_lossy().into_owned()),
+            End::Failed(i, why) => Err(failed(refused(&paths[i], &to, why))),
+            End::Stopped => Ok(exported(true)),
+            End::Done => Ok(exported(false)),
         }
+    }
+}
+
+/// What stopped an export, in words the screen shows: the photo, the engine's reason, its kind, and for a write the
+/// system's own refusal when the folder gives it again.
+fn refused(photo: &str, to: &Path, why: Failure) -> String {
+    let named = format!("{}: {why} [{why:?}]", name_of(photo));
+    match (why, refusal(to)) {
+        (Failure::Write(_), Some(words)) => format!("{named} {words}"),
+        _ => named,
     }
 }
 

@@ -85,7 +85,7 @@ const BLIT: &str = r#"
 struct Laid { dst: vec4<f32>, flags: vec4<f32> }
 @group(0) @binding(0) var<uniform> laid: Laid;
 @group(0) @binding(1) var picture: texture_2d<f32>;
-@group(0) @binding(2) var smooth: sampler;
+@group(0) @binding(2) var filtered: sampler;
 struct Out { @builtin(position) at: vec4<f32>, @location(0) uv: vec2<f32> }
 @vertex fn vs(@builtin(vertex_index) i: u32) -> Out {
     let c = vec2<f32>(f32(i & 1u), f32(i >> 1u));
@@ -98,7 +98,7 @@ fn linear(c: vec3<f32>) -> vec3<f32> {
     return select(pow((c + 0.055) / 1.055, vec3<f32>(2.4)), c / 12.92, c <= vec3<f32>(0.04045));
 }
 @fragment fn fs(i: Out) -> @location(0) vec4<f32> {
-    let c = textureSample(picture, smooth, i.uv).rgb;
+    let c = textureSample(picture, filtered, i.uv).rgb;
     return vec4<f32>(select(c, linear(c), laid.flags.x > 0.5), 1.0);
 }
 "#;
@@ -356,6 +356,8 @@ impl Painter {
         let Some(c) = held.as_ref() else {
             return Ok(false);
         };
+        // wgpu reports a pass it refuses to the device's handler alone, and presents the frame cleared to black.
+        let drawn = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
         if self.blit.as_ref().is_none_or(|b| b.format != c.config.format) {
             self.blit = Some(Blit::new(&self.device, c.config.format));
         }
@@ -370,6 +372,8 @@ impl Painter {
         };
         let frame = match frame {
             wgpu::CurrentSurfaceTexture::Success(f) | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
+            // The compositor holds every image while the app is away: wgpu says to skip the frame and ask again later.
+            wgpu::CurrentSurfaceTexture::Timeout | wgpu::CurrentSurfaceTexture::Occluded => return Ok(false),
             other => return Err(format!("the screen's surface gave no frame: {other:?}")),
         };
         let (sw, sh) = (size.0.max(1.0), size.1.max(1.0));
@@ -419,6 +423,9 @@ impl Painter {
             pass.draw(0..4, 0..1);
         }
         self.queue.submit([encoder.finish()]);
+        if let Some(refused) = pollster::block_on(drawn.pop()) {
+            return Err(format!("the screen's surface was left undrawn: {refused}"));
+        }
         self.queue.present(frame);
         self.shown.fetch_add(1, Ordering::Relaxed);
         Ok(true)
@@ -598,5 +605,31 @@ impl Core {
                 render::keep(Path::new(&path), &Reading::of(&crate::roll::kept(&path)));
             }
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What the device refuses of `make`, in its own words.
+    fn refused(device: &wgpu::Device, make: impl FnOnce()) -> Option<String> {
+        let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
+        make();
+        pollster::block_on(scope.pop()).map(|e| e.to_string())
+    }
+
+    #[test]
+    fn the_blit_is_valid_on_every_format_a_surface_offers() {
+        let Ok(gpu) = oni_graph::gpu() else { return println!("SKIPPED the blit: no device") };
+        use wgpu::TextureFormat as F;
+        for f in [F::Rgba8Unorm, F::Bgra8Unorm, F::Rgba8UnormSrgb, F::Bgra8UnormSrgb] {
+            assert_eq!(refused(&gpu.device, || drop(Blit::new(&gpu.device, f))), None, "{f:?}");
+        }
+        // Twin: WGSL reserves `smooth`, and a shader the device refuses leaves the frame cleared to black.
+        let named = BLIT.replace("filtered", "smooth");
+        let source = wgpu::ShaderSource::Wgsl(named.into());
+        let seen = refused(&gpu.device, || drop(gpu.device.create_shader_module(wgpu::ShaderModuleDescriptor { label: None, source })));
+        assert!(seen.is_some_and(|e| e.contains("reserved")));
     }
 }

@@ -4623,6 +4623,7 @@ dependencies = [
  "oni-measure",
  "oni-params",
  "oni-settings",
+ "pollster 1.0.3",
  "uniffi",
  "wgpu",
 ]

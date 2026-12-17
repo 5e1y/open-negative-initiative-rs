@@ -26,6 +26,7 @@ oni-library = { path = "../oni-library" }
 oni-measure = { path = "../oni-measure" }
 oni-params = { path = "../oni-params" }
 oni-settings.workspace = true
+pollster.workspace = true
 uniffi = "0.31"
 wgpu.workspace = true
 oni-hack = { version = "0.1", path = "../oni-hack" }
