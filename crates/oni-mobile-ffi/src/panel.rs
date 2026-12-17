@@ -223,12 +223,16 @@ impl Core {
 
 impl Core {
     fn command(&self, c: Command) {
-        {
+        let refused = {
             let mut st = self.lock();
             st.store.apply(c);
             st.store.release();
-            st.store.flush();
-        }
+            let flushed = st.store.flush();
+            st.store.failure.take().or(flushed)
+        };
         self.draw();
+        if let Some(why) = refused {
+            self.screens.refuse(why);
+        }
     }
 }

@@ -37,6 +37,16 @@ pub struct Roll {
     pub name: String,
     pub photos: Vec<String>,
     pub prepared: Vec<bool>,
+    /// Why no sidecar can be written in the roll's folder, the system's own words; none when one can.
+    pub refusal: Option<String>,
+}
+
+/// Whether the folder takes a file written as a sidecar is, through the same writer: the system's refusal if not.
+fn refusal(folder: &Path) -> Option<String> {
+    let probe = folder.join(".oni-write-check.json");
+    let written = oni_settings::atomic::write_atomically(&probe, b"{}");
+    let _ = std::fs::remove_file(&probe);
+    written.err().map(|e| format!("{e} ({:?}, {:?})", e.kind(), e.raw_os_error()))
 }
 
 #[derive(uniffi::Record)]
@@ -173,7 +183,7 @@ impl Core {
         let names = photos.iter().map(|p| name_of(p)).collect();
         (st.folder, st.photos, st.open, st.flat) = (Some(folder.clone()), photos, None, None);
         st.negatives.clear();
-        Ok(Roll { name: name_of(&folder.to_string_lossy()), photos: names, prepared })
+        Ok(Roll { name: name_of(&folder.to_string_lossy()), photos: names, prepared, refusal: refusal(&folder) })
     }
 
     /// Photo `index` of the strip, `side` on its long side: as developed once prepared, else as its file holds it.
@@ -287,8 +297,15 @@ impl Core {
         after.stock = Some(stock);
         let marker = Marker { folder, before, after: Some(after) };
         let count = st.store.land_roll(&written, Some(marker), None).map_err(|_| failed(tr("The roll could not be written.")));
-        st.store.flush();
+        let flushed = st.store.flush();
         st.negatives.clear();
+        // Prepare counts only once its frames read back prepared: a write the disk refused is said, never passed over.
+        let refused = st.store.failure.take().or(flushed);
+        let unread = written.iter().filter(|(p, _, _)| !oni_engine::prepare::prepared(p)).count();
+        if unread > 0 {
+            let why = refused.unwrap_or_else(|| "no sidecar reached the disk".into());
+            return finish(Err(failed(format!("{} {unread}/{}: {why}", tr("The roll could not be written."), written.len()))));
+        }
         finish(count.map(|c| c as u32))
     }
 

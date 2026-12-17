@@ -44,6 +44,8 @@ struct Look {
 #[uniffi::export(callback_interface)]
 pub trait Watcher: Send + Sync {
     fn landed(&self, photo: u32);
+    /// What the screen or a write met that the person must see, in the system's own words.
+    fn refused(&self, reason: String);
 }
 
 /// The window's surface and the reference to the window it holds, dropped after the surface.
@@ -213,6 +215,9 @@ impl Screens {
                     // A photo that cannot render is not waited for: the screen shows its ground and the strip goes on.
                     Err(e) => {
                         oni_engine::timing::line(&format!("screen: {e}"));
+                        if let Some(w) = told.lock().ok().as_ref().and_then(|w| w.as_ref()) {
+                            w.refused(e.clone());
+                        }
                         if waits.compare_exchange(job.photo + 1, 0, Ordering::AcqRel, Ordering::Relaxed).is_ok()
                             && let Some(w) = told.lock().ok().as_ref().and_then(|w| w.as_ref())
                         {
@@ -232,6 +237,13 @@ impl Screens {
             instance: gpu.instance.clone(),
             adapter: gpu.adapter.clone(),
             device: gpu.device.clone(),
+        }
+    }
+
+    /// `why` told to the watcher.
+    pub fn refuse(&self, why: String) {
+        if let Some(w) = self.watcher.lock().ok().as_ref().and_then(|w| w.as_ref()) {
+            w.refused(why);
         }
     }
 
@@ -339,13 +351,17 @@ impl Painter {
             self.blit = Some(Blit::new(&self.device, c.config.format));
         }
         let blit = self.blit.as_ref().ok_or("no blit")?;
+        // A surface outdated or lost is configured again once and asked again, as wgpu documents.
         let frame = match c.surface.get_current_texture() {
-            wgpu::CurrentSurfaceTexture::Success(f) | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
             wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
                 c.surface.configure(&self.device, &c.config);
-                return Ok(false);
+                c.surface.get_current_texture()
             }
-            _ => return Ok(false),
+            other => other,
+        };
+        let frame = match frame {
+            wgpu::CurrentSurfaceTexture::Success(f) | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
+            other => return Err(format!("the screen's surface gave no frame: {other:?}")),
         };
         let (sw, sh) = (size.0.max(1.0), size.1.max(1.0));
         let laid: [f32; 8] = [

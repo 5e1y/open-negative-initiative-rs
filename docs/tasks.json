@@ -22810,5 +22810,12 @@
     "title": "The phone draws the photo straight on its screen, as the studio's canvas does",
     "status": "done",
     "detail": "`oni-mobile-ffi::screen`: the open photo rendered on its own thread from a latest-value slot (`latest::Latest`), the region the view shows at the screen's scale (`Engine::resident`), encoded by the display kernel and laid on the window's surface by a blit, no pixel read back; pinch, pan and a double tap at 100 % move the engine's `Viewport`, rendered coarse under the hand and sharp as it lifts; the full resolution decoded behind once the view reads past the preview; Compare through `Engine::before`; one cache of three negatives shared by the editor and the screen; the open photo's neighbours decoded ahead into the disk cache and the kernels compiled at start. Kotlin's `Native.window` hands the surface's native window over JNI."
+  },
+  {
+    "id": 6185,
+    "type": "fix",
+    "title": "The phone says every write its disk refuses, and Prepare counts only frames that read back prepared",
+    "status": "done",
+    "detail": "A roll prepared on the phone still asked to be prepared and the photo stayed black, with no word said: the store kept its failure (`EditorStore::failure`) and the flushes' messages, which the phone never read. Opening a roll writes and removes a probe through the atomic writer and returns the system's refusal; Prepare fails unless each frame written reads back prepared, with the store's failure; every command hands its refusal to the watcher, as the screen hands a render's or its surface's (a surface outdated or lost is configured once and asked again)."
   }
 ]
