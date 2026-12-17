@@ -257,7 +257,7 @@ impl Screens {
                 // A panic ends its frame, not the screen: this thread is the only one that paints.
                 painter.timed_out = false;
                 let painted = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| painter.paint(&job)))
-                    .unwrap_or_else(|_| Err("The screen's frame panicked.".into()));
+                    .unwrap_or_else(|p| Err(format!("The screen's frame panicked: {}", said(p.as_ref()))));
                 // A frame the compositor gave no image for in its second is asked again, unless a newer one waits.
                 if painter.timed_out && !painter.asked.waiting() {
                     painter.asked.put(job.clone());
@@ -522,6 +522,11 @@ impl Painter {
     }
 }
 
+/// A panic's own words, as `panic!` and the standard library's asserts lay them.
+fn said(payload: &(dyn std::any::Any + Send)) -> String {
+    payload.downcast_ref::<&str>().map(|s| s.to_string()).or_else(|| payload.downcast_ref::<String>().cloned()).unwrap_or_else(|| "no words".into())
+}
+
 #[cfg(target_os = "android")]
 unsafe extern "C" {
     fn ANativeWindow_fromSurface(env: *mut c_void, surface: *mut c_void) -> *mut c_void;
@@ -543,8 +548,8 @@ impl Core {
         let window = Window(NonNull::new(window as *mut c_void).ok_or_else(|| failed("No window."))?);
         let s = &self.screens;
         // A window takes one swapchain at a time (ERROR_NATIVE_WINDOW_IN_USE_KHR): the one it holds goes first, the lock
-        // kept so no frame is laid between.
-        let mut held = s.canvas.lock().map_err(|e| failed(e.to_string()))?;
+        // kept so no frame is laid between. A frame that panicked holding it left a canvas this one replaces whole.
+        let mut held = s.canvas.lock().unwrap_or_else(|e| e.into_inner());
         *held = None;
         let handle = wgpu::rwh::RawWindowHandle::AndroidNdk(wgpu::rwh::AndroidNdkWindowHandle::new(window.0));
         let display = wgpu::rwh::RawDisplayHandle::Android(wgpu::rwh::AndroidDisplayHandle::new());
@@ -737,6 +742,17 @@ mod tests {
         let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
         make();
         pollster::block_on(scope.pop()).map(|e| e.to_string())
+    }
+
+    #[test]
+    fn a_panic_is_told_in_its_own_words() {
+        let caught = std::panic::catch_unwind(|| panic!("index {} out of range", 7)).unwrap_err();
+        assert_eq!(said(caught.as_ref()), "index 7 out of range");
+        let fixed = std::panic::catch_unwind(|| panic!("plain")).unwrap_err();
+        assert_eq!(said(fixed.as_ref()), "plain");
+        // Twin: a payload of neither kind says it has none.
+        let other = std::panic::catch_unwind(|| std::panic::panic_any(7_u8)).unwrap_err();
+        assert_eq!(said(other.as_ref()), "no words");
     }
 
     #[test]
