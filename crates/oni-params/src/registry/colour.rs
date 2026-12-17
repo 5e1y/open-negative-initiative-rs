@@ -107,11 +107,11 @@ fn colour() -> Vec<Param> {
     let density = negative("each channel's odds spread from their mean by the colour density");
     vec![
         keys("colour.auto-balance", "Auto White Balance", COLOUR, Stage::Negative, laid, balances()).shown(coloured),
-        slider("colour.temperature", oni_i18n::marked("Temperature"), COLOUR, Stage::Negative, warmth, Slider::on(Knob::Temperature, Print::TEMPERATURE_RANGE, Readout::Stops))
+        slider("colour.temperature", oni_i18n::marked("Temperature"), COLOUR, Stage::Negative, warmth, Slider::on(Knob::Temperature, Print::TEMPERATURE_RANGE, Readout::SignedDecimal))
             .axis(Axis::Warmth)
             .rest(Rest::Centred)
             .shown(plain),
-        slider("colour.tint", oni_i18n::marked("Tint"), COLOUR, Stage::Negative, negative("magenta's odds against green's, × 2^±EV/2"), Slider::on(Knob::Tint, Print::TINT_RANGE, Readout::Stops))
+        slider("colour.tint", oni_i18n::marked("Tint"), COLOUR, Stage::Negative, negative("magenta's odds against green's, × 2^±EV/2"), Slider::on(Knob::Tint, Print::TINT_RANGE, Readout::SignedDecimal))
             .axis(Axis::Tint)
             .rest(Rest::Centred)
             .shown(plain)

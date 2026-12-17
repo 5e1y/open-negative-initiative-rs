@@ -313,3 +313,37 @@ fn a_rest_a_choice_and_a_switch_land_on_each_frame_s_own_settings() {
     assert!((matrix.on)(&turned) && Knob::Exposure.get(&turned) == -0.4);
     assert!(!(matrix.on)(&on(matrix.turned(false), &turned)), "twin: turned off, it stands off");
 }
+
+#[test]
+fn every_slider_writes_a_unit_its_quantity_allows() {
+    let units = |p: &Param| p.slider().map(|k| (k.quantity(), [Some(k.readout.unit()), k.on_scan.map(|_| Unit::Pixels)]));
+    for (id, (quantity, written)) in all().iter().filter_map(|p| Some((p.id, units(p)?))) {
+        for unit in written.into_iter().flatten() {
+            assert!(quantity.allows(unit), "{id} writes {unit:?}, which a {quantity:?} never counts");
+        }
+    }
+    let temperature = get("colour.temperature").and_then(Param::slider).expect("Temperature is a slider");
+    assert_eq!(temperature.quantity(), Quantity::Balance);
+    // Twin: Temperature read in stops, as it once was, is refused.
+    assert!(!temperature.quantity().allows(Readout::Stops.unit()));
+    assert!(get("lighting.exposure").and_then(Param::slider).is_some_and(|k| k.quantity().allows(Unit::Stops)));
+}
+
+#[test]
+fn a_figure_is_set_apart_in_its_language() {
+    use oni_i18n::Language;
+    let temperature = get("colour.temperature").and_then(Param::slider).expect("Temperature is a slider");
+    let warm = temperature.figure(0.46, None, Language::French);
+    assert_eq!((warm.lean, warm.value.as_str(), warm.unit, warm.spaced), (Some("Chaud"), "+0,46", "", false));
+    let exposure = get("lighting.exposure").and_then(Param::slider).expect("Exposure is a slider");
+    let dark = exposure.figure(-0.48, None, Language::French);
+    assert_eq!((dark.lean, dark.value.as_str(), dark.unit, dark.spaced), (None, "\u{2212}0,48", "EV", true));
+    assert_eq!(exposure.figure(-0.48, None, Language::English).value, "\u{2212}0.48");
+    let saturation = get("colour.saturation").and_then(Param::slider).expect("Saturation is a slider");
+    assert!(saturation.figure(0.12, None, Language::French).spaced && !saturation.figure(0.12, None, Language::English).spaced);
+    // The desktop's one text keeps its English digits and its unit's old place.
+    assert_eq!(exposure.readout(-0.48, None), "\u{2212}0.48 EV");
+    assert_eq!(saturation.readout(0.12, None), "+12%");
+    // Twin: a French figure joined is not the English text.
+    assert_ne!(dark.joined(), exposure.readout(-0.48, None));
+}

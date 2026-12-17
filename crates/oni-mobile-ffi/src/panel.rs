@@ -78,6 +78,30 @@ impl From<oni_params::control::Fill> for Lit {
     }
 }
 
+/// A value as the screen sets it, in the app's language: the end of its axis it leans to, its sign and digits, its
+/// unit's symbol apart and whether a space parts the two; the screen styles each piece and names nothing.
+#[derive(uniffi::Record)]
+pub struct Readout {
+    pub lean: Option<String>,
+    pub value: String,
+    pub unit: String,
+    pub spaced: bool,
+}
+
+impl From<oni_params::Figure> for Readout {
+    fn from(f: oni_params::Figure) -> Readout {
+        Readout { lean: f.lean.map(str::to_string), value: f.value, unit: f.unit.to_string(), spaced: f.spaced }
+    }
+}
+
+/// What an undo or a redo took back on the open photo: a control of the panel by its id and label, or, id none, the
+/// step's own name where it moved none (a turn, a mirror, another photo's step).
+#[derive(uniffi::Record, Debug, PartialEq)]
+pub struct Change {
+    pub id: Option<String>,
+    pub label: String,
+}
+
 #[derive(uniffi::Enum)]
 pub enum Control {
     /// A value on its track: where it stands and where it rests, from 0 to 1, its notches there, its readout.
@@ -87,7 +111,7 @@ pub enum Control {
         position: f32,
         rest: f32,
         notches: Vec<f32>,
-        readout: String,
+        readout: Readout,
         idle: bool,
         keys: Vec<Key>,
         lit: Lit,
@@ -146,7 +170,7 @@ fn control(p: &Param, s: &PipelineSettings) -> Option<Control> {
                 position: k.position(s, stored),
                 rest: k.position(s, rest),
                 notches,
-                readout: k.readout(stored, None),
+                readout: k.figure(stored, None, oni_i18n::current()).into(),
                 idle,
                 keys: keys(p, s),
                 lit: k.lit().into(),
@@ -263,12 +287,14 @@ impl Core {
         Ok(())
     }
 
-    pub fn undo(&self) {
-        self.command(Command::Undo);
+    /// The last step taken back; what it moved, none where nothing was left to undo.
+    pub fn undo(&self) -> Vec<Change> {
+        self.taken_back(Command::Undo)
     }
 
-    pub fn redo(&self) {
-        self.command(Command::Redo);
+    /// The last step undone laid again; what it moved, none where nothing was left to redo.
+    pub fn redo(&self) -> Vec<Change> {
+        self.taken_back(Command::Redo)
     }
 
     /// The bar's reset: the photo back on its imported state, its framing kept.
@@ -278,6 +304,27 @@ impl Core {
 }
 
 impl Core {
+    /// An undo or a redo, and what it moved on the open photo, read from its settings on either side of it.
+    fn taken_back(&self, c: Command) -> Vec<Change> {
+        let undoing = matches!(c, Command::Undo);
+        let (mark, before) = {
+            let mut st = self.lock();
+            // A step still held is recorded first, as the undo itself does, so the mark read is the one it walks from.
+            st.store.release();
+            (st.store.history().undo_mark(), st.path().ok().map(|_| st.settings().clone()))
+        };
+        self.command(c);
+        let st = self.lock();
+        let history = st.store.history();
+        if history.undo_mark() == mark {
+            return Vec::new();
+        }
+        let step = if undoing { history.next_redo() } else { history.next_undo() };
+        let named = step.map(|s| s.label.clone()).filter(|l| !l.is_empty());
+        let after = st.path().ok().map(|_| st.settings());
+        changes(before.as_ref(), after, named)
+    }
+
     fn command(&self, c: Command) {
         let refused = {
             let mut st = self.lock();
@@ -295,5 +342,75 @@ impl Core {
         if let Some(why) = refused {
             self.screens.refuse(why);
         }
+    }
+}
+
+/// Every control of the panel on either settings whose value differs between them, in the panel's order; else one
+/// change named `named`, the turn or the mirror the step moved, or the edits.
+fn changes(before: Option<&PipelineSettings>, after: Option<&PipelineSettings>, named: Option<String>) -> Vec<Change> {
+    let moved = |p: &Param, b: &PipelineSettings, a: &PipelineSettings| match &p.control {
+        oni_params::Control::Slider(k) => k.knob.get(b) != k.knob.get(a),
+        oni_params::Control::Choice(c) => (c.chosen)(b) != (c.chosen)(a),
+        oni_params::Control::Switch(w) => (w.on)(b) != (w.on)(a),
+        oni_params::Control::Keys => keys(p, b).iter().map(|k| k.pressed).ne(keys(p, a).iter().map(|k| k.pressed)),
+        oni_params::Control::Drawn(_) => false,
+    };
+    let (Some(b), Some(a)) = (before, after) else {
+        return vec![Change { id: None, label: named.unwrap_or_else(|| tr("Edits").to_string()) }];
+    };
+    let controls: Vec<Change> = oni_params::all()
+        .iter()
+        .filter(|p| (reached(p, b) || reached(p, a)) && moved(p, b, a))
+        .map(|p| Change { id: Some(p.id.to_string()), label: tr(p.label_on(a)).to_string() })
+        .collect();
+    if !controls.is_empty() {
+        return controls;
+    }
+    let (gb, ga) = (&b.geometry, &a.geometry);
+    let label = match named {
+        Some(label) => label,
+        None if gb.quarter_turns != ga.quarter_turns => tr("Rotate").to_string(),
+        None if gb.mirrored != ga.mirrored => tr("Mirror Horizontally").to_string(),
+        None => tr("Edits").to_string(),
+    };
+    vec![Change { id: None, label }]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn moved(id: &str, s: &PipelineSettings, v: f32) -> PipelineSettings {
+        let k = oni_params::get(id).and_then(Param::slider).expect("a slider");
+        k.knob.set(s, v)
+    }
+
+    #[test]
+    fn an_undo_names_each_control_it_moved_in_the_panels_order() {
+        let s = PipelineSettings::default();
+        let warmer = moved("colour.temperature", &moved("lighting.exposure", &s, 0.35), 0.2);
+        let ids = |c: Vec<Change>| c.into_iter().map(|c| c.id).collect::<Vec<_>>();
+        let taken = ids(changes(Some(&warmer), Some(&s), None));
+        let (temperature, exposure) = (Some("colour.temperature".to_string()), Some("lighting.exposure".to_string()));
+        assert!(taken.contains(&temperature) && taken.contains(&exposure), "{taken:?}");
+        let order = |id| oni_params::all().iter().position(|p| Some(p.id.to_string()) == id);
+        assert!(order(taken[0].clone()) < order(taken[1].clone()), "the panel's order");
+        // Twin: the same settings on both sides moved nothing a control shows.
+        assert_eq!(changes(Some(&s), Some(&s), None), vec![Change { id: None, label: tr("Edits").to_string() }]);
+    }
+
+    #[test]
+    fn an_undo_that_moved_no_control_says_its_step() {
+        let s = PipelineSettings::default();
+        let mut turned = s.clone();
+        turned.geometry.quarter_turns = 1;
+        assert_eq!(changes(Some(&turned), Some(&s), None), vec![Change { id: None, label: tr("Rotate").to_string() }]);
+        let mut mirrored = s.clone();
+        mirrored.geometry.mirrored = true;
+        assert_eq!(changes(Some(&s), Some(&mirrored), None)[0].label, tr("Mirror Horizontally"));
+        let named = changes(Some(&turned), Some(&s), Some("Prepare".to_string()));
+        assert_eq!(named[0].label, "Prepare", "a step's own name first");
+        // Twin: a turn read as a mirror would name the other key.
+        assert_ne!(changes(Some(&turned), Some(&s), None)[0].label, tr("Mirror Horizontally"));
     }
 }

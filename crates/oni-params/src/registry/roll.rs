@@ -24,8 +24,10 @@ pub(super) fn all() -> Vec<Param> {
     let gains = Formula::Kernel { kernel: "stage47", equation: "each channel's light × 2^EV before its window is read" };
     let levels = Formula::Kernel { kernel: "negative", equation: "each channel's own window, its black and white, then its shadows, mids and highlights on its tone share" };
     let ceiling = Formula::Kernel { kernel: "inversion", equation: "the densest a channel is read to, the top of every window" };
+    // A channel's gain is its light in stops; a slide's two axes balance channels, their mean held, and read bare.
     let gain = |id, label, knob, fill| {
-        slider(id, label, FILTRATION, Stage::Window, gains, Slider { fill, ..Slider::on(knob, Gains::RANGE, Readout::Stops) }).rest(Rest::Gains)
+        let readout = if Quantity::of(knob) == Quantity::Light { Readout::Stops } else { Readout::SignedDecimal };
+        slider(id, label, FILTRATION, Stage::Window, gains, Slider { fill, ..Slider::on(knob, Gains::RANGE, readout) }).rest(Rest::Gains)
     };
     let fringe = |id, label, knob, c| {
         slider(id, label, LENS, Stage::Frame, map, Slider { fill: bipolar(c), ..Slider::on(knob, LensCorrection::RANGE, Readout::SignedWhole) }).shown(digital)

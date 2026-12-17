@@ -34,7 +34,8 @@ fn main() {
         for c in b.controls {
             match c {
                 Control::Slider { id, label, position, readout, keys, .. } => {
-                    println!("  slider {id} {label} {position:.3} {readout} {:?}", keys.iter().map(|k| (&k.id, k.pressed)).collect::<Vec<_>>())
+                    let shown = format!("{}{}{}", readout.value, if readout.spaced { " " } else { "" }, readout.unit);
+                    println!("  slider {id} {label} {position:.3} {shown} {:?}", keys.iter().map(|k| (&k.id, k.pressed)).collect::<Vec<_>>())
                 }
                 Control::Choice { id, label, options, chosen, .. } => println!("  choice {id} {label} {} options, {chosen:?}", options.len()),
                 Control::Switch { id, label, on, .. } => println!("  switch {id} {label} {on}"),

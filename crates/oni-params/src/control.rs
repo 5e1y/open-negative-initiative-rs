@@ -1,7 +1,7 @@
 //! How a hand sets a parameter: a slider, notched or free, a switch, a choice among named options, the keys of its
 //! automations, or a plot of several values drawn and moved by hand.
 
-use crate::readout::{Axis, Readout};
+use crate::readout::{Axis, Figure, Quantity, Readout};
 use crate::rest::Rest;
 use oni_core::knob::Knob;
 use oni_core::{Command, Each};
@@ -213,6 +213,23 @@ impl Slider {
             (Some(f), Some(long)) => Readout::Pixels.along(self.axis, f(stored, long)),
             _ => self.readout.along(self.axis, self.shown(stored)),
         }
+    }
+
+    /// `readout` set apart for a screen in `language`.
+    pub fn figure(&self, stored: f32, long: Option<f64>, language: oni_i18n::Language) -> Figure {
+        let figure = match (self.on_scan, long) {
+            (Some(f), Some(long)) => Readout::Pixels.figure(f(stored, long), language),
+            _ => self.readout.figure(self.shown(stored), language),
+        };
+        match self.axis {
+            Some(axis) => axis.leant(figure, language),
+            None => figure,
+        }
+    }
+
+    /// What its value is, which settles the units its readout may write.
+    pub fn quantity(&self) -> Quantity {
+        Quantity::of(self.knob)
     }
 
     /// The name of the level the value stands on, none off its levels.

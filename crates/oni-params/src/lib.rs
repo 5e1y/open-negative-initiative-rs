@@ -17,7 +17,7 @@ pub mod typed;
 pub use automation::{Automation, Eyes, Finding, Opening};
 pub use control::{Bend, Choice, Control, Drawing, Drawn, Entry, Slider, Switch};
 pub use formula::Formula;
-pub use readout::{Axis, Readout, Unit};
+pub use readout::{Axis, Figure, Quantity, Readout, Unit};
 pub use registry::{CURVES, LEVELS, SATURATION};
 pub use rest::Rest;
 pub use shown::Shown;

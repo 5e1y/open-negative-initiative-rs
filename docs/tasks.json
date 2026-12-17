@@ -22978,5 +22978,12 @@
     "title": "The phone's slider reads back itself alone; a roll says what it was prepared on",
     "status": "done",
     "detail": "`Core::set_slider` returns the slider as it now reads, so a finger's move redraws its own control instead of the whole panel built and marshalled on every move (the panel is read again once the hand lifts); `Roll` carries the film and stock it was prepared on, read from its first prepared frame and its roll marker, so Prepare again starts from them."
+  },
+  {
+    "id": 6209,
+    "type": "fix",
+    "title": "A balance reads bare, never in stops; the phone's readouts set apart in its language; an undo says what it took back",
+    "status": "done",
+    "detail": "A slider's knob says what its value is (`Quantity`: light, a balance between channels, an amount, an angle, a factor, a length) and a test holds every slider's unit to what its quantity allows: Temperature and Tint, and a slide's Blue ↔ Amber and Magenta ↔ Green, balance channels with their mean held, so they read bare and signed (`Readout::SignedDecimal`) where they read EV, a unit of light. `Slider::figure` sets a readout apart for a screen in a language: the axis end it leans to, the sign and digits in that language's decimal mark, the unit and whether a space parts it (a percent in French and Spanish); the desktop's one text keeps its English digits. The phone's `Control::Slider` carries that `Readout` in the app's language, and `Core::undo` and `Core::redo` return what they moved on the open photo, each panel control by id and label in the panel's order, else the step's own name (a turn, a mirror, a named step)."
   }
 ]

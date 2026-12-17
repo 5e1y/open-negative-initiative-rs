@@ -2,7 +2,7 @@
 
 use crate::automation::{Automation, Balance, WhitePoint};
 use crate::control::{Bend, Choice, Control, Drawing, Drawn, Entry, Fill, Hue, Notches, Slider, Switch};
-use crate::readout::{Axis, Readout};
+use crate::readout::{Axis, Quantity, Readout};
 use crate::{Formula, Param, Prefs, Rest, Stage, Tab};
 use oni_core::knob::{Channel, Knob};
 use oni_settings::PipelineSettings;
