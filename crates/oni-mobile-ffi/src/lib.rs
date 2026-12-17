@@ -37,9 +37,7 @@ impl std::fmt::Display for OniError {
 impl std::error::Error for OniError {}
 
 pub(crate) fn failed(reason: impl Into<String>) -> OniError {
-    OniError::Failed {
-        reason: reason.into(),
-    }
+    OniError::Failed { reason: reason.into() }
 }
 
 pub(crate) type Done<T> = Result<T, OniError>;
@@ -54,11 +52,7 @@ pub struct Picture {
 
 impl Picture {
     fn of((rgba, width, height): (Vec<u8>, usize, usize)) -> Picture {
-        Picture {
-            width: width as u32,
-            height: height as u32,
-            rgba,
-        }
+        Picture { width: width as u32, height: height as u32, rgba }
     }
 }
 
@@ -87,11 +81,7 @@ impl Counter {
     }
 
     fn read(&self) -> Progress {
-        Progress {
-            done: self.done.load(Ordering::Relaxed),
-            total: self.total.load(Ordering::Relaxed),
-            running: self.running.load(Ordering::Relaxed),
-        }
+        Progress { done: self.done.load(Ordering::Relaxed), total: self.total.load(Ordering::Relaxed), running: self.running.load(Ordering::Relaxed) }
     }
 }
 
@@ -109,9 +99,7 @@ pub(crate) struct State {
 
 impl State {
     pub fn path(&self) -> Done<String> {
-        self.open
-            .and_then(|i| self.photos.get(i).cloned())
-            .ok_or_else(|| failed("No photo is open."))
+        self.open.and_then(|i| self.photos.get(i).cloned()).ok_or_else(|| failed("No photo is open."))
     }
 
     pub fn settings(&self) -> &PipelineSettings {
@@ -121,9 +109,7 @@ impl State {
     /// The open photo decoded as its settings read it, decoded again only once its reading moves.
     pub fn negative(&mut self) -> Done<Arc<Negative>> {
         let path = self.path()?;
-        self.negatives
-            .of(&self.engine, &path, Reading::of(self.settings()))
-            .map_err(failed)
+        self.negatives.of(&self.engine, &path, Reading::of(self.settings())).map_err(failed)
     }
 }
 
@@ -137,12 +123,7 @@ const KEPT: usize = 3;
 
 impl Negatives {
     /// `path` as `reading` reads it, decoded once; a caller asking while another decodes it waits for that decode.
-    pub fn of(
-        &self,
-        engine: &Shared,
-        path: &str,
-        reading: Reading,
-    ) -> Result<Arc<Negative>, String> {
+    pub fn of(&self, engine: &Shared, path: &str, reading: Reading) -> Result<Arc<Negative>, String> {
         let mut open = self.0.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(i) = open.iter().position(|(p, r, _)| p == path && *r == reading) {
             let kept = open.remove(i);
@@ -188,35 +169,20 @@ impl Core {
         }
         oni_engine::migration::support(&support);
         oni_decode::cache::keep_in(caches.join("Decodes"), 1 << 30);
-        oni_engine::measuring::set_folders(
-            &support,
-            Some(oni_engine::patches::instance(&caches, &support)),
-        );
+        oni_engine::measuring::set_folders(&support, Some(oni_engine::patches::instance(&caches, &support)));
         let preferences = oni_engine::preferences::Preferences::load(&support);
         preferences.auto_modes().make_current();
-        oni_i18n::set(oni_engine::language::resolved(
-            oni_i18n::Language::from_key(&language),
-        ));
+        oni_i18n::set(oni_engine::language::resolved(oni_i18n::Language::from_key(&language)));
         let device = Device::open()?;
         let engine = Engine::shared(&device);
         let apart = engine.apart().map_err(failed)?;
         // Every kernel compiled ahead of the first photo, one variant at a time behind the renders.
         let warm = engine.clone();
-        let _ = std::thread::Builder::new()
-            .name("prewarm".into())
-            .spawn(move || warm.prewarm());
+        let _ = std::thread::Builder::new().name("prewarm".into()).spawn(move || warm.prewarm());
         let negatives = Negatives::default();
         let screens = screen::Screens::new(&device, engine.clone(), negatives.clone());
         let store = EditorStore::new(Archive::new(Vec::new(), oni_decode::decodes_via_mosaic));
-        let state = State {
-            engine,
-            store,
-            folder: None,
-            photos: Vec::new(),
-            open: None,
-            negatives,
-            flat: None,
-        };
+        let state = State { engine, store, folder: None, photos: Vec::new(), open: None, negatives, flat: None };
         Ok(Arc::new(Core {
             state: Mutex::new(state),
             apart,
