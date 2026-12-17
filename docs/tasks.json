@@ -22873,5 +22873,26 @@
     "title": "The phone decodes the open photo whole as its export sheet opens, and says where an export's time went",
     "status": "done",
     "detail": "`ready_export` decodes the open photo whole into the decode cache while the format is chosen, so the export reads it back instead of running LibRaw. An export's result gives its total and the seconds spent decoding, rendering, compressing and writing, summed over its frames, and logs them."
+  },
+  {
+    "id": 6194,
+    "type": "fix",
+    "title": "The phone hands its memory back as it is left",
+    "status": "done",
+    "detail": "Nothing was let go when the app left the screen, so a cached process held about a gigabyte and was the first the system killed; a return was then a cold start. `Core::trim` lets the idle textures go as the screen hides, and as the process is cached every photo, the full resolution, the previews and the engine's kept renders (`Engine::trim`, `Previews::clear`), all made again from the disk cache; a Prepare or an export under way keeps its engine."
+  },
+  {
+    "id": 6195,
+    "type": "fix",
+    "title": "The phone's full resolution and decodes ahead run on one thread each, and a return shows the tile until its frame",
+    "status": "done",
+    "detail": "Each sharp paint spawned a thread building the full resolution, three at once on 47 Mpx files (2.4 GB), each re-asking the job it began with, an older photo or view painted over the current. One thread now builds it from the latest job, outside the engine's lock, and asks the last job again; the decodes ahead run on one background thread too. A surface taken again awaits its first frame, and a frame the compositor gave no image for is asked again."
+  },
+  {
+    "id": 6196,
+    "type": "fix",
+    "title": "The phone keeps one engine a process",
+    "status": "done",
+    "detail": "A model made after its activity finished built a second device, screen thread and prewarm, the first never freed. The engine is the process's own; each model listens to it and closes its own threads."
   }
 ]

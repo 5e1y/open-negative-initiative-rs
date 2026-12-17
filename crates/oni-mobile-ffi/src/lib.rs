@@ -210,6 +210,9 @@ impl Negatives {
 #[derive(uniffi::Object)]
 pub struct Core {
     state: Mutex<State>,
+    /// The editor's engine and photos again, so memory handed back (`trim`) never waits on a step holding `state`.
+    engine: Shared,
+    negatives: Negatives,
     apart: Shared,
     previews: Arc<Mutex<Previews>>,
     support: PathBuf,
@@ -248,9 +251,11 @@ impl Core {
         let negatives = Negatives::default();
         let screens = screen::Screens::new(&device, engine.clone(), negatives.clone());
         let store = EditorStore::new(Archive::new(Vec::new(), oni_decode::decodes_via_mosaic));
-        let state = State { engine, store, folder: None, photos: Vec::new(), open: None, negatives, flat: None };
+        let state = State { engine: engine.clone(), store, folder: None, photos: Vec::new(), open: None, negatives: negatives.clone(), flat: None };
         Ok(Arc::new(Core {
             state: Mutex::new(state),
+            engine,
+            negatives,
             apart,
             previews: Arc::new(Mutex::new(Previews::default())),
             support,
@@ -272,6 +277,23 @@ impl Core {
     /// Writes the open photo's edits to its sidecar now.
     pub fn flush(&self) -> Option<String> {
         self.lock().store.flush()
+    }
+
+    /// Hands back what the engines can make again: the idle textures always, and when `deep` the photos on the GPU,
+    /// the full resolution and the previews too, decoded again when next drawn. No `state` lock; a step's engine is kept.
+    pub fn trim(&self, deep: bool) {
+        if deep {
+            self.screens.release();
+            self.negatives.clear();
+            self.previews.lock().unwrap_or_else(|e| e.into_inner()).clear();
+        }
+        let working = self.counter.running.load(Ordering::Relaxed);
+        for engine in [Some(&self.engine), (!working).then_some(&self.apart)].into_iter().flatten() {
+            if let Ok(mut e) = engine.lock() {
+                // A Prepare or an export under way keeps what its next frame reads; only idle textures go.
+                if deep && !working { e.trim() } else { e.purge() }
+            }
+        }
     }
 }
 

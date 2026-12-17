@@ -162,10 +162,14 @@ struct Painter {
     blit: Option<Blit>,
     target: Option<((u32, u32), wgpu::Texture)>,
     whole: Whole,
+    /// The views that need the full resolution, read by the one thread that builds it.
+    building: Arc<Latest<Job>>,
     canvas: Arc<Mutex<Option<Canvas>>>,
     look: Arc<Mutex<Look>>,
     asked: Arc<Latest<Job>>,
     shown: Arc<AtomicU32>,
+    /// The last acquire ran out of time: its job is asked again.
+    timed_out: bool,
 }
 
 /// The screen: the window's canvas, the view the finger lays, and the render thread's slot.
@@ -174,7 +178,10 @@ pub(crate) struct Screens {
     look: Arc<Mutex<Look>>,
     asked: Arc<Latest<Job>>,
     /// The last job asked, which a gesture asks again on its new view.
-    last: Mutex<Option<Job>>,
+    last: Arc<Mutex<Option<Job>>>,
+    whole: Whole,
+    /// The photos to decode ahead, the latest list replacing one not yet taken.
+    ahead: Arc<Latest<Vec<String>>>,
     /// The photo whose first frame the watcher waits for, plus one; none at zero.
     awaited: Arc<AtomicU32>,
     watcher: Arc<Mutex<Option<Box<dyn Watcher>>>>,
@@ -192,6 +199,16 @@ impl Screens {
         let (canvas, look, asked): (Arc<Mutex<Option<Canvas>>>, Arc<Mutex<Look>>, Arc<Latest<Job>>) = Default::default();
         let (awaited, watcher): (Arc<AtomicU32>, Arc<Mutex<Option<Box<dyn Watcher>>>>) = Default::default();
         let shown: Arc<AtomicU32> = Arc::default();
+        let (whole, last): (Whole, Arc<Mutex<Option<Job>>>) = Default::default();
+        let (building, ahead): (Arc<Latest<Job>>, Arc<Latest<Vec<String>>>) = Default::default();
+        let _ = std::thread::Builder::new().name("whole".into()).spawn({
+            let (building, whole, engine, asked, canvas, last) = (building.clone(), whole.clone(), engine.clone(), asked.clone(), canvas.clone(), last.clone());
+            move || build_wholes(&building, &whole, &engine, &asked, &canvas, &last)
+        });
+        let _ = std::thread::Builder::new().name("ahead".into()).spawn({
+            let ahead = ahead.clone();
+            move || read_ahead(&ahead)
+        });
         let mut painter = Painter {
             device: gpu.device.clone(),
             queue: gpu.queue.clone(),
@@ -200,11 +217,13 @@ impl Screens {
             display: display::Gpu::new(&gpu.device),
             blit: None,
             target: None,
-            whole: Arc::default(),
+            whole: whole.clone(),
+            building,
             canvas: canvas.clone(),
             look: look.clone(),
             asked: asked.clone(),
             shown: shown.clone(),
+            timed_out: false,
         };
         let (waits, told) = (awaited.clone(), watcher.clone());
         // A wgpu error is told to the person, whose phone shows no log: a frame it voided stays black, its clear too.
@@ -222,8 +241,13 @@ impl Screens {
                     continue;
                 };
                 // A panic ends its frame, not the screen: this thread is the only one that paints.
+                painter.timed_out = false;
                 let painted = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| painter.paint(&job)))
                     .unwrap_or_else(|_| Err("The screen's frame panicked.".into()));
+                // A frame the compositor gave no image for in its second is asked again, unless a newer one waits.
+                if painter.timed_out && !painter.asked.waiting() {
+                    painter.asked.put(job.clone());
+                }
                 match painted {
                     Ok(true) if waits.compare_exchange(job.photo + 1, 0, Ordering::AcqRel, Ordering::Relaxed).is_ok() => {
                         if let Some(w) = told.lock().ok().as_ref().and_then(|w| w.as_ref()) {
@@ -250,7 +274,9 @@ impl Screens {
             canvas,
             look,
             asked,
-            last: Mutex::default(),
+            last,
+            whole,
+            ahead,
             awaited,
             watcher,
             info: Mutex::default(),
@@ -258,6 +284,13 @@ impl Screens {
             instance: gpu.instance.clone(),
             adapter: gpu.adapter.clone(),
             device: gpu.device.clone(),
+        }
+    }
+
+    /// The full resolution let go, as another photo opens or the system runs short of memory: about 8 bytes a pixel.
+    pub fn release(&self) {
+        if let Ok(mut whole) = self.whole.lock() {
+            *whole = None;
         }
     }
 
@@ -296,29 +329,64 @@ impl Screens {
     }
 }
 
+/// The full resolution a view reads past its preview, built one at a time so a repaint never starts a second decode of
+/// 0.4 to 1.4 GB; the last job is then asked again sharp, never the job that began the build.
+fn build_wholes(building: &Latest<Job>, whole: &Whole, engine: &Shared, asked: &Latest<Job>, canvas: &Mutex<Option<Canvas>>, last: &Mutex<Option<Job>>) {
+    // A photo left, or a screen gone, wants no full resolution.
+    let wanted = |path: &str| canvas.lock().is_ok_and(|c| c.is_some()) && last.lock().is_ok_and(|l| l.as_ref().is_some_and(|j| j.path == path));
+    loop {
+        let Taken::Value(job) = building.take(None) else {
+            continue;
+        };
+        let reading = Reading::of(&job.settings);
+        let held = whole.lock().is_ok_and(|w| w.as_ref().is_some_and(|(p, r, _)| *p == job.path && *r == reading));
+        if held || !wanted(&job.path) {
+            continue;
+        }
+        let Ok(decoded) = render::decode_full(Path::new(&job.path), reading.clone()) else {
+            continue;
+        };
+        let Ok(full) = engine.full(decoded) else {
+            continue;
+        };
+        // Checked under the lock `release` takes, so a photo left while this one built is never kept.
+        match whole.lock() {
+            Ok(mut w) if wanted(&job.path) => *w = Some((job.path.clone(), reading, full)),
+            _ => continue,
+        }
+        // A finger still down asks again sharp when it lifts.
+        let sharp = last.lock().ok().and_then(|l| l.clone()).filter(|j| !j.coarse);
+        if let Some(job) = sharp.filter(|_| !asked.waiting()) {
+            asked.put(job);
+        }
+    }
+}
+
+/// The photos of each list decoded into the disk cache in order, behind any decode the hand waits on; a newer list
+/// replaces one under way.
+fn read_ahead(ahead: &Arc<Latest<Vec<String>>>) {
+    oni_engine::decode_gate::in_background();
+    let newer = ahead.clone();
+    oni_engine::decode_gate::only_while(move || !newer.waiting());
+    while let Taken::Value(paths) = ahead.take(None) {
+        for path in paths {
+            if ahead.waiting() {
+                break;
+            }
+            render::keep(Path::new(&path), &Reading::of(&crate::roll::kept(&path)));
+        }
+    }
+}
+
 impl Painter {
     fn whole(&self, path: &str, reading: &Reading) -> Option<Source> {
         self.whole.lock().ok()?.as_ref().filter(|(p, r, _)| p == path && r == reading).map(|(.., s)| s.clone())
     }
 
-    /// The full resolution decoded off this thread, then the view asked again sharp unless a newer one waits.
+    /// The full resolution built behind the frame, by the one thread that builds it, the latest view replacing one not
+    /// yet taken.
     fn build_whole(&self, job: &Job) {
-        let reading = Reading::of(&job.settings);
-        let (whole, engine, asked, job) = (self.whole.clone(), self.engine.clone(), self.asked.clone(), job.clone());
-        let _ = std::thread::Builder::new().name("whole".into()).spawn(move || {
-            let Ok(decoded) = render::decode_full(Path::new(&job.path), reading.clone()) else {
-                return;
-            };
-            let Ok(full) = engine.lock().and_then(|mut e| e.full(decoded)) else {
-                return;
-            };
-            if let Ok(mut w) = whole.lock() {
-                *w = Some((job.path.clone(), reading, full));
-            }
-            if !asked.waiting() {
-                asked.put(Job { coarse: false, ..job });
-            }
-        });
+        self.building.put(job.clone());
     }
 
     /// The job rendered and laid on the window; whether it reached the screen.
@@ -385,7 +453,11 @@ impl Painter {
         let frame = match frame {
             wgpu::CurrentSurfaceTexture::Success(f) | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
             // The compositor holds every image while the app is away: wgpu says to skip the frame and ask again later.
-            wgpu::CurrentSurfaceTexture::Timeout | wgpu::CurrentSurfaceTexture::Occluded => return Ok(false),
+            wgpu::CurrentSurfaceTexture::Timeout => {
+                self.timed_out = true;
+                return Ok(false);
+            }
+            wgpu::CurrentSurfaceTexture::Occluded => return Ok(false),
             other => return Err(format!("the screen's surface gave no frame: {other:?}")),
         };
         let (sw, sh) = (size.0.max(1.0), size.1.max(1.0));
@@ -507,6 +579,10 @@ impl Core {
             look.size = (f64::from(width), f64::from(height));
             look.viewport.clamp(look.full, look.size);
         });
+        // The photo on show is drawn again on the new surface, its first frame awaited as a photo's just opened.
+        if let Some(photo) = s.last.lock().ok().and_then(|l| l.as_ref().map(|j| j.photo)) {
+            s.awaited.store(photo + 1, Ordering::Release);
+        }
         s.again(false);
         Ok(())
     }
@@ -612,11 +688,9 @@ impl Core {
         });
         self.screens.awaited.store(index + 1, Ordering::Release);
         self.draw();
-        let _ = std::thread::Builder::new().name("ahead".into()).spawn(move || {
-            for path in neighbours {
-                render::keep(Path::new(&path), &Reading::of(&crate::roll::kept(&path)));
-            }
-        });
+        // After the new job is the last: a full resolution still building for the photo left is then no longer wanted.
+        self.screens.release();
+        self.screens.ahead.put(neighbours);
     }
 }
 

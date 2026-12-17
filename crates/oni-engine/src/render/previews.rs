@@ -26,6 +26,11 @@ impl Previews {
         Some(negative)
     }
 
+    /// Every preview let go, for a system short of memory: each is decoded again when next asked.
+    pub fn clear(&mut self) {
+        self.kept.clear();
+    }
+
     pub fn insert(&mut self, path: String, reading: Reading, negative: Arc<Negative>) {
         self.kept.retain(|(p, ..)| *p != path);
         if self.kept.len() >= KEPT_PREVIEWS {

@@ -354,6 +354,18 @@ impl Engine {
         self.graph.purge();
     }
 
+    /// Everything the canvas keeps past the frame it holds, for a system short of memory: the renders, halvings and
+    /// scans kept for a pan, the masks and patches read, and the idle textures; the next render makes each again.
+    pub fn trim(&mut self) {
+        self.fitted = Default::default();
+        self.cache = oni_graph::Cache::frontier();
+        self.measures = None;
+        self.read = [None, None];
+        self.custom.clear();
+        self.patches.clear();
+        self.graph.purge();
+    }
+
     /// Forgets a patch, so the next render and input reading read it again from the cache.
     pub fn forget_patch(&mut self, key: PatchKey) {
         self.patches.remove(&key);

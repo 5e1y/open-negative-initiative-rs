@@ -205,6 +205,7 @@ impl Core {
         let names = photos.iter().map(|p| name_of(p)).collect();
         (st.folder, st.photos, st.open, st.flat) = (Some(folder.clone()), photos, None, None);
         st.negatives.clear();
+        self.screens.release();
         Ok(Roll { name: name_of(&folder.to_string_lossy()), photos: names, prepared, refusal: refusal(&folder) })
     }
 
@@ -321,6 +322,7 @@ impl Core {
         let count = st.store.land_roll(&written, Some(marker), None).map_err(|_| failed(tr("The roll could not be written.")));
         let flushed = st.store.flush();
         st.negatives.clear();
+        self.screens.release();
         // Prepare counts only once its frames read back prepared: a write the disk refused is said, never passed over.
         let refused = st.store.failure.take().or(flushed);
         let unread = written.iter().filter(|(p, _, _)| !oni_engine::prepare::prepared(p)).count();
