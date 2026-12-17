@@ -22817,5 +22817,12 @@
     "title": "The phone says every write its disk refuses, and Prepare counts only frames that read back prepared",
     "status": "done",
     "detail": "A roll prepared on the phone still asked to be prepared and the photo stayed black, with no word said: the store kept its failure (`EditorStore::failure`) and the flushes' messages, which the phone never read. Opening a roll writes and removes a probe through the atomic writer and returns the system's refusal; Prepare fails unless each frame written reads back prepared, with the store's failure; every command hands its refusal to the watcher, as the screen hands a render's or its surface's (a surface outdated or lost is configured once and asked again)."
+  },
+  {
+    "id": 6186,
+    "type": "fix",
+    "title": "A disk that keeps no lock is written unlocked: Android's shared storage",
+    "status": "done",
+    "detail": "Android's shared storage, a FUSE mount, answers `flock` with ENOSYS (38), so every sidecar, roll marker and probe in a roll's folder was refused. `atomic::locked` takes a refusal of kind `Unsupported` as a disk that keeps no lock and writes on; `reclaimed` still removes only a temporary whose lock it takes. Check: `a_disk_that_keeps_no_lock_is_written_unlocked_and_a_held_lock_still_refuses`, its twin a lock another writer holds."
   }
 ]

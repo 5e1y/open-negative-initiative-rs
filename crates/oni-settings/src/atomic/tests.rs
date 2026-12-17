@@ -273,3 +273,11 @@ fn a_target_another_writer_moves_meanwhile_is_kept_whole() {
     assert_eq!(std::fs::read(&target).unwrap(), b"mine");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_disk_that_keeps_no_lock_is_written_unlocked_and_a_held_lock_still_refuses() {
+    assert!(lockless(&io::Error::from_raw_os_error(38)), "ENOSYS, Android's shared storage");
+    assert!(lockless(&io::Error::from(io::ErrorKind::Unsupported)));
+    // Twin: a lock another writer holds is no lockless disk.
+    assert!(!lockless(&io::Error::from(io::ErrorKind::WouldBlock)));
+}

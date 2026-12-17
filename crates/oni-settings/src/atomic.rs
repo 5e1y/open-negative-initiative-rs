@@ -153,8 +153,16 @@ fn locked(file: File) -> io::Result<File> {
     if cfg!(target_os = "macos") {
         return Ok(file);
     }
-    try_lock(&file)?;
-    Ok(file)
+    match try_lock(&file) {
+        Err(e) if !lockless(&e) => Err(e),
+        _ => Ok(file),
+    }
+}
+
+/// A disk that keeps no lock writes unlocked, its temporary then never reclaimed: Android's shared storage, a FUSE
+/// mount, answers `flock` with ENOSYS (38).
+fn lockless(error: &io::Error) -> bool {
+    error.kind() == io::ErrorKind::Unsupported
 }
 
 /// The pauses between tries, about half a second in all: an indexer, a cloud client or an
