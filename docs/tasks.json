@@ -22936,5 +22936,12 @@
     "title": "The phone sees each frame Prepare measures",
     "status": "done",
     "detail": "`Core::measured(since)` lists the frames Prepare has measured in the order they landed, each its photo, its negative as the measure read it (the measure's own tile on the sRGB curve, reduced in whole blocks to 480 pixels, no render of its own) and whether it voted for the roll's reference, so the phone's Preparing screen shows the roll filling as it is read."
+  },
+  {
+    "id": 6203,
+    "type": "feature",
+    "title": "A held hand's choices and switches are one step on the phone",
+    "status": "done",
+    "detail": "`EditorStore::holding` says whether a hand holds the step under way; the phone's `Core::choose`, `switch`, `press` and the rest land under a held hand within its step and write nothing until it lifts (`end_gesture`), so a finger sweeping a choice's options on the photo leaves one undo step, as a slider's drag does."
   }
 ]

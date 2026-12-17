@@ -86,3 +86,26 @@ fn an_edit_still_waiting_is_recorded_before_a_gesture_lands_over_it() {
     let _ = std::fs::remove_dir_all(&dir);
     let _ = std::fs::remove_dir_all(&dir2);
 }
+
+#[test]
+fn every_command_under_a_held_hand_is_one_step() {
+    let (mut store, dir, a, _) = two("held-steps");
+    store.open(&a).unwrap();
+    store.hold();
+    assert!(store.holding());
+    store.apply_at(Command::Set { knob: Knob::Vignette, value: 0.25 }, 0.0);
+    store.apply_at(Command::Set { knob: Knob::Vignette, value: 0.5 }, 0.1);
+    store.release();
+    assert!(!store.holding());
+    store.undo();
+    assert_eq!(Knob::Vignette.get(store.settings()), Knob::Vignette.get(&PipelineSettings::default()));
+    // Twin: the same commands with no hand down are two steps, the first left after one undo.
+    let (mut loose, dir2, a2, _) = two("loose-steps");
+    loose.open(&a2).unwrap();
+    loose.apply_at(Command::Set { knob: Knob::Vignette, value: 0.25 }, 0.0);
+    loose.apply_at(Command::Set { knob: Knob::Vignette, value: 0.5 }, 10.0);
+    loose.undo();
+    assert_eq!(Knob::Vignette.get(loose.settings()), 0.25);
+    let _ = std::fs::remove_dir_all(&dir);
+    let _ = std::fs::remove_dir_all(&dir2);
+}

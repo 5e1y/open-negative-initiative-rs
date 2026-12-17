@@ -189,7 +189,7 @@ impl Core {
         Ok(blocks)
     }
 
-    /// A finger lands on a slider: what it moves is one step, recorded as it lifts.
+    /// A finger lands on a control: what it moves, choices and switches included, is one step, recorded as it lifts.
     pub fn begin_gesture(&self) {
         self.lock().store.hold();
     }
@@ -280,8 +280,13 @@ impl Core {
         let refused = {
             let mut st = self.lock();
             st.store.apply(c);
-            st.store.release();
-            let flushed = st.store.flush();
+            // A command under a held hand joins its step, recorded and written as the hand lifts.
+            let flushed = if st.store.holding() {
+                None
+            } else {
+                st.store.release();
+                st.store.flush()
+            };
             st.store.failure.take().or(flushed)
         };
         self.draw();

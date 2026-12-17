@@ -8,6 +8,11 @@ impl EditorStore {
         self.held = true;
     }
 
+    /// Whether a hand holds the step under way: every command until it lifts joins that step.
+    pub fn holding(&self) -> bool {
+        self.held
+    }
+
     /// The hand lifts and the step is recorded at once, with any step still waiting; every gesture and
     /// undo starts here, so the one history keeps the steps in the order they were taken.
     pub fn release(&mut self) {
