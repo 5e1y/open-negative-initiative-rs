@@ -13,7 +13,7 @@ use std::ffi::c_void;
 use std::path::Path;
 use std::ptr::NonNull;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 
 /// The window's ground, ONI's canvas grey, as the sRGB code each channel holds.
 const GROUND: f64 = 13.0 / 255.0;
@@ -68,7 +68,22 @@ struct Canvas {
     config: wgpu::SurfaceConfiguration,
     /// The surface encodes sRGB itself, so the blit hands it linear light.
     srgb: bool,
+    /// Configured by the render thread alone, the only one drawing on it, so the interface never waits on the GPU.
+    configured: bool,
     _window: Window,
+}
+
+impl Canvas {
+    /// The surface configured as `config` says, or why wgpu refused it.
+    fn configure(&mut self, device: &wgpu::Device) -> Result<(), String> {
+        let set = device.push_error_scope(wgpu::ErrorFilter::Validation);
+        self.surface.configure(device, &self.config);
+        if let Some(e) = pollster::block_on(set.pop()) {
+            return Err(format!("the screen's surface cannot be configured: {e}"));
+        }
+        self.configured = true;
+        Ok(())
+    }
 }
 
 /// A native window's reference, released as it drops.
@@ -256,8 +271,14 @@ impl Screens {
                 };
                 // A panic ends its frame, not the screen: this thread is the only one that paints.
                 painter.timed_out = false;
-                let painted = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| painter.paint(&job)))
-                    .unwrap_or_else(|p| Err(format!("The screen's frame panicked: {}", said(p.as_ref()))));
+                let painted = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| painter.paint(&job))).unwrap_or_else(|p| {
+                    // What the frame held half built goes with it; the canvas and the view stay whole, so the next frame paints.
+                    painter.blit = None;
+                    painter.target = None;
+                    painter.canvas.clear_poison();
+                    painter.look.clear_poison();
+                    Err(format!("The screen's frame panicked: {}", said(p.as_ref())))
+                });
                 // A frame the compositor gave no image for in its second is asked again, unless a newer one waits.
                 if painter.timed_out && !painter.asked.waiting() {
                     painter.asked.put(job.clone());
@@ -347,7 +368,8 @@ impl Screens {
 /// 0.4 to 1.4 GB; the last job is then asked again sharp, never the job that began the build.
 fn build_wholes(building: &Latest<Job>, whole: &Whole, engine: &Shared, asked: &Latest<Job>, canvas: &Mutex<Option<Canvas>>, last: &Mutex<Option<Job>>) {
     // A photo left, or a screen gone, wants no full resolution.
-    let wanted = |path: &str| canvas.lock().is_ok_and(|c| c.is_some()) && last.lock().is_ok_and(|l| l.as_ref().is_some_and(|j| j.path == path));
+    let wanted =
+        |path: &str| canvas.lock().unwrap_or_else(PoisonError::into_inner).is_some() && last.lock().is_ok_and(|l| l.as_ref().is_some_and(|j| j.path == path));
     loop {
         let Taken::Value(job) = building.take(None) else {
             continue;
@@ -405,7 +427,7 @@ impl Painter {
 
     /// The job rendered and laid on the window; whether it reached the screen.
     fn paint(&mut self, job: &Job) -> Result<bool, String> {
-        if self.canvas.lock().map_err(|e| e.to_string())?.is_none() {
+        if self.canvas.lock().unwrap_or_else(PoisonError::into_inner).is_none() {
             return Ok(false);
         }
         let reading = Reading::of(&job.settings);
@@ -446,10 +468,13 @@ impl Painter {
 
     /// `texture` laid at `laid`, `x`, `y`, `w`, `h` in the surface's pixels from its top left, then shown; whether it was.
     fn present(&mut self, texture: &wgpu::Texture, laid: (f64, f64, f64, f64)) -> Result<bool, String> {
-        let held = self.canvas.lock().map_err(|e| e.to_string())?;
-        let Some(c) = held.as_ref() else {
+        let mut held = self.canvas.lock().unwrap_or_else(PoisonError::into_inner);
+        let Some(c) = held.as_mut() else {
             return Ok(false);
         };
+        if !c.configured {
+            c.configure(&self.device)?;
+        }
         // wgpu reports a pass it refuses to the device's handler alone, and presents the frame cleared to black.
         let drawn = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
         if self.blit.as_ref().is_none_or(|b| b.format != c.config.format) {
@@ -459,7 +484,7 @@ impl Painter {
         // A surface outdated or lost is configured again once and asked again, as wgpu documents.
         let frame = match c.surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
-                c.surface.configure(&self.device, &c.config);
+                c.configure(&self.device)?;
                 c.surface.get_current_texture()
             }
             other => other,
@@ -549,7 +574,8 @@ impl Core {
         let s = &self.screens;
         // A window takes one swapchain at a time (ERROR_NATIVE_WINDOW_IN_USE_KHR): the one it holds goes first, the lock
         // kept so no frame is laid between. A frame that panicked holding it left a canvas this one replaces whole.
-        let mut held = s.canvas.lock().unwrap_or_else(|e| e.into_inner());
+        let mut held = s.canvas.lock().unwrap_or_else(PoisonError::into_inner);
+        s.canvas.clear_poison();
         *held = None;
         let handle = wgpu::rwh::RawWindowHandle::AndroidNdk(wgpu::rwh::AndroidNdkWindowHandle::new(window.0));
         let display = wgpu::rwh::RawDisplayHandle::Android(wgpu::rwh::AndroidDisplayHandle::new());
@@ -569,7 +595,6 @@ impl Core {
         }
         config.present_mode = wgpu::PresentMode::Fifo;
         config.desired_maximum_frame_latency = 2;
-        surface.configure(&s.device, &config);
         s.shown.store(0, Ordering::Relaxed);
         let srgb = config.format.is_srgb();
         if let Ok(mut info) = s.info.lock() {
@@ -584,7 +609,7 @@ impl Core {
                 caps.formats
             );
         }
-        *held = Some(Canvas { surface, config, srgb, _window: window });
+        *held = Some(Canvas { surface, config, srgb, configured: false, _window: window });
         drop(held);
         s.view(|look| {
             look.canvas = (f64::from(width), f64::from(height));
@@ -618,9 +643,9 @@ impl Core {
 
     /// The window let go, before its surface is destroyed.
     pub fn detach(&self) {
-        if let Ok(mut c) = self.screens.canvas.lock() {
-            *c = None;
-        }
+        // The swapchain goes before Android destroys its window, whatever a frame left in the lock.
+        *self.screens.canvas.lock().unwrap_or_else(PoisonError::into_inner) = None;
+        self.screens.canvas.clear_poison();
     }
 
     /// Told each time a photo's first frame lands.

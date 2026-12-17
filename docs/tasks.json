@@ -22957,5 +22957,19 @@
     "title": "The phone's screen tells a panic in its own words and outlives one",
     "status": "done",
     "detail": "A frame that panics on the render thread now reports the panic's message (`said`), so the error the phone shows and its log name the cause rather than the bare poisoned lock that followed; `attach` takes a canvas a panicking frame left poisoned and replaces it whole, so a new surface brings the screen back."
+  },
+  {
+    "id": 6206,
+    "type": "fix",
+    "title": "The phone's screen survives a rotation: its surface configured by the render thread, a panic never bricking it",
+    "status": "done",
+    "detail": "Root cause of 'poisoned lock: another task failed inside': attach configured the new surface on the interface thread while other threads submitted, wgpu refused it (GpuWaitTimeout) unseen, and the next frame panicked acquiring from an unconfigured surface while it held the canvas lock. The vendored wgpu-core accepts a configure whose wait other threads' submissions outlived (ONI draws on a surface from one thread); the canvas is configured by the render thread alone, checked, and outdated or lost surfaces go through the same check; a panicking frame clears the canvas and view locks and drops what it half built; detach always releases the swapchain; the shared engine forgets its views and renders on after a panic under its lock instead of refusing every later render."
+  },
+  {
+    "id": 6207,
+    "type": "perf",
+    "title": "The phone's strip tiles are kept on disk",
+    "status": "done",
+    "detail": "`Core::thumbnail` draws through `thumbnails::drawn` and keeps the JPEG under a key of the photo's path (the phone has no library fingerprint): a roll reopens on its tiles with no decode, and a tile is drawn again only once its sidecar no longer depicts it, so an edit still refreshes it."
   }
 ]

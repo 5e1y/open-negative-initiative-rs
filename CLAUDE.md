@@ -254,8 +254,10 @@ the code; a costly trap keeps its constraint and its number in two lines.
   (`editor::flight`, `Motion.cross-fade`).
 - **wgpu-core is vendored** (`vendor/wgpu-core`, 30.0.2, `[patch.crates-io]`) for upstream's fix gfx-rs/wgpu#9958, on trunk for wgpu 31 and
   in no wgpu 30 release (30.0.2 included) (`ONI:` comment in `src/device/resource.rs`): a poll's wait that ran out while another thread emptied the queue
-  panicked on an assert, killing the render thread when the canvas waited on the GPU in slices as others submitted. The copy goes with wgpu
-  31.
+  panicked on an assert, killing the render thread when the canvas waited on the GPU in slices as others submitted; and for a surface's
+  configure, which wgpu refuses (GpuWaitTimeout) whenever another thread submits during its wait, though ONI draws on a surface from one
+  thread alone: on a phone that refusal left the surface unconfigured and its next frame panicked (`ONI:` comments in `resource.rs`).
+  The copy goes once wgpu ships both.
 - **The version's picture stays 3.4 s at every launch a person makes** (owner's call, 2026-11-27): a launch is the picture's showing, so
   the starter gives way once the kernels are compiled and `starter::HELD` has passed, longer only after an update while the kernels
   compile (6 to 8 s on an M2 Max). A bench and the flows hold no picture.

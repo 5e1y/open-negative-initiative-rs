@@ -209,8 +209,9 @@ impl Core {
         Ok(Roll { name: name_of(&folder.to_string_lossy()), photos: names, prepared, refusal: refusal(&folder) })
     }
 
-    /// Photo `index` of the strip, `side` on its long side: as developed once prepared, else as its file holds it.
-    pub fn thumbnail(&self, index: u32, side: u32) -> Done<Picture> {
+    /// Photo `index` of the strip, as developed once prepared, else as its file holds it: the gallery's tile, kept on
+    /// disk and drawn again only once the photo's sidecar no longer depicts it, so a roll reopens on its tiles at once.
+    pub fn thumbnail(&self, index: u32, _side: u32) -> Done<Picture> {
         let path = {
             let mut st = self.lock();
             if st.open == Some(index as usize) {
@@ -218,9 +219,16 @@ impl Core {
             }
             st.photos.get(index as usize).cloned().ok_or_else(|| failed("No such photo."))?
         };
-        oni_engine::thumbnails::print(&self.apart, &self.previews, &path, side as usize, Screen::Srgb)
-            .map(Picture::of)
-            .ok_or_else(|| failed(tr("The photo cannot be read.")))
+        // The phone keeps no library and no fingerprint: a tile is named by its photo's path.
+        let key = format!("phone-{:016x}", path.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)));
+        let (jpeg, tile) = oni_engine::thumbnails::drawn(&self.apart, &self.previews, &path, Screen::Srgb, 0, (&self.support, &key))
+            .map_err(|_| failed(tr("The photo cannot be read.")))?;
+        if let Some(jpeg) = jpeg
+            && let Err(e) = oni_engine::thumbnails::persist(&self.support, &key, &jpeg)
+        {
+            oni_engine::timing::line(&format!("strip: a tile is not kept: {e}"));
+        }
+        Ok(Picture::of(tile))
     }
 
     /// The stocks a roll of `film` is prepared on, under their brands.

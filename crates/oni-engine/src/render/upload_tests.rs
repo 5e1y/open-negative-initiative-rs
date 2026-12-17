@@ -46,3 +46,33 @@ fn an_upload_lands_beside_a_held_engine() {
     };
     assert_eq!(read(&mut engine, &apart), read(&mut engine, &alone), "the preview made beside the engine is the engine's own");
 }
+
+/// A render that panics holding the engine leaves it usable: the next lock forgets its views and renders on.
+#[test]
+fn a_panic_under_the_engine_leaves_it_usable() {
+    let Ok(device) = Device::open() else {
+        eprintln!("no adapter: the engine's recovery is not exercised");
+        return;
+    };
+    let shared = Engine::shared(&device);
+    let other = shared.clone();
+    let panicked = std::thread::spawn(move || {
+        let _held = other.lock().unwrap();
+        panic!("a render failed");
+    })
+    .join();
+    assert!(panicked.is_err());
+    assert!(shared.lock().is_ok(), "the engine is locked again after a panic");
+    let pixels = vec![[0.5_f32; 4]; 16];
+    let decoded = Decoded { linear: Linear { width: 4, height: 4, pixels }, full_width: 4.0, undeclared: None, seed: [0, 0] };
+    assert!(shared.prepare(decoded).is_ok(), "and it prepares a negative");
+    // Twin: a bare mutex poisoned the same way refuses every later lock, which the engine's own lock answers.
+    let bare = Arc::new(Mutex::new(0_u8));
+    let held = bare.clone();
+    let _ = std::thread::spawn(move || {
+        let _g = held.lock().unwrap();
+        panic!("a render failed");
+    })
+    .join();
+    assert!(bare.lock().is_err());
+}

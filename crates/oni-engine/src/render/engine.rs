@@ -2,7 +2,6 @@
 
 use super::*;
 use crate::viewport::Viewport;
-use oni_i18n::tr;
 
 mod inputs;
 pub use inputs::InputHistograms;
@@ -126,7 +125,15 @@ impl Shared {
         self.0.wanted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         let locked = self.0.engine.lock();
         self.0.wanted.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
-        locked.map(EngineGuard).map_err(|_| tr("the render engine failed earlier").into())
+        // A panic under the lock leaves only views and caches half written, all derived: they are forgotten and the
+        // next render starts from the negative, so one failed frame never disables every later render.
+        Ok(EngineGuard(locked.unwrap_or_else(|poisoned| {
+            let mut engine = poisoned.into_inner();
+            engine.trim();
+            self.0.engine.clear_poison();
+            crate::timing::line("engine: a render panicked; its views are forgotten");
+            engine
+        })))
     }
 
     /// Waits until no other thread waits for the engine: the mutex is not fair, and a job relocking at
@@ -305,7 +312,16 @@ impl Engine {
         let win = crate::heal::search_window(c, size.0, size.1);
         let region = Rect::new(e.x + win[0] as i32, e.y + win[1] as i32, win[2] as u32, win[3] as u32);
         let pixels = self.graph.render(&healed, region, None).map_err(|e| e.to_string())?;
-        let r = crate::heal::Region { x: win[0] as i64, y: win[1] as i64, width: region.w as usize, height: region.h as usize, pixels, frame_width: size.0, frame_height: size.1, awaited: vec![] };
+        let r = crate::heal::Region {
+            x: win[0] as i64,
+            y: win[1] as i64,
+            width: region.w as usize,
+            height: region.h as usize,
+            pixels,
+            frame_width: size.0,
+            frame_height: size.1,
+            awaited: vec![],
+        };
         Ok((r.awaiting(oni_pipeline::corrections::laid_with(&settings.corrections, c).filter(|other| !inputs.patches.contains_key(&other.id))), size))
     }
 
@@ -339,7 +355,14 @@ impl Engine {
     /// The pipeline on the full-resolution frame FIRST, the region second, since
     /// the neighbourhood radii index on the incoming extent; kept on the GPU for the display kernel,
     /// `None` on an unlaid band.
-    pub fn loupe(&mut self, (full, seed): (&Source, [u32; 2]), settings: &PipelineSettings, viewport: &Viewport, drawable: (f64, f64), magnification: f64) -> Result<Option<(Source, Rect)>, String> {
+    pub fn loupe(
+        &mut self,
+        (full, seed): (&Source, [u32; 2]),
+        settings: &PipelineSettings,
+        viewport: &Viewport,
+        drawable: (f64, f64),
+        magnification: f64,
+    ) -> Result<Option<(Source, Rect)>, String> {
         self.read_custom(settings);
         let inputs = inputs_of(&self.patches, &self.custom, settings, seed, None);
         let image = self.pipeline.image(&mut self.graph, full, settings, &Request::default(), &inputs).map_err(|e| e.to_string())?;

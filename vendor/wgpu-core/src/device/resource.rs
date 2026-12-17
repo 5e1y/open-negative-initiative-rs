@@ -5351,11 +5351,9 @@ impl Device {
                 match maintain_result {
                     // We're happy
                     Ok(wgt::PollStatus::QueueEmpty) => {}
-                    Ok(wgt::PollStatus::WaitSucceeded) => {
-                        // After the wait, the queue should be empty. It can only be non-empty
-                        // if another thread is submitting at the same time.
-                        break 'error E::GpuWaitTimeout;
-                    }
+                    // ONI: one thread draws on a surface, so work another thread submits during the wait never holds
+                    // its textures; wgpu refused the configure whenever another queue user was busy (GpuWaitTimeout).
+                    Ok(wgt::PollStatus::WaitSucceeded) => {}
                     Ok(wgt::PollStatus::Poll) => {
                         unreachable!("Cannot get a Poll result from a Wait action.")
                     }
