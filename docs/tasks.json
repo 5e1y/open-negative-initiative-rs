@@ -22922,5 +22922,12 @@
     "title": "The phone's export starts on the GPU",
     "status": "done",
     "detail": "While the export sheet is open, the open photo's whole decode is laid on the export's engine (`Core::ready_export`, kept until another photo's takes its place or memory is handed back), and `batch::write_batch_streamed` renders a frame found there with no decode nor upload, every JPEG through `file_beside`. The slot is held through the decode, so an export started meanwhile waits for it rather than decode again."
+  },
+  {
+    "id": 6201,
+    "type": "feature",
+    "title": "The phone's tracks are lit in the desktop's hues",
+    "status": "done",
+    "detail": "`Control::Slider` carries the track's `Lit` (level, a hue's ramp, two hues end to end, metal) from `oni_params::Slider::lit` and the knob's `Ink`, so Temperature runs blue to yellow, Tint green to magenta and each filter in its own hues, as the desktop's rail lays them."
   }
 ]

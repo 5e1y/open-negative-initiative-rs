@@ -28,6 +28,56 @@ pub struct Key {
     pub pressed: bool,
 }
 
+/// A hue a track or a knob is painted in, as the desktop's palette names it.
+#[derive(uniffi::Enum, Clone, Copy)]
+pub enum Ink {
+    Red,
+    Green,
+    Blue,
+    Cyan,
+    Magenta,
+    Yellow,
+    White,
+    Black,
+}
+
+impl From<oni_params::control::Hue> for Ink {
+    fn from(h: oni_params::control::Hue) -> Ink {
+        use oni_params::control::Hue;
+        match h {
+            Hue::Red => Ink::Red,
+            Hue::Green => Ink::Green,
+            Hue::Blue => Ink::Blue,
+            Hue::Cyan => Ink::Cyan,
+            Hue::Magenta => Ink::Magenta,
+            Hue::Yellow => Ink::Yellow,
+            Hue::White => Ink::White,
+            Hue::Black => Ink::Black,
+        }
+    }
+}
+
+/// What lights a track, as the desktop's rail lays it: lit up to the knob, a hue up to it, two hues end to end, metal.
+#[derive(uniffi::Enum)]
+pub enum Lit {
+    Level,
+    Ramp { hue: Ink },
+    Bipolar { low: Ink, high: Ink },
+    Metal,
+}
+
+impl From<oni_params::control::Fill> for Lit {
+    fn from(f: oni_params::control::Fill) -> Lit {
+        use oni_params::control::Fill;
+        match f {
+            Fill::Level => Lit::Level,
+            Fill::Ramp(h) => Lit::Ramp { hue: h.into() },
+            Fill::Bipolar(low, high) => Lit::Bipolar { low: low.into(), high: high.into() },
+            Fill::Metal => Lit::Metal,
+        }
+    }
+}
+
 #[derive(uniffi::Enum)]
 pub enum Control {
     /// A value on its track: where it stands and where it rests, from 0 to 1, its notches there, its readout.
@@ -40,6 +90,8 @@ pub enum Control {
         readout: String,
         idle: bool,
         keys: Vec<Key>,
+        lit: Lit,
+        knob: Option<Ink>,
     },
     Choice {
         id: String,
@@ -97,6 +149,8 @@ fn control(p: &Param, s: &PipelineSettings) -> Option<Control> {
                 readout: k.readout(stored, None),
                 idle,
                 keys: keys(p, s),
+                lit: k.lit().into(),
+                knob: k.knob_hue.map(Ink::from),
             }
         }
         oni_params::Control::Choice(c) => {
