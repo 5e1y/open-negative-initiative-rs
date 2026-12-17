@@ -22943,5 +22943,12 @@
     "title": "A held hand's choices and switches are one step on the phone",
     "status": "done",
     "detail": "`EditorStore::holding` says whether a hand holds the step under way; the phone's `Core::choose`, `switch`, `press` and the rest land under a held hand within its step and write nothing until it lifts (`end_gesture`), so a finger sweeping a choice's options on the photo leaves one undo step, as a slider's drag does."
+  },
+  {
+    "id": 6204,
+    "type": "feature",
+    "title": "The phone lays its photo above what covers the screen's foot",
+    "status": "done",
+    "detail": "`Core::inset(bottom, settled)` tells the screen how many pixels of its surface's foot the interface covers (the turned dial's readout, the panel's sheet): the view is fitted and panned in the region above it and the blit lays it on the whole surface from its top, so the photo rises over what covers it with no swapchain made again; rendered light while the band moves, sharp once it rests."
   }
 ]

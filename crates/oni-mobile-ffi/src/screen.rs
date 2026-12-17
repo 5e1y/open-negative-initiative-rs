@@ -31,13 +31,27 @@ struct Job {
     coarse: bool,
 }
 
-/// What the screen shows of the photo: its view, the screen's size and the image's displayed size in full pixels.
+/// What the screen shows of the photo: its view, the region it is laid in and the image's displayed size in full
+/// pixels; the region is the surface's top, less the band the interface lays over its foot.
 #[derive(Clone, Copy, Default)]
 struct Look {
     viewport: Viewport,
     size: (f64, f64),
     full: (f64, f64),
     comparing: bool,
+    canvas: (f64, f64),
+    inset: f64,
+}
+
+/// The surface's top left `canvas` less a band of `inset` pixels at its foot, a pixel high at least.
+fn region(canvas: (f64, f64), inset: f64) -> (f64, f64) {
+    (canvas.0, (canvas.1 - inset.max(0.0)).max(1.0))
+}
+
+/// The rectangle `x`, `y`, `w`, `h` of a surface of `size` pixels as the blit's clip-space corners.
+fn corners((x, y, w, h): (f64, f64, f64, f64), size: (f64, f64)) -> [f32; 4] {
+    let (sw, sh) = (size.0.max(1.0), size.1.max(1.0));
+    [(x / sw * 2.0 - 1.0) as f32, (1.0 - y / sh * 2.0) as f32, ((x + w) / sw * 2.0 - 1.0) as f32, (1.0 - (y + h) / sh * 2.0) as f32]
 }
 
 /// Told when a photo's first frame lands, so the screen lifts what stood in for it.
@@ -416,7 +430,7 @@ impl Painter {
         let picture = source.view().ok_or("a resident render is one texture")?;
         self.display.run(&self.device, &self.queue, picture, &Params::new(Screen::Srgb, e.w, e.h, 0), &texture);
         let laid = placed.map_or((0.0, 0.0, job.size.0, job.size.1), |p| (p.x, p.y, p.width, p.height));
-        let shown = self.present(&texture, laid, job.size)?;
+        let shown = self.present(&texture, laid)?;
         if let Some(p) = placed {
             if let Ok(mut look) = self.look.lock() {
                 look.full = p.full;
@@ -430,8 +444,8 @@ impl Painter {
         Ok(shown)
     }
 
-    /// `texture` laid at `x`, `y`, `w`, `h` of a screen of `size` drawable pixels, then shown; whether it was.
-    fn present(&mut self, texture: &wgpu::Texture, (x, y, w, h): (f64, f64, f64, f64), size: (f64, f64)) -> Result<bool, String> {
+    /// `texture` laid at `laid`, `x`, `y`, `w`, `h` in the surface's pixels from its top left, then shown; whether it was.
+    fn present(&mut self, texture: &wgpu::Texture, laid: (f64, f64, f64, f64)) -> Result<bool, String> {
         let held = self.canvas.lock().map_err(|e| e.to_string())?;
         let Some(c) = held.as_ref() else {
             return Ok(false);
@@ -460,17 +474,9 @@ impl Painter {
             wgpu::CurrentSurfaceTexture::Occluded => return Ok(false),
             other => return Err(format!("the screen's surface gave no frame: {other:?}")),
         };
-        let (sw, sh) = (size.0.max(1.0), size.1.max(1.0));
-        let laid: [f32; 8] = [
-            (x / sw * 2.0 - 1.0) as f32,
-            (1.0 - y / sh * 2.0) as f32,
-            ((x + w) / sw * 2.0 - 1.0) as f32,
-            (1.0 - (y + h) / sh * 2.0) as f32,
-            if c.srgb { 1.0 } else { 0.0 },
-            0.0,
-            0.0,
-            0.0,
-        ];
+        // Laid on the whole surface, which the view's region may not fill.
+        let [x0, y0, x1, y1] = corners(laid, (f64::from(c.config.width), f64::from(c.config.height)));
+        let laid: [f32; 8] = [x0, y0, x1, y1, if c.srgb { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0];
         use wgpu::util::DeviceExt;
         let bytes: Vec<u8> = laid.iter().flat_map(|v| v.to_ne_bytes()).collect();
         let block =
@@ -576,7 +582,8 @@ impl Core {
         *held = Some(Canvas { surface, config, srgb, _window: window });
         drop(held);
         s.view(|look| {
-            look.size = (f64::from(width), f64::from(height));
+            look.canvas = (f64::from(width), f64::from(height));
+            look.size = region(look.canvas, look.inset);
             look.viewport.clamp(look.full, look.size);
         });
         // The photo on show is drawn again on the new surface, its first frame awaited as a photo's just opened.
@@ -585,6 +592,17 @@ impl Core {
         }
         s.again(false);
         Ok(())
+    }
+
+    /// The interface covers the surface's foot by `bottom` pixels: the photo is laid in what is left above it, rendered
+    /// light until `settled`.
+    pub fn inset(&self, bottom: f64, settled: bool) {
+        self.screens.view(|look| {
+            look.inset = bottom;
+            look.size = region(look.canvas, bottom);
+            look.viewport.clamp(look.full, look.size);
+        });
+        self.screens.again(!settled);
     }
 
     /// The surface as configured and the frames laid on it, a line the screen shows while phones are checked.
@@ -719,6 +737,16 @@ mod tests {
         let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
         make();
         pollster::block_on(scope.pop()).map(|e| e.to_string())
+    }
+
+    #[test]
+    fn a_photo_laid_above_an_inset_fills_the_surface_top_alone() {
+        let size = region((1080.0, 2000.0), 1000.0);
+        assert_eq!(size, (1080.0, 1000.0));
+        assert_eq!(corners((0.0, 0.0, size.0, size.1), (1080.0, 2000.0)), [-1.0, 1.0, 1.0, 0.0]);
+        assert_eq!(region((1080.0, 2000.0), 2500.0), (1080.0, 1.0), "a band past the surface leaves a pixel");
+        // Twin: laid against the region instead of the surface, the photo would stretch over the band to its foot.
+        assert_eq!(corners((0.0, 0.0, size.0, size.1), size), [-1.0, 1.0, 1.0, -1.0]);
     }
 
     #[test]
