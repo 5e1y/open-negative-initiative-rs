@@ -13,6 +13,9 @@ pub(super) fn mapped(device: &wgpu::Device, index: &wgpu::SubmissionIndex, slice
     rx.recv().map_err(|e| Error::Lost(e.to_string()))?.map_err(|e| Error::Lost(e.to_string()))
 }
 
+/// A piece whose copy out is submitted: its rectangle, the buffer it lands in and its submission.
+type Submitted = (Rect, wgpu::Buffer, wgpu::SubmissionIndex);
+
 /// A readback row, padded to the 256 bytes a texture-to-buffer copy requires.
 pub(super) fn padded_row(width: u32) -> u64 {
     (width as u64 * BYTES_PER_PIXEL).div_ceil(256) * 256
@@ -112,14 +115,7 @@ impl Graph {
     }
 
     /// Renders `piece` of `whole` into `out`, halving the piece until every node fits one texture.
-    pub(super) fn render_piece(
-        &mut self,
-        image: &Image,
-        whole: Rect,
-        piece: Rect,
-        out: &mut [[f32; 4]],
-        mut cache: Option<&mut Cache>,
-    ) -> Result<(), Error> {
+    pub(super) fn render_piece(&mut self, image: &Image, whole: Rect, piece: Rect, out: &mut [[f32; 4]], mut cache: Option<&mut Cache>) -> Result<(), Error> {
         let plan = Plan::new(image, piece, cache.as_deref())?;
         if !self.fits(&plan) {
             drop(plan);
@@ -137,6 +133,76 @@ impl Graph {
         }
         let mut encoder = self.device.create_command_encoder(&Default::default());
         let (texture, rect) = self.evaluate(&mut encoder, plan, cache, false);
+        let readback = self.read_into(&mut encoder, &texture, rect, piece);
+        let index = self.submit(encoder);
+        self.pool.release(texture);
+        self.copied((piece, readback, index), whole, bytemuck::cast_slice_mut(out))
+    }
+
+    /// Evaluates each of `bands` of `image` and hands its pixels, flat RGBA rows, to `each` with its index, while
+    /// the GPU evaluates the next: a band's copy out never leaves the GPU idle. `each` returning false stops it.
+    pub fn render_bands(&mut self, image: &Image, bands: &[Rect], mut each: impl FnMut(usize, Vec<f32>) -> bool) -> Result<(), Error> {
+        let image = &image.readable();
+        let extent = image.extent();
+        let mut previous: Option<(usize, Rect, Vec<Submitted>)> = None;
+        for (k, band) in bands.iter().enumerate() {
+            if band.is_empty() || !extent.contains(band) {
+                return Err(Error::RegionOutside { region: *band, extent });
+            }
+            let mut pieces = Vec::new();
+            self.submit_piece(image, *band, &mut pieces)?;
+            if let Some((j, whole, pieces)) = previous.replace((k, *band, pieces)) {
+                let pixels = self.collected(whole, pieces)?;
+                if !each(j, pixels) {
+                    return Ok(());
+                }
+            }
+        }
+        if let Some((j, whole, pieces)) = previous {
+            let pixels = self.collected(whole, pieces)?;
+            each(j, pixels);
+        }
+        Ok(())
+    }
+
+    /// `piece` evaluated and its copy out submitted, halved until every node fits one texture.
+    fn submit_piece(&mut self, image: &Image, piece: Rect, into: &mut Vec<Submitted>) -> Result<(), Error> {
+        let plan = Plan::new(image, piece, None)?;
+        if !self.fits(&plan) {
+            drop(plan);
+            let (a, b) = if piece.w >= piece.h && piece.w > 1 {
+                let half = piece.w / 2;
+                (Rect::new(piece.x, piece.y, half, piece.h), Rect::new(piece.x + half as i32, piece.y, piece.w - half, piece.h))
+            } else if piece.h > 1 {
+                let half = piece.h / 2;
+                (Rect::new(piece.x, piece.y, piece.w, half), Rect::new(piece.x, piece.y + half as i32, piece.w, piece.h - half))
+            } else {
+                return Err(Error::TooLarge);
+            };
+            self.submit_piece(image, a, into)?;
+            return self.submit_piece(image, b, into);
+        }
+        let mut encoder = self.device.create_command_encoder(&Default::default());
+        let (texture, rect) = self.evaluate(&mut encoder, plan, None, false);
+        let readback = self.read_into(&mut encoder, &texture, rect, piece);
+        let index = self.submit(encoder);
+        self.pool.release(texture);
+        into.push((piece, readback, index));
+        Ok(())
+    }
+
+    /// The pixels of `whole` from its pieces once each has landed, then the pool's end of a render.
+    fn collected(&mut self, whole: Rect, pieces: Vec<Submitted>) -> Result<Vec<f32>, Error> {
+        let mut out = vec![0.0f32; whole.area() as usize * 4];
+        for piece in pieces {
+            self.copied(piece, whole, bytemuck::cast_slice_mut(&mut out))?;
+        }
+        self.ended();
+        Ok(out)
+    }
+
+    /// A buffer `texture`'s `piece` is copied into by `encoder`, its rows padded as a copy requires.
+    fn read_into(&self, encoder: &mut wgpu::CommandEncoder, texture: &FloatTexture, rect: Rect, piece: Rect) -> wgpu::Buffer {
         let row = padded_row(piece.w);
         let readback = self.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("readback"),
@@ -157,8 +223,12 @@ impl Graph {
             },
             wgpu::Extent3d { width: piece.w, height: piece.h, depth_or_array_layers: 1 },
         );
-        let index = self.submit(encoder);
-        self.pool.release(texture);
+        readback
+    }
+
+    /// A submitted piece's rows, once mapped, at their place in `out`, the bytes of `whole` row-major.
+    fn copied(&self, (piece, readback, index): Submitted, whole: Rect, out: &mut [u8]) -> Result<(), Error> {
+        let row = padded_row(piece.w) as usize;
         let slice = readback.slice(..);
         mapped(&self.device, &index, &slice)?;
         {
@@ -166,9 +236,8 @@ impl Graph {
             let width = piece.w as usize * BYTES_PER_PIXEL as usize;
             for y in 0..piece.h as usize {
                 let at = (piece.y - whole.y) as usize + y;
-                let first = at * whole.w as usize + (piece.x - whole.x) as usize;
-                let target: &mut [u8] = bytemuck::cast_slice_mut(&mut out[first..first + piece.w as usize]);
-                target.copy_from_slice(&mapped[y * row as usize..y * row as usize + width]);
+                let first = (at * whole.w as usize + (piece.x - whole.x) as usize) * BYTES_PER_PIXEL as usize;
+                out[first..first + width].copy_from_slice(&mapped[y * row..y * row + width]);
             }
         }
         readback.unmap();
@@ -210,7 +279,13 @@ impl Graph {
     }
 
     /// Dispatches every stage of `ready` into `pass`; the last node's result, unless it went into a sheet.
-    pub(super) fn record(&mut self, pass: &mut wgpu::ComputePass<'_>, ready: Ready, mut cache: Option<&mut Cache>, last_into: Last) -> Option<(FloatTexture, Rect)> {
+    pub(super) fn record(
+        &mut self,
+        pass: &mut wgpu::ComputePass<'_>,
+        ready: Ready,
+        mut cache: Option<&mut Cache>,
+        last_into: Last,
+    ) -> Option<(FloatTexture, Rect)> {
         let Ready { nodes, last, rects, mut results, mut pending, runs, shown } = ready;
         for i in 0..nodes.len() {
             let Some(need) = rects[i] else { continue };
@@ -269,7 +344,8 @@ impl Graph {
             }
             for j in read_by(&nodes[i].kind, runs[i]) {
                 pending[j] -= 1;
-                if pending[j] == 0 && j != last
+                if pending[j] == 0
+                    && j != last
                     && let Some((texture, _)) = results[j].take()
                 {
                     self.pool.release(texture);
@@ -281,7 +357,15 @@ impl Graph {
 
     /// The texture a confined node writes onto, and the rectangle it holds: its input's own when this
     /// node reads it last and nothing else holds it, else a copy of `need`.
-    fn onto(&mut self, pass: &mut wgpu::ComputePass<'_>, results: &mut [Option<(FloatTexture, Rect)>], pending: &[usize], input: usize, need: Rect, extent: Rect) -> (FloatTexture, Rect) {
+    fn onto(
+        &mut self,
+        pass: &mut wgpu::ComputePass<'_>,
+        results: &mut [Option<(FloatTexture, Rect)>],
+        pending: &[usize],
+        input: usize,
+        need: Rect,
+        extent: Rect,
+    ) -> (FloatTexture, Rect) {
         if pending[input] == 1 && results[input].as_ref().is_some_and(|(t, _)| t.alone()) {
             return results[input].take().expect("the input is evaluated first");
         }

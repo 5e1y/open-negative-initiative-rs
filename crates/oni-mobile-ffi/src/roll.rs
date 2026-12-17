@@ -430,7 +430,8 @@ impl Core {
 
     /// The photos at `indices` written to the roll's `exports` folder on the sRGB screen, as JPEG or 16-bit TIFF;
     /// the files written. Blocks until done: `progress` counts it, `stop` ends it.
-    /// The open photo decoded whole into the decode cache while the export is chosen: its file then starts on the GPU.
+    /// The open photo decoded whole and laid on the GPU while the export is chosen: its file then starts rendering at
+    /// once. The slot is held throughout, so an export of it waits for this one rather than decode it again.
     pub fn ready_export(&self) {
         let Some(path) = ({
             let st = self.lock();
@@ -438,10 +439,20 @@ impl Core {
         }) else {
             return;
         };
+        let (slot, apart) = (self.laid.clone(), self.apart.clone());
         let _ = std::thread::Builder::new().name("export-ahead".into()).spawn(move || {
-            let reading = oni_engine::render::Reading::of(&kept(&path));
-            if let Err(e) = oni_engine::render::decode_full(Path::new(&path), reading) {
-                oni_engine::timing::line(&format!("export ahead: {e}"));
+            let mut held = slot.lock().unwrap_or_else(|e| e.into_inner());
+            let reading = render::Reading::of(&kept(&path));
+            let path = PathBuf::from(path);
+            if held.as_ref().is_some_and(|l| l.path == path && l.reading == reading) {
+                return;
+            }
+            // The last photo's texture goes before this one's is made.
+            *held = None;
+            let laid = render::decode_full(&path, reading.clone()).and_then(|d| Ok((apart.upload(&d.linear)?, d.seed)));
+            match laid {
+                Ok((source, seed)) => *held = Some(crate::Laid { path, reading, source, seed }),
+                Err(e) => oni_engine::timing::line(&format!("export ahead: {e}")),
             }
         });
     }
@@ -480,7 +491,11 @@ impl Core {
         self.counter.begin(jobs.len());
         let counter = &self.counter;
         let mut written = Vec::new();
-        let (end, _) = oni_engine::export::batch::write_batch_heard(
+        let laid = |t: &oni_engine::export::Target| {
+            let held = self.laid.lock().unwrap_or_else(|e| e.into_inner());
+            held.as_ref().filter(|l| l.path == t.path && l.reading == render::Reading::of(&t.settings)).map(|l| (l.source.clone(), l.seed))
+        };
+        let (end, _) = oni_engine::export::batch::write_batch_streamed(
             &self.apart,
             &jobs,
             &settings,
@@ -488,6 +503,7 @@ impl Core {
             true,
             &counter.stop,
             &|i, stage| counter.reached(i, stage.into()),
+            &laid,
             |i| {
                 counter.landed(i);
                 counter.done.fetch_add(1, Ordering::Relaxed);

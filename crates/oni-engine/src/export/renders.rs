@@ -35,15 +35,68 @@ pub fn render_full_beside(engine: &Shared, decoded: Decoded, settings: &Pipeline
     rendered(&mut engine, (source, seed), settings)
 }
 
+/// The file's bytes from a decode laid on the GPU: a JPEG `oni_export::streamed_rows` admits is compressed band by
+/// band, each on a thread of its own while the next renders, then joined; `read()` once the GPU is done with it.
+pub fn file_beside(
+    engine: &Shared,
+    scan: (oni_graph::Source, [u32; 2]),
+    settings: &PipelineSettings,
+    export: &oni_export::Settings,
+    metadata: &oni_export::ExifMetadata,
+    read: impl FnOnce(),
+) -> Result<Vec<u8>, Failure> {
+    let (source, seed) = scan;
+    heal(engine, &source, settings)?;
+    let paper = &settings.paper_correction;
+    std::thread::scope(|scope| {
+        let mut held = engine.lock().map_err(|_| Failure::Render)?;
+        let image = held.unproofed(&source, seed, settings, &Request::default()).map_err(|_| Failure::Render)?;
+        let e = image.extent();
+        let (w, h) = (e.w as usize, e.h as usize);
+        let (graph, _) = held.parts();
+        let Some(rows) = oni_export::streamed_rows(export, w, h, BAND_ROWS as usize) else {
+            let full = read_back(graph, &image);
+            drop((image, source));
+            graph.purge();
+            drop(held);
+            read();
+            return oni_export::file_bytes(full?, paper, export, metadata);
+        };
+        let bands: Vec<oni_graph::Rect> = (0..h).step_by(rows).map(|top| oni_graph::Rect::new(e.x, e.y + top as i32, e.w, rows.min(h - top) as u32)).collect();
+        let mut strips = Vec::new();
+        let rendered = graph.render_bands(&image, &bands, |k, pixels| {
+            strips.push(scope.spawn(move || {
+                let band = Image { width: w, height: pixels.len() / (w * 4), pixels };
+                oni_export::strip_bytes(band, rows, k == 0, paper, export, metadata)
+            }));
+            true
+        });
+        drop((image, source));
+        graph.purge();
+        drop(held);
+        read();
+        let strips: Vec<Vec<u8>> = strips.into_iter().map(|s| s.join().unwrap_or(Err(Failure::Render))).collect::<Result<_, _>>()?;
+        rendered.map_err(|_| Failure::Render)?;
+        oni_export::strips::joined(&strips, h).ok_or(Failure::Write(std::io::ErrorKind::InvalidData))
+    })
+}
+
 /// Every stroke of `settings` given its patch on `full`, the frame's whole decode: a render lays only
 /// the patches on disk, and one that cannot be made fails the file rather than leave its speck.
 pub fn heal(engine: &Shared, full: &oni_graph::Source, settings: &PipelineSettings) -> Result<(), Failure> {
     let Some(caches) = engine.lock().map_err(|_| Failure::Render)?.caches.clone() else { return Ok(()) };
     let (mut made, mut failed) = (0, None);
-    crate::heal::ensure(engine, full, &caches, &mut Default::default(), || Some(settings.clone()), |one| match one {
-        Ok(_) => made += 1,
-        Err((_, e)) => failed = Some(e),
-    });
+    crate::heal::ensure(
+        engine,
+        full,
+        &caches,
+        &mut Default::default(),
+        || Some(settings.clone()),
+        |one| match one {
+            Ok(_) => made += 1,
+            Err((_, e)) => failed = Some(e),
+        },
+    );
     if made > 0 {
         crate::timing::line(&format!("export: {made} dust patches generated"));
     }

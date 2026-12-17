@@ -1,7 +1,7 @@
 //! A batch written as a pipeline: two frames decoding, one on the GPU, one encoded and written, each
 //! handed on in order, so a 24 Mpx batch runs at the decode's pace and holds two frames past its `DECODERS`.
 
-use super::{Target, full_decode, render_full_beside};
+use super::{Target, file_beside, full_decode, render_full_beside};
 use crate::render::{Reading, Shared};
 use oni_export::file::Ledger;
 use oni_export::{ExifMetadata, Failure, Landing, Settings};
@@ -245,6 +245,59 @@ pub fn write_batch_heard(
         let job = &jobs[i];
         reached(i, Stage::Encoding);
         let bytes = oni_export::file_bytes(full, &job.target.settings.paper_correction, export, &job.metadata)?;
+        reached(i, Stage::Writing);
+        let mut ledger = ledger.lock().map_err(|_| Failure::Render)?;
+        oni_export::land(Landing { path: &job.destination, ledger: &mut ledger, replacing }, &bytes)?;
+        drop(ledger);
+        super::keep_line(&job.target.path, &job.typed);
+        Ok(())
+    };
+    staged(jobs.len(), DECODERS, stop, decode, render, write, landed, Hand::Bounded)
+}
+
+/// A frame on its way to the GPU: decoded, or already laid there by whoever read it ahead.
+pub enum Scan {
+    Decoded(crate::render::Decoded),
+    Laid(oni_graph::Source, [u32; 2]),
+}
+
+/// `write_batch_heard` through `file_beside`, a JPEG compressed as its bands come back; a frame `laid` returns
+/// already on the GPU skips its decode and its upload.
+#[allow(clippy::too_many_arguments)]
+pub fn write_batch_streamed(
+    engine: &Shared,
+    jobs: &[Job],
+    export: &Settings,
+    ledger: &mut Ledger,
+    replacing: bool,
+    stop: &AtomicBool,
+    reached: &(dyn Fn(usize, Stage) + Sync),
+    laid: &(dyn Fn(&Target) -> Option<(oni_graph::Source, [u32; 2])> + Sync),
+    landed: impl FnMut(usize),
+) -> (End<Failure>, usize) {
+    let ledger = Mutex::new(ledger);
+    let decode = |i: usize| {
+        reached(i, Stage::Decoding);
+        let job = &jobs[i];
+        let held = ledger.lock().map_err(|_| Failure::Render)?;
+        oni_export::lands(&job.target.path, &job.destination, &held, replacing)?;
+        drop(held);
+        match laid(&job.target) {
+            Some((source, seed)) => Ok(Scan::Laid(source, seed)),
+            None => full_decode(&job.target.path, Reading::of(&job.target.settings)).map(Scan::Decoded),
+        }
+    };
+    let render = |i: usize, scan: Scan| {
+        reached(i, Stage::Rendering);
+        let scan = match scan {
+            Scan::Laid(source, seed) => (source, seed),
+            Scan::Decoded(d) => (engine.upload(&d.linear).map_err(|_| Failure::Render)?, d.seed),
+        };
+        let job = &jobs[i];
+        file_beside(engine, scan, &job.target.settings, export, &job.metadata, || reached(i, Stage::Encoding))
+    };
+    let write = |i: usize, bytes: Vec<u8>| {
+        let job = &jobs[i];
         reached(i, Stage::Writing);
         let mut ledger = ledger.lock().map_err(|_| Failure::Render)?;
         oni_export::land(Landing { path: &job.destination, ledger: &mut ledger, replacing }, &bytes)?;

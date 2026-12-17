@@ -10,6 +10,7 @@ pub mod metadata;
 pub mod presets;
 pub mod resize;
 pub mod settings;
+pub mod strips;
 pub mod tiff;
 
 use std::fmt;
@@ -229,6 +230,27 @@ pub fn file_bytes(full: Image, paper: &PaperCorrection, export: &Settings, metad
     let rendered = converted(&out, export)?;
     drop(out);
     encoded(&rendered, export, metadata).ok_or(Failure::Write(std::io::ErrorKind::InvalidData))
+}
+
+/// The rows of each band when the file can be written as its bands come back: a JPEG at full size in a space of
+/// its own curve, no gain map, so each band laid, converted and compressed alone gives the pixels one pass does.
+pub fn streamed_rows(export: &Settings, width: usize, height: usize, wanted: usize) -> Option<usize> {
+    let scale = export.resize.scale(width as f64, height as f64);
+    let plain = export.format() == Format::Jpeg && !export.writes_gain_map() && !matches!(export.space(), Space::Profile(_));
+    let icc = export.space().icc_data()?.len();
+    (plain && scale >= 1.0 && jpeg::fits(width, height, icc)).then(|| strips::rows(width, export.jpeg_quality, wanted))
+}
+
+/// One band of `streamed_rows` rows as its strip of the file: its paper laid, converted, compressed; the first
+/// band's strip carries the file's profile and its line's metadata.
+pub fn strip_bytes(mut band: Image, rows: usize, first: bool, paper: &PaperCorrection, export: &Settings, metadata: &ExifMetadata) -> Result<Vec<u8>, Failure> {
+    oni_colour::paper::laid(paper, &mut band.pixels, export.space());
+    let rendered = converted(&band, export)?;
+    drop(band);
+    let Quantised::Eight(eight) = &rendered.pixels else { return Err(Failure::Render) };
+    let (primary, exif) = metadata::stated(metadata);
+    let head = first.then_some(strips::Head { icc: &rendered.icc, primary: &primary, exif: &exif });
+    strips::strip(rendered.width, rows, eight, export.jpeg_quality, head).ok_or(Failure::Write(std::io::ErrorKind::InvalidData))
 }
 
 /// The bytes written at the landing, which the ledger then vouches for.

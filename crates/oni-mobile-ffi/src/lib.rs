@@ -218,6 +218,16 @@ pub struct Core {
     support: PathBuf,
     counter: Counter,
     screens: screen::Screens,
+    /// The open photo's whole decode laid on `apart` while its export is chosen.
+    laid: Arc<Mutex<Option<Laid>>>,
+}
+
+/// A photo's whole decode on the GPU, as `reading` reads it.
+pub(crate) struct Laid {
+    pub path: PathBuf,
+    pub reading: Reading,
+    pub source: oni_graph::Source,
+    pub seed: [u32; 2],
 }
 
 #[uniffi::export]
@@ -261,6 +271,7 @@ impl Core {
             support,
             counter: Counter::default(),
             screens,
+            laid: Arc::default(),
         }))
     }
 
@@ -284,6 +295,9 @@ impl Core {
     pub fn trim(&self, deep: bool) {
         if deep {
             self.screens.release();
+            if !self.counter.running.load(Ordering::Relaxed) {
+                *self.laid.lock().unwrap_or_else(|e| e.into_inner()) = None;
+            }
             self.negatives.clear();
             self.previews.lock().unwrap_or_else(|e| e.into_inner()).clear();
         }

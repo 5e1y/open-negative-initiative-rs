@@ -22901,5 +22901,26 @@
     "title": "The phone's screen says its zoom",
     "status": "done",
     "detail": "`Core::zoom` gives whether the photo is fitted and its scale against the full resolution, for the readout shown as a pinch or a double tap changes it, and so a sideways swipe on a fitted photo goes to the next."
+  },
+  {
+    "id": 6198,
+    "type": "feature",
+    "title": "A JPEG compressed band by band as the GPU reads it back",
+    "status": "done",
+    "detail": "`oni_export::strips` encodes each band of rows as a JPEG of its own, every one on the same sampling and a restart interval of one band's MCUs, and joins them at restart markers into one file whose pixels are those one pass writes (checked against `jpeg-decoder`, a twin swapping two bands). `streamed_rows` admits a JPEG at full size in a space of its own curve with no gain map; `strip_bytes` lays a band's paper, converts and compresses it. `export::file_beside` hands each band to a thread of its own as it comes back, so the file is compressed while the GPU renders: on the 47 Mpx RW2, 0.13 s past the readback against 1.2 s."
+  },
+  {
+    "id": 6199,
+    "type": "perf",
+    "title": "The GPU renders the next band while one is copied out",
+    "status": "done",
+    "detail": "`Graph::render_bands` submits band k + 1 before mapping band k and hands each band's pixels as flat RGBA, so the GPU never waits on the copy out; `render_piece` shares its readback and copy with it."
+  },
+  {
+    "id": 6200,
+    "type": "perf",
+    "title": "The phone's export starts on the GPU",
+    "status": "done",
+    "detail": "While the export sheet is open, the open photo's whole decode is laid on the export's engine (`Core::ready_export`, kept until another photo's takes its place or memory is handed back), and `batch::write_batch_streamed` renders a frame found there with no decode nor upload, every JPEG through `file_beside`. The slot is held through the decode, so an export started meanwhile waits for it rather than decode again."
   }
 ]
