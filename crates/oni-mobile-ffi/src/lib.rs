@@ -93,8 +93,10 @@ struct Counter {
     total: AtomicU32,
     running: AtomicBool,
     stop: AtomicBool,
-    /// The furthest stage each frame of the step has reached.
-    stages: Mutex<Vec<Stage>>,
+    /// The furthest stage each frame of the step has reached, and since when.
+    stages: Mutex<Vec<(Stage, Option<std::time::Instant>)>>,
+    /// Seconds spent in decoding, rendering, encoding and writing, summed over the frames.
+    spent: Mutex<[f64; 4]>,
 }
 
 impl Counter {
@@ -102,20 +104,46 @@ impl Counter {
         self.done.store(0, Ordering::Relaxed);
         self.total.store(total as u32, Ordering::Relaxed);
         self.stop.store(false, Ordering::Relaxed);
-        *self.stages.lock().unwrap_or_else(|e| e.into_inner()) = vec![Stage::Waiting; total];
+        *self.stages.lock().unwrap_or_else(|e| e.into_inner()) = vec![(Stage::Waiting, None); total];
+        *self.spent.lock().unwrap_or_else(|e| e.into_inner()) = [0.0; 4];
         self.running.store(true, Ordering::Relaxed);
     }
 
     /// Frame `frame` has entered `stage`; frames overlap, so a stage never goes back.
     fn reached(&self, frame: usize, stage: Stage) {
         if let Some(at) = self.stages.lock().unwrap_or_else(|e| e.into_inner()).get_mut(frame) {
-            *at = (*at).max(stage);
+            self.close(at);
+            *at = (at.0.max(stage), Some(std::time::Instant::now()));
         }
+    }
+
+    /// Frame `frame` is on disk: its last stage's time is counted.
+    fn landed(&self, frame: usize) {
+        if let Some(at) = self.stages.lock().unwrap_or_else(|e| e.into_inner()).get_mut(frame) {
+            self.close(at);
+        }
+    }
+
+    fn close(&self, at: &mut (Stage, Option<std::time::Instant>)) {
+        let slot = match at.0 {
+            Stage::Waiting => None,
+            Stage::Decoding => Some(0),
+            Stage::Rendering => Some(1),
+            Stage::Encoding => Some(2),
+            Stage::Writing => Some(3),
+        };
+        if let (Some(i), Some(since)) = (slot, at.1.take()) {
+            self.spent.lock().unwrap_or_else(|e| e.into_inner())[i] += since.elapsed().as_secs_f64();
+        }
+    }
+
+    fn spent(&self) -> Vec<f64> {
+        self.spent.lock().unwrap_or_else(|e| e.into_inner()).to_vec()
     }
 
     fn read(&self) -> Progress {
         let done = self.done.load(Ordering::Relaxed);
-        let stage = self.stages.lock().unwrap_or_else(|e| e.into_inner()).get(done as usize).copied().unwrap_or(Stage::Waiting);
+        let stage = self.stages.lock().unwrap_or_else(|e| e.into_inner()).get(done as usize).map_or(Stage::Waiting, |at| at.0);
         Progress { done, total: self.total.load(Ordering::Relaxed), running: self.running.load(Ordering::Relaxed), stage }
     }
 }

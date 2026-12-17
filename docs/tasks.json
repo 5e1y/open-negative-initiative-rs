@@ -22859,5 +22859,19 @@
     "title": "The phone's engine speaks to the system log and survives a panicked frame",
     "status": "done",
     "detail": "Android sends stderr nowhere: the log's lines also go to the system log (tag `oni`). A wgpu error the device did not capture is said on screen; a frame that panics ends that frame, not the screen's thread."
+  },
+  {
+    "id": 6192,
+    "type": "perf",
+    "title": "LibRaw demosaics on every core of a phone and of Linux",
+    "status": "done",
+    "detail": "LibRaw's AHD and its passes over the frame carry OpenMP pragmas the build never turned on: on Android (the NDK's libomp, linked in whole) and Linux they now run on every core. A 47 Mpx RW2's whole decode went from 4.2 s to 2.3 s on four cores, its pixels identical to the bit. macOS and Windows build as before."
+  },
+  {
+    "id": 6193,
+    "type": "perf",
+    "title": "The phone decodes the open photo whole as its export sheet opens, and says where an export's time went",
+    "status": "done",
+    "detail": "`ready_export` decodes the open photo whole into the decode cache while the format is chosen, so the export reads it back instead of running LibRaw. An export's result gives its total and the seconds spent decoding, rendering, compressing and writing, summed over its frames, and logs them."
   }
 ]

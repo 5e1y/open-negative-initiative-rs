@@ -64,6 +64,10 @@ pub struct Exported {
     pub folder: String,
     pub files: Vec<String>,
     pub stopped: bool,
+    /// Seconds spent decoding, rendering, encoding and writing, summed over the frames, which overlap in a roll.
+    pub seconds: Vec<f64>,
+    /// Seconds from the press to the last file.
+    pub total: f64,
 }
 
 #[derive(uniffi::Record)]
@@ -424,6 +428,22 @@ impl Core {
 
     /// The photos at `indices` written to the roll's `exports` folder on the sRGB screen, as JPEG or 16-bit TIFF;
     /// the files written. Blocks until done: `progress` counts it, `stop` ends it.
+    /// The open photo decoded whole into the decode cache while the export is chosen: its file then starts on the GPU.
+    pub fn ready_export(&self) {
+        let Some(path) = ({
+            let st = self.lock();
+            st.open.and_then(|i| st.photos.get(i).cloned())
+        }) else {
+            return;
+        };
+        let _ = std::thread::Builder::new().name("export-ahead".into()).spawn(move || {
+            let reading = oni_engine::render::Reading::of(&kept(&path));
+            if let Err(e) = oni_engine::render::decode_full(Path::new(&path), reading) {
+                oni_engine::timing::line(&format!("export ahead: {e}"));
+            }
+        });
+    }
+
     pub fn export(&self, indices: Vec<u32>, jpeg: bool) -> Done<Exported> {
         let (folder, paths) = {
             let mut st = self.lock();
@@ -454,6 +474,7 @@ impl Core {
                 typed: Default::default(),
             })
             .collect();
+        let began = std::time::Instant::now();
         self.counter.begin(jobs.len());
         let counter = &self.counter;
         let mut written = Vec::new();
@@ -466,12 +487,15 @@ impl Core {
             &counter.stop,
             &|i, stage| counter.reached(i, stage.into()),
             |i| {
+                counter.landed(i);
                 counter.done.fetch_add(1, Ordering::Relaxed);
                 written.push(jobs[i].destination.to_string_lossy().into_owned());
             },
         );
         counter.running.store(false, Ordering::Relaxed);
-        let exported = |stopped| Exported { folder: to.to_string_lossy().into_owned(), files: written.clone(), stopped };
+        let (seconds, total) = (counter.spent(), began.elapsed().as_secs_f64());
+        oni_engine::timing::line(&format!("export: {} of {} frames in {total:.1} s, stages {seconds:.1?}", written.len(), jobs.len()));
+        let exported = |stopped| Exported { folder: to.to_string_lossy().into_owned(), files: written.clone(), stopped, seconds: seconds.clone(), total };
         match end {
             End::Failed(i, why) => Err(failed(refused(&paths[i], &to, why))),
             End::Stopped => Ok(exported(true)),
