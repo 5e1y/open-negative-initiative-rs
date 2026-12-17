@@ -645,6 +645,15 @@ impl Core {
         self.screens.again(false);
     }
 
+    /// How the photo is shown now: fitted to the screen or not, and its scale, 1 at 100 %.
+    pub fn zoom(&self) -> Zoom {
+        let look = self.screens.look();
+        if look.full.0 <= 0.0 {
+            return Zoom { fitted: true, scale: 0.0 };
+        }
+        Zoom { fitted: look.viewport.is_fitted(), scale: look.viewport.effective_scale(look.full, look.size) }
+    }
+
     /// While a finger holds the photo, its reference before any edit in its place.
     pub fn compare(&self, on: bool) {
         self.screens.view(|look| look.comparing = on);
@@ -663,6 +672,13 @@ impl Core {
         let (fx, fy) = ((x - (cx - w / 2.0)) / w, (y - (cy - h / 2.0)) / h);
         ((0.0..=1.0).contains(&fx) && (0.0..=1.0).contains(&fy)).then(|| vec![fx, fy])
     }
+}
+
+/// The view's zoom, as the screen's readout says it.
+#[derive(uniffi::Record)]
+pub struct Zoom {
+    pub fitted: bool,
+    pub scale: f64,
 }
 
 impl Core {

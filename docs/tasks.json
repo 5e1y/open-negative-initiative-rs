@@ -22894,5 +22894,12 @@
     "title": "The phone keeps one engine a process",
     "status": "done",
     "detail": "A model made after its activity finished built a second device, screen thread and prewarm, the first never freed. The engine is the process's own; each model listens to it and closes its own threads."
+  },
+  {
+    "id": 6197,
+    "type": "feature",
+    "title": "The phone's screen says its zoom",
+    "status": "done",
+    "detail": "`Core::zoom` gives whether the photo is fitted and its scale against the full resolution, for the readout shown as a pinch or a double tap changes it, and so a sideways swipe on a fitted photo goes to the next."
   }
 ]
