@@ -22824,5 +22824,12 @@
     "title": "A disk that keeps no lock is written unlocked: Android's shared storage",
     "status": "done",
     "detail": "Android's shared storage, a FUSE mount, answers `flock` with ENOSYS (38), so every sidecar, roll marker and probe in a roll's folder was refused. `atomic::locked` takes a refusal of kind `Unsupported` as a disk that keeps no lock and writes on; `reclaimed` still removes only a temporary whose lock it takes. Check: `a_disk_that_keeps_no_lock_is_written_unlocked_and_a_held_lock_still_refuses`, its twin a lock another writer holds."
+  },
+  {
+    "id": 6187,
+    "type": "fix",
+    "title": "The phone's screen lets its swapchain go before taking the window again",
+    "status": "done",
+    "detail": "Coming back to the app handed the same window again, and a second swapchain on it was refused (ERROR_NATIVE_WINDOW_IN_USE_KHR): `attach` drops the canvas it holds before it makes the new surface, under the same lock. The surface prefers eight bits a channel and an opaque alpha, and counts the frames it lays (`screen_info`)."
   }
 ]

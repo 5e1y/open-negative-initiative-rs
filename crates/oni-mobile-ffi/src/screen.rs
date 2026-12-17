@@ -165,6 +165,7 @@ struct Painter {
     canvas: Arc<Mutex<Option<Canvas>>>,
     look: Arc<Mutex<Look>>,
     asked: Arc<Latest<Job>>,
+    shown: Arc<AtomicU32>,
 }
 
 /// The screen: the window's canvas, the view the finger lays, and the render thread's slot.
@@ -177,6 +178,10 @@ pub(crate) struct Screens {
     /// The photo whose first frame the watcher waits for, plus one; none at zero.
     awaited: Arc<AtomicU32>,
     watcher: Arc<Mutex<Option<Box<dyn Watcher>>>>,
+    /// The surface as configured, for the screen to show while its drawing is checked on phones.
+    info: Mutex<String>,
+    /// Frames laid on the surface since it was attached.
+    shown: Arc<AtomicU32>,
     instance: wgpu::Instance,
     adapter: wgpu::Adapter,
     device: wgpu::Device,
@@ -186,6 +191,7 @@ impl Screens {
     pub fn new(gpu: &Device, engine: Shared, negatives: Negatives) -> Screens {
         let (canvas, look, asked): (Arc<Mutex<Option<Canvas>>>, Arc<Mutex<Look>>, Arc<Latest<Job>>) = Default::default();
         let (awaited, watcher): (Arc<AtomicU32>, Arc<Mutex<Option<Box<dyn Watcher>>>>) = Default::default();
+        let shown: Arc<AtomicU32> = Arc::default();
         let mut painter = Painter {
             device: gpu.device.clone(),
             queue: gpu.queue.clone(),
@@ -198,6 +204,7 @@ impl Screens {
             canvas: canvas.clone(),
             look: look.clone(),
             asked: asked.clone(),
+            shown: shown.clone(),
         };
         let (waits, told) = (awaited.clone(), watcher.clone());
         let _ = std::thread::Builder::new().name("screen".into()).spawn(move || {
@@ -234,6 +241,8 @@ impl Screens {
             last: Mutex::default(),
             awaited,
             watcher,
+            info: Mutex::default(),
+            shown,
             instance: gpu.instance.clone(),
             adapter: gpu.adapter.clone(),
             device: gpu.device.clone(),
@@ -411,6 +420,7 @@ impl Painter {
         }
         self.queue.submit([encoder.finish()]);
         self.queue.present(frame);
+        self.shown.fetch_add(1, Ordering::Relaxed);
         Ok(true)
     }
 }
@@ -435,6 +445,10 @@ impl Core {
     pub fn attach(&self, window: u64, width: u32, height: u32) -> Done<()> {
         let window = Window(NonNull::new(window as *mut c_void).ok_or_else(|| failed("No window."))?);
         let s = &self.screens;
+        // A window takes one swapchain at a time (ERROR_NATIVE_WINDOW_IN_USE_KHR): the one it holds goes first, the lock
+        // kept so no frame is laid between.
+        let mut held = s.canvas.lock().map_err(|e| failed(e.to_string()))?;
+        *held = None;
         let handle = wgpu::rwh::RawWindowHandle::AndroidNdk(wgpu::rwh::AndroidNdkWindowHandle::new(window.0));
         let display = wgpu::rwh::RawDisplayHandle::Android(wgpu::rwh::AndroidDisplayHandle::new());
         // SAFETY: the window stays valid while the canvas holds its reference, dropped after the surface.
@@ -442,20 +456,46 @@ impl Core {
             unsafe { s.instance.create_surface_unsafe(wgpu::SurfaceTargetUnsafe::RawHandle { raw_display_handle: Some(display), raw_window_handle: handle }) }
                 .map_err(|e| failed(e.to_string()))?;
         let mut config = surface.get_default_config(&s.adapter, width.max(1), height.max(1)).ok_or_else(|| failed("The screen cannot be drawn on."))?;
-        if let Some(plain) = surface.get_capabilities(&s.adapter).formats.iter().find(|f| !f.is_srgb()) {
-            config.format = *plain;
+        let caps = surface.get_capabilities(&s.adapter);
+        // Eight bits a channel, the screen's own: a phone's compositor may show a float or 10-bit swapchain black.
+        use wgpu::TextureFormat as F;
+        if let Some(f) = [F::Rgba8Unorm, F::Bgra8Unorm, F::Rgba8UnormSrgb, F::Bgra8UnormSrgb].into_iter().find(|f| caps.formats.contains(f)) {
+            config.format = f;
+        }
+        if caps.alpha_modes.contains(&wgpu::CompositeAlphaMode::Opaque) {
+            config.alpha_mode = wgpu::CompositeAlphaMode::Opaque;
         }
         config.present_mode = wgpu::PresentMode::Fifo;
-        config.desired_maximum_frame_latency = 1;
+        config.desired_maximum_frame_latency = 2;
         surface.configure(&s.device, &config);
+        s.shown.store(0, Ordering::Relaxed);
         let srgb = config.format.is_srgb();
-        *s.canvas.lock().map_err(|e| failed(e.to_string()))? = Some(Canvas { surface, config, srgb, _window: window });
+        if let Ok(mut info) = s.info.lock() {
+            *info = format!(
+                "{:?} {} · {:?} {:?} {}×{} · {:?}",
+                s.adapter.get_info().backend,
+                s.adapter.get_info().name,
+                config.format,
+                config.alpha_mode,
+                width,
+                height,
+                caps.formats
+            );
+        }
+        *held = Some(Canvas { surface, config, srgb, _window: window });
+        drop(held);
         s.view(|look| {
             look.size = (f64::from(width), f64::from(height));
             look.viewport.clamp(look.full, look.size);
         });
         s.again(false);
         Ok(())
+    }
+
+    /// The surface as configured and the frames laid on it, a line the screen shows while phones are checked.
+    pub fn screen_info(&self) -> String {
+        let info = self.screens.info.lock().map(|i| i.clone()).unwrap_or_default();
+        format!("{} frames · {info}", self.screens.shown.load(Ordering::Relaxed))
     }
 
     /// The window let go, before its surface is destroyed.
