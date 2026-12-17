@@ -85,6 +85,9 @@ pub fn alert(title: &str, message: &str) {
 
 /// Writes `text` to the general clipboard; a system without one ignores it.
 pub fn set_text(text: &str) {
+    #[cfg(target_os = "android")]
+    let _ = text;
+    #[cfg(not(target_os = "android"))]
     if let Ok(mut board) = arboard::Clipboard::new() {
         let _ = board.set_text(text);
     }
@@ -92,6 +95,9 @@ pub fn set_text(text: &str) {
 
 /// The general clipboard's text, `None` when it holds none or the system has no clipboard.
 pub fn get_text() -> Option<String> {
+    #[cfg(target_os = "android")]
+    return None;
+    #[cfg(not(target_os = "android"))]
     arboard::Clipboard::new().ok()?.get_text().ok()
 }
 

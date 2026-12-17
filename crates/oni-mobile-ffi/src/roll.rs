@@ -1,0 +1,399 @@
+//! A roll on the phone: its photos, its Prepare, the film base, the open photo's render and the roll's export.
+
+use crate::{Core, Done, Picture, State, failed};
+use oni_core::auto::Modes;
+use oni_engine::display::{Params, Screen};
+use oni_engine::masks::{self, MaskLine};
+use oni_engine::prepare::{prepared_on, roll_measure};
+use oni_engine::render;
+use oni_i18n::tr;
+use oni_library::history::Marker;
+use oni_params::{Eyes, Opening};
+use oni_settings::cg::{Point, Rect};
+use oni_settings::frame::{FlatField, RollReference};
+use oni_settings::{ConversionMode, PipelineSettings};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::Ordering;
+
+/// The film a roll is prepared on: the phone reads negatives alone.
+#[derive(Clone, Copy, uniffi::Enum)]
+pub enum Film {
+    Colour,
+    Monochrome,
+}
+
+impl Film {
+    fn mode(self) -> ConversionMode {
+        match self {
+            Film::Colour => ConversionMode::Negative,
+            Film::Monochrome => ConversionMode::Monochrome,
+        }
+    }
+}
+
+/// The roll's folder: its photos' names and whether each was prepared.
+#[derive(uniffi::Record)]
+pub struct Roll {
+    pub name: String,
+    pub photos: Vec<String>,
+    pub prepared: Vec<bool>,
+}
+
+#[derive(uniffi::Record)]
+pub struct Stock {
+    pub key: String,
+    pub name: String,
+}
+
+#[derive(uniffi::Record)]
+pub struct Brand {
+    pub name: String,
+    pub stocks: Vec<Stock>,
+}
+
+/// A rectangle in fractions of the picture shown, its origin at the top left.
+#[derive(Clone, Copy, uniffi::Record)]
+pub struct Window {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+/// The open photo as the screen lays its keys.
+#[derive(uniffi::Record)]
+pub struct Photo {
+    pub index: u32,
+    pub name: String,
+    pub awaiting_base: bool,
+    pub can_undo: bool,
+    pub can_redo: bool,
+}
+
+/// The engine's own reader, an automation's eyes.
+pub(crate) struct Reader;
+
+impl Eyes for Reader {
+    fn balance(&self, path: &str, s: &PipelineSettings) -> Option<oni_core::balance::Outcome> {
+        oni_engine::measuring::measured(path, s)
+    }
+
+    fn kept_balance(&self, path: &str, s: &PipelineSettings) -> Option<oni_core::balance::Outcome> {
+        oni_engine::measuring::kept(path, s)
+    }
+
+    fn white_point(&self, path: &str, s: &PipelineSettings) -> Option<f32> {
+        oni_engine::measuring::white::read(path, s, true)
+    }
+
+    fn kept_white(&self, path: &str, s: &PipelineSettings) -> Option<f32> {
+        oni_engine::measuring::white::kept(path, s)
+    }
+}
+
+/// The photos of `folder` the engine reads, each RAW paired with its JPEG, in name order.
+fn photos_in(folder: &Path) -> Done<Vec<String>> {
+    let entries = std::fs::read_dir(folder).map_err(|e| failed(e.to_string()))?;
+    let mut photos: Vec<String> = entries
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .filter(|p| p.is_file() && oni_library::library::is_importable(p))
+        .map(|p| p.to_string_lossy().into_owned())
+        .collect();
+    photos.sort();
+    oni_engine::adobe_dng::superseded(&mut photos);
+    oni_library::folders::paired(&mut photos, |p| oni_settings::sidecar::url_for(Path::new(p)).exists());
+    Ok(photos)
+}
+
+/// The settings kept beside `path`, a new photo's when none is.
+fn kept(path: &str) -> PipelineSettings {
+    let file = Path::new(path);
+    oni_settings::sidecar::read(file, oni_decode::decodes_via_mosaic(file)).map(|l| l.settings).unwrap_or_default()
+}
+
+fn name_of(path: &str) -> String {
+    Path::new(path).file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned())
+}
+
+/// The roll a base is picked for, while the photo is a measured negative.
+fn reference(s: &PipelineSettings) -> Option<&RollReference> {
+    let negative = matches!(s.mode, ConversionMode::Negative | ConversionMode::Monochrome);
+    s.roll_reference.as_ref().filter(|_| negative && s.sheet.is_none())
+}
+
+/// The settings the roll was measured from, which a pick reads on.
+fn start(s: &PipelineSettings) -> PipelineSettings {
+    let window = s.geometry.measure_window.unwrap_or(s.geometry.crop);
+    let mut start = oni_measure::roll::start(s, s.mode, window, None, s.capture_stops);
+    start.inverted_source = false;
+    start.rgb_passes = s.rgb_passes.clone();
+    start
+}
+
+impl State {
+    fn photo(&self) -> Done<Photo> {
+        let index = self.open.ok_or_else(|| failed("No photo is open."))?;
+        let s = self.settings();
+        Ok(Photo {
+            index: index as u32,
+            name: name_of(&self.path()?),
+            awaiting_base: reference(s).is_some_and(|r| r.awaiting_base),
+            can_undo: self.store.can_undo(),
+            can_redo: self.store.can_redo(),
+        })
+    }
+
+    /// The roll laid on every frame of it, the open photo balanced on the reading made for it, one step.
+    fn lay_roll(&mut self, reference: &RollReference, step: &str) -> Done<()> {
+        let path = self.path()?;
+        let based = oni_core::balance::rebased(reference, self.settings());
+        let outcome = Reader.kept_balance(&path, &based).or_else(|| Reader.balance(&path, &based));
+        let default = Modes::current().balance;
+        let followed = move |p: &str, s: PipelineSettings| {
+            if p == path { oni_core::balance::opened(&s, outcome.as_ref(), default).unwrap_or(s) } else { s }
+        };
+        self.store.lay_base(reference, step, followed);
+        self.store.flush();
+        Ok(())
+    }
+}
+
+#[uniffi::export]
+impl Core {
+    /// Opens the roll in `folder`, the one roll the phone holds; the photo open before is written and closed.
+    pub fn open_roll(&self, folder: String) -> Done<Roll> {
+        let mut st = self.lock();
+        st.store.flush();
+        st.store.close();
+        let folder = PathBuf::from(folder);
+        let photos = photos_in(&folder)?;
+        st.store.set_archive_paths(photos.clone());
+        let prepared = photos.iter().map(|p| oni_engine::prepare::prepared(p)).collect();
+        let names = photos.iter().map(|p| name_of(p)).collect();
+        (st.folder, st.photos, st.open, st.negative, st.flat) = (Some(folder.clone()), photos, None, None, None);
+        Ok(Roll { name: name_of(&folder.to_string_lossy()), photos: names, prepared })
+    }
+
+    /// Photo `index` of the strip, `side` on its long side: as developed once prepared, else as its file holds it.
+    pub fn thumbnail(&self, index: u32, side: u32) -> Done<Picture> {
+        let path = {
+            let mut st = self.lock();
+            if st.open == Some(index as usize) {
+                st.store.flush();
+            }
+            st.photos.get(index as usize).cloned().ok_or_else(|| failed("No such photo."))?
+        };
+        oni_engine::thumbnails::print(&self.apart, &self.previews, &path, side as usize, Screen::Srgb).map(Picture::of).ok_or_else(|| failed(tr("The photo cannot be read.")))
+    }
+
+    /// The stocks a roll of `film` is prepared on, under their brands.
+    pub fn stocks(&self, film: Film) -> Vec<Brand> {
+        let mode = film.mode();
+        let all = oni_settings::film::stocks();
+        let named = |k: &oni_settings::film::FilmStockKind| if k.generic { tr(k.display_name).to_string() } else { k.display_name.to_string() };
+        let takes = |i: &usize| all.get(*i).filter(|k| prepared_on(k.id, mode) == k.id).map(|k| Stock { key: k.id.to_string(), name: named(k) });
+        oni_engine::stocks::every_by_brand(None)
+            .into_iter()
+            .map(|(brand, list)| Brand { name: tr(brand).to_string(), stocks: list.iter().filter_map(takes).collect() })
+            .filter(|b| !b.stocks.is_empty())
+            .collect()
+    }
+
+    /// The stock a roll of `film` takes when none is chosen.
+    pub fn default_stock(&self, film: Film) -> Option<String> {
+        oni_settings::film::default_stock_id(film.mode()).map(str::to_string)
+    }
+
+    /// Photo `index` taken as the roll's flat-field, read as its mask and left out of the measure; none takes none.
+    pub fn set_flat(&self, index: Option<u32>) -> Done<()> {
+        let path = match index {
+            None => {
+                self.lock().flat = None;
+                return Ok(());
+            }
+            Some(i) => self.lock().photos.get(i as usize).cloned().ok_or_else(|| failed("No such photo."))?,
+        };
+        let entry = oni_engine::flat_fields::load(&self.support, Path::new(&path), |p| masks::picture(&self.apart, p)).map_err(|f| failed(tr(f.message())))?;
+        let flat = masks::chose(&FlatField::default(), MaskLine::Custom(entry.id));
+        self.lock().flat = Some((index.unwrap_or_default() as usize, FlatField { amount: FlatField::default().amount, ..flat }));
+        Ok(())
+    }
+
+    /// Photo `index` as Prepare reads it on `film`, through the flat-field, uninverted and whole, `side` on its long side.
+    pub fn prepare_picture(&self, index: u32, film: Film, side: u32) -> Done<Picture> {
+        let (path, flat) = {
+            let st = self.lock();
+            (st.photos.get(index as usize).cloned().ok_or_else(|| failed("No such photo."))?, st.flat.clone())
+        };
+        let mut s = oni_engine::prepare::uncropped(&kept(&path)).carried(film.mode());
+        if let Some((_, flat)) = flat {
+            s.flat_field = flat;
+        }
+        let side = side as usize;
+        let sizing = move |_: (f64, f64), _: f64| side;
+        oni_engine::thumbnails::framed(&self.apart, &self.previews, &path, &s.per_pixel_only(), &sizing, Screen::Srgb).map(Picture::of).map_err(failed)
+    }
+
+    /// PREPARE ROLL: every photo but the flat-field measured on `film` and `stock` inside `window`, then written as one
+    /// roll; the number of photos written. Blocks until done: `progress` counts it, `stop` ends it.
+    pub fn prepare(&self, film: Film, stock: String, window: Window) -> Done<u32> {
+        let mut st = self.lock();
+        let folder = st.folder.clone().ok_or_else(|| failed("No roll is open."))?;
+        let flat = st.flat.clone();
+        let frames: Vec<String> = st.photos.iter().enumerate().filter(|(i, _)| flat.as_ref().is_none_or(|(f, _)| f != i)).map(|(_, p)| p.clone()).collect();
+        st.store.flush();
+        st.store.close();
+        st.open = None;
+        self.counter.begin(frames.len());
+        let asked = roll_measure::Asked {
+            frames: frames.clone(),
+            film: film.mode(),
+            window: Rect { x: window.x, y: 1.0 - window.y - window.height, width: window.width, height: window.height },
+            mask: flat.map(|(_, f)| f),
+            stock: Some(stock.clone()),
+            modes: Modes::current(),
+            open: None,
+        };
+        let counter = &self.counter;
+        let ended = roll_measure::measure(asked, &counter.stop, |_| {
+            counter.done.fetch_add(1, Ordering::Relaxed);
+        }, &|_, _| {});
+        let finish = |r| {
+            counter.running.store(false, Ordering::Relaxed);
+            r
+        };
+        let Some(written) = ended.written.filter(|w| !w.is_empty()) else {
+            let said = if ended.stopped { tr("Prepare the Roll was stopped.") } else { tr("No frame of this roll could be measured: the files could not be read, or the measuring window holds nothing to balance.") };
+            return finish(Err(failed(said)));
+        };
+        let folder = folder.to_string_lossy().into_owned();
+        let before = oni_library::folders::roll(&folder);
+        let mut after = before.clone().unwrap_or_else(|| oni_settings::Film::new(&oni_library::paths::name(&folder)));
+        after.stock = Some(stock);
+        let marker = Marker { folder, before, after: Some(after) };
+        let count = st.store.land_roll(&written, Some(marker), None).map_err(|_| failed(tr("The roll could not be written.")));
+        st.store.flush();
+        st.negative = None;
+        finish(count.map(|c| c as u32))
+    }
+
+    /// Opens photo `index` of the roll, laying what the automatic modes read on it as it opens.
+    pub fn open_photo(&self, index: u32) -> Done<Photo> {
+        let mut st = self.lock();
+        let path = st.photos.get(index as usize).cloned().ok_or_else(|| failed("No such photo."))?;
+        st.store.flush();
+        st.store.open(&path).map_err(|e| failed(e.to_string()))?;
+        st.open = Some(index as usize);
+        for a in oni_params::automations() {
+            let s = st.settings().clone();
+            let mut opening = a.opening(&Reader, &path, &s);
+            if opening == Opening::Reads {
+                if a.read(&Reader, &path, &s).is_none() {
+                    continue;
+                }
+                opening = a.opening(&Reader, &path, &s);
+            }
+            if let Opening::Lays(next) = opening {
+                st.store.lay_read_balance(&path, &next);
+            }
+        }
+        st.photo()
+    }
+
+    /// The open photo's keys as they stand.
+    pub fn photo(&self) -> Done<Photo> {
+        self.lock().photo()
+    }
+
+    /// The bare film read at `x`, `y`, fractions of the photo shown from its top left, and the roll rebased on it.
+    pub fn pick_base(&self, x: f64, y: f64) -> Done<Photo> {
+        let mut st = self.lock();
+        let (path, s) = (st.path()?, st.settings().clone());
+        let scan = st.negative()?.full();
+        let at = s.placing(scan).on_scan(Point::new(x, y));
+        let radius = oni_measure::pipette::radius(oni_measure::roll::BASE_RADIUS);
+        let measurer = oni_engine::measuring::measurer().ok_or_else(|| failed("The reader is not ready."))?;
+        let r = reference(&s).ok_or_else(|| failed("This photo has no roll to pick a base for."))?;
+        let base = measurer.base(&path, &start(&s), at, radius).ok_or_else(|| failed(tr("Nothing could be read there: click inside the photo, on bare film.")))?;
+        let rebased = oni_measure::roll::rebased(r, base, s.mode);
+        st.lay_roll(&rebased, oni_i18n::marked("Pick the Film Base"))?;
+        st.photo()
+    }
+
+    /// Skip: the roll goes on with the blacks its frames read.
+    pub fn skip_base(&self) -> Done<Photo> {
+        let mut st = self.lock();
+        let r = reference(st.settings()).filter(|r| r.awaiting_base).map(|r| RollReference { awaiting_base: false, ..r.clone() });
+        if let Some(r) = r {
+            st.lay_roll(&r, oni_i18n::marked("Skip the Film Base"))?;
+        }
+        st.photo()
+    }
+
+    /// The open photo developed, `side` on its long side; with `compare`, its reference before any edit.
+    pub fn render(&self, side: u32, compare: bool) -> Done<Picture> {
+        let mut st = self.lock();
+        let negative = st.negative()?;
+        let s = if compare { oni_core::compare::reference(st.settings()) } else { st.settings().clone() };
+        let linear = st.engine.lock().map_err(|_| failed(tr("the render engine failed earlier")))?.render(&negative, &s, Some(side as usize)).map_err(failed)?;
+        let (w, h) = (linear.width, linear.height);
+        Ok(Picture::of((render::encoded(&linear, &Params::new(Screen::Srgb, w as u32, h as u32, 0), 1), w, h)))
+    }
+
+    /// The open photo turned by `quarters` quarter turns clockwise, its frame with it.
+    pub fn rotate(&self, quarters: i32) -> Done<Photo> {
+        self.geometry(|g, image| g.rotate(i64::from(quarters), image))
+    }
+
+    /// The open photo flipped left to right, its frame with it.
+    pub fn mirror(&self) -> Done<Photo> {
+        self.geometry(|g, _| g.mirror())
+    }
+
+    /// The photos at `indices` written to the roll's `exports` folder on the sRGB screen, as JPEG or 16-bit TIFF;
+    /// the folder written. Blocks until done: `progress` counts it, `stop` ends it.
+    pub fn export(&self, indices: Vec<u32>, jpeg: bool) -> Done<String> {
+        let (folder, paths) = {
+            let mut st = self.lock();
+            st.store.flush();
+            let folder = st.folder.clone().ok_or_else(|| failed("No roll is open."))?;
+            (folder, indices.iter().filter_map(|i| st.photos.get(*i as usize).cloned()).collect::<Vec<_>>())
+        };
+        let to = folder.join("exports");
+        std::fs::create_dir_all(&to).map_err(|e| failed(e.to_string()))?;
+        let mut settings = oni_export::Settings::default();
+        settings.set_space(oni_colour::Space::Srgb);
+        settings.set_format(if jpeg { oni_export::Format::Jpeg } else { oni_export::Format::Tiff16 });
+        let jobs: Vec<_> = paths
+            .iter()
+            .map(|p| oni_engine::export::batch::Job {
+                target: oni_engine::export::Target { path: PathBuf::from(p), settings: kept(p) },
+                destination: oni_export::destination(&to, Path::new(p), "", settings.format()),
+                metadata: oni_export::ExifMetadata::default(),
+                typed: Default::default(),
+            })
+            .collect();
+        self.counter.begin(jobs.len());
+        let counter = &self.counter;
+        let (end, _) = oni_engine::export::batch::write_batch(&self.apart, &jobs, &settings, &mut oni_export::file::Ledger::none(), true, &counter.stop, |_| {
+            counter.done.fetch_add(1, Ordering::Relaxed);
+        });
+        counter.running.store(false, Ordering::Relaxed);
+        match end {
+            oni_engine::export::batch::End::Failed(_, e) => Err(failed(e.to_string())),
+            _ => Ok(to.to_string_lossy().into_owned()),
+        }
+    }
+}
+
+impl Core {
+    fn geometry(&self, turn: impl FnOnce(&mut oni_settings::frame::Geometry, (f64, f64))) -> Done<Photo> {
+        let mut st = self.lock();
+        let image = st.negative()?.full();
+        let mut s = st.settings().clone();
+        turn(&mut s.geometry, image);
+        st.store.apply(oni_core::command::Command::Write(Box::new(s)));
+        st.photo()
+    }
+}

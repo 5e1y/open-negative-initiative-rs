@@ -1,0 +1,12 @@
+# The phone's Kotlin bindings generator, run on the host alone: its own workspace, so its command line never joins
+# the app's feature set.
+[package]
+name = "uniffi-bindgen"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+uniffi = { version = "0.31", features = ["cli"] }

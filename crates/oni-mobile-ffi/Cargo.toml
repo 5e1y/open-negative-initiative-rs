@@ -1,0 +1,29 @@
+[package]
+name = "oni-mobile-ffi"
+description = "The phone's editor of Open Negative Initiative: one roll, its Prepare and its photos, over the engine, for Kotlin"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "oni_mobile_ffi"
+doctest = false
+
+[dependencies]
+oni-colour.workspace = true
+oni-core = { path = "../oni-core" }
+oni-decode.workspace = true
+oni-engine = { path = "../oni-engine" }
+oni-export = { path = "../oni-export" }
+oni-i18n = { path = "../oni-i18n" }
+oni-library = { path = "../oni-library" }
+oni-measure = { path = "../oni-measure" }
+oni-params = { path = "../oni-params" }
+oni-settings.workspace = true
+uniffi = "0.31"
+oni-hack = { version = "0.1", path = "../oni-hack" }
