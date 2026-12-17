@@ -23076,5 +23076,54 @@
     "title": "Phone: where the photo lies tells its turn and mirror",
     "status": "done",
     "detail": "`Displayed` carries the quarter turns and the mirror the frame lays, so a mirror, a half turn or a square photo's turn, which move no bound, are told the moment they reach the screen."
+  },
+  {
+    "id": 6223,
+    "type": "feature",
+    "title": "Phone: a readout keeps its widest box and says when it reads at rest; a block's capitals; the language changed live",
+    "status": "done",
+    "detail": "`Readout` carries `widest`, the longest of its sign and digits at the track's two ends and its rest, and `at_rest`, the value read as its rest reads; `Control::Choice` and `Switch` carry `at_rest`. `Block.caps` is its name in capitals cased in Rust, accents kept. `Core::set_language` sets the engine's language as `Core::new` does, so readouts and labels follow without a restart."
+  },
+  {
+    "id": 6224,
+    "type": "feature",
+    "title": "Phone: the photo fitted inside a mat that melts as it is zoomed",
+    "status": "done",
+    "detail": "`Core::mat(Mat)`: margins in surface pixels on each side, a release and a bias. The fitted scale is the stage's less the whole mat; at scale s the mat left is the mat times clamp(1 − (s/fit − 1)/(release − 1), 0, 1), the photo placed and its pan held in the stage less that mat, none from release × fit; a pinch keeps its point in stage pixels. A photo fitted by its width, at most `panorama` wide over high, lays `bias` of its height to spare above it. The screen's `Framing` hands the engine a view of the whole stage laying the photo there, `Displayed` telling it."
+  },
+  {
+    "id": 6225,
+    "type": "feature",
+    "title": "Phone: every control says when the hand left it off its rest",
+    "status": "done",
+    "detail": "`Control::Slider`, `Choice`, `Switch`, `Keys` and `Key` carry `departed`: a slider off both its double tap's rest and the fresh frame's value (the roll's frame before any edit, what the automatic modes laid), a choice, a switch or a key's latch off the fresh frame's; read generically from `oni_params`, no parameter named."
+  },
+  {
+    "id": 6226,
+    "type": "feature",
+    "title": "Phone: whether Reset would change anything, and the roll's stock by name",
+    "status": "done",
+    "detail": "`Core::rested()` is true where the open photo equals `reset_blank` of itself, false with no photo open; `Roll.stock_name` names the stock the roll was prepared on in the app's language, none for a roll never prepared."
+  },
+  {
+    "id": 6227,
+    "type": "feature",
+    "title": "Phone: the open roll's folder probed for a sidecar on demand",
+    "status": "done",
+    "detail": "`Core::refusal()` runs the sidecar writer's probe on the open roll's folder, the system's words when it refuses, none when it takes one or no roll is open."
+  },
+  {
+    "id": 6228,
+    "type": "feature",
+    "title": "Phone: a Prepare that wrote nothing says why in kind",
+    "status": "done",
+    "detail": "`Core::prepare_failure()` holds the last Prepare's failure, `PrepareFailure { kind: Unmeasured | Unwritten, reason }`, so the screen chooses its words without reading localised text; none once a roll is written or when the hand stopped it."
+  },
+  {
+    "id": 6229,
+    "type": "feature",
+    "title": "Phone: an export's photos told as they land, its earliest frame in flight, and the photos awaiting their base",
+    "status": "done",
+    "detail": "Export frames overlap and land out of order: `Core::exported(since)` lists the photos landed in landing order without the editor's lock, and `Progress.at` names the photo whose stage is told, the earliest frame begun and not landed (the frame at `done` could be one already written). `Core::awaiting()` lists the roll's photos whose sidecars still await a film base."
   }
 ]

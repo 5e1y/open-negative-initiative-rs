@@ -56,6 +56,22 @@ pub struct Roll {
     /// The film and stock it was prepared on, which preparing it again starts from; none for a roll never prepared.
     pub film: Option<Film>,
     pub stock: Option<String>,
+    /// That stock's name in the app's language; none for a roll never prepared or a stock no file defines.
+    pub stock_name: Option<String>,
+}
+
+/// Why Prepare wrote no roll: nothing could be measured (no frame read, or the window holds nothing to balance), or
+/// the roll could not be written; `reason` in the words the screen may show.
+#[derive(uniffi::Record, Clone, Debug, PartialEq)]
+pub struct PrepareFailure {
+    pub kind: PrepareFault,
+    pub reason: String,
+}
+
+#[derive(uniffi::Enum, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PrepareFault {
+    Unmeasured,
+    Unwritten,
 }
 
 /// A refusal in the system's own words, with the kind and the number the phone's log and a report carry.
@@ -152,6 +168,16 @@ impl Eyes for Reader {
     fn kept_white(&self, path: &str, s: &PipelineSettings) -> Option<f32> {
         oni_engine::measuring::white::kept(path, s)
     }
+}
+
+/// A stock's name as the screen lists it: a generic stock's in the app's language, a maker's as it sells it.
+fn stock_name(k: &oni_settings::film::FilmStockKind) -> String {
+    if k.generic { tr(k.display_name).to_string() } else { k.display_name.to_string() }
+}
+
+/// The name of the stock keyed `key`, none where no file defines it.
+fn stock_named(key: &str) -> Option<String> {
+    oni_settings::film::stocks().iter().find(|k| k.id == key).map(stock_name)
 }
 
 /// The photos of `folder` the engine reads, each RAW paired with its JPEG, in name order.
@@ -292,7 +318,29 @@ impl Core {
         self.screens.release();
         let film = st.photos.iter().zip(&prepared).find(|(_, ready)| **ready).and_then(|(p, _)| Film::of(kept(p).mode));
         let stock = film.and(oni_library::folders::roll(&folder.to_string_lossy()).and_then(|f| f.stock));
-        Ok(Roll { name: name_of(&folder.to_string_lossy()), photos: names, prepared, refusal: refusal(&folder), film, stock })
+        let stock_name = stock.as_deref().and_then(stock_named);
+        Ok(Roll { name: name_of(&folder.to_string_lossy()), photos: names, prepared, refusal: refusal(&folder), film, stock, stock_name })
+    }
+
+    /// Why no sidecar can be written in the open roll's folder now, the system's own words; none when one can, or no
+    /// roll is open.
+    pub fn refusal(&self) -> Option<String> {
+        let folder = self.lock().folder.clone()?;
+        refusal(&folder)
+    }
+
+    /// The open roll's photos, by their index, whose roll still awaits its film base picked, as their sidecars hold it.
+    pub fn awaiting(&self) -> Vec<u32> {
+        let Some((_, _, settings)) = self.roll_settings() else {
+            return Vec::new();
+        };
+        let waits = |s: &PipelineSettings| reference(s).is_some_and(|r| r.awaiting_base);
+        settings.iter().enumerate().filter(|(_, s)| waits(s)).map(|(i, _)| i as u32).collect()
+    }
+
+    /// Why the last Prepare wrote no roll; none once it wrote one, or when the hand stopped it.
+    pub fn prepare_failure(&self) -> Option<PrepareFailure> {
+        self.prepare_failure.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     /// Photo `index` of the strip, as developed once prepared, else as its file holds it: the gallery's tile, kept on
@@ -328,10 +376,7 @@ impl Core {
     pub fn stocks(&self, film: Film) -> Vec<Brand> {
         let mode = film.mode();
         let all = oni_settings::film::stocks();
-        let named = |k: &oni_settings::film::FilmStockKind| {
-            if k.generic { tr(k.display_name).to_string() } else { k.display_name.to_string() }
-        };
-        let takes = |i: &usize| all.get(*i).filter(|k| prepared_on(k.id, mode) == k.id).map(|k| Stock { key: k.id.to_string(), name: named(k) });
+        let takes = |i: &usize| all.get(*i).filter(|k| prepared_on(k.id, mode) == k.id).map(|k| Stock { key: k.id.to_string(), name: stock_name(k) });
         oni_engine::stocks::every_by_brand(None)
             .into_iter()
             .map(|(brand, list)| Brand { name: tr(brand).to_string(), stocks: list.iter().filter_map(takes).collect() })
@@ -384,6 +429,11 @@ impl Core {
         st.store.flush();
         st.store.close();
         st.open = None;
+        let failing = |kind, reason: String| {
+            *self.prepare_failure.lock().unwrap_or_else(|e| e.into_inner()) = Some(PrepareFailure { kind, reason: reason.clone() });
+            failed(reason)
+        };
+        *self.prepare_failure.lock().unwrap_or_else(|e| e.into_inner()) = None;
         self.counter.begin(frames.len());
         let asked = roll_measure::Asked {
             frames: frames.clone(),
@@ -418,12 +468,11 @@ impl Core {
             r
         };
         let Some(written) = ended.written.filter(|w| !w.is_empty()) else {
-            let said = if ended.stopped {
-                tr("Prepare the Roll was stopped.")
-            } else {
-                tr("No frame of this roll could be measured: the files could not be read, or the measuring window holds nothing to balance.")
-            };
-            return finish(Err(failed(said)));
+            if ended.stopped {
+                return finish(Err(failed(tr("Prepare the Roll was stopped."))));
+            }
+            let said = tr("No frame of this roll could be measured: the files could not be read, or the measuring window holds nothing to balance.");
+            return finish(Err(failing(PrepareFault::Unmeasured, said.to_string())));
         };
         let roll = folder.clone();
         let folder = folder.to_string_lossy().into_owned();
@@ -431,7 +480,8 @@ impl Core {
         let mut after = before.clone().unwrap_or_else(|| oni_settings::Film::new(&oni_library::paths::name(&folder)));
         after.stock = Some(stock);
         let marker = Marker { folder, before, after: Some(after) };
-        let count = st.store.land_roll(&written, Some(marker), None).map_err(|_| failed(tr("The roll could not be written.")));
+        let count =
+            st.store.land_roll(&written, Some(marker), None).map_err(|_| failing(PrepareFault::Unwritten, tr("The roll could not be written.").to_string()));
         let flushed = st.store.flush();
         st.negatives.clear();
         self.screens.release();
@@ -440,7 +490,7 @@ impl Core {
         let unread = written.iter().filter(|(p, _, _)| !oni_engine::prepare::prepared(p)).count();
         if unread > 0 {
             let why = refused.unwrap_or_else(|| "no sidecar reached the disk".into());
-            return finish(Err(failed(format!("{} {unread}/{}: {why}", tr("The roll could not be written."), written.len()))));
+            return finish(Err(failing(PrepareFault::Unwritten, format!("{} {unread}/{}: {why}", tr("The roll could not be written."), written.len()))));
         }
         // Each frame's look as Prepare wrote it, which the strip's edited mark reads against.
         let mut record = Record::load(&self.support, &roll);
@@ -645,7 +695,7 @@ impl Core {
                 typed: Default::default(),
             })
             .collect();
-        self.counter.begin(jobs.len());
+        self.counter.begin_on(jobs.len(), photos.iter().map(|(i, _)| *i).collect());
         let counter = &self.counter;
         let (mut written, mut landed) = (Vec::new(), Vec::new());
         // Each file is recorded as it lands, so a stop or a kill keeps the record of those already written.
@@ -665,7 +715,6 @@ impl Core {
             &laid,
             |i| {
                 counter.landed(i);
-                counter.done.fetch_add(1, Ordering::Relaxed);
                 let (job, (index, photo)) = (&jobs[i], &photos[i]);
                 written.push(job.destination.to_string_lossy().into_owned());
                 landed.push(*index);
@@ -796,6 +845,93 @@ pub(crate) mod tests {
         let core = Core::new(at("support"), at("caches"), "en".into()).ok()?;
         core.open_roll(folder.to_string_lossy().into_owned()).ok()?;
         Some((root, core))
+    }
+
+    /// A roll of three negatives prepared on the default colour stock, none opened; none where nothing reads.
+    pub(crate) fn prepared(name: &str) -> Option<(PathBuf, Arc<Core>)> {
+        let (root, core) = roll(name, 0, None)?;
+        let folder = root.join("roll");
+        for i in 0..3u32 {
+            let frame = image::RgbImage::from_fn(300, 200, |x, y| image::Rgb([(200 - (x + y + 30 * i) / 4) as u8, (140 - (x + 2 * y) / 8) as u8, (100 - y / 4) as u8]));
+            frame.save(folder.join(format!("N{i}.png"))).unwrap();
+        }
+        core.open_roll(folder.to_string_lossy().into_owned()).ok()?;
+        let stock = core.default_stock(Film::Colour)?;
+        core.prepare(Film::Colour, stock, Window { x: 0.1, y: 0.1, width: 0.8, height: 0.8 }).ok()?;
+        Some((root, core))
+    }
+
+    #[test]
+    fn a_prepared_roll_names_its_stock_and_the_photos_awaiting_their_base() {
+        let Some((root, core)) = prepared("stock") else {
+            return println!("SKIPPED the stock: no device or nothing read");
+        };
+        let stock = core.default_stock(Film::Colour).expect("a stock");
+        let roll = core.open_roll(root.join("roll").to_string_lossy().into_owned()).expect("the roll");
+        let named = oni_settings::film::stocks().iter().find(|k| k.id == stock).map(stock_name);
+        assert_eq!(roll.stock.as_deref(), Some(stock.as_str()));
+        assert!(roll.stock_name.is_some());
+        assert_eq!(roll.stock_name, named);
+        assert_eq!(core.awaiting(), vec![0, 1, 2], "a negative roll waits on its film base");
+        core.open_photo(1).expect("a prepared photo");
+        core.skip_base().expect("the roll goes on");
+        // Twin: the base skipped is the roll's, so no photo waits any more.
+        assert!(core.awaiting().is_empty());
+        assert_eq!(core.prepare_failure(), None, "a roll written is no failure");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_roll_never_prepared_has_no_stock_and_awaits_nothing() {
+        let Some((root, core)) = roll("unprepared", 2, None) else {
+            return println!("SKIPPED the roll: no device");
+        };
+        let roll = core.open_roll(root.join("roll").to_string_lossy().into_owned()).expect("the roll");
+        assert_eq!((roll.stock, roll.stock_name), (None, None));
+        assert!(core.awaiting().is_empty());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_prepare_that_measured_nothing_says_so_in_kind() {
+        let Some((root, core)) = roll("unmeasured", 1, Some(0)) else {
+            return println!("SKIPPED the prepare: no device");
+        };
+        let stock = core.default_stock(Film::Colour).expect("a stock");
+        let window = Window { x: 0.1, y: 0.1, width: 0.8, height: 0.8 };
+        assert!(core.prepare(Film::Colour, stock.clone(), window).is_err());
+        let failure = core.prepare_failure().expect("a failure");
+        assert_eq!(failure.kind, PrepareFault::Unmeasured, "{}", failure.reason);
+        // Twin: a roll that reads is written, and the failure goes with the next Prepare.
+        image::RgbImage::from_fn(300, 200, |x, y| image::Rgb([(200 - (x + y) / 4) as u8, (140 - (x + 2 * y) / 8) as u8, (100 - y / 4) as u8]))
+            .save(root.join("roll").join("P1.png"))
+            .unwrap();
+        core.open_roll(root.join("roll").to_string_lossy().into_owned()).expect("the roll");
+        if core.prepare(Film::Colour, stock, window).is_ok() {
+            assert_eq!(core.prepare_failure(), None);
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn the_open_roll_s_folder_says_when_it_refuses_a_sidecar() {
+        let Some((root, core)) = roll("refusal", 1, None) else {
+            return println!("SKIPPED the refusal: no device");
+        };
+        assert_eq!(core.refusal(), None, "a folder that takes a sidecar");
+        // A file where the folder stood refuses every write, root or not.
+        let folder = root.join("roll");
+        std::fs::remove_dir_all(&folder).unwrap();
+        std::fs::write(&folder, b"in the way").unwrap();
+        assert!(core.refusal().is_some());
+        let _ = std::fs::remove_dir_all(&root);
+        // Twin: no roll open, nothing is probed.
+        let Some((root, core)) = roll("refusal-none", 0, None) else {
+            return;
+        };
+        core.lock().folder = None;
+        assert_eq!(core.refusal(), None);
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

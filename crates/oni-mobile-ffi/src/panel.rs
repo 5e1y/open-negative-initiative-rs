@@ -20,12 +20,14 @@ pub struct Entry {
     pub group: String,
 }
 
-/// An automatic key: its automation's id, its name and whether the photo stands on what it laid.
+/// An automatic key: its automation's id, its name, whether the photo stands on what it laid, and whether that latch
+/// differs from the one a fresh frame of the roll holds.
 #[derive(uniffi::Record)]
 pub struct Key {
     pub id: String,
     pub label: String,
     pub pressed: bool,
+    pub departed: bool,
 }
 
 /// A hue a track or a knob is painted in, as the desktop's palette names it.
@@ -86,11 +88,21 @@ pub struct Readout {
     pub value: String,
     pub unit: String,
     pub spaced: bool,
+    /// The longest of its sign and digits at the track's two ends and at its rest: the box the value keeps.
+    pub widest: String,
+    /// The value reads as its rest does.
+    pub at_rest: bool,
 }
 
-impl From<oni_params::Figure> for Readout {
-    fn from(f: oni_params::Figure) -> Readout {
-        Readout { lean: f.lean.map(str::to_string), value: f.value, unit: f.unit.to_string(), spaced: f.spaced }
+impl Readout {
+    /// Slider `k`'s readout of `stored` on `s` in `language`, beside its rest.
+    fn of(k: &oni_params::control::Slider, s: &PipelineSettings, stored: f32, rest: f32, language: oni_i18n::Language) -> Readout {
+        let figure = |v: f32| k.figure(v, None, language);
+        let (low, high) = k.travel(s);
+        let (shown, rested) = (figure(stored), figure(rest));
+        let widest = [figure(low).value, figure(high).value, rested.value.clone()].into_iter().max_by_key(|v| v.chars().count()).unwrap_or_default();
+        let at_rest = shown == rested;
+        Readout { lean: shown.lean.map(str::to_string), value: shown.value, unit: shown.unit.to_string(), spaced: shown.spaced, widest, at_rest }
     }
 }
 
@@ -142,6 +154,7 @@ pub enum Control {
         keys: Vec<Key>,
         lit: Lit,
         knob: Option<Ink>,
+        departed: bool,
     },
     Choice {
         id: String,
@@ -150,6 +163,8 @@ pub enum Control {
         chosen: Option<String>,
         idle: bool,
         idle_reason: Option<Idle>,
+        at_rest: bool,
+        departed: bool,
     },
     Switch {
         id: String,
@@ -157,19 +172,29 @@ pub enum Control {
         on: bool,
         idle: bool,
         idle_reason: Option<Idle>,
+        at_rest: bool,
+        departed: bool,
     },
     Keys {
         id: String,
         label: String,
         keys: Vec<Key>,
+        departed: bool,
     },
 }
 
+/// A block of the panel: its tab, its name and that name in capitals, cased in the app's language.
 #[derive(uniffi::Record)]
 pub struct Block {
     pub tab: String,
     pub name: String,
+    pub caps: String,
     pub controls: Vec<Control>,
+}
+
+/// A name in capitals as its language writes them, accents kept: the screen never changes a word's case.
+fn caps(name: &str) -> String {
+    name.to_uppercase()
 }
 
 fn prefs() -> Prefs {
@@ -181,12 +206,24 @@ fn reached(p: &Param, s: &PipelineSettings) -> bool {
     matches!(p.tab, Tab::Roll | Tab::Colour) && !LEFT.contains(&p.block) && !matches!(p.control, oni_params::Control::Drawn(_)) && (p.shown)(s, prefs())
 }
 
-fn keys(p: &Param, s: &PipelineSettings) -> Vec<Key> {
-    p.automations.iter().filter(|a| a.serves(s)).map(|a| Key { id: a.id().to_string(), label: tr(a.label()).to_string(), pressed: a.shown(s) }).collect()
+/// Each key of `p` serving `s`, its latch read on `s` and on `fresh`, the frame as the roll lays it before any edit.
+fn keys_on(p: &Param, s: &PipelineSettings, fresh: &PipelineSettings) -> Vec<Key> {
+    p.automations
+        .iter()
+        .filter(|a| a.serves(s))
+        .map(|a| Key { id: a.id().to_string(), label: tr(a.label()).to_string(), pressed: a.shown(s), departed: a.shown(s) != a.shown(fresh) })
+        .collect()
 }
 
+fn keys(p: &Param, s: &PipelineSettings) -> Vec<Key> {
+    keys_on(p, s, &oni_core::compare::reference(s))
+}
+
+/// `p`'s control on `s`. A control is departed where the hand left it off its rest: a slider off both its double tap's
+/// and the fresh frame's (the roll's frame before any edit, what the modes laid), a choice, switch or key off the latter.
 fn control(p: &Param, s: &PipelineSettings) -> Option<Control> {
     let (id, label, idle) = (p.id.to_string(), tr(p.label_on(s)).to_string(), (p.idle)(s));
+    let fresh = oni_core::compare::reference(s);
     let idle_reason = idle.then(|| (p.why)(s)).flatten().map(|w| Idle { said: tr(w.said).to_string(), prepare: w.unlocks.map(PrepareStep::from) });
     Some(match &p.control {
         oni_params::Control::Slider(k) => {
@@ -199,12 +236,13 @@ fn control(p: &Param, s: &PipelineSettings) -> Option<Control> {
                 position: k.position(s, stored),
                 rest: k.position(s, rest),
                 notches,
-                readout: k.figure(stored, None, oni_i18n::current()).into(),
+                readout: Readout::of(k, s, stored, rest, oni_i18n::current()),
                 idle,
                 idle_reason,
-                keys: keys(p, s),
+                keys: keys_on(p, s, &fresh),
                 lit: k.lit().into(),
                 knob: k.knob_hue.map(Ink::from),
+                departed: stored != rest && stored != k.knob.get(&fresh),
             }
         }
         oni_params::Control::Choice(c) => {
@@ -212,10 +250,18 @@ fn control(p: &Param, s: &PipelineSettings) -> Option<Control> {
                 .into_iter()
                 .map(|e| Entry { key: e.key.map(str::to_string), name: tr(e.name).to_string(), group: tr(e.group).to_string() })
                 .collect();
-            Control::Choice { id, label, options, chosen: (c.chosen)(s).map(str::to_string), idle, idle_reason }
+            let departed = (c.chosen)(s) != (c.chosen)(&fresh);
+            Control::Choice { id, label, options, chosen: (c.chosen)(s).map(str::to_string), idle, idle_reason, at_rest: !departed, departed }
         }
-        oni_params::Control::Switch(w) => Control::Switch { id, label, on: (w.on)(s), idle, idle_reason },
-        oni_params::Control::Keys => Control::Keys { id, label, keys: keys(p, s) },
+        oni_params::Control::Switch(w) => {
+            let departed = (w.on)(s) != (w.rest)(s);
+            Control::Switch { id, label, on: (w.on)(s), idle, idle_reason, at_rest: !departed, departed }
+        }
+        oni_params::Control::Keys => {
+            let keys = keys_on(p, s, &fresh);
+            let departed = keys.iter().any(|k| k.departed);
+            Control::Keys { id, label, keys, departed }
+        }
         oni_params::Control::Drawn(_) => return None,
     })
 }
@@ -237,7 +283,7 @@ impl Core {
             let (tab, name) = (tr(p.tab.label_on(s)).to_string(), tr(p.block).to_string());
             match blocks.last_mut() {
                 Some(b) if b.name == name && b.tab == tab => b.controls.push(c),
-                _ => blocks.push(Block { tab, name, controls: vec![c] }),
+                _ => blocks.push(Block { tab, caps: caps(&name), name, controls: vec![c] }),
             }
         }
         Ok(blocks)
@@ -331,6 +377,12 @@ impl Core {
     pub fn reset(&self) {
         self.command(Command::Reset);
     }
+
+    /// Whether the bar's reset would change nothing on the open photo; false with no photo open.
+    pub fn rested(&self) -> bool {
+        let st = self.lock();
+        st.path().is_ok() && rests(st.settings())
+    }
 }
 
 impl Core {
@@ -373,6 +425,11 @@ impl Core {
             self.screens.refuse(why);
         }
     }
+}
+
+/// Whether `s` stands where the bar's reset lays it.
+fn rests(s: &PipelineSettings) -> bool {
+    *s == oni_core::parameters::reset_blank(s)
 }
 
 /// Every control of the panel on either settings whose value differs between them, in the panel's order; else one
@@ -427,6 +484,170 @@ mod tests {
         assert!(order(taken[0].clone()) < order(taken[1].clone()), "the panel's order");
         // Twin: the same settings on both sides moved nothing a control shows.
         assert_eq!(changes(Some(&s), Some(&s), None), vec![Change { id: None, label: tr("Edits").to_string() }]);
+    }
+
+    /// Every slider the panel lays on a negative's and a digital photo's settings.
+    fn sliders() -> Vec<(&'static oni_params::control::Slider, PipelineSettings)> {
+        let negative = PipelineSettings { mode: oni_settings::ConversionMode::Negative, ..PipelineSettings::default() };
+        [PipelineSettings::default(), negative]
+            .into_iter()
+            .flat_map(|s| oni_params::all().iter().filter(|p| reached(p, &s)).filter_map(Param::slider).map(|k| (k, s.clone())).collect::<Vec<_>>())
+            .collect()
+    }
+
+    #[test]
+    fn a_readout_s_box_holds_its_value_anywhere_on_its_track() {
+        let (all, chars) = (sliders(), |v: &str| v.chars().count());
+        assert!(all.len() > 20, "{} sliders", all.len());
+        for language in [oni_i18n::Language::English, oni_i18n::Language::French] {
+            for (k, s) in &all {
+                let rest = k.rest.of(k.knob, s, oni_core::auto::Modes::current());
+                for i in 0..64 {
+                    let stored = k.at(s, i as f32 / 63.0);
+                    let read = Readout::of(k, s, stored, rest, language);
+                    assert!(chars(&read.value) <= chars(&read.widest), "{:?} {language:?}: {} past {}", k.knob, read.value, read.widest);
+                }
+            }
+        }
+        // Twin: the rest's digits alone are narrower than a signed end's on Exposure.
+        let exposure = param("lighting.exposure").unwrap().slider().unwrap();
+        let s = PipelineSettings::default();
+        let rest = exposure.rest.of(exposure.knob, &s, oni_core::auto::Modes::current());
+        let low = Readout::of(exposure, &s, exposure.travel(&s).0, rest, oni_i18n::Language::English);
+        assert!(chars(&exposure.figure(rest, None, oni_i18n::Language::English).value) < chars(&low.value));
+    }
+
+    #[test]
+    fn a_readout_reads_at_rest_on_its_rest_alone() {
+        let english = oni_i18n::Language::English;
+        for (k, s) in sliders() {
+            let rest = k.rest.of(k.knob, &s, oni_core::auto::Modes::current());
+            assert!(Readout::of(k, &s, rest, rest, english).at_rest, "{:?}", k.knob);
+            let up = k.shown_steps(&s, rest, 1);
+            let off = if up == rest { k.shown_steps(&s, rest, -1) } else { up };
+            assert!(!Readout::of(k, &s, off, rest, english).at_rest, "{:?} one notch off at {off}", k.knob);
+        }
+        // Twin: a thousandth of a stop moves Exposure's value, not what it reads.
+        let exposure = param("lighting.exposure").unwrap().slider().unwrap();
+        let s = PipelineSettings::default();
+        let rest = exposure.rest.of(exposure.knob, &s, oni_core::auto::Modes::current());
+        assert!(Readout::of(exposure, &s, rest + 0.001, rest, english).at_rest);
+    }
+
+    #[test]
+    fn a_block_s_capitals_keep_its_accents() {
+        let lighting = oni_i18n::translated(oni_i18n::Language::French, "Lighting", None).expect("French");
+        assert_eq!(lighting, "Lumière");
+        assert_eq!(caps(lighting), "LUMIÈRE");
+        // Twin: capitals cased as ASCII lose the accent's capital.
+        assert_ne!(lighting.to_ascii_uppercase(), "LUMIÈRE");
+    }
+
+    /// Each control of the panel by its id, whether it is departed, its keys' too.
+    fn departures(core: &Core) -> Vec<(String, bool)> {
+        let mut all = Vec::new();
+        for c in core.panel().expect("a panel").into_iter().flat_map(|b| b.controls) {
+            match c {
+                Control::Slider { id, departed, keys, .. } => {
+                    all.push((id, departed));
+                    all.extend(keys.into_iter().map(|k| (k.id, k.departed)));
+                }
+                Control::Choice { id, departed, .. } | Control::Switch { id, departed, .. } => all.push((id, departed)),
+                Control::Keys { id, departed, keys, .. } => {
+                    all.push((id, departed));
+                    all.extend(keys.into_iter().map(|k| (k.id, k.departed)));
+                }
+            }
+        }
+        all
+    }
+
+    fn departed(core: &Core, id: &str) -> bool {
+        departures(core).into_iter().any(|(i, d)| i == id && d)
+    }
+
+    #[test]
+    fn every_control_departs_by_its_own_command_and_comes_back_with_the_undo() {
+        let Some((root, core)) = crate::roll::tests::prepared("departed") else {
+            return println!("SKIPPED departed: no device or nothing read");
+        };
+        core.open_photo(0).expect("a prepared photo");
+        core.reset();
+        let fresh = departures(&core);
+        assert!(fresh.len() > 10 && fresh.iter().all(|(_, d)| !d), "{fresh:?}");
+        // A slider set, then laid back on its rest by a double tap.
+        core.set_slider("lighting.exposure".into(), 0.8).expect("a slider");
+        core.end_gesture();
+        assert!(departed(&core, "lighting.exposure"));
+        core.undo();
+        assert!(!departed(&core, "lighting.exposure"), "the undo lays it back");
+        core.set_slider("lighting.exposure".into(), 0.3).expect("a slider");
+        core.rest_slider("lighting.exposure".into()).expect("a rest");
+        assert!(!departed(&core, "lighting.exposure"), "a double tap lays it on its rest");
+        // A choice on another option, and a switch turned.
+        let panel = core.panel().expect("a panel");
+        let controls: Vec<&Control> = panel.iter().flat_map(|b| &b.controls).collect();
+        let choice = controls.iter().find_map(|c| match c {
+            Control::Choice { id, options, chosen, idle: false, .. } => options.iter().find(|o| o.key != *chosen).map(|o| (id.clone(), o.key.clone())),
+            _ => None,
+        });
+        let (id, key) = choice.expect("a choice of two options");
+        core.choose(id.clone(), key).expect("a choice");
+        assert!(departed(&core, &id), "{id}");
+        core.undo();
+        assert!(!departed(&core, &id), "{id} after the undo");
+        let switch = controls.iter().find_map(|c| match c {
+            Control::Switch { id, on, idle: false, .. } => Some((id.clone(), *on)),
+            _ => None,
+        });
+        if let Some((id, on)) = switch {
+            core.switch(id.clone(), !on).expect("a switch");
+            assert!(departed(&core, &id), "{id}");
+            core.undo();
+            assert!(!departed(&core, &id), "{id} after the undo");
+        }
+        // A key the fresh frame leaves unpressed, pressed.
+        let key = controls.iter().find_map(|c| match c {
+            Control::Keys { keys, .. } | Control::Slider { keys, .. } => keys.iter().find(|k| !k.pressed).map(|k| k.id.clone()),
+            _ => None,
+        });
+        let id = key.expect("a key the fresh frame leaves unpressed");
+        core.press(id.clone()).expect("a press");
+        assert!(departed(&core, &id), "{id}");
+        core.undo();
+        assert!(!departed(&core, &id), "{id} after the undo");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_switch_departs_once_turned_off_its_rest() {
+        let p = oni_params::all().iter().find(|p| matches!(p.control, oni_params::Control::Switch(_))).expect("a switch");
+        let oni_params::Control::Switch(w) = &p.control else { unreachable!() };
+        let s = PipelineSettings::default();
+        let read = |s: &PipelineSettings| match control(p, s) {
+            Some(Control::Switch { departed, at_rest, .. }) => (departed, at_rest),
+            _ => panic!("a switch"),
+        };
+        let rested = (w.set)(&s, (w.rest)(&s));
+        assert_eq!(read(&rested), (false, true));
+        // Twin: turned the other way it stands off its rest.
+        assert_eq!(read(&(w.set)(&s, !(w.rest)(&s))), (true, false));
+    }
+
+    #[test]
+    fn a_photo_rests_where_the_reset_lays_it() {
+        let Some((root, core)) = crate::roll::tests::prepared("rested") else {
+            return println!("SKIPPED rested: no device or nothing read");
+        };
+        assert!(!core.rested(), "no photo open");
+        core.open_photo(0).expect("a prepared photo");
+        core.reset();
+        assert!(core.rested());
+        core.set_slider("lighting.exposure".into(), 0.8).expect("a slider");
+        core.end_gesture();
+        // Twin: one slider moved is something a reset would change.
+        assert!(!core.rested());
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

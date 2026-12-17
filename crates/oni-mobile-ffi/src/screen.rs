@@ -31,17 +31,20 @@ struct Job {
     blend: f32,
     /// The split's seam in surface pixels and how far right of it the photo has come back, 0 to 1.
     split: Option<(f32, f32)>,
+    /// The view as `Framing` reads it, inside the mat.
     viewport: Viewport,
     stage: Stage,
+    mat: Mat,
     coarse: bool,
 }
 
-/// What the screen shows of the photo: its view, the stage it is fitted in and the image's displayed size in full
-/// pixels; the stage is the surface less the band the interface lays over one of its edges.
+/// What the screen shows of the photo: its view, the stage it is fitted in, the mat around it and the image's displayed
+/// size in full pixels; the stage is the surface less the band the interface lays over one of its edges.
 #[derive(Clone, Default)]
 struct Look {
     viewport: Viewport,
     stage: Stage,
+    mat: Mat,
     full: (f64, f64),
     /// How far Compare's reference covers the photo, 0 to 1.
     compare: f64,
@@ -154,21 +157,130 @@ pub struct Displayed {
 }
 
 impl Displayed {
-    /// `viewport` over an image of `full` pixels fitted in `stage`, turned by `turn`, as the screen lays it.
-    fn of(viewport: &Viewport, full: (f64, f64), stage: Stage, turn: Turn) -> Displayed {
-        let (x, y, w, h) = viewport.placement(full, stage.size).image;
-        let (x, y) = (x + stage.at.0, y + stage.at.1);
+    /// `viewport` as `framing` lays it, turned by `turn`, as the screen shows it.
+    fn of(viewport: &Viewport, framing: &Framing, turn: Turn) -> Displayed {
+        let (x, y, w, h) = framing.image(viewport);
+        let (x, y) = (x + framing.stage.at.0, y + framing.stage.at.1);
         Displayed {
             photo: Bounds { left: x, top: y, right: x + w, bottom: y + h },
-            stage: stage.bounds(),
-            scale: viewport.effective_scale(full, stage.size),
-            fit: Viewport::default().effective_scale(full, stage.size),
+            stage: framing.stage.bounds(),
+            scale: framing.scale(viewport),
+            fit: framing.fit(),
             fitted: viewport.is_fitted(),
-            full_width: full.0,
-            full_height: full.1,
+            full_width: framing.full.0,
+            full_height: framing.full.1,
             quarters: turn.quarters,
             mirrored: turn.mirrored,
         }
+    }
+}
+
+/// The margin kept around the photo at fit, in surface pixels on each side, melting as it is zoomed.
+#[derive(Clone, Copy, Debug, PartialEq, uniffi::Record)]
+pub struct Mat {
+    pub left: f64,
+    pub top: f64,
+    pub right: f64,
+    pub bottom: f64,
+    /// The zoom, in fitted scales, from which no mat is left: whole at fit, melting evenly to there.
+    pub release: f64,
+    /// The share of the height to spare above a photo fitted by its width, at most `panorama` wide over high.
+    pub bias: f64,
+    pub panorama: f64,
+}
+
+/// No mat: the photo fitted to the stage's edges and centred in it.
+impl Default for Mat {
+    fn default() -> Mat {
+        Mat { left: 0.0, top: 0.0, right: 0.0, bottom: 0.0, release: 1.0, bias: 0.5, panorama: 0.0 }
+    }
+}
+
+/// How a view lays a photo of `full` pixels in `stage` within `mat`; every rectangle in the stage's own pixels. A view's
+/// offset is the photo's centre from the centre of the region the mat leaves at its scale, along an axis it overflows.
+#[derive(Clone, Copy, Debug)]
+struct Framing {
+    full: (f64, f64),
+    stage: Stage,
+    mat: Mat,
+}
+
+impl Framing {
+    /// The region left inside `share` of the mat: its corner and size, a pixel across at least.
+    fn region(&self, share: f64) -> (f64, f64, f64, f64) {
+        let (m, (w, h)) = (&self.mat, self.stage.size);
+        let (left, top) = (m.left.max(0.0) * share, m.top.max(0.0) * share);
+        let (right, bottom) = (m.right.max(0.0) * share, m.bottom.max(0.0) * share);
+        (left, top, (w - left - right).max(1.0), (h - top - bottom).max(1.0))
+    }
+
+    /// The scale fitting the photo whole inside the full mat.
+    fn fit(&self) -> f64 {
+        let (.., w, h) = self.region(1.0);
+        Viewport::default().effective_scale(self.full, (w, h))
+    }
+
+    fn scale(&self, v: &Viewport) -> f64 {
+        v.scale.unwrap_or_else(|| self.fit())
+    }
+
+    /// The share of the mat left at scale `s`: whole at fit, none from `release` times it.
+    fn melted(&self, s: f64) -> f64 {
+        let (fit, release) = (self.fit(), self.mat.release);
+        if release > 1.0 { (1.0 - (s / fit - 1.0) / (release - 1.0)).clamp(0.0, 1.0) } else { f64::from(u8::from(s <= fit)) }
+    }
+
+    /// The share of the height to spare laid above the photo: the mat's bias for a photo fitted by its width whose
+    /// width over height is at most the mat's panorama, a half for any other.
+    fn above(&self) -> f64 {
+        let ((w, h), (.., rw, rh)) = (self.full, self.region(1.0));
+        let by_width = w * rh > h * rw;
+        if by_width && h > 0.0 && w / h <= self.mat.panorama { self.mat.bias.clamp(0.0, 1.0) } else { 0.5 }
+    }
+
+    /// The photo's corner and size at `v`, in the stage's pixels.
+    fn image(&self, v: &Viewport) -> (f64, f64, f64, f64) {
+        let s = self.scale(v);
+        let (iw, ih) = (self.full.0 * s, self.full.1 * s);
+        let (rx, ry, rw, rh) = self.region(self.melted(s));
+        let share = if ih < rh { self.above() } else { 0.5 };
+        (rx + (rw - iw) / 2.0 + v.offset.0, ry + share * (rh - ih) + v.offset.1, iw, ih)
+    }
+
+    /// `v`'s offset held where the photo still covers the region it overflows, none along an axis it fits.
+    fn clamp(&self, v: &mut Viewport) {
+        let s = self.scale(v);
+        let (.., rw, rh) = self.region(self.melted(s));
+        let limit = ((self.full.0 * s - rw).max(0.0) / 2.0, (self.full.1 * s - rh).max(0.0) / 2.0);
+        v.offset = (v.offset.0.clamp(-limit.0, limit.0), v.offset.1.clamp(-limit.1, limit.1));
+    }
+
+    /// `v` at the scale `wanted`, the photo's point under `around`, in the stage's pixels, held there as far as a pan
+    /// reaches.
+    fn zoom_to(&self, v: &mut Viewport, wanted: f64, around: (f64, f64)) {
+        let (from, to) = (self.scale(v), wanted.clamp(viewport::RANGE.0, viewport::RANGE.1));
+        if to == from || self.full.0 <= 0.0 {
+            return;
+        }
+        let (x, y, ..) = self.image(v);
+        let held = ((around.0 - x) / from, (around.1 - y) / from);
+        v.scale = Some(to);
+        let (corner, size) = ((around.0 - held.0 * to, around.1 - held.1 * to), (self.full.0 * to, self.full.1 * to));
+        self.centre(v, (corner.0 + size.0 / 2.0, corner.1 + size.1 / 2.0));
+    }
+
+    /// `v` laying the photo's centre at `centre`, in the stage's pixels, as far as a pan reaches.
+    fn centre(&self, v: &mut Viewport, centre: (f64, f64)) {
+        let (rx, ry, rw, rh) = self.region(self.melted(self.scale(v)));
+        v.offset = (centre.0 - (rx + rw / 2.0), centre.1 - (ry + rh / 2.0));
+        self.clamp(v);
+    }
+
+    /// The engine's view over the whole stage laying the photo where `v` does.
+    fn engine(&self, v: &Viewport) -> Viewport {
+        let (x, y, w, h) = self.image(v);
+        let (sw, sh) = self.stage.size;
+        Viewport { scale: Some(self.scale(v)), offset: (x + w / 2.0 - sw / 2.0, y + h / 2.0 - sh / 2.0) }
     }
 }
 
@@ -412,7 +524,7 @@ struct Encoded {
 impl Job {
     /// Whether `other` lays the same pictures as this job, at most Compare's share and split differing.
     fn renders_as(&self, other: &Job) -> bool {
-        let Job { photo, path, settings, before, without, viewport, stage, coarse, blend: _, split: _ } = self;
+        let Job { photo, path, settings, before, without, viewport, stage, mat, coarse, blend: _, split: _ } = self;
         *photo == other.photo
             && *path == other.path
             && *settings == other.settings
@@ -420,6 +532,7 @@ impl Job {
             && *without == other.without
             && *viewport == other.viewport
             && *stage == other.stage
+            && *mat == other.mat
             && *coarse == other.coarse
     }
 }
@@ -619,7 +732,7 @@ impl Screens {
         let kept = job.before.filter(|_| job.without == look.without);
         let before = look.compares().then(|| kept.unwrap_or_else(|| reference(look.without.as_deref(), &job.settings)));
         let (without, split) = (look.without.clone(), look.split());
-        self.ask(Job { viewport: look.viewport, stage: look.stage, coarse, before, without, blend: look.compare as f32, split, ..job });
+        self.ask(Job { viewport: look.viewport, stage: look.stage, mat: look.mat, coarse, before, without, blend: look.compare as f32, split, ..job });
     }
 
     fn look(&self) -> Look {
@@ -711,7 +824,8 @@ impl Painter {
         }
         self.encoded = None;
         let negative = self.negatives.of(&self.engine, &job.path, reading.clone())?;
-        let view = View { viewport: job.viewport, size: job.stage.size, full: whole.clone(), coarse: job.coarse };
+        let framing = Framing { full: negative.shown(&job.settings), stage: job.stage, mat: job.mat };
+        let view = View { viewport: framing.engine(&job.viewport), size: job.stage.size, full: whole.clone(), coarse: job.coarse };
         let (after, before, placed) = {
             let mut engine = self.engine.lock()?;
             let (after, placed) = engine.resident(&negative, &job.settings, Some(&view))?;
@@ -742,11 +856,12 @@ impl Painter {
             (look.full, look.turn) = (p.full, turn);
         }
         let preview = f64::from(negative.size().0) / negative.full_width.max(1.0);
-        let scale = job.viewport.effective_scale(p.full, size);
+        let framing = Framing { full: p.full, ..framing };
+        let scale = framing.scale(&job.viewport);
         if !job.coarse && whole.is_none() && viewport::enlarged(scale, preview, p.at_full_resolution) {
             self.build_whole(job);
         }
-        let shown = Displayed::of(&job.viewport, p.full, job.stage, turn);
+        let shown = Displayed::of(&job.viewport, &framing, turn);
         Ok(Painted::Laid((self.laid.replace(shown) != Some(shown)).then_some(shown), first))
     }
 
@@ -965,7 +1080,16 @@ impl Core {
         if look.full.0 <= 0.0 {
             return Zoom { fitted: true, scale: 0.0 };
         }
-        Zoom { fitted: look.viewport.is_fitted(), scale: look.viewport.effective_scale(look.full, look.stage.size) }
+        Zoom { fitted: look.viewport.is_fitted(), scale: look.framing().scale(&look.viewport) }
+    }
+
+    /// The mat kept around the photo from now on: fitted inside it, which melts as it is zoomed.
+    pub fn mat(&self, mat: Mat) {
+        self.screens.view(|look| {
+            look.mat = mat;
+            look.framing().clamp(&mut look.viewport);
+        });
+        self.screens.again(false);
     }
 
     /// Where the view lays the photo now, as the watcher's `displayed` tells it; none before its first frame.
@@ -1017,7 +1141,7 @@ impl Core {
         let (path, settings) = (st.path()?, st.settings().clone());
         let negative = st.negative()?;
         let full = negative.shown(&settings);
-        let scale = magnify * look.viewport.effective_scale(full, look.stage.size);
+        let scale = magnify * Framing { full, ..look.framing() }.scale(&look.viewport);
         let viewport = Viewport { scale: Some(scale), offset: ((0.5 - x) * full.0 * scale, (0.5 - y) * full.1 * scale) };
         let size = f64::from(side);
         let reading = Reading::of(&settings);
@@ -1047,50 +1171,55 @@ impl Core {
 }
 
 impl Look {
+    fn framing(&self) -> Framing {
+        Framing { full: self.full, stage: self.stage, mat: self.mat }
+    }
+
     /// The surface of `canvas` pixels with `inset` over one edge: the photo fitted in what is left.
     fn stage_on(&mut self, canvas: (f64, f64), inset: (Edge, f64)) {
         self.canvas = canvas;
         self.inset = inset;
         self.stage = Stage::of(canvas, inset);
-        self.viewport.clamp(self.full, self.stage.size);
+        self.framing().clamp(&mut self.viewport);
     }
 
     /// The view as the screen lays it; none while the image's size is unknown.
     fn displayed(&self) -> Option<Displayed> {
-        (self.full.0 > 0.0).then(|| Displayed::of(&self.viewport, self.full, self.stage, self.turn))
+        (self.full.0 > 0.0).then(|| Displayed::of(&self.viewport, &self.framing(), self.turn))
     }
 
     fn gesture(&mut self, zoom: f64, at: (f64, f64), by: (f64, f64)) {
-        let (full, size) = (self.full, self.stage.size);
-        if full.0 <= 0.0 {
+        let framing = self.framing();
+        if self.full.0 <= 0.0 {
             return;
         }
         if (zoom - 1.0).abs() > 1e-4 {
-            self.viewport.zoom_by(zoom, self.stage.local(at), full, size);
+            let wanted = framing.scale(&self.viewport) * zoom;
+            framing.zoom_to(&mut self.viewport, wanted, self.stage.local(at));
         }
-        if self.viewport.effective_scale(full, size) <= Viewport::default().effective_scale(full, size) {
+        if framing.scale(&self.viewport) <= framing.fit() {
             self.viewport.fit();
         }
-        self.viewport.pan(by, full, size);
+        self.viewport.offset = (self.viewport.offset.0 + by.0, self.viewport.offset.1 + by.1);
+        framing.clamp(&mut self.viewport);
     }
 
     fn set(&mut self, scale: Option<f64>, (cx, cy): (f64, f64)) {
-        let (full, size) = (self.full, self.stage.size);
-        let fit = Viewport::default().effective_scale(full, size);
+        let framing = self.framing();
         match scale.map(|s| s.clamp(viewport::RANGE.0, viewport::RANGE.1)) {
-            Some(s) if full.0 > 0.0 && s > fit => {
-                // The image's centre sits `offset` from the stage's, so the point at `cx`, `cy` lands on the stage's.
-                self.viewport = Viewport { scale: Some(s), offset: ((0.5 - cx) * full.0 * s, (0.5 - cy) * full.1 * s) };
-                self.viewport.clamp(full, size);
+            Some(s) if self.full.0 > 0.0 && s > framing.fit() => {
+                self.viewport.scale = Some(s);
+                // The photo's point `cx`, `cy` laid on the stage's centre.
+                let (w, h) = self.stage.size;
+                framing.centre(&mut self.viewport, (w / 2.0 - (cx - 0.5) * self.full.0 * s, h / 2.0 - (cy - 0.5) * self.full.1 * s));
             }
             _ => self.viewport.fit(),
         }
     }
 
     fn toggle(&mut self, at: (f64, f64)) {
-        let (full, size) = (self.full, self.stage.size);
-        if self.viewport.is_fitted() && full.0 > 0.0 {
-            self.viewport.zoom_to(1.0, self.stage.local(at), full, size);
+        if self.viewport.is_fitted() && self.full.0 > 0.0 {
+            self.framing().zoom_to(&mut self.viewport, 1.0, self.stage.local(at));
         } else {
             self.viewport.fit();
         }
@@ -1122,7 +1251,8 @@ impl Core {
         let look = self.screens.look();
         let before = look.compares().then(|| reference(look.without.as_deref(), &settings));
         let (without, split) = (look.without.clone(), look.split());
-        self.screens.ask(Job { photo, path, settings, before, without, blend: look.compare as f32, split, viewport: look.viewport, stage: look.stage, coarse: false });
+        let (viewport, stage, mat) = (look.viewport, look.stage, look.mat);
+        self.screens.ask(Job { photo, path, settings, before, without, blend: look.compare as f32, split, viewport, stage, mat, coarse: false });
     }
 
     /// Another photo opened: fitted, its first frame awaited, its neighbours decoded ahead into the disk cache.
@@ -1182,9 +1312,140 @@ mod tests {
         assert_eq!(beside.photo, Bounds { left: 1240.0, top: 0.0, right: 1960.0, bottom: 1080.0 });
         assert_eq!((beside.scale, beside.fit, beside.fitted), (0.18, 0.18, true));
         // Twin: the stage laid from the surface's corner puts the frame under the panel's edge.
-        let cornered = Displayed::of(&Viewport::default(), (4000.0, 6000.0), Stage { at: (0.0, 0.0), size: (1600.0, 1080.0) }, Turn::default());
+        let cornered = Displayed::of(
+            &Viewport::default(),
+            &Framing { full: (4000.0, 6000.0), stage: Stage { at: (0.0, 0.0), size: (1600.0, 1080.0) }, mat: Mat::default() },
+            Turn::default(),
+        );
         assert_ne!(cornered.photo, beside.photo);
         assert_eq!(Stage::of((1080.0, 2000.0), (Edge::Bottom, 2500.0)).size, (1080.0, 1.0), "a band past the surface leaves a pixel");
+    }
+
+    const MAT: Mat = Mat { left: 40.0, top: 120.0, right: 40.0, bottom: 200.0, release: 2.0, bias: 0.4, panorama: 3.0 };
+
+    /// A look of an image of `full` pixels on an upright 1080 by 2000 surface, `inset` over its foot, inside `MAT`.
+    fn matted(full: (f64, f64), inset: f64) -> Look {
+        let mut look = Look { full, mat: MAT, ..Look::default() };
+        look.stage_on((1080.0, 2000.0), (Edge::Bottom, inset));
+        look
+    }
+
+    fn close(a: f64, b: f64) -> bool {
+        (a - b).abs() < 1e-6
+    }
+
+    #[test]
+    fn a_photo_is_fitted_inside_the_mat_its_height_to_spare_split_by_the_bias() {
+        // A 3:2 frame fitted by its width in the 1000 px the mat leaves across: 667 px tall, 1680 px of room.
+        let at = matted((6000.0, 4000.0), 0.0).displayed().unwrap();
+        assert!(close(at.fit, 1000.0 / 6000.0) && at.fitted);
+        assert!(close(at.photo.left, 40.0) && close(at.photo.right, 1040.0));
+        let spare = 1680.0 - 4000.0 * at.fit;
+        assert!(close(at.photo.top, 120.0 + 0.4 * spare), "{:?}", at.photo);
+        assert!(close(2000.0 - 200.0 - at.photo.bottom, 0.6 * spare));
+        // Twin: centred, as a frame with no bias lies, the gap above is a half of the room, not 0.4.
+        assert!(!close(at.photo.top, 120.0 + 0.5 * spare));
+    }
+
+    #[test]
+    fn a_photo_fitted_by_its_height_or_wider_than_the_panorama_is_centred() {
+        // A 1:2 frame fitted by its height: the mat's top and foot, centred across.
+        let tall = matted((2000.0, 4000.0), 0.0).displayed().unwrap();
+        assert!(close(tall.photo.top, 120.0) && close(tall.photo.bottom, 1800.0), "{:?}", tall.photo);
+        assert!(close(tall.photo.left - 40.0, 1040.0 - tall.photo.right));
+        // A 4:1 panorama has room above and below, shared evenly.
+        let wide = matted((8000.0, 2000.0), 0.0).displayed().unwrap();
+        assert!(close(wide.photo.top - 120.0, 1800.0 - wide.photo.bottom), "{:?}", wide.photo);
+        // Twin: a 3:1 panorama, at the limit, still takes the bias.
+        let three = matted((6000.0, 2000.0), 0.0).displayed().unwrap();
+        assert!(!close(three.photo.top - 120.0, 1800.0 - three.photo.bottom));
+    }
+
+    #[test]
+    fn the_mat_melts_with_the_zoom_to_none_at_its_release() {
+        let mut look = matted((2000.0, 4000.0), 0.0);
+        let fit = look.displayed().unwrap().fit;
+        let region = |look: &Look| look.framing().region(look.framing().melted(look.framing().scale(&look.viewport)));
+        assert_eq!(region(&look), (40.0, 120.0, 1000.0, 1680.0), "the whole mat at fit");
+        look.set(Some(1.5 * fit), (0.5, 0.5));
+        let (x, y, w, h) = region(&look);
+        assert!(close(x, 20.0) && close(y, 60.0) && close(w, 1040.0) && close(h, 1840.0), "half at the midpoint: {:?}", (x, y, w, h));
+        look.set(Some(2.0 * fit), (0.5, 0.5));
+        assert_eq!(region(&look), (0.0, 0.0, 1080.0, 2000.0), "none at its release");
+        look.set(Some(3.0 * fit), (0.5, 0.5));
+        assert_eq!(region(&look), (0.0, 0.0, 1080.0, 2000.0), "none past it");
+        // Twin: a mat that never melted would still hold the photo's pan inside its region at release.
+        let kept = Framing { mat: Mat { release: 1e9, ..MAT }, ..look.framing() };
+        assert!(kept.region(kept.melted(2.0 * fit)).0 > 39.0);
+    }
+
+    #[test]
+    fn a_band_over_the_foot_leaves_the_mat_s_foot_above_it() {
+        let at = matted((4000.0, 5000.0), 700.0).displayed().unwrap();
+        assert_eq!(at.stage.bottom, 1300.0);
+        assert!(at.stage.bottom - at.photo.bottom >= 200.0 - 1e-6, "{:?}", at.photo);
+        assert!(at.photo.top >= 120.0 - 1e-6);
+        // Twin: the mat laid on the surface rather than the stage leaves the photo under the band.
+        let surface = Framing { stage: Stage::of((1080.0, 2000.0), (Edge::Bottom, 0.0)), ..matted((4000.0, 5000.0), 700.0).framing() };
+        assert!(surface.image(&Viewport::default()).1 + surface.image(&Viewport::default()).3 > 1300.0);
+    }
+
+    #[test]
+    fn a_double_tap_back_to_fit_lays_the_mat_again_and_a_pinch_holds_its_point() {
+        let mut look = matted((6000.0, 4000.0), 300.0);
+        let fitted = look.displayed().unwrap();
+        let tap = (700.0, 600.0);
+        let under = look.on_photo(tap).unwrap();
+        look.toggle(tap);
+        let after = look.on_photo(tap).unwrap();
+        assert!(close(after.0, under.0) && close(after.1, under.1), "{under:?} {after:?}");
+        look.gesture(1.3, (500.0, 900.0), (0.0, 0.0));
+        look.gesture(1.0, (0.0, 0.0), (-80.0, 40.0));
+        look.toggle(tap);
+        assert_eq!(look.displayed().unwrap(), fitted);
+        // Twin: a pinch about the surface's point rather than the stage's walks the point away on a stage set aside.
+        let mut aside = Look { full: (6000.0, 4000.0), mat: MAT, ..Look::default() };
+        aside.stage_on((2400.0, 1080.0), (Edge::Left, 800.0));
+        let tap = (1500.0, 500.0);
+        let under = aside.on_photo(tap).unwrap();
+        let mut astray = aside.clone();
+        aside.gesture(2.0, tap, (0.0, 0.0));
+        let framing = astray.framing();
+        framing.zoom_to(&mut astray.viewport, 2.0 * framing.fit(), tap);
+        let (held, walked) = (aside.on_photo(tap).unwrap(), astray.on_photo(tap).unwrap());
+        assert!(close(held.0, under.0) && close(held.1, under.1), "{under:?} {held:?}");
+        assert!((walked.0 - under.0).abs() > 0.05);
+    }
+
+    #[test]
+    fn the_engine_lays_the_photo_where_displayed_says() {
+        let mut look = matted((6000.0, 4000.0), 300.0);
+        let check = |look: &Look| {
+            let framing = look.framing();
+            let shown = look.displayed().unwrap();
+            let (x, y, w, h) = framing.engine(&look.viewport).placement(framing.full, framing.stage.size).image;
+            let at = framing.stage.at;
+            let laid = Bounds { left: at.0 + x, top: at.1 + y, right: at.0 + x + w, bottom: at.1 + y + h };
+            let near = |a: f64, b: f64| (a - b).abs() < 1e-6;
+            assert!(
+                near(laid.left, shown.photo.left)
+                    && near(laid.top, shown.photo.top)
+                    && near(laid.right, shown.photo.right)
+                    && near(laid.bottom, shown.photo.bottom),
+                "{laid:?} {:?}",
+                shown.photo
+            );
+            laid
+        };
+        let fitted = check(&look);
+        look.set(Some(0.4), (0.2, 0.7));
+        check(&look);
+        look.gesture(1.0, (0.0, 0.0), (5000.0, -5000.0));
+        check(&look);
+        // Twin: the engine's own fitted view ignores the mat and lays the photo wider.
+        let framing = look.framing();
+        let bare = Viewport::default().placement(framing.full, framing.stage.size).image;
+        assert!(bare.2 > fitted.right - fitted.left + 1.0);
     }
 
     #[test]
@@ -1201,11 +1462,12 @@ mod tests {
         let mut look = looking((6000.0, 4000.0), (2400.0, 1080.0), (Edge::Left, 800.0));
         look.set(Some(1.0), (0.3, 0.6));
         let shown = look.displayed().unwrap();
-        let point = |s: &Displayed, (fx, fy): (f64, f64)| (s.photo.left + fx * (s.photo.right - s.photo.left), s.photo.top + fy * (s.photo.bottom - s.photo.top));
+        let point =
+            |s: &Displayed, (fx, fy): (f64, f64)| (s.photo.left + fx * (s.photo.right - s.photo.left), s.photo.top + fy * (s.photo.bottom - s.photo.top));
         assert_eq!(point(&shown, (0.3, 0.6)), (1600.0, 540.0));
         assert_eq!((shown.scale, shown.fitted), (1.0, false), "on 100 %, not an ulp beside it");
         // Twin: the offset signed the other way lays the point as far on the other side.
-        let mirrored = Displayed::of(&Viewport { scale: Some(1.0), offset: (-1200.0, 400.0) }, look.full, look.stage, look.turn);
+        let mirrored = Displayed::of(&Viewport { scale: Some(1.0), offset: (-1200.0, 400.0) }, &look.framing(), look.turn);
         assert_ne!(point(&mirrored, (0.3, 0.6)), (1600.0, 540.0));
         // A scale no larger than fitted fits, and a point past the edge is held where a pan reaches.
         look.set(Some(0.1), (0.3, 0.6));
@@ -1297,6 +1559,7 @@ mod tests {
             split: Some((300.0, 0.0)),
             viewport: Viewport::default(),
             stage: Stage::default(),
+            mat: Mat::default(),
             coarse: false,
         };
         let moved = Job { split: Some((420.0, 0.6)), blend: 0.8, ..job.clone() };
@@ -1353,11 +1616,11 @@ mod tests {
     #[test]
     fn a_mirror_or_a_half_turn_of_a_square_photo_is_a_new_displayed() {
         let look = looking((4000.0, 4000.0), (1080.0, 2000.0), (Edge::Bottom, 0.0));
-        let plain = Displayed::of(&look.viewport, look.full, look.stage, Turn::default());
+        let plain = Displayed::of(&look.viewport, &look.framing(), Turn::default());
         let mut s = PipelineSettings::default();
         s.geometry.mirrored = true;
         s.geometry.quarter_turns = 6;
-        let turned = Displayed::of(&look.viewport, look.full, look.stage, Turn::of(&s));
+        let turned = Displayed::of(&look.viewport, &look.framing(), Turn::of(&s));
         assert_eq!((turned.quarters, turned.mirrored), (2, true));
         assert_ne!(plain, turned);
         // Twin: the bounds alone, which the change test read before, do not move.

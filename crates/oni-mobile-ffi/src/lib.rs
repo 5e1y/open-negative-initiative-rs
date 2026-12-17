@@ -10,8 +10,8 @@ mod screen;
 
 pub use exports::{ExportRecord, FrameMark, Mark};
 pub use panel::{Block, Control, Entry, Key};
-pub use roll::{BaseProbe, Brand, ExportFailure, Exported, Extent, Film, Photo, Roll, Stock, Window};
-pub use screen::{Bounds, Edge, Displayed, Watcher};
+pub use roll::{BaseProbe, Brand, ExportFailure, Exported, Extent, Film, Photo, PrepareFailure, PrepareFault, Roll, Stock, Window};
+pub use screen::{Bounds, Displayed, Edge, Mat, Watcher};
 
 use oni_core::EditorStore;
 use oni_core::store::Archive;
@@ -59,7 +59,7 @@ impl Picture {
 }
 
 /// Where the frame a step waits on stands; an export says it, Prepare never does.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, uniffi::Enum)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, uniffi::Enum)]
 pub enum Stage {
     Waiting,
     Decoding,
@@ -80,8 +80,8 @@ impl From<oni_engine::export::batch::Stage> for Stage {
     }
 }
 
-/// How far a long step has gone: `done` frames of `total` are written, and the next one is at `stage`. A step running is
-/// `begun` once its first frame is being read: before, it reads what the whole roll needs first and counts nothing.
+/// How far a long step has gone: `done` frames of `total` are written, and the earliest frame in flight is at `stage`. A
+/// step running is `begun` once its first frame is being read: before, it reads what the whole roll needs first.
 #[derive(uniffi::Record)]
 pub struct Progress {
     pub done: u32,
@@ -89,6 +89,8 @@ pub struct Progress {
     pub running: bool,
     pub begun: bool,
     pub stage: Stage,
+    /// The photo, by its roll index, whose `stage` is told: an export's earliest frame in flight; none for Prepare.
+    pub at: Option<u32>,
 }
 
 /// A frame Prepare has measured: its photo, its negative as the measure read it, and whether it voted for the roll.
@@ -149,18 +151,37 @@ struct Counter {
     /// Prepare ends its reading at the next frame and writes the roll from the frames read.
     commit: AtomicBool,
     /// The furthest stage each frame of the step has reached, and since when.
-    stages: Mutex<Vec<(Stage, Option<std::time::Instant>)>>,
+    stages: Mutex<Vec<Frame>>,
+    /// An export's frames in the order they landed, each its photo's roll index.
+    exported: Mutex<Vec<u32>>,
+    /// Each frame's photo, by its roll index, where the step names them.
+    photos: Mutex<Vec<u32>>,
     /// Seconds spent in decoding, rendering, encoding and writing, summed over the frames.
     spent: Mutex<[f64; 4]>,
 }
 
+/// A frame of a step: the furthest stage it has reached, since when, and whether it has landed.
+#[derive(Clone, Copy)]
+struct Frame {
+    stage: Stage,
+    since: Option<std::time::Instant>,
+    landed: bool,
+}
+
 impl Counter {
     fn begin(&self, total: usize) {
+        self.begin_on(total, Vec::new());
+    }
+
+    /// A step over `total` frames, frame `i` being photo `photos[i]` of the roll where given.
+    fn begin_on(&self, total: usize, photos: Vec<u32>) {
         self.done.store(0, Ordering::Relaxed);
         self.total.store(total as u32, Ordering::Relaxed);
         self.stop.store(false, Ordering::Relaxed);
         self.commit.store(false, Ordering::Relaxed);
-        *self.stages.lock().unwrap_or_else(|e| e.into_inner()) = vec![(Stage::Waiting, None); total];
+        *self.stages.lock().unwrap_or_else(|e| e.into_inner()) = vec![Frame { stage: Stage::Waiting, since: None, landed: false }; total];
+        self.exported.lock().unwrap_or_else(|e| e.into_inner()).clear();
+        *self.photos.lock().unwrap_or_else(|e| e.into_inner()) = photos;
         *self.spent.lock().unwrap_or_else(|e| e.into_inner()) = [0.0; 4];
         self.measured.lock().unwrap_or_else(|e| e.into_inner()).clear();
         self.begun.store(false, Ordering::Relaxed);
@@ -177,26 +198,36 @@ impl Counter {
         self.reading();
         if let Some(at) = self.stages.lock().unwrap_or_else(|e| e.into_inner()).get_mut(frame) {
             self.close(at);
-            *at = (at.0.max(stage), Some(std::time::Instant::now()));
+            (at.stage, at.since) = (at.stage.max(stage), Some(std::time::Instant::now()));
         }
     }
 
-    /// Frame `frame` is on disk: its last stage's time is counted.
+    /// Frame `frame` is on disk: its last stage's time is counted, and its photo told in the order frames land.
     fn landed(&self, frame: usize) {
         if let Some(at) = self.stages.lock().unwrap_or_else(|e| e.into_inner()).get_mut(frame) {
             self.close(at);
+            at.landed = true;
         }
+        if let Some(photo) = self.photos.lock().unwrap_or_else(|e| e.into_inner()).get(frame) {
+            self.exported.lock().unwrap_or_else(|e| e.into_inner()).push(*photo);
+        }
+        self.done.fetch_add(1, Ordering::Relaxed);
     }
 
-    fn close(&self, at: &mut (Stage, Option<std::time::Instant>)) {
-        let slot = match at.0 {
+    /// The photos landed from the `since`-th on.
+    fn landed_since(&self, since: u32) -> Vec<u32> {
+        self.exported.lock().unwrap_or_else(|e| e.into_inner()).iter().skip(since as usize).copied().collect()
+    }
+
+    fn close(&self, at: &mut Frame) {
+        let slot = match at.stage {
             Stage::Waiting => None,
             Stage::Decoding => Some(0),
             Stage::Rendering => Some(1),
             Stage::Encoding => Some(2),
             Stage::Writing => Some(3),
         };
-        if let (Some(i), Some(since)) = (slot, at.1.take()) {
+        if let (Some(i), Some(since)) = (slot, at.since.take()) {
             self.spent.lock().unwrap_or_else(|e| e.into_inner())[i] += since.elapsed().as_secs_f64();
         }
     }
@@ -205,11 +236,19 @@ impl Counter {
         self.spent.lock().unwrap_or_else(|e| e.into_inner()).to_vec()
     }
 
+    /// Frames overlap and land out of order: the stage told is the earliest frame's that has begun and not landed, else
+    /// the earliest waiting one's.
     fn read(&self) -> Progress {
         let done = self.done.load(Ordering::Relaxed);
-        let stage = self.stages.lock().unwrap_or_else(|e| e.into_inner()).get(done as usize).map_or(Stage::Waiting, |at| at.0);
+        let (frame, stage) = {
+            let stages = self.stages.lock().unwrap_or_else(|e| e.into_inner());
+            let open = || stages.iter().enumerate().filter(|(_, f)| !f.landed);
+            let earliest = open().find(|(_, f)| f.stage != Stage::Waiting).or_else(|| open().next());
+            earliest.map_or((None, Stage::Waiting), |(i, f)| (Some(i), f.stage))
+        };
+        let at = frame.and_then(|i| self.photos.lock().unwrap_or_else(|e| e.into_inner()).get(i).copied());
         let running = self.running.load(Ordering::Relaxed);
-        Progress { done, total: self.total.load(Ordering::Relaxed), running, begun: running && self.begun.load(Ordering::Relaxed), stage }
+        Progress { done, total: self.total.load(Ordering::Relaxed), running, begun: running && self.begun.load(Ordering::Relaxed), stage, at }
     }
 }
 
@@ -285,6 +324,8 @@ pub struct Core {
     screens: screen::Screens,
     /// The open photo's whole decode laid on `apart` while its export is chosen.
     laid: Arc<Mutex<Option<Laid>>>,
+    /// Why the last Prepare wrote no roll.
+    prepare_failure: Mutex<Option<roll::PrepareFailure>>,
 }
 
 /// A photo's whole decode on the GPU, as `reading` reads it.
@@ -337,6 +378,7 @@ impl Core {
             counter: Counter::default(),
             screens,
             laid: Arc::default(),
+            prepare_failure: Mutex::default(),
         }))
     }
 
@@ -348,6 +390,16 @@ impl Core {
     /// The frames Prepare has measured from the `since`-th on, in the order they were: the screen asks only what it lacks.
     pub fn measured(&self, since: u32) -> Vec<Measured> {
         self.counter.measured.lock().unwrap_or_else(|e| e.into_inner()).iter().skip(since as usize).cloned().collect()
+    }
+
+    /// The photos an export has landed from the `since`-th on, by their roll index, in the order they landed.
+    pub fn exported(&self, since: u32) -> Vec<u32> {
+        self.counter.landed_since(since)
+    }
+
+    /// The language readouts and labels speak from now on, "en", "fr" or "es", as `new` takes it.
+    pub fn set_language(&self, language: String) {
+        oni_i18n::set(oni_engine::language::resolved(oni_i18n::Language::from_key(&language)));
     }
 
     /// Stops Prepare or an export at its next frame.
@@ -416,6 +468,33 @@ mod tests {
         assert!(!counter.read().begun);
         counter.reached(0, Stage::Decoding);
         assert!(counter.read().begun, "an export's frame reaching a stage is read");
+    }
+
+    #[test]
+    fn an_export_tells_its_photos_as_they_land_and_its_earliest_frame_in_flight() {
+        let counter = Counter::default();
+        // Three frames, photos 4, 7 and 9 of the roll; frames 1 and 2 run ahead of frame 0.
+        counter.begin_on(3, vec![4, 7, 9]);
+        assert_eq!((counter.read().at, counter.read().stage), (Some(4), Stage::Waiting));
+        counter.reached(1, Stage::Rendering);
+        counter.reached(2, Stage::Writing);
+        assert_eq!((counter.read().at, counter.read().stage), (Some(7), Stage::Rendering), "the earliest begun frame");
+        counter.landed(2);
+        counter.reached(0, Stage::Decoding);
+        assert_eq!((counter.read().at, counter.read().stage), (Some(4), Stage::Decoding));
+        counter.landed(1);
+        assert_eq!(counter.read().done, 2);
+        let shared = counter.landed_since(0);
+        assert_eq!(shared, vec![9, 7], "in the order they landed");
+        assert_eq!(counter.landed_since(1), vec![7], "only what the screen lacks");
+        // Twin: the frame at `done` read as the one in flight is frame 2, already landed.
+        let done = counter.read().done as usize;
+        let by_done = counter.stages.lock().unwrap()[done];
+        assert!(by_done.landed && by_done.stage == Stage::Writing);
+        // Prepare names no photo.
+        counter.begin(2);
+        assert_eq!(counter.read().at, None);
+        assert!(counter.landed_since(0).is_empty());
     }
 
     #[test]
