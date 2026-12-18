@@ -23265,5 +23265,12 @@
     "title": "Phone: each category's glyph named by the engine",
     "status": "done",
     "detail": "`block_glyph(id)` (`crates/oni-mobile-ffi/src/glyph.rs`) gives the pictogram of the category a parameter is laid in as a `BlockGlyph`, one of 12 kinds (Film, Colour, Lighting, Tone, Proof, Effects, FlatField, Lens, Filtration, HighlightDetail, CameraMatrix, ScanProfile) or `None`, so the phone asks by a control's id and no block name crosses the FFI. Tests: every block the phone lays has a block glyph, an unknown block none; `colour.temperature` answers Colour and `flat.temperature` FlatField, an unknown id None."
+  },
+  {
+    "id": 6250,
+    "type": "feature",
+    "title": "Canisters: a photographic finish on every film stock's and paper's flat art",
+    "status": "done",
+    "detail": "`scripts/canister-finish.py` (Python, stdlib) lays light and texture over the 76 canisters' flat art, by shape family told from a path each holds: 67 35 mm cans (colour, black and white, slide, cine, generic), 7 paper boxes, the memory card and the scanner. A can's label is a cylinder lit 30 degrees left (Lambert shade, Phong highlight, a window's kick on the shadow side) with paper grain and occlusion under its caps; its caps painted tin, brushed, with their rims lit; its spool knob soft-gloss plastic. A box's lid is lit card with a sheen over its print and its base in shade; the card and the scanner are moulded plastic. Shapes, layout and brand colours are untouched; the flat art's own Figma gloss (black and white gradients, inner shadows) is taken off first, so the script is idempotent, `--strip` gives the flat art back and `--check` fails on a stale file. Everything is resvg's: linear gradients, a clip path, feTurbulence, feColorMatrix, feMerge, feComposite. Files 4.9 KB to 6.9 KB on average."
   }
 ]

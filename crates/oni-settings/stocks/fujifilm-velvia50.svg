@@ -1,7 +1,5 @@
 <svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g filter="url(#filter0_i_235_687)">
 <path d="M19 3C19 2.44772 19.4477 2 20 2H28C28.5523 2 29 2.44772 29 3V7H19V3Z" fill="black"/>
-</g>
 <rect x="12" y="11" width="24" height="30" fill="#10C61F"/>
 <rect x="12" y="11" width="9" height="30" fill="white"/>
 <rect x="19" y="41" width="8" height="17" transform="rotate(-90 19 41)" fill="white"/>
@@ -17,72 +15,10 @@
 <path d="M23 29L22 29L22 30L23 30L23 29ZM23 25L23 24L22 24L22 25L23 25ZM23 29L24 29L24 25L23 25L22 25L22 29L23 29ZM23 25L23 26L36 26L36 25L36 24L23 24L23 25ZM36 29L36 28L23 28L23 29L23 30L36 30L36 29Z" fill="white" mask="url(#path-11-inside-1_235_687)"/>
 <rect x="13" y="30" width="3" height="4" transform="rotate(-90 13 30)" fill="white"/>
 <rect x="13" y="40" width="3" height="4" transform="rotate(-90 13 40)" fill="white"/>
-<g filter="url(#filter1_i_235_687)">
 <path d="M11 8C11 7.44772 11.4477 7 12 7H36C36.5523 7 37 7.44772 37 8V10C37 10.5523 36.5523 11 36 11H12C11.4477 11 11 10.5523 11 10V8Z" fill="black"/>
 <path d="M11 42C11 41.4477 11.4477 41 12 41H36C36.5523 41 37 41.4477 37 42V44C37 44.5523 36.5523 45 36 45H12C11.4477 45 11 44.5523 11 44V42Z" fill="black"/>
-</g>
-<g opacity="0.5" filter="url(#filter2_i_235_687)">
-<path d="M19 3C19 2.44772 19.4477 2 20 2H28C28.5523 2 29 2.44772 29 3V7H19V3Z" fill="url(#paint0_linear_235_687)"/>
-</g>
-<rect opacity="0.2" x="12" y="11" width="24" height="30" fill="url(#paint1_linear_235_687)"/>
-<g opacity="0.5">
-<path d="M11 8C11 7.44772 11.4477 7 12 7H36C36.5523 7 37 7.44772 37 8V10C37 10.5523 36.5523 11 36 11H12C11.4477 11 11 10.5523 11 10V8Z" fill="url(#paint2_linear_235_687)"/>
-<path d="M11 42C11 41.4477 11.4477 41 12 41H36C36.5523 41 37 41.4477 37 42V44C37 44.5523 36.5523 45 36 45H12C11.4477 45 11 44.5523 11 44V42Z" fill="url(#paint3_linear_235_687)"/>
-</g>
+<g id="oni-finish"><rect x="12" y="11" width="24" height="30" fill="url(#oni-finish-shade)"/><rect x="12" y="11" width="24" height="30" fill="url(#oni-finish-gloss)"/><rect x="12" y="11" width="24" height="30" fill="url(#oni-finish-kick)"/><rect x="12" y="11" width="24" height="30" fill="url(#oni-finish-ao)"/><rect x="12" y="11" width="24" height="30" fill="#000" filter="url(#oni-finish-paper)"/><g clip-path="url(#oni-finish-caps)"><rect x="11" y="7" width="26" height="38" fill="url(#oni-finish-metal)"/><rect x="11" y="7" width="26" height="38" fill="url(#oni-finish-rim)"/><rect x="11" y="7" width="26" height="38" fill="#000" filter="url(#oni-finish-tin)"/></g><path d="M19 3C19 2.44772 19.4477 2 20 2H28C28.5523 2 29 2.44772 29 3V7H19V3Z" fill="url(#oni-finish-knob)"/><path d="M19 3C19 2.44772 19.4477 2 20 2H28C28.5523 2 29 2.44772 29 3V7H19V3Z" fill="url(#oni-finish-knobfoot)"/></g>
 <defs>
-<filter id="filter0_i_235_687" x="19" y="2" width="10" height="5.5" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-<feFlood flood-opacity="0" result="BackgroundImageFix"/>
-<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
-<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
-<feOffset dy="0.5"/>
-<feGaussianBlur stdDeviation="0.25"/>
-<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
-<feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.25 0"/>
-<feBlend mode="normal" in2="shape" result="effect1_innerShadow_235_687"/>
-</filter>
-<filter id="filter1_i_235_687" x="11" y="7" width="26" height="38.5" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-<feFlood flood-opacity="0" result="BackgroundImageFix"/>
-<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
-<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
-<feOffset dy="0.5"/>
-<feGaussianBlur stdDeviation="0.25"/>
-<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
-<feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.25 0"/>
-<feBlend mode="normal" in2="shape" result="effect1_innerShadow_235_687"/>
-</filter>
-<filter id="filter2_i_235_687" x="19" y="2" width="10" height="5.5" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-<feFlood flood-opacity="0" result="BackgroundImageFix"/>
-<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
-<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
-<feOffset dy="0.5"/>
-<feGaussianBlur stdDeviation="0.25"/>
-<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
-<feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.25 0"/>
-<feBlend mode="normal" in2="shape" result="effect1_innerShadow_235_687"/>
-</filter>
-<linearGradient id="paint0_linear_235_687" x1="19" y1="8.84211" x2="29" y2="8.84211" gradientUnits="userSpaceOnUse">
-<stop/>
-<stop offset="0.375" stop-color="white" stop-opacity="0.75"/>
-<stop offset="0.615385" stop-color="white" stop-opacity="0.75"/>
-<stop offset="1"/>
-</linearGradient>
-<linearGradient id="paint1_linear_235_687" x1="12" y1="146" x2="36" y2="146" gradientUnits="userSpaceOnUse">
-<stop/>
-<stop offset="0.375" stop-color="white" stop-opacity="0.75"/>
-<stop offset="0.615385" stop-color="white" stop-opacity="0.75"/>
-<stop offset="1"/>
-</linearGradient>
-<linearGradient id="paint2_linear_235_687" x1="11" y1="59" x2="37" y2="59" gradientUnits="userSpaceOnUse">
-<stop/>
-<stop offset="0.375" stop-color="white" stop-opacity="0.75"/>
-<stop offset="0.615385" stop-color="white" stop-opacity="0.75"/>
-<stop offset="1"/>
-</linearGradient>
-<linearGradient id="paint3_linear_235_687" x1="11" y1="59" x2="37" y2="59" gradientUnits="userSpaceOnUse">
-<stop/>
-<stop offset="0.375" stop-color="white" stop-opacity="0.75"/>
-<stop offset="0.615385" stop-color="white" stop-opacity="0.75"/>
-<stop offset="1"/>
-</linearGradient>
 </defs>
+<defs id="oni-finish-defs"><linearGradient id="oni-finish-shade" x1="12" y1="0" x2="36" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-opacity=".27"/><stop offset=".017" stop-opacity=".16"/><stop offset=".067" stop-opacity=".07"/><stop offset=".146" stop-opacity=".02"/><stop offset=".25" stop-opacity="0"/><stop offset=".371" stop-opacity=".02"/><stop offset=".5" stop-opacity=".07"/><stop offset=".629" stop-opacity=".16"/><stop offset=".75" stop-opacity=".27"/><stop offset=".854" stop-opacity=".41"/><stop offset=".933" stop-opacity=".55"/><stop offset=".983" stop-opacity=".55"/><stop offset="1" stop-opacity=".55"/></linearGradient><linearGradient id="oni-finish-gloss" x1="12" y1="0" x2="36" y2="0" gradientUnits="userSpaceOnUse"><stop offset=".017" stop-color="#fff" stop-opacity=".01"/><stop offset=".111" stop-color="#fff" stop-opacity=".04"/><stop offset=".199" stop-color="#fff" stop-opacity=".07"/><stop offset=".273" stop-color="#fff" stop-opacity=".22"/><stop offset=".329" stop-color="#fff" stop-opacity=".45"/><stop offset=".371" stop-color="#fff" stop-opacity=".53"/><stop offset=".413" stop-color="#fff" stop-opacity=".45"/><stop offset=".474" stop-color="#fff" stop-opacity=".22"/><stop offset=".561" stop-color="#fff" stop-opacity=".07"/><stop offset=".679" stop-color="#fff" stop-opacity=".04"/><stop offset=".854" stop-color="#fff" stop-opacity=".01"/></linearGradient><linearGradient id="oni-finish-kick" x1="12" y1="0" x2="36" y2="0" gradientUnits="userSpaceOnUse"><stop offset=".86" stop-opacity="0"/><stop offset=".925" stop-color="#fff" stop-opacity=".12"/><stop offset=".97" stop-opacity="0"/></linearGradient><linearGradient id="oni-finish-ao" x1="0" y1="11" x2="0" y2="41" gradientUnits="userSpaceOnUse"><stop offset="0" stop-opacity=".45"/><stop offset=".06" stop-opacity="0"/><stop offset=".94" stop-opacity="0"/><stop offset="1" stop-opacity=".4"/></linearGradient><linearGradient id="oni-finish-metal" x1="11" y1="0" x2="37" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".02"/><stop offset=".06" stop-color="#fff" stop-opacity=".16"/><stop offset=".19" stop-color="#fff" stop-opacity=".5"/><stop offset=".25" stop-color="#fff" stop-opacity=".34"/><stop offset=".36" stop-color="#fff" stop-opacity=".14"/><stop offset=".5" stop-color="#fff" stop-opacity=".1"/><stop offset=".62" stop-color="#fff" stop-opacity=".24"/><stop offset=".72" stop-color="#fff" stop-opacity=".1"/><stop offset=".88" stop-color="#fff" stop-opacity=".26"/><stop offset=".96" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-opacity="0"/></linearGradient><linearGradient id="oni-finish-rim" x1="0" y1="7" x2="0" y2="45" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".02" stop-opacity="0"/><stop offset=".08" stop-opacity="0"/><stop offset=".105" stop-opacity=".5"/><stop offset=".895" stop-opacity=".5"/><stop offset=".92" stop-opacity="0"/><stop offset=".98" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".25"/></linearGradient><linearGradient id="oni-finish-knob" x1="19" y1="0" x2="29" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-opacity=".2"/><stop offset=".12" stop-color="#fff" stop-opacity=".1"/><stop offset=".3" stop-color="#fff" stop-opacity=".38"/><stop offset=".42" stop-color="#fff" stop-opacity=".14"/><stop offset=".62" stop-color="#fff" stop-opacity=".07"/><stop offset=".86" stop-color="#fff" stop-opacity=".14"/><stop offset="1" stop-opacity=".25"/></linearGradient><linearGradient id="oni-finish-knobfoot" x1="0" y1="2" x2="0" y2="7" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".12" stop-opacity="0"/><stop offset=".7" stop-opacity="0"/><stop offset="1" stop-opacity=".45"/></linearGradient><filter id="oni-finish-paper" x="12" y="11" width="24" height="30" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="2.6" numOctaves="2" seed="3" result="n"/><feColorMatrix in="n" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .13 0 0 0 -.065" result="w"/><feColorMatrix in="n" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -.13 0 0 0 .065" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="w"/></feMerge><feComposite in2="SourceAlpha" operator="in"/></filter><filter id="oni-finish-tin" x="11" y="7" width="26" height="38" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".04 3" numOctaves="1" seed="5" result="n"/><feColorMatrix in="n" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .35 0 0 0 -.175" result="w"/><feColorMatrix in="n" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -.35 0 0 0 .175" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="w"/></feMerge><feComposite in2="SourceAlpha" operator="in"/></filter><clipPath id="oni-finish-caps"><path d="M11 8C11 7.44772 11.4477 7 12 7H36C36.5523 7 37 7.44772 37 8V10C37 10.5523 36.5523 11 36 11H12C11.4477 11 11 10.5523 11 10V8ZM11 42C11 41.4477 11.4477 41 12 41H36C36.5523 41 37 41.4477 37 42V44C37 44.5523 36.5523 45 36 45H12C11.4477 45 11 44.5523 11 44V42Z"/></clipPath></defs>
 </svg>
