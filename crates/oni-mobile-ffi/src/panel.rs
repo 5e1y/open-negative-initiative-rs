@@ -10,7 +10,7 @@ use oni_settings::PipelineSettings;
 use std::sync::Arc;
 
 /// Blocks the phone leaves to the desktop: those drawn on a plot, the curves, hues and saturation.
-const LEFT: [&str; 3] = ["More Colour Settings", "Curves", "Levels"];
+pub(crate) const LEFT: [&str; 3] = ["More Colour Settings", "Curves", "Levels"];
 
 #[derive(uniffi::Record)]
 pub struct Entry {

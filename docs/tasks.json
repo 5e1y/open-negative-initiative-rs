@@ -23244,5 +23244,12 @@
     "title": "Phone: the flat-field reads Photo de la lumière seule in its panel",
     "status": "done",
     "detail": "The phone's panel showed the desktop's Flat-field block title and Disponible avec un flat-field caption, while every phone string names it Photo de la lumière seule. The panel words engine texts through `worded`, which reads the `phone` context first (`oni_i18n::contextual`) and the shared catalogue otherwise: French Photo de la lumière seule and Disponible avec une photo de la lumière seule, Spanish Foto de la luz sola, English Flat-Field; the desktop's entries stay. The block's controls, Amount, Temperature and Tint, name no flat-field, and Utiliser cette photo comme flat-field is the desktop's alone. The phone's own refusal to open the roll's flat-field names the light source photo in its three languages."
+  },
+  {
+    "id": 6247,
+    "type": "feature",
+    "title": "Phone: each effect's tile draws the glyph the engine names for its parameter",
+    "status": "done",
+    "detail": "`glyph(id)` (`crates/oni-mobile-ffi/src/glyph.rs`) gives the pictogram of a parameter's tile as a `Glyph`, one of 27 kinds (Balance, Temperature, Tint, Filter, … Ceiling) or `None` for a parameter not drawn yet, so the phone's tools carousel names no parameter id. A test fails while any parameter the phone lays (the Roll and Colour tabs, the blocks it does not leave to the desktop, no drawn control) has no glyph, so a new engine parameter is drawn before it ships; `film.stock` draws its canister."
   }
 ]

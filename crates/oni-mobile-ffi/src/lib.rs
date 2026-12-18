@@ -4,6 +4,7 @@
 uniffi::setup_scaffolding!();
 
 mod exports;
+mod glyph;
 mod hand;
 mod orient;
 mod panel;
