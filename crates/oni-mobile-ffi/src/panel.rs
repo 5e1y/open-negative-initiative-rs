@@ -4,7 +4,7 @@
 use crate::roll::Reader;
 use crate::{Core, Done, failed};
 use oni_core::command::{Command, Each};
-use oni_i18n::tr;
+use oni_i18n::{Language, tr};
 use oni_params::{Automation, Param, Prefs, Tab};
 use oni_settings::PipelineSettings;
 use std::sync::Arc;
@@ -206,6 +206,19 @@ pub struct Block {
     pub controls: Vec<Control>,
 }
 
+/// An engine text in `language`, in the phone's own words where its catalogue keys them under `phone`, else the
+/// desktop's: the phone names the flat-field the light source photo.
+fn worded(language: Language, english: &'static str) -> &'static str {
+    // Named `trc` so `scripts/i18n` keys each text under its context.
+    let trc = |context, text| oni_i18n::contextual(language, context, text);
+    let phone = match english {
+        "Flat-Field" => trc("phone", "Flat-Field"),
+        "Available with a flat-field" => trc("phone", "Available with a flat-field"),
+        _ => None,
+    };
+    phone.or_else(|| oni_i18n::translated(language, english, None)).unwrap_or(english)
+}
+
 /// A name in capitals as its language writes them, accents kept: the screen never changes a word's case.
 fn caps(name: &str) -> String {
     name.to_uppercase()
@@ -236,9 +249,9 @@ fn keys(p: &Param, s: &PipelineSettings) -> Vec<Key> {
 /// `p`'s control on `s`. A control is departed where the hand left it off its rest: a slider off both its double tap's
 /// and the fresh frame's (the roll's frame before any edit, what the modes laid), a choice, switch or key off the latter.
 fn control(p: &Param, s: &PipelineSettings) -> Option<Control> {
-    let (id, label, idle) = (p.id.to_string(), tr(p.label_on(s)).to_string(), (p.idle)(s));
+    let (id, label, idle) = (p.id.to_string(), worded(oni_i18n::current(), p.label_on(s)).to_string(), (p.idle)(s));
     let fresh = oni_core::compare::reference(s);
-    let idle_reason = idle.then(|| (p.why)(s)).flatten().map(|w| Idle { said: tr(w.said).to_string(), prepare: w.unlocks.map(PrepareStep::from) });
+    let idle_reason = idle.then(|| (p.why)(s)).flatten().map(|w| Idle { said: worded(oni_i18n::current(), w.said).to_string(), prepare: w.unlocks.map(PrepareStep::from) });
     Some(match &p.control {
         oni_params::Control::Slider(k) => {
             let stored = k.knob.get(s);
@@ -300,7 +313,7 @@ impl Core {
         let mut blocks: Vec<Block> = Vec::new();
         for p in oni_params::all().iter().filter(|p| reached(p, s)) {
             let Some(c) = control(p, s) else { continue };
-            let (tab, name) = (tr(p.tab.label_on(s)).to_string(), tr(p.block).to_string());
+            let (tab, name) = (tr(p.tab.label_on(s)).to_string(), worded(oni_i18n::current(), p.block).to_string());
             match blocks.last_mut() {
                 Some(b) if b.name == name && b.tab == tab => b.controls.push(c),
                 _ => blocks.push(Block { tab, caps: caps(&name), name, controls: vec![c] }),
@@ -773,6 +786,20 @@ mod tests {
     }
 
     #[test]
+    fn the_phone_names_the_flat_field_its_own_way_and_the_desktop_keeps_its_word() {
+        let french = Language::French;
+        assert_eq!(worded(french, "Flat-Field"), "Photo de la lumière seule");
+        assert_eq!(worded(french, "Available with a flat-field"), "Disponible avec une photo de la lumière seule");
+        assert_eq!(oni_i18n::translated(french, "Flat-Field", None), Some("Flat-field"), "the desktop keeps its word");
+        assert_eq!(oni_i18n::translated(french, "Available with a flat-field", None), Some("Disponible avec un flat-field"));
+        assert_eq!(worded(Language::Spanish, "Flat-Field"), "Foto de la luz sola");
+        assert_eq!(worded(Language::English, "Flat-Field"), "Flat-Field");
+        // Twin: a text the phone words as the desktop does falls through to the shared catalogue, not to English.
+        assert_eq!(worded(french, "Lighting"), "Lumière");
+        assert_ne!(worded(french, "Flat-Field"), oni_i18n::translated(french, "Flat-Field", None).unwrap());
+    }
+
+    #[test]
     fn an_idle_control_says_why_and_the_step_that_brings_it_in() {
         let reason = |s: &PipelineSettings| match control(param("flat.amount").unwrap(), s) {
             Some(Control::Slider { idle, idle_reason, .. }) => (idle, idle_reason),
@@ -781,7 +808,7 @@ mod tests {
         let unmasked = PipelineSettings::default();
         let (idle, why) = reason(&unmasked);
         assert!(idle);
-        assert_eq!(why.map(|w| (w.said, w.prepare)), Some((tr("Available with a flat-field").to_string(), Some(PrepareStep::FlatField))));
+        assert_eq!(why.map(|w| (w.said, w.prepare)), Some((worded(oni_i18n::current(), "Available with a flat-field").to_string(), Some(PrepareStep::FlatField))));
         // Twin: a masked photo's flat-field acts, and says nothing.
         let mut masked = unmasked.clone();
         masked.flat_field.mask = oni_settings::frame::FlatFieldMask::ValoiEasy35V1;

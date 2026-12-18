@@ -79,7 +79,12 @@ pub fn tr(english: &'static str) -> &'static str {
 /// `english` under `context` in the current language, as a catalogue's `msgctxt` keys it; itself where the
 /// catalogue lacks it.
 pub fn trc(context: &'static str, english: &'static str) -> &'static str {
-    translated(current(), &format!("{context}{}{english}", po::CONTEXT), None).unwrap_or(english)
+    contextual(current(), context, english).unwrap_or(english)
+}
+
+/// `english` under `context` in `language`; none where the catalogue lacks it.
+pub fn contextual(language: Language, context: &str, english: &str) -> Option<&'static str> {
+    translated(language, &format!("{context}{}{english}", po::CONTEXT), None)
 }
 
 /// The singular or the plural for `n`, in the current language, `{n}` standing for the count.

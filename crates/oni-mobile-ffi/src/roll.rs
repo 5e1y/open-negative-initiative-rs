@@ -611,7 +611,7 @@ impl Core {
             let mut st = self.lock();
             let path = st.photos.get(index as usize).cloned().ok_or_else(|| failed(tr("This photo is no longer in the roll.")))?;
             if self.flat_field(&st) == Some(index as usize) {
-                return Err(failed(tr("The flat-field is not measured with its roll.")));
+                return Err(failed(tr("The light source photo is not measured with its roll.")));
             }
             st.store.flush();
             let open = st.path().ok().filter(|p| oni_engine::prepare::prepared(p)).map(|_| st.settings().clone());

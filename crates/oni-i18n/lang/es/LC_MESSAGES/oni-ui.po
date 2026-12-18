@@ -6063,6 +6063,16 @@ msgstr "Publica las tarjetas en tu historia y etiqueta a {} con {}. Un clic en u
 msgid "Save card {number}"
 msgstr "Guardar la tarjeta {number}"
 
+#: crates/oni-mobile-ffi/src/panel.rs
+msgctxt "phone"
+msgid "Flat-Field"
+msgstr "Foto de la luz sola"
+
+#: crates/oni-mobile-ffi/src/panel.rs
+msgctxt "phone"
+msgid "Available with a flat-field"
+msgstr "Disponible con una foto de la luz sola"
+
 #: crates/oni-mobile-ffi/src/roll.rs
 msgid "The photo cannot be read."
 msgstr "La foto no se puede leer."
@@ -6084,8 +6094,8 @@ msgid "This photo is no longer in the roll."
 msgstr "Esta foto ya no está en el rollo."
 
 #: crates/oni-mobile-ffi/src/roll.rs
-msgid "The flat-field is not measured with its roll."
-msgstr "El flat-field no se mide con su rollo."
+msgid "The light source photo is not measured with its roll."
+msgstr "La foto de la luz sola no se mide con su rollo."
 
 #: crates/oni-mobile-ffi/src/roll.rs
 msgid "No photo of this roll is prepared yet: prepare the roll first."
