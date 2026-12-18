@@ -26,7 +26,10 @@ def num(x):
 
 def grad(name, x1, y1, x2, y2, stops):
     """A user-space linear gradient of black (alpha < 0) and white (alpha > 0) stops: (offset, alpha)."""
-    s = ''.join(f'<stop offset="{num(o)}"{" stop-color=\"#fff\"" if a > 0 else ""} stop-opacity="{num(abs(a))}"/>' for o, a in stops)
+    # A clear stop takes its stronger neighbour's colour, so no grey creeps between white and nothing.
+    near = lambda i: max(stops[max(i - 1, 0):i + 2], key=lambda st: abs(st[1]))[1]
+    white = [(a or near(i)) > 0 for i, (_, a) in enumerate(stops)]
+    s = ''.join(f'<stop offset="{num(o)}"{" stop-color=\"#fff\"" if w else ""} stop-opacity="{num(abs(a))}"/>' for (o, a), w in zip(stops, white))
     return f'<linearGradient id="{FINISH}-{name}" x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" gradientUnits="userSpaceOnUse">{s}</linearGradient>'
 
 
@@ -53,41 +56,55 @@ def texture(d, name):
     return f'<{shape(d)} fill="#000" filter="url(#{FINISH}-{name})"/>'
 
 
-def cylinder(light, ambient, gloss, sharpness, sheen):
-    """A cylinder's light across its width, seen head on and lit from `light` degrees off the view (negative: left):
-    its Lambert shade as black stops and its Phong highlight plus a broad sheen as white stops, sampled evenly in angle."""
-    at = lambda t: round((1 + math.sin(math.radians(t))) / 2, 3)
-    lit = lambda t: ambient + (1 - ambient) * max(0.0, math.cos(math.radians(t - light)))
-    shade = [(at(t), -round(1 - lit(t), 2)) for t in range(-90, 91, 15)]
-    peak = light / 2
-    spec = lambda t: gloss * math.cos(math.radians(t - peak)) ** sharpness + sheen * math.cos(math.radians(t - peak)) ** 3
-    highlight = [(at(peak + d), round(spec(peak + d), 2)) for d in (-60, -36, -22, -12, -5, 0, 5, 12, 22, 36, 60)]
-    return shade, highlight
+LIGHT = -30  # One key for every family: 30 degrees left of the view, a little above.
+
+
+def at(t):
+    """Where a cylinder's surface at `t` degrees off the view falls across its width, 0 to 1."""
+    return round((1 + math.sin(math.radians(t))) / 2, 3)
+
+
+def shade(ambient):
+    """A cylinder's Lambert shade under the key as black stops, sampled evenly in angle."""
+    lit = lambda t: ambient + (1 - ambient) * max(0.0, math.cos(math.radians(t - LIGHT)))
+    return [(at(t), -round(1 - lit(t), 2)) for t in range(-90, 91, 15)]
+
+
+def specular(lobes, steps):
+    """The key's highlight as white stops: lobes of (strength, Phong exponent; 0 for the room's even glow) about the mirror angle,
+    at `steps` degrees off it."""
+    peak = LIGHT / 2
+    spec = lambda d: sum(g * max(0.0, math.cos(math.radians(d))) ** n for g, n in lobes)
+    return [(at(peak + d), round(spec(d), 2)) for d in steps if -90 <= peak + d <= 90]
 
 
 def can():
-    """A 35 mm cartridge: a lit cylinder of printed label stock between painted tin caps and a plastic spool knob."""
+    """A 35 mm cartridge: satin printed label on a lit cylinder between glossy painted tin caps and a plastic spool knob."""
     body = 'x="12" y="11" width="24" height="30"'
     caps = 'x="11" y="7" width="26" height="38"'
-    shade, gloss = cylinder(-30, .45, .46, 50, .07)
+    wide = (-75, -50, -32, -18, -8, 0, 8, 18, 32, 50, 75)
     defs = [
-        grad('shade', 12, 0, 36, 0, shade),
-        grad('gloss', 12, 0, 36, 0, gloss),
-        # A window's reflection on the shadow side, as a glossy label shows one.
-        grad('kick', 12, 0, 36, 0, [(.86, 0), (.925, .12), (.97, 0)]),
-        grad('ao', 0, 11, 0, 41, [(0, -.45), (.06, 0), (.94, 0), (1, -.4)]),
-        grad('metal', 11, 0, 37, 0, [(0, .02), (.06, .16), (.19, .5), (.25, .34), (.36, .14), (.5, .1), (.62, .24), (.72, .1), (.88, .26), (.96, .08), (1, 0)]),
-        grad('rim', 0, 7, 0, 45, [(0, .45), (.02, 0), (.08, 0), (.105, -.5), (.895, -.5), (.92, 0), (.98, 0), (1, .25)]),
-        grad('knob', 19, 0, 29, 0, [(0, -.2), (.12, .1), (.3, .38), (.42, .14), (.62, .07), (.86, .14), (1, -.25)]),
+        grad('shade', 12, 0, 36, 0, shade(.68)),
+        # Satin label: a broad soft highlight; the crisp one belongs to the tin.
+        grad('gloss', 12, 0, 36, 0, specular([(.22, 12), (.1, 3)], wide)),
+        # A window's reflection on the shadow side, and a faint rim that parts the edge from a dark ground.
+        grad('kick', 12, 0, 36, 0, [(.86, 0), (.92, .08), (.95, 0), (.97, 0), (1, .07)]),
+        grad('ao', 0, 11, 0, 41, [(0, -.3), (.028, 0), (.972, 0), (1, -.25)]),
+        grad('metalshade', 11, 0, 37, 0, shade(.6)),
+        grad('metal', 11, 0, 37, 0, specular([(.55, 900), (.2, 10), (.12, 0)], (-60, -35, -20, -10, -5, -3, -1.5, 0, 1.5, 3, 5, 10, 20, 35, 60))
+             + [(.86, 0), (.9, .08), (.94, 0)]),
+        grad('rim', 0, 7, 0, 45, [(0, .55), (.015, 0), (.08, 0), (.105, -.3), (.895, -.3), (.92, 0), (.98, 0), (1, .25)]),
+        grad('knobshade', 19, 0, 29, 0, shade(.55)),
+        grad('knob', 19, 0, 29, 0, specular([(.3, 40), (.1, 4), (.08, 0)], (-60, -30, -15, -6, 0, 6, 15, 30, 60))),
         grad('knobfoot', 0, 2, 0, 7, [(0, .3), (.12, 0), (.7, 0), (1, -.45)]),
-        grain('paper', '2.6', 2, .13, 3, (12, 11, 24, 30)),
-        grain('tin', '.04 3', 1, .35, 5, (11, 7, 26, 38)),
+        # Print unevenness more than grain: a glossy label shows no fibre.
+        grain('paper', '.7', 2, .05, 3, (12, 11, 24, 30)),
         f'<clipPath id="{FINISH}-caps"><path d="{CAPS}"/></clipPath>',
     ]
     layers = [
         fill(body, 'shade'), fill(body, 'gloss'), fill(body, 'kick'), fill(body, 'ao'), texture(body, 'paper'),
-        f'<g clip-path="url(#{FINISH}-caps)">{fill(caps, "metal")}{fill(caps, "rim")}{texture(caps, "tin")}</g>',
-        fill(SPOOL, 'knob'), fill(SPOOL, 'knobfoot'),
+        f'<g clip-path="url(#{FINISH}-caps)">{fill(caps, "metalshade")}{fill(caps, "metal")}{fill(caps, "rim")}</g>',
+        fill(SPOOL, 'knobshade'), fill(SPOOL, 'knob'), fill(SPOOL, 'knobfoot'),
     ]
     return layers, defs
 
@@ -100,9 +117,9 @@ def box():
         grad('light', 6, 10, 42, 35, [(0, .16), (.35, .03), (.6, 0), (1, -.2)]),
         grad('sheen', 6, 10, 30, 35, [(.25, 0), (.4, .1), (.48, .14), (.56, .1), (.7, 0)]),
         grad('lidedge', 0, 10, 0, 35, [(0, .3), (.03, 0), (.95, 0), (1, -.2)]),
-        grad('base', 0, 35, 0, 41, [(0, -.45), (.25, -.08), (.7, -.12), (1, -.35)]),
+        grad('base', 0, 35, 0, 41, [(0, -.25), (.25, -.05), (.7, -.08), (1, -.2)]),
         grad('baseside', 6, 0, 42, 0, [(0, -.25), (.12, 0), (.3, .06), (.88, 0), (1, -.3)]),
-        grain('card', '1.6', 3, .2, 11, (6, 10, 36, 31)),
+        grain('card', '1.2', 2, .08, 11, (6, 10, 36, 31)),
     ]
     layers = [fill(lid, 'light'), fill(lid, 'sheen'), fill(lid, 'lidedge'), fill(base, 'base'), fill(base, 'baseside'),
               texture('x="6" y="10" width="36" height="31" rx="1"', 'card')]
@@ -121,10 +138,10 @@ def card():
 
 
 def tower():
-    """A film scanner: a moulded housing lit from above, its panel matt, its carrier deck brushed metal."""
+    """A film scanner: a moulded housing lit from the upper left, its panel matt, its carrier deck brushed metal."""
     panel = 'M21 9C21 7.89543 21.8954 7 23 7H33C34.1046 7 35 7.89543 35 9V34H21V9Z'
     defs = [
-        grad('light', 0, 4, 0, 36, [(0, .2), (.25, .04), (.7, 0), (1, -.25)]),
+        grad('light', 12, 4, 39, 36, [(0, .2), (.3, .04), (.7, 0), (1, -.25)]),
         grad('side', 17, 0, 39, 0, [(0, -.25), (.15, .05), (.3, .08), (.8, 0), (1, -.3)]),
         grad('panel', 21, 7, 35, 34, [(0, .1), (.5, 0), (1, -.1)]),
         grad('deck', 6, 0, 42, 0, [(0, -.2), (.15, .2), (.3, .06), (.6, .12), (.85, .03), (1, -.2)]),
