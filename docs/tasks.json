@@ -23251,5 +23251,12 @@
     "title": "Phone: each effect's tile draws the glyph the engine names for its parameter",
     "status": "done",
     "detail": "`glyph(id)` (`crates/oni-mobile-ffi/src/glyph.rs`) gives the pictogram of a parameter's tile as a `Glyph`, one of 27 kinds (Balance, Temperature, Tint, Filter, … Ceiling) or `None` for a parameter not drawn yet, so the phone's tools carousel names no parameter id. A test fails while any parameter the phone lays (the Roll and Colour tabs, the blocks it does not leave to the desktop, no drawn control) has no glyph, so a new engine parameter is drawn before it ships; `film.stock` draws its canister."
+  },
+  {
+    "id": 6248,
+    "type": "feature",
+    "title": "Phone: a film stock's canister drawn by the engine, as the desktop draws it",
+    "status": "done",
+    "detail": "`oni_settings::stocks::canister_svg(stock, film)` resolves a canister for both apps: a key the catalogue knows draws its own, its line's, else its type's generic; a key no file defines, or none, draws the generic of `film`, else the colour negative's. The desktop's `art()` reads it, a stock the catalogue lacks still drawing no canister there. The phone's `canister(stock, film, side)` draws it with resvg, the desktop's renderer (no text, fonts or raster images), on a square of `side` pixels clamped to 16..=512, the 48-unit artwork scaled to it: premultiplied RGBA as Android's ARGB_8888 reads it, which `Picture` now documents. Tests: every shipped stock and both generics draw ink at 144 px, the ink centred within a pixel, a line's stocks one can, an unknown stock its film's generic, neither stock nor film the colour negative's, each with its twin. `examples/canisters.rs` writes the phone's screenshot fixtures, nine 256 px straight-RGBA PNGs."
   }
 ]

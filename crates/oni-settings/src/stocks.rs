@@ -11,6 +11,7 @@ mod tests;
 pub use catalogue::*;
 pub use entries::*;
 
+use crate::film::{FilmStockKind, FilmType};
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
@@ -96,6 +97,18 @@ fn slot() -> &'static RwLock<Arc<Catalogue>> {
 /// The catalogue in use: the shipped files' until the app reads the person's.
 pub fn current() -> Arc<Catalogue> {
     slot().read().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+/// The SVG of `stock`'s canister: its own, its line's, else its type's generic; for a key no file defines (or none),
+/// the generic of `film`, else the colour negative's.
+pub fn canister_svg(stock: Option<&str>, film: Option<FilmType>) -> Option<Arc<[u8]>> {
+    let catalogue = current();
+    let svg = |kind: &FilmStockKind| kind.canister.and_then(|name| catalogue.canister(name)).map(|c| c.bytes.clone());
+    let generic = |kind: FilmType| catalogue.film(kind.generic()).and_then(svg);
+    match stock.and_then(|key| catalogue.film(key)) {
+        Some(kind) => svg(kind).or_else(|| generic(kind.kind)),
+        None => generic(film.unwrap_or(FilmType::ColourNegative)),
+    }
 }
 
 /// `catalogue` in use from now on, for every stock and paper read.

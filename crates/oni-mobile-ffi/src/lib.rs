@@ -3,6 +3,7 @@
 
 uniffi::setup_scaffolding!();
 
+mod canister;
 mod exports;
 mod glyph;
 mod hand;
@@ -13,6 +14,7 @@ mod roll;
 mod screen;
 mod weight;
 
+pub use canister::canister;
 pub use exports::{ExportRecord, FrameMark, Mark};
 pub use panel::{Block, Control, Entry, Key};
 pub use roll::{BaseProbe, Brand, ExportFailure, Exported, Extent, Film, Photo, PrepareFailure, PrepareFault, Roll, Stock, Window};
@@ -53,7 +55,8 @@ pub(crate) fn failed(reason: impl Into<String>) -> OniError {
 
 pub(crate) type Done<T> = Result<T, OniError>;
 
-/// A picture on the sRGB screen: its RGBA bytes, rows top first.
+/// A picture on the sRGB screen: its RGBA bytes, rows top first, premultiplied as Android's ARGB_8888 reads them;
+/// every picture but a canister is opaque, where the two conventions agree.
 #[derive(uniffi::Record, Clone)]
 pub struct Picture {
     pub width: u32,

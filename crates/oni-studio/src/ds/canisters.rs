@@ -40,12 +40,10 @@ fn raster(renderer: &SvgRenderer, svg: &[u8], pixels: u32) -> Option<Arc<RenderI
     renderer.render_parsed(&renderer.parse_svg(svg).ok()?, SvgSize::ExactSize(side)).ok()
 }
 
+/// The canister's SVG of a stock the catalogue holds: none for another, so a roll naming one shows its plain mark.
 fn art(id: &str) -> Option<Vec<u8>> {
-    let catalogue = oni_settings::stocks::current();
-    let kind = catalogue.film(id)?;
-    let own = kind.canister.and_then(|svg| catalogue.canister(svg));
-    let generic = || catalogue.film(kind.kind.generic()).and_then(|g| g.canister).and_then(|svg| catalogue.canister(svg));
-    Some(own.or_else(generic)?.bytes.to_vec())
+    oni_settings::stocks::current().film(id)?;
+    oni_settings::stocks::canister_svg(Some(id), None).map(|b| b.to_vec())
 }
 
 #[cfg(test)]

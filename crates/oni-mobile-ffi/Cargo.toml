@@ -27,6 +27,7 @@ oni-measure = { path = "../oni-measure" }
 oni-params = { path = "../oni-params" }
 oni-settings.workspace = true
 pollster.workspace = true
+resvg = { version = "0.49", default-features = false }
 serde.workspace = true
 serde_json.workspace = true
 uniffi = "0.31"
