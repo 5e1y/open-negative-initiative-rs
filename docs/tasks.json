@@ -23223,5 +23223,12 @@
     "title": "Phone: a photo opens on its own preview, laid where its render lands",
     "status": "done",
     "detail": "The owner's call: while a photo loads in the phone's editor it shows the file's own picture, a RAW's embedded JPEG turned upright and framed as the photo is (`Core::photo_preview`), as the desktop's canvas does, never a tile or a grey shape. `Core::placed` says where the photo will lie before it opens, from its header and sidecar on the view now shown, so the preview lies in the very rect the render lands in; both read the roll's paths without waiting on a step."
+  },
+  {
+    "id": 6244,
+    "type": "feature",
+    "title": "Phone: a photo's settings copied and pasted on the roll as one step",
+    "status": "done",
+    "detail": "`Core::copy_settings()` seals the open photo's Colour and Details tabs, as the desktop's paste carries them, its crop, turn, mirror and flat-field left out; `Core::paste_settings(settings, indices)` lays them on the photos at `indices`, else on every frame of the roll, each keeping its framing and flat-field, as one step one undo takes back whole (`EditorStore::paste_look`), and says how many photos it changed, the open photo's view redrawn."
   }
 ]

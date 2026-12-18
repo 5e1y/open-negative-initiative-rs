@@ -115,6 +115,13 @@ impl EditorStore {
         laid + open_unmoved
     }
 
+    /// `donor`'s Color and Details tabs laid on every target, the board untouched, one step; the targets it changed.
+    pub fn paste_look(&mut self, targets: &[String], donor: PipelineSettings) -> usize {
+        self.lay_on(targets, move |_, s| look_settings::copied(&donor, s), |n| {
+            trn("Paste settings", "Paste settings to {n} photos", n as u64)
+        })
+    }
+
     /// Every open frame in memory, then every other frame of each one's roll as part of that one step; open frames on
     /// no roll take the paste alone.
     pub fn paste_to_roll(&mut self) {

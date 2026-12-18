@@ -7,6 +7,7 @@ mod exports;
 mod hand;
 mod orient;
 mod panel;
+mod paste;
 mod roll;
 mod screen;
 mod weight;
@@ -16,6 +17,7 @@ pub use panel::{Block, Control, Entry, Key};
 pub use roll::{BaseProbe, Brand, ExportFailure, Exported, Extent, Film, Photo, PrepareFailure, PrepareFault, Roll, Stock, Window};
 pub use hand::{Detent, Felt};
 pub use orient::Orientation;
+pub use paste::CopiedSettings;
 pub use weight::Weights;
 pub use screen::{Bands, Bounds, Displayed, Mat, View, Watcher, Zoom};
 
