@@ -150,6 +150,9 @@ pub struct Photo {
     /// Its quarter turns counter-clockwise, 0 to 3, and whether it is flipped left to right, as its settings hold them.
     pub quarter_turns: u32,
     pub mirrored: bool,
+    /// Whether its roll has a film base to pick (a negative roll), asked for or already picked or skipped.
+    #[uniffi(default = false)]
+    pub has_base: bool,
 }
 
 /// The engine's own reader, an automation's eyes.
@@ -287,6 +290,7 @@ impl State {
             can_redo: self.store.can_redo(),
             quarter_turns: s.geometry.quarter_turns.rem_euclid(4) as u32,
             mirrored: s.geometry.mirrored,
+            has_base: reference(s).is_some(),
         })
     }
 

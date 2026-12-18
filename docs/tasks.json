@@ -23286,5 +23286,12 @@
     "title": "Phone panel: blocks say whether they are the roll's",
     "status": "done",
     "detail": "The phone's panel Block carries `roll`, true for the Roll tab's settings and the film's stock, so the phone leaves the roll's own settings out of its row of photo effects (owner's call, 2026-12-18: the roll's settings go elsewhere later). A block splits where that changes inside it."
+  },
+  {
+    "id": 6254,
+    "type": "feature",
+    "title": "Phone photo: whether its roll has a film base to pick",
+    "status": "done",
+    "detail": "The phone's Photo carries `has_base`, true where its roll is a negative one with a roll reference, whether the base is still asked, picked or skipped: the phone keeps the film base's pick as the first item of its row on such a roll, the one roll-wide setting among the photo's effects as on the desktop (owner's call, 2026-12-18)."
   }
 ]
