@@ -818,6 +818,13 @@ impl Screens {
         }
     }
 
+    /// Where photo `index` of `full` pixels, turned by `turn`, would lie once opened as `opened` lays it; the view unmoved.
+    pub(crate) fn placed(&self, index: u32, full: Option<(f64, f64)>, turn: Turn, keep: bool) -> Option<Displayed> {
+        let mut look = self.look();
+        look.opened(index, full, turn, keep);
+        look.displayed()
+    }
+
     fn ask(&self, job: Job) {
         if let Ok(mut last) = self.last.lock() {
             *last = Some(job.clone());

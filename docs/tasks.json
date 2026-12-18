@@ -23216,5 +23216,12 @@
     "title": "Phone: the Flat-Field block is laid on the panel",
     "status": "done",
     "detail": "The owner's call: the phone's panel no longer leaves the Flat-Field block to the desktop (`panel::LEFT`), so its amount, temperature and tint are a finger's reach, idle with their reason and the Prepare step that lays a mask until one is laid."
+  },
+  {
+    "id": 6243,
+    "type": "feature",
+    "title": "Phone: a photo opens on its own preview, laid where its render lands",
+    "status": "done",
+    "detail": "The owner's call: while a photo loads in the phone's editor it shows the file's own picture, a RAW's embedded JPEG turned upright and framed as the photo is (`Core::photo_preview`), as the desktop's canvas does, never a tile or a grey shape. `Core::placed` says where the photo will lie before it opens, from its header and sidecar on the view now shown, so the preview lies in the very rect the render lands in; both read the roll's paths without waiting on a step."
   }
 ]

@@ -318,6 +318,7 @@ impl Core {
         st.store.set_archive_paths(photos.clone());
         let prepared: Vec<bool> = photos.iter().map(|p| oni_engine::prepare::prepared(p)).collect();
         let names = photos.iter().map(|p| name_of(p)).collect();
+        *self.paths.lock().unwrap_or_else(|e| e.into_inner()) = photos.clone();
         (st.folder, st.photos, st.open, st.flat) = (Some(folder.clone()), photos, None, None);
         st.negatives.clear();
         self.screens.release();
@@ -534,6 +535,24 @@ impl Core {
             oni_engine::timing::line(&format!("prepare: the export record is not kept: {e}"));
         }
         finish(count.map(|c| c as u32))
+    }
+
+    /// Photo `index` as its file holds it, framed as the photo is and no longer than `side`: a RAW's own JPEG turned
+    /// upright, any other file read small; what the editor shows until its render lands. None for a file carrying none.
+    pub fn photo_preview(&self, index: u32, side: u32) -> Option<Picture> {
+        let path = self.path_of(index)?;
+        let preview = oni_engine::preview::preview(Path::new(&path), side.max(1) as usize, Screen::Srgb, &kept(&path).geometry);
+        preview.map(Picture::of)
+    }
+
+    /// Where photo `index` will lie once `open_photo` opens it on the view shown now, read from its header and its
+    /// sidecar: its preview is laid there, where its render lands. None for a file whose size is unread.
+    pub fn placed(&self, index: u32) -> Option<crate::screen::Displayed> {
+        let path = self.path_of(index)?;
+        let s = kept(&path);
+        let full = oni_decode::full_size(Path::new(&path)).map(|(w, h)| render::shown((w as f64, h as f64), &s));
+        let keep = !reference(&s).is_some_and(|r| r.awaiting_base);
+        self.screens.placed(index, full, crate::screen::Turn::of(&s), keep)
     }
 
     /// Opens photo `index` of the roll, laying what the automatic modes read on it as it opens.
@@ -994,6 +1013,13 @@ impl Core {
     }
 }
 
+impl Core {
+    /// Photo `index`'s path, read without `state`.
+    fn path_of(&self, index: u32) -> Option<String> {
+        self.paths.lock().unwrap_or_else(|e| e.into_inner()).get(index as usize).cloned()
+    }
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
@@ -1050,6 +1076,33 @@ pub(crate) mod tests {
         // Twin: the base skipped is the roll's, so no photo waits any more.
         assert!(core.awaiting().is_empty());
         assert_eq!(core.prepare_failure(), None, "a roll written is no failure");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_photo_s_preview_lies_where_its_render_will_and_stands_as_it_does() {
+        let Some((root, core)) = prepared("placed") else {
+            return println!("SKIPPED the place: no device or nothing read");
+        };
+        core.stage(1080, 1920);
+        let placed = core.placed(1).expect("a place read before the open");
+        core.open_photo(1).expect("a prepared photo");
+        assert_eq!(core.displayed(), Some(placed), "the preview lies where the render lands");
+        let shape = |d: crate::screen::Displayed| (d.photo.right - d.photo.left) / (d.photo.bottom - d.photo.top);
+        let preview = core.photo_preview(1, 120).expect("a frame read small");
+        assert!((f64::from(preview.width) / f64::from(preview.height) - shape(placed)).abs() < 0.02);
+        // Turned a quarter and left, the photo is placed and previewed upright the other way.
+        core.rotate(1).expect("a turn");
+        core.open_photo(0).expect("another photo");
+        let turned = core.placed(1).expect("a place");
+        assert!(shape(turned) < 1.0 && shape(placed) > 1.0, "the place turns with the photo");
+        let preview = core.photo_preview(1, 120).expect("a frame read small");
+        assert!(preview.height > preview.width, "the preview turns with it");
+        core.open_photo(1).expect("back");
+        assert_eq!(core.displayed(), Some(turned));
+        // Twin: the place read before the turn no longer matches.
+        assert_ne!(core.displayed(), Some(placed));
+        assert!(core.placed(9).is_none() && core.photo_preview(9, 120).is_none(), "no photo, no place");
         let _ = std::fs::remove_dir_all(&root);
     }
 

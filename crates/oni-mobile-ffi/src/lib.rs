@@ -325,6 +325,8 @@ pub struct Core {
     /// The editor's engine and photos again, so memory handed back (`trim`) never waits on a step holding `state`.
     engine: Shared,
     negatives: Negatives,
+    /// The open roll's photos again, so a preview or a place is read while a step holds `state`.
+    paths: Mutex<Vec<String>>,
     apart: Shared,
     previews: Arc<Mutex<Previews>>,
     support: PathBuf,
@@ -380,6 +382,7 @@ impl Core {
             state: Mutex::new(state),
             engine,
             negatives,
+            paths: Mutex::default(),
             apart,
             previews: Arc::new(Mutex::new(Previews::default())),
             support,
