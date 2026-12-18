@@ -2942,7 +2942,7 @@ msgstr "Non"
 
 #: crates/oni-studio/src/app/settings.rs
 msgid "Original"
-msgstr "Original"
+msgstr "Tel quel"
 
 #: crates/oni-studio/src/app/settings.rs
 msgid "Soft"

@@ -23230,5 +23230,12 @@
     "title": "Phone: a photo's settings copied and pasted on the roll as one step",
     "status": "done",
     "detail": "`Core::copy_settings()` seals the open photo's Colour and Details tabs, as the desktop's paste carries them, its crop, turn, mirror and flat-field left out; `Core::paste_settings(settings, indices)` lays them on the photos at `indices`, else on every frame of the roll, each keeping its framing and flat-field, as one step one undo takes back whole (`EditorStore::paste_look`), and says how many photos it changed, the open photo's view redrawn."
+  },
+  {
+    "id": 6245,
+    "type": "fix",
+    "title": "French: the Balance key that lays no balance reads Tel quel",
+    "status": "done",
+    "detail": "The Balance choice Original, which leaves the frame's light as its decode holds it, read Original in French, a word that names the photo before its edits, as the compare view shows it, rather than a balance; it reads Tel quel, masculine as Neutre, Doux, Chaud and Froid beside it, on the desktop's Colour block and Settings as on the phone. The flat-field block title and its idle caption stay Flat-field: the desktop's French names it flat-field in fourteen texts, its own block's key among them, so the phone's Photo de la lumière seule waits on a call for both. No engine choice beside the Balance reads Doux: the output profile Standard, Doux, Contrasté exists only in the phone's screenshot fixtures."
   }
 ]
