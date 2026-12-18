@@ -23279,5 +23279,12 @@
     "title": "Canisters: six cans redrawn from photographs of the real cartridges",
     "status": "done",
     "detail": "Portra 400, Ektar 100, HP5 Plus, T-Max 400 (TMY-2), Velvia 50 (RVP 50) and CineStill 800T are drawn from scratch after photographs of the real 35 mm cartridge, not its box: the current label of each (Kodak Professional's black, yellow NOTES and C-41 band; T-Max's pearl label, 400TMAX logotype and black Kodak Professional band; HP5 Plus's ILFORD, green HP5 and pixel-edged PLUS block; the FUJIFILM generation of Velvia 50 with its 36, blue square, FUJICHROME panel, ISO box, CR-56 and E-6 boxes and Velvia band; the original red CineStill 800T with its perforations, EI 800/30 Tungsten 3200K, wordmark, 800T and tagline). Every mark sits where the front photo shows it. Its real text is set as paths with fontTools from the closest fonts at hand (Inter for Kodak's Avant Garde faces and its wordmark, Carlito for Myriad, FreeSans for Fuji's Helvetica, Zalando Sans Expanded for Ilford's wide PLUS and 400); the 400TMAX logotype, the PLUS block's pixels and Fuji's notched I are drawn by hand. Glyphs wrap on the cylinder, narrowing toward its edges, on the lit can of #6251 (painted caps, ribbed knob, felt trap, one key light, satin label). The DX contacts and barcode are on the cans' back and stay out of this front view. resvg only, no text element; 33 to 48 KB each. `canister-finish.py` leaves files marked `oni-detailed` as they are."
+  },
+  {
+    "id": 6253,
+    "type": "feature",
+    "title": "Phone panel: blocks say whether they are the roll's",
+    "status": "done",
+    "detail": "The phone's panel Block carries `roll`, true for the Roll tab's settings and the film's stock, so the phone leaves the roll's own settings out of its row of photo effects (owner's call, 2026-12-18: the roll's settings go elsewhere later). A block splits where that changes inside it."
   }
 ]

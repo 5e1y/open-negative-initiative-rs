@@ -197,13 +197,21 @@ pub enum Control {
     },
 }
 
-/// A block of the panel: its tab, its name and that name in capitals, cased in the app's language.
+/// A block of the panel: its tab, its name and that name in capitals, cased in the app's language; `roll` where its
+/// controls are the roll's own (the Roll tab, the film's stock) rather than the photo's.
 #[derive(uniffi::Record)]
 pub struct Block {
     pub tab: String,
     pub name: String,
     pub caps: String,
     pub controls: Vec<Control>,
+    #[uniffi(default = false)]
+    pub roll: bool,
+}
+
+/// Whether `p` belongs to the roll rather than its photo: the Roll tab's settings and the film's stock.
+fn roll_wide(p: &Param) -> bool {
+    p.tab == Tab::Roll || p.id == "film.stock"
 }
 
 /// An engine text in `language`, in the phone's own words where its catalogue keys them under `phone`, else the
@@ -313,10 +321,10 @@ impl Core {
         let mut blocks: Vec<Block> = Vec::new();
         for p in oni_params::all().iter().filter(|p| reached(p, s)) {
             let Some(c) = control(p, s) else { continue };
-            let (tab, name) = (tr(p.tab.label_on(s)).to_string(), worded(oni_i18n::current(), p.block).to_string());
+            let (tab, name, roll) = (tr(p.tab.label_on(s)).to_string(), worded(oni_i18n::current(), p.block).to_string(), roll_wide(p));
             match blocks.last_mut() {
-                Some(b) if b.name == name && b.tab == tab => b.controls.push(c),
-                _ => blocks.push(Block { tab, caps: caps(&name), name, controls: vec![c] }),
+                Some(b) if b.name == name && b.tab == tab && b.roll == roll => b.controls.push(c),
+                _ => blocks.push(Block { tab, caps: caps(&name), name, controls: vec![c], roll }),
             }
         }
         Ok(blocks)
