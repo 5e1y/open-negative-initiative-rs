@@ -6,7 +6,7 @@ use crate::{Core, Done, failed};
 use oni_settings::PipelineSettings;
 use std::path::Path;
 
-/// The open photo's quarter turns clockwise, 0 to 3, its mirror, and how many of the roll's other frames, its flat-field
+/// The open photo's quarter turns counter-clockwise, 0 to 3, its mirror, and how many of the roll's other frames, its flat-field
 /// left out, stand otherwise.
 #[derive(uniffi::Record, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Orientation {

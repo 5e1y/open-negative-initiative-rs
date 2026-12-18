@@ -67,7 +67,7 @@ struct Look {
     told: Option<Displayed>,
 }
 
-/// How a frame turns the photo: its quarter turns clockwise, 0 to 3, and whether it is flipped left to right.
+/// How a frame turns the photo: its quarter turns counter-clockwise, 0 to 3, and whether it is flipped left to right.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct Turn {
     quarters: u8,
@@ -159,7 +159,7 @@ pub struct Displayed {
     pub fitted: bool,
     pub full_width: f64,
     pub full_height: f64,
-    /// The quarter turns clockwise, 0 to 3, and the mirror the frame lays: a turn of a square photo moves no bound.
+    /// The quarter turns counter-clockwise, 0 to 3, and the mirror the frame lays: a turn of a square photo moves no bound.
     pub quarters: u8,
     pub mirrored: bool,
     /// The deepest scale a pinch reaches, its hard stop.

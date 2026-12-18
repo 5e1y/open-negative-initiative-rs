@@ -147,7 +147,7 @@ pub struct Photo {
     pub awaiting_base: bool,
     pub can_undo: bool,
     pub can_redo: bool,
-    /// Its quarter turns clockwise, 0 to 3, and whether it is flipped left to right, as its settings hold them.
+    /// Its quarter turns counter-clockwise, 0 to 3, and whether it is flipped left to right, as its settings hold them.
     pub quarter_turns: u32,
     pub mirrored: bool,
 }
@@ -674,7 +674,7 @@ impl Core {
         Ok(Extent { width, height })
     }
 
-    /// The open photo turned by `quarters` quarter turns clockwise, its frame with it.
+    /// The open photo turned by `quarters` quarter turns counter-clockwise, its frame with it.
     pub fn rotate(&self, quarters: i32) -> Done<Photo> {
         self.geometry(|g, image| g.rotate(i64::from(quarters), image))
     }

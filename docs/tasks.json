@@ -23209,5 +23209,12 @@
     "title": "Phone: a Prepare step opens on its last picture at once",
     "status": "done",
     "detail": "`prepare_picture` keeps a 384 px glimpse under its photo, film, flat-field, turn and decode's reading; `Core::prepare_glimpse(index, film)` returns it, else the strip's tile while it shows the file unconverted (`thumbnails::kept_scan`), else none, from the disk alone. The FFI's texts join the catalogue check."
+  },
+  {
+    "id": 6242,
+    "type": "feature",
+    "title": "Phone: the Flat-Field block is laid on the panel",
+    "status": "done",
+    "detail": "The owner's call: the phone's panel no longer leaves the Flat-Field block to the desktop (`panel::LEFT`), so its amount, temperature and tint are a finger's reach, idle with their reason and the Prepare step that lays a mask until one is laid."
   }
 ]

@@ -9,9 +9,8 @@ use oni_params::{Automation, Param, Prefs, Tab};
 use oni_settings::PipelineSettings;
 use std::sync::Arc;
 
-/// Blocks the phone leaves to the desktop: those drawn on a plot, the curves, hues and saturation, and the photo's
-/// own flat-field, which the roll's Prepare lays.
-const LEFT: [&str; 4] = ["More Colour Settings", "Curves", "Flat-Field", "Levels"];
+/// Blocks the phone leaves to the desktop: those drawn on a plot, the curves, hues and saturation.
+const LEFT: [&str; 3] = ["More Colour Settings", "Curves", "Levels"];
 
 #[derive(uniffi::Record)]
 pub struct Entry {
@@ -762,6 +761,15 @@ mod tests {
         // Twin: one slider moved is something a reset would change.
         assert!(!core.rested());
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_scanned_negative_lays_the_flat_field_block() {
+        let negative = PipelineSettings { mode: oni_settings::ConversionMode::Negative, ..PipelineSettings::default() };
+        let laid = |s: &PipelineSettings| oni_params::all().iter().filter(|p| reached(p, s)).any(|p| p.block == "Flat-Field");
+        assert!(laid(&negative), "its amount reached, idle until a mask is laid");
+        // Twin: the curves stay on the desktop whatever the photo.
+        assert!(!oni_params::all().iter().filter(|p| reached(p, &negative)).any(|p| p.block == "Curves"));
     }
 
     #[test]
