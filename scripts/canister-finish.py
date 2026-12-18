@@ -9,6 +9,7 @@ import xml.etree.ElementTree as ET
 SVG = 'http://www.w3.org/2000/svg'
 ET.register_namespace('', SVG)
 FINISH = 'oni-finish'
+HAND = 'oni-detailed'
 
 # Each family is told by a path every file of it holds.
 SPOOL = 'M19 3C19 2.44772 19.4477 2 20 2H28C28.5523 2 29 2.44772 29 3V7H19V3Z'
@@ -221,6 +222,9 @@ def finish(root):
 def rewrite(path, mode):
     text = open(path, encoding='utf-8').read()
     root = ET.fromstring(text)
+    # A can drawn in full detail by hand carries its own light: left as it is (#6251).
+    if any(e.get('id') == HAND for e in root.iter()):
+        return text, text, True
     strip(root)
     known = mode == 'strip' or finish(root)
     body = ET.tostring(root, encoding='unicode').replace(' />', '/>')

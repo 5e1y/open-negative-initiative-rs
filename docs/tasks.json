@@ -23272,5 +23272,12 @@
     "title": "Canisters: a photographic finish on every film stock's and paper's flat art",
     "status": "done",
     "detail": "`scripts/canister-finish.py` (Python, stdlib) lays light and texture over the 76 canisters' flat art, by shape family told from a path each holds: 67 35 mm cans (colour, black and white, slide, cine, generic), 7 paper boxes, the memory card and the scanner. One key light, 30 degrees left, shades every part: a can's label is satin print on a lit cylinder (Lambert shade with a soft terminator, a broad soft highlight, a window's kick and a faint rim on the shadow side, a light print mottle, a thin occlusion under its caps); its caps glossy painted tin with the crisp highlight at the label's angle and a rolled lit lip; its spool knob soft-gloss plastic lit the same way. A box's lid is lit card with a sheen over its print and its base in shade; the card and the scanner are moulded plastic. Shapes, layout and brand colours are untouched; the flat art's own Figma gloss (black and white gradients, inner shadows) is taken off first, so the script is idempotent, `--strip` gives the flat art back and `--check` fails on a stale file. Everything is resvg's: linear gradients, a clip path, feTurbulence, feColorMatrix, feMerge, feComposite. Files 4.9 KB to 8.4 KB on average."
+  },
+  {
+    "id": 6251,
+    "type": "feature",
+    "title": "Canisters: six cans drawn in full photographic detail",
+    "status": "done",
+    "detail": "Portra, Ektar 100, HP5, T-Max 400, Velvia 50 and CineStill 800T are drawn whole as a 35 mm cartridge seen about 10 degrees from above, still on the 48-unit square and the 11 to 37 width every can keeps: elliptical spun-tin top with its rolled lip, rings and a glint, a ribbed spool knob with its slot, crimped and rolled cap edges, the felt light trap with a sliver of film leader (orange for colour negative, grey for black and white, dark for slide). Each label keeps its flat art's bands and colours, wrapped on the cylinder (foreshortened toward the edges, its edges following the curve) and printed with the ISO number, 135-36, DX contacts, a barcode and small print, all as paths, no font and no lettering of a brand. One key light from the upper left as in #6250: satin label, crisp highlight on the tin. resvg only: linear gradients, clip path, feTurbulence, feGaussianBlur; 18 to 24 KB each. Their root group's id `oni-detailed` makes `scripts/canister-finish.py` leave them as they are in every mode."
   }
 ]
