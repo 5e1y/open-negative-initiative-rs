@@ -74,6 +74,52 @@ pub(crate) fn glyph_of(id: &str) -> Glyph {
     }
 }
 
+
+/// One pictogram per block the phone lays as a category; `None` for a block not drawn yet, which the phone draws as
+/// a set of sliders.
+#[derive(uniffi::Enum, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BlockGlyph {
+    None,
+    Film,
+    Colour,
+    Lighting,
+    Tone,
+    Proof,
+    Effects,
+    FlatField,
+    Lens,
+    Filtration,
+    HighlightDetail,
+    CameraMatrix,
+    ScanProfile,
+}
+
+/// The pictogram of the category parameter `id` is laid in: the phone asks by a control's id, never by a block's name.
+#[uniffi::export]
+pub fn block_glyph(id: String) -> BlockGlyph {
+    oni_params::get(&id).map_or(BlockGlyph::None, |p| block_glyph_of(p.block))
+}
+
+/// The registry's English block names (`oni_i18n::marked` is the identity), never shown.
+pub(crate) fn block_glyph_of(block: &str) -> BlockGlyph {
+    use BlockGlyph::*;
+    match block {
+        "Film" => Film,
+        "Colour" => Colour,
+        "Lighting" => Lighting,
+        "Tone" => Tone,
+        "ICC Profile Correction" => Proof,
+        "Effects" => Effects,
+        "Flat-Field" => FlatField,
+        "Lens Corrections" => Lens,
+        "Filtration" => Filtration,
+        "Highlight Detail" => HighlightDetail,
+        "Camera Matrix" => CameraMatrix,
+        "Scan Profile" => ScanProfile,
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -101,5 +147,24 @@ mod tests {
         assert_eq!(glyph("film.stock".into()), Glyph::Canister);
         // Twin: the stock is not drawn as any other kind.
         assert_ne!(glyph("film.stock".into()), Glyph::Grain);
+    }
+    #[test]
+    fn every_block_the_phone_lays_has_a_block_glyph() {
+        let laid = oni_params::all().iter().filter(|p| {
+            matches!(p.tab, Tab::Roll | Tab::Colour) && !crate::panel::LEFT.contains(&p.block) && !matches!(p.control, Control::Drawn(_))
+        });
+        let missing: Vec<_> = laid.filter(|p| block_glyph_of(p.block) == BlockGlyph::None).map(|p| p.block).collect();
+        assert!(missing.is_empty(), "no block glyph for {missing:?}");
+        // Twin: an unknown block draws none.
+        assert_eq!(block_glyph_of("No Such Block"), BlockGlyph::None);
+    }
+
+    #[test]
+    fn a_parameter_answers_its_block_and_an_unknown_id_none() {
+        assert_eq!(block_glyph("colour.temperature".into()), BlockGlyph::Colour);
+        assert_eq!(block_glyph("flat.temperature".into()), BlockGlyph::FlatField);
+        // Twin: one effect glyph in two blocks, two categories.
+        assert_ne!(block_glyph("colour.temperature".into()), block_glyph("flat.temperature".into()));
+        assert_eq!(block_glyph("no.such-parameter".into()), BlockGlyph::None);
     }
 }

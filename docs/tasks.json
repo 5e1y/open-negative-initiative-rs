@@ -23258,5 +23258,12 @@
     "title": "Phone: a film stock's canister drawn by the engine, as the desktop draws it",
     "status": "done",
     "detail": "`oni_settings::stocks::canister_svg(stock, film)` resolves a canister for both apps: a key the catalogue knows draws its own, its line's, else its type's generic; a key no file defines, or none, draws the generic of `film`, else the colour negative's. The desktop's `art()` reads it, a stock the catalogue lacks still drawing no canister there. The phone's `canister(stock, film, side)` draws it with resvg, the desktop's renderer (no text, fonts or raster images), on a square of `side` pixels clamped to 16..=512, the 48-unit artwork scaled to it: premultiplied RGBA as Android's ARGB_8888 reads it, which `Picture` now documents. Tests: every shipped stock and both generics draw ink at 144 px, the ink centred within a pixel, a line's stocks one can, an unknown stock its film's generic, neither stock nor film the colour negative's, each with its twin. `examples/canisters.rs` writes the phone's screenshot fixtures, nine 256 px straight-RGBA PNGs."
+  },
+  {
+    "id": 6249,
+    "type": "feature",
+    "title": "Phone: each category's glyph named by the engine",
+    "status": "done",
+    "detail": "`block_glyph(id)` (`crates/oni-mobile-ffi/src/glyph.rs`) gives the pictogram of the category a parameter is laid in as a `BlockGlyph`, one of 12 kinds (Film, Colour, Lighting, Tone, Proof, Effects, FlatField, Lens, Filtration, HighlightDetail, CameraMatrix, ScanProfile) or `None`, so the phone asks by a control's id and no block name crosses the FFI. Tests: every block the phone lays has a block glyph, an unknown block none; `colour.temperature` answers Colour and `flat.temperature` FlatField, an unknown id None."
   }
 ]
