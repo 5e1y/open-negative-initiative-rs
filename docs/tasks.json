@@ -23328,5 +23328,12 @@
     "title": "The phone carries a double tap's zoom and an edit's new frame: the engine names the view a tap leads to and counts its frames",
     "status": "done",
     "detail": "`Core::toggled` gives the view a double tap at a point leads to (100 % about the point from fit, else fit), as `set_view` takes it, without moving the one shown, so the phone springs the view there frame by frame instead of jumping. Each frame asked of the screen is numbered (`Core::asked_frame`) and the last one laid or refused is kept (`Core::painted_frame`), so the phone holds the photo as it was over a paste, a reset or a roll turned until that edit's frame is in, then dissolves it."
+  },
+  {
+    "id": 6260,
+    "type": "feature",
+    "title": "Forty-eight more canisters drawn whole on the lit body",
+    "status": "done",
+    "detail": "The flat cans of AgfaPhoto, CineStill 50D and 400D, Foma, Fujifilm, Harman, Ilford, Kodak (Tri-X, ColorPlus, Vision3), Lomography, Lucky and Mira are drawn whole on the detailed cans' body, their labels after photographs of the cartridge where one was found, the box's livery otherwise, text set as paths wrapped on the cylinder; each is marked `oni-detailed`."
   }
 ]
