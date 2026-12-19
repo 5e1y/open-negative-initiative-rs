@@ -1,0 +1,11 @@
+{
+ "oni": "film",
+ "format": 1,
+ "key": "agfa-vista400",
+ "name": "Agfa Vista 400",
+ "brand": "Agfa",
+ "type": "colour-negative",
+ "iso": 400,
+ "canister": "agfa-vista400.svg",
+ "dyes": "generic-c41"
+}

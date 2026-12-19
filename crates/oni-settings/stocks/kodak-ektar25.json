@@ -1,0 +1,11 @@
+{
+ "oni": "film",
+ "format": 1,
+ "key": "kodak-ektar25",
+ "name": "Kodak Ektar 25",
+ "brand": "Kodak",
+ "type": "colour-negative",
+ "iso": 25,
+ "canister": "kodak-ektar25.svg",
+ "dyes": "generic-c41"
+}

@@ -1,0 +1,10 @@
+{
+ "oni": "film",
+ "format": 1,
+ "key": "kodak-kodachrome200",
+ "name": "Kodak Kodachrome 200",
+ "brand": "Kodak",
+ "type": "colour-slide",
+ "iso": 200,
+ "canister": "kodak-kodachrome200.svg"
+}

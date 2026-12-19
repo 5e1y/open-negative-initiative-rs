@@ -1,0 +1,11 @@
+{
+ "oni": "film",
+ "format": 1,
+ "key": "lomography-color-negative-800",
+ "name": "Lomography Color Negative 800",
+ "brand": "Lomography",
+ "type": "colour-negative",
+ "iso": 800,
+ "canister": "lomography-color-negative-800.svg",
+ "dyes": "generic-c41"
+}

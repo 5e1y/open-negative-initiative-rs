@@ -1,0 +1,11 @@
+{
+ "oni": "film",
+ "format": 1,
+ "key": "fujifilm-eterna250d",
+ "name": "Fujifilm Eterna 250D",
+ "brand": "Fujifilm",
+ "type": "cine-negative",
+ "iso": 250,
+ "canister": "fujifilm-eterna250d.svg",
+ "dyes": "generic-c41"
+}

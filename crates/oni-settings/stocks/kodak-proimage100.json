@@ -1,0 +1,11 @@
+{
+ "oni": "film",
+ "format": 1,
+ "key": "kodak-proimage100",
+ "name": "Kodak ProImage 100",
+ "brand": "Kodak",
+ "type": "colour-negative",
+ "iso": 100,
+ "canister": "kodak-proimage100.svg",
+ "dyes": "generic-c41"
+}

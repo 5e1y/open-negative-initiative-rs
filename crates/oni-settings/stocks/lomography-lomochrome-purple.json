@@ -1,0 +1,10 @@
+{
+ "oni": "film",
+ "format": 1,
+ "key": "lomography-lomochrome-purple",
+ "name": "Lomography LomoChrome Purple",
+ "brand": "Lomography",
+ "type": "colour-negative",
+ "canister": "lomography-lomochrome-purple.svg",
+ "dyes": "generic-c41"
+}

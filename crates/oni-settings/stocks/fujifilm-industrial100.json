@@ -1,0 +1,11 @@
+{
+ "oni": "film",
+ "format": 1,
+ "key": "fujifilm-industrial100",
+ "name": "Fujifilm Industrial 100",
+ "brand": "Fujifilm",
+ "type": "colour-negative",
+ "iso": 100,
+ "canister": "fujifilm-industrial100.svg",
+ "dyes": "generic-c41"
+}

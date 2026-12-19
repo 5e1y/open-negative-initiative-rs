@@ -1,0 +1,11 @@
+{
+ "oni": "film",
+ "format": 1,
+ "key": "fujifilm-press800",
+ "name": "Fujifilm Press 800",
+ "brand": "Fujifilm",
+ "type": "colour-negative",
+ "iso": 800,
+ "canister": "fujifilm-press800.svg",
+ "dyes": "generic-c41"
+}

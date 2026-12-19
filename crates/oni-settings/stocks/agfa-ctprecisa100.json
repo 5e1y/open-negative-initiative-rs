@@ -1,0 +1,10 @@
+{
+ "oni": "film",
+ "format": 1,
+ "key": "agfa-ctprecisa100",
+ "name": "Agfa CT Precisa 100",
+ "brand": "Agfa",
+ "type": "colour-slide",
+ "iso": 100,
+ "canister": "agfa-ctprecisa100.svg"
+}

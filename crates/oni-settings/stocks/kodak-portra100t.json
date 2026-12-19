@@ -1,0 +1,11 @@
+{
+ "oni": "film",
+ "format": 1,
+ "key": "kodak-portra100t",
+ "name": "Kodak Portra 100T",
+ "brand": "Kodak",
+ "type": "colour-negative",
+ "iso": 100,
+ "canister": "kodak-portra100t.svg",
+ "dyes": "generic-c41"
+}

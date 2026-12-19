@@ -104,7 +104,7 @@ mod tests {
         ids.sort();
         ids.dedup();
         assert_eq!(ids.len(), stocks().len());
-        assert_eq!(stocks().len(), 106, "every stock of the shipped files, Portra 800's pushes and the neutral and digital films included");
+        assert_eq!(stocks().len(), 167, "every stock of the shipped files, Portra 800's pushes and the neutral and digital films included");
         assert_eq!(film_stock(Some("fujifilm-fujicolor")).map(|k| k.brand), Some("Fujifilm"));
         assert_eq!(film_stock(Some("fujifilm-fujicolour")), None);
     }
@@ -124,6 +124,9 @@ mod tests {
         assert_eq!(read(r#"{"stock":"kodak-portra900-datasheet"}"#).as_deref(), Some("kodak-portra900-datasheet"));
     }
 
+    /// The stocks sold to be shot at a range of speeds, none stated.
+    const VARIABLE: [&str; 5] = ["agfaphoto-apx", "lomography-lomo-turquoise", "lomography-lomochrome-metropolis", "lomography-lomochrome-purple", "lomography-redscale-xr"];
+
     /// A stock draws its own canister, its line's, or its type's generic stock's; a generic stock and the canister
     /// standing in for it share its type; a precise stock states its speed.
     #[test]
@@ -140,7 +143,7 @@ mod tests {
                 None => assert!(film_stock(Some(kind.kind.generic())).and_then(|g| g.canister).is_some(), "{}", kind.id),
             }
             if !kind.line && !kind.generic {
-                assert!(kind.iso.is_some() || ["agfaphoto-apx", "lomography-lomo-turquoise"].contains(&kind.id), "{} states its speed", kind.id);
+                assert!(kind.iso.is_some() || VARIABLE.contains(&kind.id), "{} states its speed", kind.id);
             }
         }
         for t in [FilmType::ColourNegative, FilmType::ColourSlide, FilmType::BlackAndWhite] {

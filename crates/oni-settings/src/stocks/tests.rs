@@ -51,7 +51,7 @@ fn every_shipped_file_reads_and_round_trips() {
         assert_eq!(format!("{}.json", file.key()), name, "a file is named by its key");
         count += 1;
     }
-    assert_eq!(count, 118, "104 film stocks and 14 papers");
+    assert_eq!(count, 179, "165 film stocks and 14 papers");
     // Twin: a field dropped on the way is seen.
     let file = file::read(shipped_json().next().unwrap().1).unwrap();
     let mut lost = value(to_json(&file).as_bytes());
@@ -85,11 +85,11 @@ fn a_broken_file_is_refused_with_why() {
 #[test]
 fn the_shipped_catalogue_holds_every_stock_and_its_defaults() {
     let (files, canisters) = shipped();
-    assert_eq!((files.len(), canisters.len()), (118, 76), "every shipped file reads");
+    assert_eq!((files.len(), canisters.len()), (179, 137), "every shipped file reads");
     let (_, refused) = Catalogue::build(files, canisters);
     assert!(refused.is_empty(), "every shipped file is taken: {refused:?}");
     let c = current();
-    assert_eq!((c.films().len(), c.virtuals().len(), c.dye_sets().len(), c.papers().len()), (106, 77, 47, 14));
+    assert_eq!((c.films().len(), c.virtuals().len(), c.dye_sets().len(), c.papers().len()), (167, 77, 47, 14));
     assert!([crate::migrate::sixteen::PRO, crate::migrate::sixteen::SCANNER_ONI, crate::migrate::sixteen::SCANNER_FRONTIER].iter().all(|p| p.is_known()), "the 1.6 papers ship");
     assert!(VirtualStock::default().is_known() && PaperStock::of("kodak-endura-premier").is_known());
     assert!(matches!(DyeSet::default().entry().source, crate::stocks::DyeSource::Mean(_)) && c.dye_set(DyeSet::default()).is_some());
@@ -121,7 +121,7 @@ fn a_persons_file_adds_or_stands_in_and_a_clashing_one_is_refused() {
     });
     let (c, refused) = with_own(vec![own("kodak-gold200-mine.json", &added).unwrap()]);
     assert!(refused.is_empty(), "{refused:?}");
-    assert_eq!(c.films().len(), 107);
+    assert_eq!(c.films().len(), 168);
     let mine = c.virtual_film(VirtualStock::of("kodak-gold-200-mine")).expect("its film is listed");
     assert_eq!((mine.name, mine.dyes), ("Kodak Gold 200 (Mine)", DyeSet::of("kodak-gold-200")));
     let place = |c: &Catalogue, id: &str| c.films().iter().position(|k| k.id == id).unwrap();
@@ -129,7 +129,7 @@ fn a_persons_file_adds_or_stands_in_and_a_clashing_one_is_refused() {
 
     let renamed = edited("kodak-gold200.json", |v| v["name"] = "Kodak Gold 200 (Edited)".into());
     let (c, refused) = with_own(vec![own("kodak-gold200.json", &renamed).unwrap()]);
-    assert!(refused.is_empty() && c.films().len() == 106, "{refused:?}");
+    assert!(refused.is_empty() && c.films().len() == 167, "{refused:?}");
     assert_eq!(c.film("kodak-gold200").map(|k| k.display_name), Some("Kodak Gold 200 (Edited)"));
 
     let dropped = edited("kodak-gold200.json", |v| drop(v.as_object_mut().unwrap().remove("film")));
@@ -147,7 +147,7 @@ fn a_persons_file_adds_or_stands_in_and_a_clashing_one_is_refused() {
     assert!(why("dangling.json").contains("kodak-gold-900"), "{refused:?}");
     // Twin: the shipped Gold 200 stays in use, whole.
     assert_eq!(c.film("kodak-gold200").map(|k| k.display_name), Some("Kodak Gold 200"));
-    assert!(c.virtual_film(VirtualStock::of("kodak-gold-200")).is_some() && c.films().len() == 106);
+    assert!(c.virtual_film(VirtualStock::of("kodak-gold-200")).is_some() && c.films().len() == 167);
 }
 
 #[test]

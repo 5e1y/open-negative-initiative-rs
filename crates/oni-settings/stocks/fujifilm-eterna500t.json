@@ -1,0 +1,11 @@
+{
+ "oni": "film",
+ "format": 1,
+ "key": "fujifilm-eterna500t",
+ "name": "Fujifilm Eterna 500T",
+ "brand": "Fujifilm",
+ "type": "cine-negative",
+ "iso": 500,
+ "canister": "fujifilm-eterna500t.svg",
+ "dyes": "generic-c41"
+}

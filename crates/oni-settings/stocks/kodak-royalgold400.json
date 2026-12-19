@@ -1,0 +1,11 @@
+{
+ "oni": "film",
+ "format": 1,
+ "key": "kodak-royalgold400",
+ "name": "Kodak Royal Gold 400",
+ "brand": "Kodak",
+ "type": "colour-negative",
+ "iso": 400,
+ "canister": "kodak-royalgold400.svg",
+ "dyes": "generic-c41"
+}

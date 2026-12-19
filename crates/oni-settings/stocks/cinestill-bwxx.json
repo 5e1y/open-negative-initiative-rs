@@ -1,0 +1,10 @@
+{
+ "oni": "film",
+ "format": 1,
+ "key": "cinestill-bwxx",
+ "name": "CineStill BwXX",
+ "brand": "CineStill",
+ "type": "black-and-white",
+ "iso": 250,
+ "canister": "cinestill-bwxx.svg"
+}

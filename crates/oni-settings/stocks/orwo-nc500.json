@@ -1,0 +1,11 @@
+{
+ "oni": "film",
+ "format": 1,
+ "key": "orwo-nc500",
+ "name": "ORWO NC500",
+ "brand": "ORWO",
+ "type": "colour-negative",
+ "iso": 500,
+ "canister": "orwo-nc500.svg",
+ "dyes": "generic-c41"
+}

@@ -1,0 +1,11 @@
+{
+ "oni": "film",
+ "format": 1,
+ "key": "kodak-gold400",
+ "name": "Kodak Gold 400",
+ "brand": "Kodak",
+ "type": "colour-negative",
+ "iso": 400,
+ "canister": "kodak-gold400.svg",
+ "dyes": "generic-c41"
+}

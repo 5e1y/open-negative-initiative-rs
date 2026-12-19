@@ -1,0 +1,11 @@
+{
+ "oni": "film",
+ "format": 1,
+ "key": "agfa-ultra50",
+ "name": "Agfa Ultra 50",
+ "brand": "Agfa",
+ "type": "colour-negative",
+ "iso": 50,
+ "canister": "agfa-ultra50.svg",
+ "dyes": "generic-c41"
+}

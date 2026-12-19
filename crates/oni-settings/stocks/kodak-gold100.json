@@ -1,0 +1,11 @@
+{
+ "oni": "film",
+ "format": 1,
+ "key": "kodak-gold100",
+ "name": "Kodak Gold 100",
+ "brand": "Kodak",
+ "type": "colour-negative",
+ "iso": 100,
+ "canister": "kodak-gold100.svg",
+ "dyes": "generic-c41"
+}
