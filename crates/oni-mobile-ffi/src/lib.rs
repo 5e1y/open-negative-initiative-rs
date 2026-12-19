@@ -5,12 +5,14 @@ uniffi::setup_scaffolding!();
 
 mod asked;
 mod canister;
+mod export;
 mod exports;
 mod glyph;
 mod hand;
 mod orient;
 mod panel;
 mod paste;
+mod prepare;
 mod roll;
 mod screen;
 mod weight;
@@ -18,7 +20,9 @@ mod weight;
 pub use canister::canister;
 pub use exports::{ExportRecord, FrameMark, Mark};
 pub use panel::{Block, Control, Entry, Key};
-pub use roll::{BaseProbe, Brand, ExportFailure, Exported, Extent, Film, Photo, PrepareFailure, PrepareFault, Roll, Stock, Window};
+pub use export::{ExportFailure, Exported};
+pub use prepare::{PrepareFailure, PrepareFault};
+pub use roll::{BaseProbe, Brand, Extent, Film, Photo, Roll, Stock, Window};
 pub use hand::{Detent, Felt};
 pub use orient::Orientation;
 pub use paste::CopiedSettings;
@@ -32,7 +36,7 @@ use oni_settings::PipelineSettings;
 use oni_settings::frame::FlatField;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 /// What a call refused, in words the screen shows.
 #[derive(Debug, uniffi::Error)]
@@ -160,6 +164,8 @@ pub(crate) struct Counter {
     running: AtomicBool,
     /// An export runs, whose frames this counter counts.
     exporting: AtomicBool,
+    /// A Prepare runs, measuring the roll without holding the state.
+    preparing: AtomicBool,
     /// The step's first frame is being read.
     begun: AtomicBool,
     stop: AtomicBool,
@@ -281,7 +287,7 @@ pub(crate) struct State {
 
 impl State {
     pub fn path(&self) -> Done<String> {
-        self.open.and_then(|i| self.photos.get(i).cloned()).ok_or_else(|| failed("No photo is open."))
+        self.open.and_then(|i| self.photos.get(i).cloned()).ok_or_else(|| failed(oni_i18n::tr("No photo is open.")))
     }
 
     pub fn settings(&self) -> &PipelineSettings {
@@ -298,7 +304,10 @@ impl State {
 /// The photos decoded and laid on the GPU, the last used first, which the editor and the screen share: walking back to
 /// a photo left decodes nothing, and no photo is decoded twice.
 #[derive(Clone, Default)]
-pub(crate) struct Negatives(Arc<Mutex<Vec<(String, Reading, Arc<Negative>)>>>);
+pub(crate) struct Negatives(Arc<Mutex<Vec<(String, Reading, Decoding)>>>);
+
+/// A photo's decode, made once by its first caller: the others asking for it wait on it, never on the list.
+type Decoding = Arc<OnceLock<Result<Arc<Negative>, String>>>;
 
 /// About 50 MB each at the editor's size.
 const KEPT: usize = 3;
@@ -306,18 +315,30 @@ const KEPT: usize = 3;
 impl Negatives {
     /// `path` as `reading` reads it, decoded once; a caller asking while another decodes it waits for that decode.
     pub fn of(&self, engine: &Shared, path: &str, reading: Reading) -> Result<Arc<Negative>, String> {
-        let mut open = self.0.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(i) = open.iter().position(|(p, r, _)| p == path && *r == reading) {
-            let kept = open.remove(i);
-            let negative = kept.2.clone();
+        // The list is held only to find or lay the photo's slot, so a clear or another photo never waits on a decode.
+        let slot = {
+            let mut open = self.0.lock().unwrap_or_else(|e| e.into_inner());
+            let at = open.iter().position(|(p, r, _)| p == path && *r == reading);
+            let kept = match at {
+                Some(i) => open.remove(i),
+                None => (path.to_string(), reading.clone(), Decoding::default()),
+            };
+            let slot = kept.2.clone();
             open.insert(0, kept);
-            return Ok(negative);
+            open.truncate(KEPT);
+            slot
+        };
+        let made = slot
+            .get_or_init(|| {
+                let decoded = render::decode(Path::new(path), reading.clone()).map_err(|e| e.to_string())?;
+                engine.prepare(decoded).map(Arc::new).map_err(|e| e.to_string())
+            })
+            .clone();
+        // A refused decode is not kept: the next ask reads the file again.
+        if made.is_err() {
+            self.0.lock().unwrap_or_else(|e| e.into_inner()).retain(|(.., s)| !Arc::ptr_eq(s, &slot));
         }
-        let decoded = render::decode(Path::new(path), reading.clone())?;
-        let negative = Arc::new(engine.prepare(decoded)?);
-        open.insert(0, (path.to_string(), reading, negative.clone()));
-        open.truncate(KEPT);
-        Ok(negative)
+        made
     }
 
     pub fn clear(&self) {
@@ -342,7 +363,7 @@ pub struct Core {
     /// The open photo's whole decode laid on `apart` while its export is chosen.
     laid: Arc<Mutex<Option<Laid>>>,
     /// Why the last Prepare wrote no roll.
-    prepare_failure: Mutex<Option<roll::PrepareFailure>>,
+    prepare_failure: Mutex<Option<prepare::PrepareFailure>>,
 }
 
 /// A photo's whole decode on the GPU, as `reading` reads it.
@@ -528,4 +549,11 @@ mod tests {
         // Twin: the block's mean written as a plain byte, off the curve, is another code.
         assert_ne!(shown.rgba[1], (0.2158f32 * 255.0).round() as u8);
     }
+}
+
+/// A check that cannot run here says so; where `ONI_REQUIRE_GPU` is set, on a machine that has one, it fails instead.
+#[cfg(test)]
+pub(crate) fn skipped(what: &str) {
+    assert!(std::env::var_os("ONI_REQUIRE_GPU").is_none(), "{what}");
+    println!("{what}");
 }

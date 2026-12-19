@@ -9,6 +9,7 @@ use oni_engine::latest::{Latest, Taken};
 use oni_engine::render::{self, Device, Reading, Shared};
 use oni_engine::viewport::{self, Viewport};
 use oni_graph::Source;
+use oni_i18n::tr;
 use oni_settings::PipelineSettings;
 use std::ffi::c_void;
 use std::path::Path;
@@ -1196,7 +1197,7 @@ pub extern "system" fn Java_fr_courtillon_onimobile_roll_Native_window(env: *mut
 impl Core {
     /// Draws from now on `window`, a reference from `Native.window` the screen keeps, `width` by `height` pixels.
     pub fn attach(&self, window: u64, width: u32, height: u32) -> Done<()> {
-        let window = Window(NonNull::new(window as *mut c_void).ok_or_else(|| failed("No window."))?);
+        let window = Window(NonNull::new(window as *mut c_void).ok_or_else(|| failed(tr("No window.")))?);
         let s = &self.screens;
         // A window takes one swapchain at a time (ERROR_NATIVE_WINDOW_IN_USE_KHR): the one it holds goes first, the lock
         // kept so no frame is laid between. A frame that panicked holding it left a canvas this one replaces whole.
@@ -1209,7 +1210,7 @@ impl Core {
         let surface =
             unsafe { s.instance.create_surface_unsafe(wgpu::SurfaceTargetUnsafe::RawHandle { raw_display_handle: Some(display), raw_window_handle: handle }) }
                 .map_err(|e| failed(e.to_string()))?;
-        let mut config = surface.get_default_config(&s.adapter, width.max(1), height.max(1)).ok_or_else(|| failed("The screen cannot be drawn on."))?;
+        let mut config = surface.get_default_config(&s.adapter, width.max(1), height.max(1)).ok_or_else(|| failed(tr("The screen cannot be drawn on.")))?;
         let caps = surface.get_capabilities(&s.adapter);
         // Eight bits a channel, the screen's own: a phone's compositor may show a float or 10-bit swapchain black.
         use wgpu::TextureFormat as F;
@@ -1408,7 +1409,7 @@ impl Core {
     pub fn loupe(&self, x: f64, y: f64, magnify: f64, side: u32) -> Done<Picture> {
         let (look, side) = (self.screens.look(), side.max(1));
         if look.stage.size.0 < 1.0 || look.stage.size.1 < 1.0 {
-            return Err(failed("The photo is not on the screen."));
+            return Err(failed(tr("The photo is not on the screen.")));
         }
         let mut st = self.lock();
         let (path, settings) = (st.path()?, st.settings().clone());
@@ -1423,7 +1424,7 @@ impl Core {
         let (source, placed) = st.engine.lock()?.magnified(&negative, &settings, &view)?;
         drop(st);
         let e = source.extent();
-        let picture = source.view().ok_or_else(|| failed("A loupe's region is one texture."))?;
+        let picture = source.view().ok_or_else(|| failed(tr("A loupe's region is one texture.")))?;
         let s = &self.screens;
         let target = display::Gpu::target(&s.device, e.w, e.h);
         {
@@ -1431,7 +1432,7 @@ impl Core {
             let kernel = kernel.get_or_insert_with(|| display::Gpu::new(&s.device));
             kernel.run(&s.device, &s.queue, picture, &Params::new(Screen::Srgb, e.w, e.h, 0), &target);
         }
-        let region = display::read_back(&s.device, &s.queue, &target, e.w, e.h).ok_or_else(|| failed("The loupe could not be read back."))?;
+        let region = display::read_back(&s.device, &s.queue, &target, e.w, e.h).ok_or_else(|| failed(tr("The loupe could not be read back.")))?;
         let laid = placed.map_or((0.0, 0.0, size, size), |p| (p.x, p.y, p.width, p.height));
         let side = side as usize;
         Ok(Picture::of((laid_on_ground(&region, (e.w as usize, e.h as usize), laid, side), side, side)))
@@ -1926,7 +1927,7 @@ mod tests {
 
     #[test]
     fn the_watcher_is_told_where_the_photo_lies_on_each_band_change() {
-        let Some((root, core)) = crate::roll::tests::roll("bands", 1, None) else { return println!("SKIPPED the bands: no device") };
+        let Some((root, core)) = crate::roll::tests::roll("bands", 1, None) else { return crate::skipped("SKIPPED the bands: no device") };
         struct Told(Arc<Mutex<Vec<Displayed>>>);
         impl Watcher for Told {
             fn landed(&self, _: u32) {}
@@ -2073,7 +2074,7 @@ mod tests {
 
     #[test]
     fn a_photo_opened_is_displayed_at_once_where_its_frame_lays_it() {
-        let Some((root, core)) = crate::roll::tests::prepared("seeded") else { return println!("SKIPPED the seed: no device") };
+        let Some((root, core)) = crate::roll::tests::prepared("seeded") else { return crate::skipped("SKIPPED the seed: no device") };
         core.stage(1080, 2000);
         assert_eq!(core.displayed(), None, "no photo open");
         core.open_photo(1).expect("a prepared photo");
@@ -2091,7 +2092,7 @@ mod tests {
     /// Compare's reference crossfades over the photo on the screen's codes: a quarter of white over black is code 64.
     #[test]
     fn the_reference_crossfades_over_the_photo_by_its_share() {
-        let Ok(gpu) = oni_graph::gpu() else { return println!("SKIPPED the crossfade: no device") };
+        let Ok(gpu) = oni_graph::gpu() else { return crate::skipped("SKIPPED the crossfade: no device") };
         let (device, queue) = (&gpu.device, &gpu.queue);
         // A picture of one grey, cleared as a pass's target: the encoded targets take no copy.
         let filled = |grey: f64| {
@@ -2189,7 +2190,7 @@ mod tests {
     /// Left of the seam the reference by Compare's share, right of it less the return, the seam white between dark edges.
     #[test]
     fn a_split_shows_the_reference_left_of_its_seam() {
-        let Ok(gpu) = oni_graph::gpu() else { return println!("SKIPPED the split: no device") };
+        let Ok(gpu) = oni_graph::gpu() else { return crate::skipped("SKIPPED the split: no device") };
         let (device, queue) = (&gpu.device, &gpu.queue);
         let filled = |grey: f64| {
             let t = display::Gpu::target(device, 8, 1);
@@ -2245,7 +2246,7 @@ mod tests {
     /// A loupe's centre is the screen's render at that point; past the photo's edge it shows the ground.
     #[test]
     fn a_loupe_shows_the_render_at_its_point_and_the_ground_past_the_photo() {
-        let Some((root, core)) = crate::roll::tests::roll("loupe", 1, None) else { return println!("SKIPPED the loupe: no device") };
+        let Some((root, core)) = crate::roll::tests::roll("loupe", 1, None) else { return crate::skipped("SKIPPED the loupe: no device") };
         crate::roll::tests::opened(&core, &root);
         core.screens.view(|look| look.stage_on((640.0, 480.0), Bands { bottom: 0.0, ..Bands::default() }));
         let main = core.render(64, false).expect("a render");
@@ -2266,7 +2267,7 @@ mod tests {
 
     #[test]
     fn the_blit_is_valid_on_every_format_a_surface_offers() {
-        let Ok(gpu) = oni_graph::gpu() else { return println!("SKIPPED the blit: no device") };
+        let Ok(gpu) = oni_graph::gpu() else { return crate::skipped("SKIPPED the blit: no device") };
         use wgpu::TextureFormat as F;
         for f in [F::Rgba8Unorm, F::Bgra8Unorm, F::Rgba8UnormSrgb, F::Bgra8UnormSrgb] {
             assert_eq!(refused(&gpu.device, || drop(Blit::new(&gpu.device, f))), None, "{f:?}");

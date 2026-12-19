@@ -6063,6 +6063,30 @@ msgstr "Publica las tarjetas en tu historia y etiqueta a {} con {}. Un clic en u
 msgid "Save card {number}"
 msgstr "Guardar la tarjeta {number}"
 
+#: crates/oni-mobile-ffi/src/lib.rs crates/oni-mobile-ffi/src/roll.rs
+msgid "No photo is open."
+msgstr "No hay ninguna foto abierta."
+
+#: crates/oni-mobile-ffi/src/panel.rs
+msgid "Not a slider."
+msgstr "No es un control deslizante."
+
+#: crates/oni-mobile-ffi/src/panel.rs
+msgid "The slider is out of reach."
+msgstr "El control deslizante no está disponible."
+
+#: crates/oni-mobile-ffi/src/panel.rs
+msgid "This control has no rest."
+msgstr "Este ajuste no tiene valor de reposo."
+
+#: crates/oni-mobile-ffi/src/panel.rs
+msgid "Not a choice."
+msgstr "No es una opción."
+
+#: crates/oni-mobile-ffi/src/panel.rs
+msgid "Not a switch."
+msgstr "No es un interruptor."
+
 #: crates/oni-mobile-ffi/src/panel.rs
 msgctxt "phone"
 msgid "Flat-Field"
@@ -6074,6 +6098,18 @@ msgid "Available with a flat-field"
 msgstr "Disponible con una foto de la luz sola"
 
 #: crates/oni-mobile-ffi/src/roll.rs
+msgid "The reader is not ready."
+msgstr "La lectura no está lista."
+
+#: crates/oni-mobile-ffi/src/roll.rs
+msgid "This photo has no roll to pick a base for."
+msgstr "Esta foto no tiene rollo cuyo soporte elegir."
+
+#: crates/oni-mobile-ffi/src/roll.rs
+msgid "No such photo."
+msgstr "Esa foto no existe."
+
+#: crates/oni-mobile-ffi/src/roll.rs
 msgid "The photo cannot be read."
 msgstr "La foto no se puede leer."
 
@@ -6082,20 +6118,32 @@ msgid "An export is running."
 msgstr "Hay una exportación en curso."
 
 #: crates/oni-mobile-ffi/src/roll.rs
-msgid "Another photo was asked."
-msgstr "Se pidió otra foto."
+msgid "Prepare the Roll is already running."
+msgstr "Preparar el rollo ya está en curso."
 
 #: crates/oni-mobile-ffi/src/roll.rs
-msgid "The roll changed while this photo opened."
-msgstr "El carrete cambió mientras se abría esta foto."
+msgid "No roll is open."
+msgstr "No hay ningún rollo abierto."
 
 #: crates/oni-mobile-ffi/src/roll.rs
 msgid "Prepare the Roll was stopped."
 msgstr "Preparar el rollo se ha detenido."
 
 #: crates/oni-mobile-ffi/src/roll.rs
+msgid "Another roll was opened while this one was prepared."
+msgstr "Se abrió otro rollo mientras se preparaba este."
+
+#: crates/oni-mobile-ffi/src/roll.rs
 msgid "The roll could not be written."
 msgstr "No se pudo escribir el rollo."
+
+#: crates/oni-mobile-ffi/src/roll.rs
+msgid "Another photo was asked."
+msgstr "Se pidió otra foto."
+
+#: crates/oni-mobile-ffi/src/roll.rs
+msgid "The roll changed while this photo opened."
+msgstr "El carrete cambió mientras se abría esta foto."
 
 #: crates/oni-mobile-ffi/src/roll.rs
 msgid "This photo is no longer in the roll."
@@ -6108,3 +6156,27 @@ msgstr "La foto de la luz sola no se mide con su rollo."
 #: crates/oni-mobile-ffi/src/roll.rs
 msgid "No photo of this roll is prepared yet: prepare the roll first."
 msgstr "Ninguna foto de este rollo está preparada todavía: prepara primero el rollo."
+
+#: crates/oni-mobile-ffi/src/screen.rs
+msgid "No window."
+msgstr "No hay ventana."
+
+#: crates/oni-mobile-ffi/src/screen.rs
+msgid "The screen cannot be drawn on."
+msgstr "No se puede dibujar en la pantalla."
+
+#: crates/oni-mobile-ffi/src/screen.rs
+msgid "The photo is not on the screen."
+msgstr "La foto no está en la pantalla."
+
+#: crates/oni-mobile-ffi/src/screen.rs
+msgid "A loupe's region is one texture."
+msgstr "La región de una lupa es una sola textura."
+
+#: crates/oni-mobile-ffi/src/screen.rs
+msgid "The loupe could not be read back."
+msgstr "No se pudo leer la lupa."
+
+#: crates/oni-mobile-ffi/src/weight.rs
+msgid "No photo to weigh."
+msgstr "No hay ninguna foto que pesar."

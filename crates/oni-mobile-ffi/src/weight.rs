@@ -1,7 +1,8 @@
 //! What an export of the roll will weigh, and a JPEG copy of a TIFF it wrote: the desktop's estimate on the phone's
 //! export settings, and its JPEG writer on the TIFF's own pixels, so neither renders a photo again.
 
-use crate::roll::{export_settings, kept};
+use crate::export::export_settings;
+use crate::roll::kept;
 use crate::{Core, Done, failed};
 use oni_i18n::tr;
 use std::path::{Path, PathBuf};
@@ -27,7 +28,7 @@ impl Core {
                 .map(|p| (p.clone(), if open.as_ref() == Some(p) { st.settings().clone() } else { kept(p) }))
                 .collect();
             // The open photo, whose decode the screen holds, else the first photo weighed.
-            let sample = open.map(|p| (p, st.settings().clone())).or_else(|| photos.first().cloned()).ok_or_else(|| failed("No photo to weigh."))?;
+            let sample = open.map(|p| (p, st.settings().clone())).or_else(|| photos.first().cloned()).ok_or_else(|| failed(tr("No photo to weigh.")))?;
             (sample, photos, st.engine.clone(), st.negatives.clone())
         };
         let (path, settings) = sample;
@@ -68,7 +69,7 @@ mod tests {
 
     #[test]
     fn a_roll_weighs_near_what_its_export_writes() {
-        let Some((root, core)) = crate::roll::tests::prepared("weigh") else { return println!("SKIPPED the weight: no device or nothing read") };
+        let Some((root, core)) = crate::roll::tests::prepared("weigh") else { return crate::skipped("SKIPPED the weight: no device or nothing read") };
         core.open_photo(0).expect("a prepared photo");
         let one = core.weigh(vec![0]).expect("a weight");
         assert!(one.tiff > one.jpeg && one.jpeg > 0, "{one:?}");
@@ -89,7 +90,7 @@ mod tests {
 
     #[test]
     fn a_jpeg_copy_of_a_tiff_is_the_jpeg_its_export_writes() {
-        let Some((root, core)) = crate::roll::tests::prepared("copy") else { return println!("SKIPPED the copy: no device or nothing read") };
+        let Some((root, core)) = crate::roll::tests::prepared("copy") else { return crate::skipped("SKIPPED the copy: no device or nothing read") };
         let at = |n: &str| Some(root.join(n).to_string_lossy().into_owned());
         let tiff = core.export(vec![1], false, at("tiff")).expect("an export").files.remove(0);
         let written = core.export(vec![1], true, at("jpeg")).expect("an export").files.remove(0);

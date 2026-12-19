@@ -23391,5 +23391,12 @@
     "title": "Phone: a pinch lays the last frame stretched, the blit allocates nothing a frame",
     "status": "done",
     "detail": "While a hand moves the view, the pictures last rendered are laid where the photo now lies as long as they cover what it shows within 1.5 times their size; the full resolution is asked as soon as a view under the hand reads past the preview; the blit keeps its uniform buffer and its bindings while the pictures stay the same."
+  },
+  {
+    "id": 6269,
+    "type": "refactor",
+    "title": "Phone engine: Prepare measures with the state free, a decode holds no list, export and Prepare in their own files",
+    "status": "done",
+    "detail": "Prepare measures the roll without holding the state and writes it under it, refusing a second run and a roll changed meanwhile, its running mark cleared however it ends; a photo's decode waits on its own slot, so a trim or another photo never waits on it; the phone's refusals are translated; a check that cannot run where ONI_REQUIRE_GPU is set fails; roll.rs gives its export and its Prepare to export.rs and prepare.rs."
   }
 ]

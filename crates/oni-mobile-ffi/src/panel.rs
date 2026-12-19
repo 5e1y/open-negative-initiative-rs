@@ -373,13 +373,13 @@ impl Core {
     pub fn set_slider(&self, id: String, position: f32) -> Done<Control> {
         let p = param(&id)?;
         let oni_params::Control::Slider(k) = &p.control else {
-            return Err(failed("Not a slider."));
+            return Err(failed(tr("Not a slider.")));
         };
         let mut st = self.lock();
         let value = k.at(st.settings(), position);
         let command = setting(&mut st, k, value)?;
         st.store.apply(command);
-        let read = control(p, st.settings()).ok_or_else(|| failed("The slider is out of reach."));
+        let read = control(p, st.settings()).ok_or_else(|| failed(tr("The slider is out of reach.")));
         drop(st);
         self.draw();
         read
@@ -389,7 +389,7 @@ impl Core {
     pub fn rest_slider(&self, id: String) -> Done<()> {
         let p = param(&id)?;
         let oni_params::Control::Slider(_) = &p.control else {
-            return Err(failed("Not a slider."));
+            return Err(failed(tr("Not a slider.")));
         };
         self.rest_control(id)
     }
@@ -404,7 +404,7 @@ impl Core {
             oni_params::Control::Slider(k) => setting(&mut st, k, k.rest.of(k.knob, &s, oni_core::auto::Modes::current()))?,
             oni_params::Control::Choice(c) => c.taken((c.chosen)(&oni_core::compare::reference(&s))),
             oni_params::Control::Switch(w) => w.turned((w.rest)(&s)),
-            _ => return Err(failed("This control has no rest.")),
+            _ => return Err(failed(tr("This control has no rest."))),
         };
         // Recorded as it lands, with a hand's gesture still held.
         st.store.hold();
@@ -419,7 +419,7 @@ impl Core {
     pub fn choose(&self, id: String, key: Option<String>) -> Done<()> {
         let p = param(&id)?;
         let oni_params::Control::Choice(c) = &p.control else {
-            return Err(failed("Not a choice."));
+            return Err(failed(tr("Not a choice.")));
         };
         self.command(c.taken(key.as_deref()));
         Ok(())
@@ -428,7 +428,7 @@ impl Core {
     pub fn switch(&self, id: String, on: bool) -> Done<()> {
         let p = param(&id)?;
         let oni_params::Control::Switch(w) = &p.control else {
-            return Err(failed("Not a switch."));
+            return Err(failed(tr("Not a switch.")));
         };
         self.command(w.turned(on));
         Ok(())
@@ -670,7 +670,7 @@ mod tests {
     #[test]
     fn every_control_departs_by_its_own_command_and_comes_back_with_the_undo() {
         let Some((root, core)) = crate::roll::tests::prepared("departed") else {
-            return println!("SKIPPED departed: no device or nothing read");
+            return crate::skipped("SKIPPED departed: no device or nothing read");
         };
         core.open_photo(0).expect("a prepared photo");
         core.reset();
@@ -764,7 +764,7 @@ mod tests {
     #[test]
     fn a_control_rests_by_its_id_one_step() {
         let Some((root, core)) = crate::roll::tests::prepared("rest-control") else {
-            return println!("SKIPPED the rest: no device or nothing read");
+            return crate::skipped("SKIPPED the rest: no device or nothing read");
         };
         core.open_photo(0).expect("a prepared photo");
         core.begin_gesture();
@@ -816,7 +816,7 @@ mod tests {
     #[test]
     fn a_photo_rests_where_the_reset_lays_it() {
         let Some((root, core)) = crate::roll::tests::prepared("rested") else {
-            return println!("SKIPPED rested: no device or nothing read");
+            return crate::skipped("SKIPPED rested: no device or nothing read");
         };
         assert!(!core.rested(), "no photo open");
         core.open_photo(0).expect("a prepared photo");

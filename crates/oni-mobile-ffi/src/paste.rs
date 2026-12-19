@@ -53,7 +53,7 @@ mod tests {
 
     #[test]
     fn a_paste_lays_the_look_alone_on_the_roll_and_one_undo_takes_it_back() {
-        let Some((root, core)) = roll("paste", 3, None) else { return println!("SKIPPED the paste: no device") };
+        let Some((root, core)) = roll("paste", 3, None) else { return crate::skipped("SKIPPED the paste: no device") };
         let file = |i: usize| root.join("roll").join(format!("P{i}.png"));
         let at = |i: usize| kept(&file(i).to_string_lossy());
         let turned = |quarters: i64, amount: f32| {
