@@ -1,19 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#f6b928"/>
-  <rect x="-20" y="-20" width="116" height="408" fill="#1d3f9e"/>
-  <rect x="-20" y="-20" width="420" height="44" fill="#1d3f9e"/>
-  <text x="190" y="28" font-family="Barlow" font-weight="700" font-size="20" text-anchor="middle" fill="#ffffff">E-6</text>
-  <text transform="translate(40 60) rotate(90)" font-family="Barlow" font-weight="500" font-size="16" letter-spacing="1" fill="#ffffff">135/36</text>
-  <text transform="translate(66 170) rotate(90)" font-family="Barlow" font-weight="400" font-size="34" letter-spacing="1" fill="#ffffff">E100</text>
-  <circle cx="83" cy="330" r="15" fill="#c2368c"/>
-  <text transform="translate(74 320) rotate(90)" font-family="Barlow" font-weight="500" font-size="18" fill="#ffffff">VS</text>
-  <text transform="translate(176 176) rotate(90)" font-family="Barlow Condensed" font-weight="700" font-size="48" fill="#14204a">E100</text>
-  <circle cx="194" cy="306" r="21" fill="#c2368c"/>
-  <text transform="translate(180 292) rotate(90)" font-family="Barlow" font-weight="500" font-size="24" fill="#ffffff">VS</text>
-  <text transform="translate(226 176) rotate(90)" font-family="Barlow Condensed" font-weight="700" font-size="48" fill="#14204a">E100</text>
-  <circle cx="244" cy="306" r="21" fill="#c2368c"/>
-  <text transform="translate(230 292) rotate(90)" font-family="Barlow" font-weight="500" font-size="24" fill="#ffffff">VS</text>
-  <text transform="translate(140 60) rotate(90)" font-family="Barlow" font-weight="500" font-size="11" letter-spacing="1" fill="#1d2a55">E100VS 36 • 100/21°</text>
-  <text transform="translate(286 60) rotate(90)" font-family="Barlow" font-weight="400" font-size="15" fill="#1d2a55">Colour Reversal Film</text>
-  <text transform="translate(306 60) rotate(90)" font-family="Barlow" font-weight="500" font-size="10" letter-spacing="1.5" fill="#5a4a20">NOTES</text>
+  <rect x="-20" y="-20" width="420" height="408" fill="#26389c"/>
+  <rect x="114" y="44" width="136" height="322" fill="#f2b32e"/>
+  <text x="238" y="40" font-family="Barlow" font-weight="700" font-size="20" text-anchor="middle" fill="#ffffff">E-6</text>
+  <text transform="translate(60 64) rotate(90)" font-family="Barlow" font-weight="400" font-size="15" letter-spacing="1" fill="#ffffff">135/36</text>
+  <text transform="translate(58 256) rotate(90)" font-family="Barlow" font-weight="400" font-size="27" letter-spacing="1" fill="#ffffff">E100</text>
+  <circle cx="72" cy="332" r="15" fill="#b8348a"/>
+  <text transform="translate(65 323) rotate(90)" font-family="Barlow" font-weight="500" font-size="16" fill="#ffffff">VS</text>
+  <text transform="translate(118 128) rotate(90)" font-family="Barlow" font-weight="500" font-size="11" letter-spacing="0.5" fill="#1a2550">E100VS 36 • 100/21°</text>
+  <text transform="translate(142 206) rotate(90)" font-family="Barlow Condensed" font-weight="800" font-size="54" fill="#1a2550">E100</text>
+  <circle cx="160" cy="330" r="23" fill="#b8348a"/>
+  <text transform="translate(148 320) rotate(90)" font-family="Barlow" font-weight="500" font-size="22" fill="#ffffff">VS</text>
+  <text transform="translate(206 206) rotate(90)" font-family="Barlow Condensed" font-weight="800" font-size="54" fill="#1a2550">E100</text>
+  <circle cx="224" cy="330" r="23" fill="#b8348a"/>
+  <text transform="translate(210 320) rotate(90)" font-family="Barlow" font-weight="500" font-size="22" fill="#ffffff">VS</text>
+  <text transform="translate(238 62) rotate(90)" font-family="Barlow" font-weight="500" font-size="11" letter-spacing="1.5" fill="#1a2550">NOTES</text>
+  <text transform="translate(258 64) rotate(90)" font-family="Barlow" font-weight="700" font-size="17" letter-spacing="1.5" fill="#ffffff">EKTACHROME</text>
+  <text transform="translate(280 64) rotate(90)" font-family="Barlow" font-weight="500" font-size="18" fill="#ffffff">Colour Reversal Film</text>
+  <text transform="translate(116 330) rotate(90)" font-family="Barlow" font-weight="700" font-size="18" fill="#14204a">DX</text>
 </svg>

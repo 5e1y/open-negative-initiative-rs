@@ -23370,5 +23370,12 @@
     "title": "Canisters: thicker rims, Kodak labels drawn from photos",
     "status": "done",
     "detail": "The chassis's top and bottom rims are as thick as a real cartridge's: the label spans 7.6 to 43 (35.4 units), the wrap maps it so. Every Kodak flat label is redrawn from a photo of its cartridge, or from its box or a sibling stock where none was found; every can re-wrapped."
+  },
+  {
+    "id": 6266,
+    "type": "fix",
+    "title": "Canisters: Kodak labels redrawn faithfully from their photos",
+    "status": "done",
+    "detail": "Each Kodak flat label was checked against its photo (its family's where it has none) and redrawn to match its layout, colours, wording and type; every Kodak can re-wrapped."
   }
 ]

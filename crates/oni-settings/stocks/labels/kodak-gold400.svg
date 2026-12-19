@@ -1,11 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#f9c51c"/>
-  <rect x="-20" y="132" width="420" height="52" fill="#141414"/>
-  <text x="208" y="112" font-family="Barlow" font-weight="800" font-size="50" text-anchor="middle" fill="#141414">Kodak</text>
-  <text x="196" y="172" font-family="Barlow" font-weight="800" font-size="40" text-anchor="middle" fill="#f9c51c">Gold <tspan font-family="Pacifico" font-weight="400" font-size="34">Plus</tspan></text>
-  <text x="196" y="222" font-family="Barlow Condensed" font-weight="600" font-size="24" letter-spacing="1" text-anchor="middle" fill="#141414">35mm FILM FOR</text>
-  <text x="196" y="248" font-family="Barlow Condensed" font-weight="600" font-size="24" letter-spacing="1" text-anchor="middle" fill="#141414">COLOR PRINTS</text>
-  <text x="250" y="300" font-family="Barlow" font-weight="800" font-size="34" text-anchor="middle" fill="#141414">DX</text>
-  <text x="170" y="340" font-family="Barlow" font-weight="600" font-size="14" letter-spacing="1" text-anchor="middle" fill="#141414">PROCESS C-41</text>
-  <text transform="translate(52 40) rotate(90)" font-family="Barlow" font-weight="700" font-size="44" fill="#141414">400</text>
+  <rect x="-20" y="-20" width="420" height="408" fill="#f6c21a"/>
+  <rect x="104" y="106" width="300" height="77" fill="#1c1a18"/>
+  <rect x="102" y="193" width="300" height="4" fill="#fbfaf2"/>
+  <rect x="102" y="209" width="300" height="2.2" fill="#2a2420"/>
+  <rect x="102" y="219" width="300" height="2.2" fill="#2a2420"/>
+  <rect x="102" y="228" width="300" height="2.2" fill="#2a2420"/>
+  <text x="108" y="101" font-family="Barlow" font-weight="800" font-size="68" fill="#2a2420" textLength="204" lengthAdjust="spacingAndGlyphs">Kodak</text>
+  <text x="110" y="168" font-family="Barlow" font-weight="800" font-size="62" fill="#fbfaf2" textLength="120" lengthAdjust="spacingAndGlyphs">Gold</text>
+  <text x="236" y="170" font-family="Pacifico" font-weight="400" font-size="40" fill="#fbfaf2" textLength="80" lengthAdjust="spacingAndGlyphs">Plus</text>
+  <text x="104" y="265" font-family="Barlow" font-weight="700" font-size="27" fill="#2a2420" textLength="210" lengthAdjust="spacingAndGlyphs">35 mm FILM FOR</text>
+  <text x="106" y="291" font-family="Barlow" font-weight="700" font-size="27" fill="#2a2420" textLength="194" lengthAdjust="spacingAndGlyphs">COLOR PRINTS</text>
+  <text x="276" y="336" font-family="Barlow" font-weight="800" font-size="48" text-anchor="middle" fill="#2a2420">DX</text>
+  <text x="102" y="348" font-family="Barlow" font-weight="600" font-size="15" fill="#2a2420" textLength="116" lengthAdjust="spacingAndGlyphs">PROCESS C-41</text>
+  <text transform="translate(38 108) rotate(90)" font-family="Barlow" font-weight="700" font-size="78" fill="none" stroke="#2a2420" stroke-width="3" textLength="165" lengthAdjust="spacingAndGlyphs">400</text>
 </svg>

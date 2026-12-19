@@ -1,10 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#f7b02a"/>
-  <rect x="-20" y="-20" width="104" height="408" fill="#e8341c"/>
-  <text transform="translate(28 60) rotate(90)" font-family="Barlow" font-weight="800" font-size="34" fill="#ffffff">ColorPlus</text>
-  <text transform="translate(124 64) rotate(90)" font-family="Barlow" font-weight="700" font-size="74" letter-spacing="2" fill="#2b2422">200</text>
-  <text transform="translate(214 40) rotate(90)" font-family="Barlow" font-weight="600" font-size="15" fill="#2b2422">35mm Film for Color Prints</text>
-  <text transform="translate(240 40) rotate(90)" font-family="Barlow" font-weight="800" font-size="30" fill="#e2231a">Kodacolor</text>
-  <rect x="266" y="300" width="40" height="40" rx="3.2" fill="#e2231a"/>
-  <polygon points="297.2,308 278,320 297.2,332 297.2,325.6 286.8,320 297.2,314.4" fill="#fbb446"/>
+  <rect x="-20" y="-20" width="420" height="408" fill="#f5cc2c"/>
+  <line x1="184.0" y1="8" x2="184.0" y2="360" stroke="#141414" stroke-width="3"/>
+  <line x1="193.25" y1="8" x2="193.25" y2="360" stroke="#141414" stroke-width="2"/>
+  <line x1="202.5" y1="8" x2="202.5" y2="360" stroke="#141414" stroke-width="3"/>
+  <line x1="211.75" y1="8" x2="211.75" y2="360" stroke="#141414" stroke-width="2"/>
+  <line x1="221.0" y1="8" x2="221.0" y2="360" stroke="#141414" stroke-width="3"/>
+  <line x1="230.25" y1="8" x2="230.25" y2="360" stroke="#141414" stroke-width="2"/>
+  <line x1="239.5" y1="8" x2="239.5" y2="360" stroke="#141414" stroke-width="3"/>
+  <line x1="248.75" y1="8" x2="248.75" y2="360" stroke="#141414" stroke-width="2"/>
+  <line x1="258.0" y1="8" x2="258.0" y2="360" stroke="#141414" stroke-width="3"/>
+  <text transform="translate(138 16) rotate(90)" font-family="Barlow Condensed" font-weight="600" font-size="34" textLength="158" lengthAdjust="spacingAndGlyphs" fill="#141414">35 mm Film</text>
+  <text transform="translate(98 24) rotate(90)" font-family="Barlow Condensed" font-weight="600" font-size="34" textLength="185" lengthAdjust="spacingAndGlyphs" fill="#141414">for Color Prints</text>
+  <text transform="translate(290 12) rotate(90)" font-family="Barlow Condensed" font-weight="800" font-size="40" textLength="198" lengthAdjust="spacingAndGlyphs" fill="#141414">Kodacolor</text>
+  <text transform="translate(177 166) rotate(90)" font-family="Archivo Black" font-size="108" textLength="178" lengthAdjust="spacingAndGlyphs" fill="#ffffff" stroke="#141414" stroke-width="6" paint-order="stroke">200</text>
+  <text transform="translate(110 262) rotate(90)" font-family="Archivo Black" font-size="40" textLength="78" lengthAdjust="spacingAndGlyphs" fill="#141414">DX</text>
 </svg>

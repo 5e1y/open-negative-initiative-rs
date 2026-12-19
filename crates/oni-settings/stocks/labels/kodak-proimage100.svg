@@ -1,11 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#f6c72a"/>
-  <rect x="-20" y="-20" width="420" height="64" fill="#1c2f78"/>
-  <rect x="-20" y="-20" width="86" height="408" fill="#1c2f78"/>
-  <text x="196" y="36" font-family="Barlow" font-weight="700" font-size="24" text-anchor="middle" fill="#ffffff">C-41</text>
-  <text transform="translate(30 70) rotate(90)" font-family="Barlow" font-weight="600" font-size="22" fill="#ffffff">Pro Image 100</text>
-  <text transform="translate(110 70) rotate(90)" font-family="Barlow" font-weight="500" font-size="22" letter-spacing="2" fill="#1c2f78">135 / 36</text>
-  <text transform="translate(150 70) rotate(90)" font-family="Barlow" font-weight="500" font-size="15" fill="#1c2f78">color negative film</text>
-  <text transform="translate(184 64) rotate(90)" font-family="Barlow Condensed" font-weight="700" font-size="60" fill="#111111">Pro Image 100</text>
-  <text transform="translate(262 64) rotate(90)" font-family="Barlow" font-weight="700" font-size="18" fill="#e2231a">Kodak<tspan font-weight="300"> Professional</tspan></text>
+  <rect x="-20" y="-20" width="420" height="408" fill="#f7c62c"/>
+  <rect x="-20" y="-20" width="420" height="58" fill="#1c2f78"/>
+  <rect x="-20" y="-20" width="75" height="408" fill="#1c2f78"/>
+  <text x="200" y="35" font-family="Archivo" font-weight="800" font-size="24" text-anchor="middle" fill="#ffffff">C-41</text>
+  <text transform="translate(22 48) rotate(90)" font-family="Archivo" font-weight="800" font-size="29" textLength="275" lengthAdjust="spacingAndGlyphs" fill="#e8ecf8">Pro Image 100</text>
+  <text transform="translate(56 108) rotate(90)" font-family="Libre Baskerville" font-weight="400" font-size="11" fill="#1c2f78">Pro Image 100 - 36</text>
+  <text transform="translate(103 70) rotate(90)" font-family="Barlow" font-weight="400" font-size="32" letter-spacing="6" fill="#1c2f78">135 / 36</text>
+  <text transform="translate(182 73) rotate(90)" font-family="Barlow" font-weight="500" font-size="20" letter-spacing="0.5" fill="#1c2f78">color negative film</text>
+  <text transform="translate(212 74) rotate(90)" font-family="Archivo Black" font-size="38" textLength="195" lengthAdjust="spacingAndGlyphs" fill="#111111">Pro Image</text>
+  <text transform="translate(212 276) rotate(90)" font-family="Barlow Condensed" font-weight="800" font-size="86" fill="#111111">100</text>
+  <text transform="translate(316 66) rotate(90)" font-family="Archivo" font-weight="900" font-size="36" textLength="92" lengthAdjust="spacingAndGlyphs" fill="#161210">Kodak</text>
+  <text transform="translate(305 160) rotate(90)" font-family="Archivo" font-weight="400" font-size="28" textLength="199" lengthAdjust="spacingAndGlyphs" fill="#161210">Professional</text>
 </svg>
