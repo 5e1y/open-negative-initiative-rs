@@ -23468,5 +23468,12 @@
     "title": "Bench: a lone frame of any file type, inside a window given",
     "status": "done",
     "detail": "The lone-frame example finds each frame by its name whatever its extension and takes its window from ONI_WINDOW, so a scan's JPEG or TIFF is measured as a RAW is."
+  },
+  {
+    "id": 6280,
+    "type": "chore",
+    "title": "Bench: a lone frame turned onto its camera's colour matrix",
+    "status": "done",
+    "detail": "The lone-frame example's matrix mode switches each prepared lone frame onto the camera's colour matrix and picks its base again, so generic slopes can be rendered on the matrix's channels beside the camera's own."
   }
 ]

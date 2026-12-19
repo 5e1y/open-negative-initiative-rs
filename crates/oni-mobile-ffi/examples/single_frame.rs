@@ -64,6 +64,22 @@ fn main() {
         }
         return;
     }
+    // `matrix`: each lone frame in `folders/one.matrix/` turned onto the camera's colour matrix, its base picked again there.
+    if args.get(4).is_some_and(|a| a == "matrix") {
+        for (n, x, y) in &frames {
+            let c = core("matrix-engine");
+            c.open_roll(out.join(format!("folders/one.matrix/{n}")).to_string_lossy().into()).unwrap();
+            c.ask_photo(0);
+            c.open_photo(0).unwrap();
+            c.switch("camera.matrix".into(), true).unwrap();
+            c.pick_base(*x, *y).unwrap();
+            c.commit();
+            let _ = c.flush();
+            drop(c);
+            let _ = std::fs::remove_dir_all(out.join("matrix-engine/caches"));
+        }
+        return;
+    }
     // `render`: each frame alone developed again as its sidecar now stands, into `again/`; `render original` with the balance at rest.
     if args.get(4).is_some_and(|a| a == "render") {
         for (n, _, _) in &frames {
