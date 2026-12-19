@@ -68,10 +68,10 @@ mod tests {
     }
 
     #[test]
-    fn the_stocks_of_one_line_share_one_can() {
-        assert_eq!(can(Some("kodak-portra800"), None, 96), can(Some("kodak-portra400"), None, 96));
-        // Twin: another line's stock draws another can.
-        assert_ne!(can(Some("kodak-portra400"), None, 96), can(Some("ilford-hp5"), None, 96));
+    fn a_push_draws_its_stock_s_can_and_each_stock_its_own() {
+        assert_eq!(can(Some("kodak-portra800-push1"), None, 96), can(Some("kodak-portra800"), None, 96));
+        // Twin: two stocks of one line draw two cans.
+        assert_ne!(can(Some("kodak-portra800"), None, 96), can(Some("kodak-portra400"), None, 96));
     }
 
     #[test]

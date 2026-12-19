@@ -127,8 +127,8 @@ mod tests {
     /// The stocks sold to be shot at a range of speeds, none stated.
     const VARIABLE: [&str; 5] = ["agfaphoto-apx", "lomography-lomo-turquoise", "lomography-lomochrome-metropolis", "lomography-lomochrome-purple", "lomography-redscale-xr"];
 
-    /// A stock draws its own canister, its line's, or its type's generic stock's; a generic stock and the canister
-    /// standing in for it share its type; a precise stock states its speed.
+    /// A stock draws its own canister, its line's, the one it is a development of, or its type's generic stock's; a
+    /// generic stock and the canister standing in for it share its type; a precise stock states its speed.
     #[test]
     fn a_stock_draws_its_own_its_lines_or_its_types_canister_and_states_its_speed() {
         let catalogue = crate::stocks::current();
@@ -138,7 +138,8 @@ mod tests {
                     assert!(catalogue.canister(svg).is_some(), "{}: {svg} is shipped", kind.id);
                     let owner = film_stock(Some(svg.trim_end_matches(".svg"))).expect("a canister is named after its stock");
                     let own_line = owner.line && owner.brand == kind.brand && owner.kind == kind.kind;
-                    assert!(owner.id == kind.id || own_line, "{}", kind.id);
+                    let developed = kind.id.starts_with(&format!("{}-push", owner.id));
+                    assert!(owner.id == kind.id || own_line || developed, "{}", kind.id);
                 }
                 None => assert!(film_stock(Some(kind.kind.generic())).and_then(|g| g.canister).is_some(), "{}", kind.id),
             }
@@ -149,8 +150,8 @@ mod tests {
         for t in [FilmType::ColourNegative, FilmType::ColourSlide, FilmType::BlackAndWhite] {
             assert_eq!(film_stock(Some(t.generic())).map(|k| k.kind), Some(t));
         }
-        assert_eq!(film_stock(Some("generic-neutral")).map(|k| (k.canister, k.kind.generic())), Some((None, "generic-color-negative")));
-        assert_eq!(film_stock(Some("kodak-portra800-push1")).map(|k| (k.canister, k.iso)), Some((Some("kodak-portra.svg"), Some(1600))));
+        assert_eq!(film_stock(Some("generic-neutral")).map(|k| (k.canister, k.kind.generic())), Some((Some("generic-neutral.svg"), "generic-color-negative")));
+        assert_eq!(film_stock(Some("kodak-portra800-push1")).map(|k| (k.canister, k.iso)), Some((Some("kodak-portra800.svg"), Some(1600))));
         // Twin: a cine negative stands on the colour negative's canister, never a slide's.
         assert_ne!(FilmType::CineNegative.generic(), FilmType::ColourSlide.generic());
         assert_eq!(film_stock(Some("kodak-vision3-500t")).map(|k| (k.canister, k.kind.generic())), Some((Some("kodak-vision3-500t.svg"), "generic-color-negative")));

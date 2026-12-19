@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
+  <rect x="-20" y="-20" width="420" height="408" fill="#f6b800"/>
+  <rect x="92" y="30" width="196" height="64" rx="6" fill="#e3202a"/>
+  <text x="190" y="78" font-family="Alfa Slab One" font-weight="400" font-size="46" text-anchor="middle" fill="#f8c20a">Kodak</text>
+  <text x="190" y="190" font-family="Archivo Black" font-weight="400" font-size="74" text-anchor="middle" fill="#1a1a1a">GOLD</text>
+  <text x="190" y="285" font-family="Archivo Black" font-weight="400" font-size="86" text-anchor="middle" fill="#d9231f">400</text>
+  <text x="190" y="332" font-family="Barlow" font-weight="700" font-size="21" letter-spacing="1.5" text-anchor="middle" fill="#1a1a1a">COLOR PRINT FILM</text>
+</svg>

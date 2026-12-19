@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
+  <rect x="-20" y="-20" width="420" height="408" fill="#2b2b2d"/>
+  <rect x="-20" y="78" width="168" height="310" fill="#f2b21b"/>
+  <text x="104" y="62" font-family="Barlow" font-weight="700" font-size="30" text-anchor="middle" fill="#f4f4f2">C-41</text>
+  <text transform="translate(272 346) rotate(-90)" font-family="Barlow Condensed" font-weight="300" font-size="84" letter-spacing="1" fill="#e9e9e6">EKTAR 25</text>
+  <text transform="translate(302 346) rotate(-90)" font-family="Barlow" font-weight="700" font-size="19" fill="#e9e9e6">Kodak<tspan font-weight="300">Professional</tspan></text>
+  <text transform="translate(206 346) rotate(-90)" font-family="Barlow" font-weight="400" font-size="15" letter-spacing="1" fill="#d6d6d2">Professional Color Negative Film</text>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
+  <rect x="-20" y="-20" width="420" height="408" fill="#e4521f"/>
+  <rect x="-20" y="96" width="160" height="300" fill="#f3efe6"/>
+  <rect x="140" y="190" width="48" height="210" fill="#2b2f8f"/>
+  <g transform="rotate(-90 98 142)"><polygon points="98,108 132,142 98,176 64,142" fill="#d8231f"/><text x="98" y="147" text-anchor="middle" font-family="Lobster" font-weight="400" font-size="21" fill="#ffffff">Agfa</text></g>
+  <text transform="translate(128 340) rotate(-90)" font-family="Archivo Black" font-weight="400" font-size="44" fill="#141414">AGFA</text>
+  <text transform="translate(181 340) rotate(-90)" font-family="Archivo Black" font-weight="400" font-size="34" fill="#ffffff">100</text>
+  <text transform="translate(274 340) rotate(-90)" font-family="Archivo Black" font-weight="400" font-size="112" fill="#2b2f8f">C<tspan fill="#35b58a">T</tspan></text>
+  <text transform="translate(298 340) rotate(-90)" font-family="Lobster" font-weight="400" font-size="22" fill="#f3efe6">precisa</text>
+</svg>

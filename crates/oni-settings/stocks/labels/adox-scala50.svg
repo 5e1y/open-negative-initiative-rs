@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
+  <rect x="-20" y="-20" width="420" height="408" fill="#141414"/>
+  <ellipse cx="142" cy="150" rx="64" ry="50" fill="#141414" stroke="#f1f0ec" stroke-width="4"/>
+  <ellipse cx="238" cy="150" rx="64" ry="50" fill="#141414" stroke="#f1f0ec" stroke-width="4"/>
+  <ellipse cx="190" cy="150" rx="56" ry="40" fill="#141414"/>
+  <text x="190" y="172" text-anchor="middle" font-family="Archivo Black" font-size="58" fill="#f1f0ec">ADOX</text>
+  <text x="190" y="282" text-anchor="middle" font-family="Archivo Black" font-size="42" fill="#f1f0ec">SCALA 50</text>
+  <text x="190" y="326" text-anchor="middle" font-family="Archivo" font-weight="600" font-size="15" letter-spacing="1" fill="#d8d6d0">black &amp; white reversal film</text>
+</svg>

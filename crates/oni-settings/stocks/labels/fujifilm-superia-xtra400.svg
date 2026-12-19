@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
+  <rect x="-20" y="-20" width="420" height="408" fill="#1d7a3a"/>
+  <rect x="-20" y="-20" width="170" height="408" fill="#f1f1ec"/>
+  <rect x="150" y="-20" width="8" height="408" fill="#ffd23a"/>
+  <text transform="translate(118 346) rotate(-90)" font-family="Archivo" font-weight="800" font-size="76" fill="#1d7a3a">400</text>
+  <text transform="translate(143 346) rotate(-90)" font-family="Barlow" font-weight="600" font-size="13" letter-spacing="1.5" fill="#5a5a55">COLOR PRINT FILM</text>
+  <text transform="translate(294 346) rotate(-90)" font-family="Barlow" font-weight="500" font-size="20" letter-spacing="4" fill="#f1f1ec">FUJICOLOR</text>
+  <text transform="translate(262 346) rotate(-90)" font-family="Archivo" font-weight="800" font-size="60" fill="#f4f4f0">SUPERIA</text>
+  <text transform="translate(206 346) rotate(-90)" font-family="Archivo" font-weight="800" font-size="38" letter-spacing="2" fill="#ffd23a">X-TRA</text>
+</svg>

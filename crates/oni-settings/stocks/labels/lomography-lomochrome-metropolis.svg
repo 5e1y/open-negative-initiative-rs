@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
+  <rect x="-20" y="-20" width="420" height="408" fill="#c8d62b"/>
+  <rect x="86" y="44" width="126" height="32" rx="4" fill="#e2352d"/>
+  <text x="149" y="66" font-family="Barlow" font-weight="700" font-size="21" text-anchor="middle" fill="#fff">lomography</text>
+  <path transform="translate(52 8) scale(0.8)" d="M262 40 h22 v8 h-5 v36 q12 8 12 26 q0 16 -18 16 q-18 0 -18 -16 q0 -18 12 -26 v-36 h-5 z" fill="#b5381e"/>
+  <text x="86" y="150" font-family="Barlow Semi Condensed" font-weight="700" font-size="32" fill="#1d1d14">LOMO<tspan font-weight="300">CHROME</tspan></text>
+  <text x="190" y="226" font-family="Anton" font-size="46" text-anchor="middle" fill="#1d1d14">METROPOLIS</text>
+  <text x="86" y="272" font-family="Barlow Semi Condensed" font-weight="500" font-size="32" fill="#1d1d14">XR 100-400</text>
+  <rect x="86" y="296" width="208" height="3" fill="#1d1d14"/>
+  <text x="86" y="328" font-family="Barlow" font-weight="600" font-size="14" letter-spacing="0.5" fill="#1d1d14">COLOR NEGATIVE FILM · 35 MM</text>
+</svg>

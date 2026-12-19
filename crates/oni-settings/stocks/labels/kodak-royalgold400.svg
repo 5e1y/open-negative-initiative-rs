@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
+  <rect x="-20" y="-20" width="420" height="408" fill="#6d0f18"/>
+  <rect x="92" y="30" width="196" height="64" rx="6" fill="#f8c20a"/>
+  <text x="190" y="78" font-family="Alfa Slab One" font-weight="400" font-size="46" text-anchor="middle" fill="#c8191f">Kodak</text>
+  <rect x="-20" y="122" width="420" height="4" fill="#d9a62b"/>
+  <rect x="-20" y="318" width="420" height="4" fill="#d9a62b"/>
+  <text x="190" y="176" font-family="Libre Baskerville" font-weight="700" font-size="46" text-anchor="middle" fill="#e8b830">ROYAL</text>
+  <text x="190" y="228" font-family="Libre Baskerville" font-weight="700" font-size="46" text-anchor="middle" fill="#e8b830">GOLD</text>
+  <text x="190" y="292" font-family="Archivo Black" font-weight="400" font-size="62" text-anchor="middle" fill="#f4f1ea">400</text>
+  <text x="190" y="346" font-family="Barlow" font-weight="600" font-size="19" letter-spacing="1.5" text-anchor="middle" fill="#e8b830">COLOR PRINT FILM</text>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
+  <rect x="-20" y="-20" width="420" height="408" fill="#ee7d1c"/>
+  <path d="M-20 -20 H190 C170 40 120 60 90 100 C60 140 20 130 -20 150 Z" fill="#f6a04a"/>
+  <path d="M400 -20 H260 C280 30 330 50 340 100 C350 150 380 160 400 170 Z" fill="#f6a04a"/>
+  <path d="M-20 270 C30 240 90 270 120 330 C140 370 120 400 -20 400 Z" fill="#f6a04a"/>
+  <path d="M400 250 C330 230 280 280 270 330 C265 370 300 400 400 400 Z" fill="#f6a04a"/>
+  <path d="M168 106 L254 156 L178 190 Z" fill="#d8402a"/>
+  <text x="190" y="72" font-family="Barlow" font-weight="700" font-size="28" letter-spacing="5" text-anchor="middle" fill="#fbf3e8">HARMAN</text>
+  <text x="190" y="258" font-family="Barlow" font-weight="500" font-size="56" text-anchor="middle" fill="#ffffff">PHOENIX</text>
+  <text x="190" y="304" font-family="Barlow" font-weight="600" font-size="20" letter-spacing="1" text-anchor="middle" fill="#ffffff">ISO 200 COLOUR FILM</text>
+</svg>

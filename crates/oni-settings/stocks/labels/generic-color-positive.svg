@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
+  <rect x="-20" y="-20" width="420" height="408" fill="#1c1c22"/>
+  <rect x="-20" y="236" width="420" height="160" fill="#101014"/>
+  <text x="190" y="140" font-family="Zalando Sans Expanded" font-weight="900" font-size="78" text-anchor="middle" fill="#f6f6f2">ONI</text>
+  <g><rect x="150" y="166" width="80" height="54" rx="6" fill="none" stroke="#f6f6f2" stroke-width="5"/><rect x="164" y="178" width="22" height="30" fill="#e0457b"/><rect x="190" y="178" width="14" height="30" fill="#3fb6c8"/><rect x="208" y="178" width="8" height="30" fill="#f2c230"/></g>
+  <text x="190" y="290" font-family="Zalando Sans Expanded" font-weight="900" font-size="40" text-anchor="middle" fill="#ffffff">SLIDE</text>
+  <text x="190" y="324" font-family="Barlow Semi Condensed" font-weight="600" font-size="17" letter-spacing="3" text-anchor="middle" fill="#9aa0ac">COLOUR POSITIVE</text>
+</svg>

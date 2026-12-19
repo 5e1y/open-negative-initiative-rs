@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
+  <rect x="-20" y="-20" width="420" height="408" fill="#c8202f"/>
+  <rect x="80" y="32" width="24" height="24" rx="7" fill="#7a0f1c"/>
+  <rect x="128" y="32" width="24" height="24" rx="7" fill="#7a0f1c"/>
+  <rect x="176" y="32" width="24" height="24" rx="7" fill="#7a0f1c"/>
+  <rect x="224" y="32" width="24" height="24" rx="7" fill="#7a0f1c"/>
+  <rect x="272" y="32" width="24" height="24" rx="7" fill="#7a0f1c"/>
+  <rect x="80" y="316" width="24" height="24" rx="7" fill="#7a0f1c"/>
+  <rect x="128" y="316" width="24" height="24" rx="7" fill="#7a0f1c"/>
+  <rect x="176" y="316" width="24" height="24" rx="7" fill="#7a0f1c"/>
+  <rect x="224" y="316" width="24" height="24" rx="7" fill="#7a0f1c"/>
+  <rect x="272" y="316" width="24" height="24" rx="7" fill="#7a0f1c"/>
+  <text x="84" y="82" font-family="Jost" font-weight="400" font-size="15" letter-spacing="0.5" fill="#f3d6d6">EI 800/30° Tungsten 3200K</text>
+  <text x="80" y="196" font-family="Jost" font-weight="400" font-size="94" fill="#f6eceb">800T</text>
+  <text x="84" y="256" font-family="Jost" font-weight="400" font-size="44" fill="#f6eceb">CineStill</text>
+  <text transform="translate(298 256) rotate(-90)" font-family="Jost" font-weight="400" font-size="22" fill="#f6eceb">film</text>
+  <text x="84" y="296" font-family="Jost" font-weight="400" font-size="15" fill="#f3d6d6">color film for low light</text>
+</svg>

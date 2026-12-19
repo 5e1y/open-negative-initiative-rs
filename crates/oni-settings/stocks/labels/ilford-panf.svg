@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
+  <rect x="-20" y="-20" width="420" height="408" fill="#f6f5f1"/>
+  <text transform="translate(128 342) rotate(-90)" font-family="Archivo Black" font-size="44" fill="#1c1c1e">ILFORD</text>
+  <text transform="translate(222 342) rotate(-90)" font-family="Archivo Black" font-size="78" fill="#ee7b1d">PAN F</text>
+  <rect x="236" y="96" width="62" height="248" fill="#232326"/>
+  <text transform="translate(285 336) rotate(-90)" font-family="Archivo Black" font-size="42" fill="#f6f5f1">PLUS</text>
+  <text transform="translate(285 172) rotate(-90)" font-family="Archivo Black" font-size="38" fill="#ee7b1d">50</text>
+  <g fill="#232326">
+    <rect x="236" y="40" width="14" height="14"/><rect x="264" y="40" width="14" height="14"/>
+    <rect x="250" y="54" width="14" height="14"/><rect x="278" y="54" width="14" height="14"/>
+    <rect x="236" y="68" width="14" height="14"/><rect x="264" y="68" width="14" height="14"/>
+  </g>
+</svg>

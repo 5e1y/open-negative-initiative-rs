@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
+  <rect x="-20" y="-20" width="420" height="408" fill="#d9362b"/>
+  <rect x="-20" y="-20" width="170" height="170" fill="#2f9e44"/>
+  <rect x="-20" y="150" width="170" height="246" fill="#f3efe6"/>
+  <text transform="translate(126 138) rotate(-90)" font-family="Archivo Black" font-weight="400" font-size="46" fill="#ffffff">400</text>
+  <g transform="rotate(-90 112 192)"><polygon points="112,164 140,192 112,220 84,192" fill="#d8231f"/><text x="112" y="197" text-anchor="middle" font-family="Lobster" font-weight="400" font-size="17" fill="#ffffff">Agfa</text></g>
+  <text transform="translate(126 340) rotate(-90)" font-family="Archivo Black" font-weight="400" font-size="38" fill="#141414">AGFA</text>
+  <text transform="translate(296 340) rotate(-90)" font-family="Archivo Black" font-weight="400" font-size="112" fill="#f6d130">v<tspan fill="#9bd04a">i</tspan><tspan fill="#29b6c9">s</tspan><tspan fill="#f6d130">t</tspan><tspan fill="#4a90e2">a</tspan></text>
+</svg>

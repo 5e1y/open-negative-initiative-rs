@@ -6,7 +6,7 @@
  "brand": "Fujifilm",
  "type": "colour-negative",
  "iso": 100,
- "canister": "fujifilm-superia.svg",
+ "canister": "fujifilm-superia100.svg",
  "dyes": "fujifilm-superia-100",
  "film": {
   "key": "fujifilm-superia-100",

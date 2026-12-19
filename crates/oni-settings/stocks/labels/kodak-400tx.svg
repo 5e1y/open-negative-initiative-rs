@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
+  <rect x="-20" y="-20" width="420" height="408" fill="#f1a51c"/>
+  <rect x="-20" y="-20" width="170" height="408" fill="#f1f0ea"/>
+  <rect x="150" y="-20" width="6" height="408" fill="#0e7a4a"/>
+  <text x="108" y="66" font-family="Barlow" font-weight="800" font-size="28" text-anchor="middle" fill="#1d1d1b">B&amp;W</text>
+  <text transform="translate(128 330) rotate(-90)" font-family="Barlow Condensed" font-weight="800" font-size="66" letter-spacing="2" fill="#0e7a4a">TRI-X</text>
+  <text transform="translate(80 330) rotate(-90)" font-family="Barlow" font-weight="500" font-size="15" letter-spacing="2" fill="#6c6a60">KODAK PROFESSIONAL</text>
+  <text transform="translate(294 338) rotate(-90)" font-family="Barlow Condensed" font-weight="800" font-size="100" fill="#0e7a4a">400TX</text>
+  <text transform="translate(206 336) rotate(-90)" font-family="Barlow" font-weight="600" font-size="19" letter-spacing="1.5" fill="#2a2a26">BLACK &amp; WHITE NEGATIVE FILM</text>
+</svg>

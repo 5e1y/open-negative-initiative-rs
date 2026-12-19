@@ -149,8 +149,8 @@ mod tests {
         assert!(!kept.offered);
     }
 
-    /// A line's stocks draw with its canister under their own names, and a roll set on the line still reads,
-    /// names and draws it, its key unchanged in its marker.
+    /// A line's stocks draw their own canisters under their own names, of the line's brand, and a roll set on the
+    /// line still reads, names and draws it, its key unchanged in its marker.
     #[test]
     fn a_lines_stocks_keep_its_canister_and_a_roll_on_the_line_reads_as_it_did() {
         for (line, stocks) in [
@@ -167,7 +167,8 @@ mod tests {
             for id in stocks {
                 let kind = film_stock(Some(id)).expect("a line's stock is in the catalogue");
                 assert!(kind.offered && !kind.line, "{id}");
-                assert_eq!((kind.canister, kind.brand), (kept.canister, kept.brand), "{id} draws its line's canister");
+                let own = format!("{id}.svg");
+                assert_eq!((kind.canister, kind.brand), (Some(own.as_str()), kept.brand), "{id} draws its own canister");
                 assert_ne!(kind.display_name, kept.display_name, "{id} is named as the precise stock");
             }
             let mut film = Film::new("Roll");

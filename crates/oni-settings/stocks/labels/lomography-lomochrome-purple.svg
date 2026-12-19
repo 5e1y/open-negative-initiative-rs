@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
+  <rect x="-20" y="-20" width="420" height="408" fill="#7a46c4"/>
+  <rect x="86" y="44" width="126" height="32" rx="4" fill="#e2352d"/>
+  <text x="149" y="66" font-family="Barlow" font-weight="700" font-size="21" text-anchor="middle" fill="#fff">lomography</text>
+  <path transform="translate(52 8) scale(0.8)" d="M262 40 h22 v8 h-5 v36 q12 8 12 26 q0 16 -18 16 q-18 0 -18 -16 q0 -18 12 -26 v-36 h-5 z" fill="#d49aa8"/>
+  <text x="86" y="156" font-family="Barlow Semi Condensed" font-weight="700" font-size="34" fill="#f1e8fb">LOMO<tspan font-weight="300">CHROME</tspan></text>
+  <text x="86" y="220" font-family="Barlow Semi Condensed" font-weight="700" font-size="76" fill="#f1e8fb">Purple</text>
+  <text x="86" y="266" font-family="Barlow Semi Condensed" font-weight="300" font-size="36" fill="#f1e8fb">XR 100-400</text>
+  <text x="86" y="302" font-family="Playfair Display" font-weight="400" font-size="26" fill="#e5d6f7">Pétillant Edition</text>
+  <text x="86" y="336" font-family="Barlow" font-weight="600" font-size="14" letter-spacing="0.5" fill="#f1e8fb">COLOR NEGATIVE FILM · 35 MM</text>
+</svg>

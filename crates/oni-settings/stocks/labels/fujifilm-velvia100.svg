@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
+  <rect x="-20" y="-20" width="420" height="408" fill="#2e9a4c"/>
+  <rect x="-20" y="-20" width="420" height="252" fill="#f1f1ee"/>
+  <rect x="-20" y="232" width="420" height="30" fill="#2a2a8c"/>
+  <text x="190" y="104" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="76" textLength="215" lengthAdjust="spacingAndGlyphs" fill="#2e9a4c">Velvia</text>
+  <text x="190" y="214" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="96" fill="#2a2a8c">100</text>
+  <text x="190" y="254" text-anchor="middle" font-family="Archivo Narrow" font-weight="700" font-size="17" letter-spacing="4" fill="#f6f6f2">DAYLIGHT</text>
+  <text x="190" y="304" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="26" fill="#f6f6f2">FUJICHROME</text>
+  <text x="190" y="334" text-anchor="middle" font-family="Archivo Narrow" font-weight="500" font-size="16" letter-spacing="1.5" fill="#dff1e3">COLOR REVERSAL FILM</text>
+</svg>

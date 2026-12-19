@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
+  <rect x="-20" y="-20" width="420" height="408" fill="#141214"/>
+  <g transform="translate(-8 -40)">
+  <text transform="translate(262 346) rotate(-90)" font-family="Barlow" font-weight="700" font-size="140" fill="#ecebe8">100</text>
+  <text transform="translate(150 346) rotate(-90)" font-family="Barlow" font-weight="700" font-size="34" letter-spacing="1" fill="#ecebe8">PRINT FILM</text>
+  <text transform="translate(116 346) rotate(-90)" font-family="Barlow" font-weight="500" font-size="30" letter-spacing="1" fill="#ecebe8">COLOR</text>
+  <text transform="translate(92 346) rotate(-90)" font-family="Barlow" font-weight="500" font-size="16" letter-spacing="2" fill="#a9a8a4">135</text>
+  <rect x="278" y="196" width="26" height="150" fill="none" stroke="#ecebe8" stroke-width="2.5"/>
+  <text transform="translate(298 338) rotate(-90)" font-family="Barlow" font-weight="600" font-size="22" letter-spacing="1" fill="#ecebe8">lomography</text>
+  </g>
+</svg>

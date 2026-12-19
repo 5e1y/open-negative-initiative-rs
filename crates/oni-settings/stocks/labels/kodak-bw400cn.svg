@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
+  <rect x="-20" y="-20" width="420" height="408" fill="#2c2d30"/>
+  <rect x="-20" y="-20" width="160" height="408" fill="#e8e8e4"/>
+  <text x="100" y="70" font-family="Barlow" font-weight="800" font-size="26" text-anchor="middle" fill="#2c2d30">B&amp;W</text>
+  <text x="100" y="338" font-family="Barlow" font-weight="800" font-size="26" text-anchor="middle" fill="#2c2d30">C-41</text>
+  <text transform="translate(292 338) rotate(-90)" font-family="Barlow Condensed" font-weight="800" font-size="70" fill="#f1f0ea">BW400CN</text>
+  <text transform="translate(228 338) rotate(-90)" font-family="Barlow" font-weight="500" font-size="19" letter-spacing="2" fill="#c9c9c4">BLACK &amp; WHITE FILM</text>
+  <text transform="translate(192 338) rotate(-90)" font-family="Barlow" font-weight="500" font-size="15" letter-spacing="2" fill="#9a9a96">PROCESS C-41 · ISO 400</text>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
+  <rect x="-20" y="-20" width="420" height="408" fill="#e8872a"/>
+  <rect x="-20" y="236" width="420" height="160" fill="#7a3a0c"/>
+  <text x="190" y="140" font-family="Zalando Sans Expanded" font-weight="900" font-size="78" text-anchor="middle" fill="#fff4e0">ONI</text>
+  <g><rect x="137" y="170" width="30" height="40" fill="#2f9fa8"/><rect x="175" y="170" width="30" height="40" fill="#d6407a"/><rect x="213" y="170" width="30" height="40" fill="#f3c63a"/></g>
+  <text x="190" y="290" font-family="Zalando Sans Expanded" font-weight="900" font-size="40" text-anchor="middle" fill="#ffe3b8">COLOUR</text>
+  <text x="190" y="324" font-family="Barlow Semi Condensed" font-weight="600" font-size="17" letter-spacing="3" text-anchor="middle" fill="#ffd08a">C-41 NEGATIVE</text>
+</svg>

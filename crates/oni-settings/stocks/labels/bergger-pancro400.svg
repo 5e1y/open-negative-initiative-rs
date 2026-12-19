@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
+  <rect x="-20" y="-20" width="420" height="408" fill="#a3202a"/>
+  <rect x="274" y="-20" width="4" height="408" fill="#f1e6e0" opacity="0.0"/>
+  <line x1="282" y1="80" x2="282" y2="340" stroke="#f1e6e0" stroke-width="2"/>
+  <text transform="translate(262 346) rotate(-90)" font-family="Barlow Condensed" font-weight="300" font-size="86" fill="#f6f1ec">Pancro<tspan font-weight="500">400</tspan></text>
+  <text transform="translate(300 340) rotate(-90)" font-family="Barlow Condensed" font-weight="400" font-size="15" fill="#f1e6e0">FILM NOIR ET BLANC / BLACK &amp; WHITE FILM</text>
+  <text transform="translate(150 340) rotate(-90)" font-family="Barlow Condensed" font-weight="400" font-size="13" letter-spacing="1" fill="#e9c9c6">ISO 400/27° · 135-36</text>
+  <text transform="translate(120 340) rotate(-90)" font-family="Barlow Condensed" font-weight="400" font-size="13" letter-spacing="1" fill="#e9c9c6">www.bergger.com</text>
+</svg>

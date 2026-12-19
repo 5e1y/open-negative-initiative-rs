@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
+  <rect x="-20" y="-20" width="420" height="408" fill="#f1f1ee"/>
+  <rect x="-20" y="-20" width="420" height="262" fill="#2e9a4c"/>
+  <rect x="-20" y="242" width="420" height="46" fill="#2347b5"/>
+  <text x="190" y="72" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="32" letter-spacing="1" fill="#f6f6f2">FUJIFILM</text>
+  <text x="190" y="126" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="26" fill="#f6f6f2">FUJICHROME</text>
+  <text x="190" y="176" text-anchor="middle" font-family="Archivo Narrow" font-weight="500" font-size="16" letter-spacing="1.5" fill="#dff1e3">COLOR REVERSAL FILM</text>
+  <text x="190" y="214" text-anchor="middle" font-family="Archivo Narrow" font-weight="600" font-size="16" letter-spacing="3" fill="#dff1e3">DAYLIGHT  E-6</text>
+  <text x="190" y="277" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="30" letter-spacing="2" fill="#f6f6f2">ISO 50</text>
+  <text x="190" y="340" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="60" textLength="215" lengthAdjust="spacingAndGlyphs" fill="#1b1b1b">Velvia 50</text>
+</svg>

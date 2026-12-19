@@ -6,7 +6,7 @@
  "brand": "Kodak",
  "type": "colour-negative",
  "iso": 200,
- "canister": "kodak-gold.svg",
+ "canister": "kodak-gold200.svg",
  "dyes": "kodak-gold-200",
  "film": {
   "key": "kodak-gold-200",

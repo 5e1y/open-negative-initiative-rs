@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
+  <rect x="-20" y="-20" width="420" height="408" fill="#f4f4f1"/>
+  <rect x="-20" y="190" width="420" height="200" fill="#8c9ca4"/>
+  <rect x="86" y="40" width="26" height="26" fill="#d9262f"/>
+  <text x="124" y="62" font-family="Archivo" font-weight="700" font-size="13" letter-spacing="1" fill="#1d2f5c">BLACK AND WHITE FILM</text>
+  <text x="190" y="140" font-family="WenQuanYi Zen Hei" font-size="38" text-anchor="middle" fill="#2a2a2e">乐凯黑白胶卷</text>
+  <polygon points="90,262 290,232 292,246 92,278" fill="#d9262f"/>
+  <text x="190" y="228" font-family="WenQuanYi Zen Hei" font-size="30" text-anchor="middle" fill="#f4f4f1">新一代</text>
+  <text x="86" y="334" font-family="Archivo Black" font-size="38" fill="#1d2f5c">SHD</text>
+  <text x="300" y="334" font-family="Archivo Black" font-size="58" text-anchor="end" fill="#1d3f9a">100</text>
+</svg>

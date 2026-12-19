@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
+  <rect x="-20" y="-20" width="420" height="408" fill="#1f9a45"/>
+  <rect x="-20" y="-20" width="92" height="408" fill="#f1f1ee"/>
+  <text x="196" y="66" text-anchor="middle" font-family="Montserrat" font-weight="800" font-size="25" letter-spacing="2" fill="#f4f4f2">FUJIFILM</text>
+  <text x="196" y="136" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="58" letter-spacing="1" fill="#f4f4f2">NEXIA</text>
+  <text x="196" y="170" text-anchor="middle" font-family="Barlow" font-weight="500" font-size="15" letter-spacing="1.5" fill="#dff0e2">COLOR NEGATIVE FILM</text>
+  <rect x="88" y="196" width="108" height="112" fill="#e0398a"/>
+  <text x="142" y="268" text-anchor="middle" font-family="Archivo Narrow" font-weight="700" font-size="46" fill="#f4f4f2">A200</text>
+  <rect x="208" y="196" width="92" height="112" fill="#1b1b1c"/>
+  <text x="254" y="226" text-anchor="middle" font-family="Barlow" font-weight="500" font-size="18" letter-spacing="2" fill="#e9e9e6">ISO</text>
+  <text x="254" y="272" text-anchor="middle" font-family="Archivo Narrow" font-weight="700" font-size="44" fill="#f4f4f2">200</text>
+  <text x="254" y="298" text-anchor="middle" font-family="Barlow" font-weight="500" font-size="16" fill="#b9b9b5">C-41</text>
+</svg>

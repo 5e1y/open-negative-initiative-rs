@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
+  <rect x="-20" y="-20" width="420" height="408" fill="#d8221e"/>
+  <polygon points="92,70 104,46 116,70 128,78 128,92 92,92" fill="#f6f1ea"/>
+  <text x="212" y="92" font-family="WenQuanYi Zen Hei" font-size="52" text-anchor="middle" fill="#f6f1ea">乐凯</text>
+  <text x="190" y="158" font-family="Archivo Black" font-size="55" text-anchor="middle" fill="#f6f1ea">LUCKY</text>
+<path d="M86.0 300.0 A84.0 84.0 0 0 1 170.0 216.0" fill="none" stroke="#f4c20d" stroke-width="12"/>
+<path d="M96.0 300.0 A74.0 74.0 0 0 1 170.0 226.0" fill="none" stroke="#8cc63f" stroke-width="12"/>
+<path d="M106.0 300.0 A64.0 64.0 0 0 1 170.0 236.0" fill="none" stroke="#26a6c9" stroke-width="12"/>
+<path d="M116.0 300.0 A54.0 54.0 0 0 1 170.0 246.0" fill="none" stroke="#2f5fb5" stroke-width="12"/>
+<path d="M126.0 300.0 A44.0 44.0 0 0 1 170.0 256.0" fill="none" stroke="#5a3fa0" stroke-width="12"/>
+  <polygon points="255,190 262,215 287,222 262,229 255,254 248,229 223,222 248,215" fill="#f7e7b4"/>
+  <text x="300" y="338" font-family="Archivo" font-weight="800" font-size="64" text-anchor="end" fill="none" stroke="#8ccf4a" stroke-width="3.5">200</text>
+</svg>

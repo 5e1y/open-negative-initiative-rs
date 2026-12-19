@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
+  <rect x="-20" y="-20" width="420" height="408" fill="#2f9a3c"/>
+  <rect x="86" y="196" width="28" height="150" fill="none" stroke="#f1eeea" stroke-width="2.5"/>
+  <text transform="translate(108 338) rotate(-90)" font-family="Barlow" font-weight="600" font-size="22" letter-spacing="1" fill="#f1eeea">lomography</text>
+  <text transform="translate(162 346) rotate(-90)" font-family="Barlow" font-weight="700" font-size="46" letter-spacing="2" fill="#f1eeea">LADY GREY</text>
+  <text transform="translate(270 346) rotate(-90)" font-family="Barlow" font-weight="700" font-size="130" fill="#e6e3df">400</text>
+  <circle cx="292" cy="46" r="6" fill="#f1eeea"/>
+  <circle cx="292" cy="338" r="6" fill="#f1eeea"/>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
+  <rect x="-20" y="-20" width="420" height="408" fill="#1f8f45"/>
+  <rect x="-20" y="234" width="420" height="140" fill="#eeeeea"/>
+  <rect x="-20" y="176" width="420" height="58" fill="#e08a22"/>
+  <rect x="82" y="36" width="34" height="22" fill="#d8232a"/>
+  <text x="99" y="52" text-anchor="middle" font-family="Archivo Black" font-size="11" fill="#fff">FUJI</text>
+  <text x="212" y="54" text-anchor="middle" font-family="Montserrat" font-weight="800" font-size="22" letter-spacing="2" fill="#f4f4f2">FUJIFILM</text>
+  <text x="196" y="108" text-anchor="middle" font-family="Archivo Black" font-size="29" fill="#f4f4f2">FUJICHROME</text>
+  <text x="196" y="140" text-anchor="middle" font-family="Barlow" font-weight="600" font-size="16" letter-spacing="2" fill="#dff0e2">COLOR REVERSAL FILM</text>
+  <text x="196" y="218" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="40" fill="#fff">ISO 64</text>
+  <text x="196" y="288" text-anchor="middle" font-family="Archivo" font-weight="700" font-size="33" letter-spacing="3" fill="#1b1b1c">TUNGSTEN</text>
+  <text x="196" y="326" text-anchor="middle" font-family="Barlow" font-weight="600" font-size="17" letter-spacing="1.5" fill="#444">135-36  PROCESS E-6</text>
+</svg>

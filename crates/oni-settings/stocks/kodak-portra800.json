@@ -6,7 +6,7 @@
  "brand": "Kodak",
  "type": "colour-negative",
  "iso": 800,
- "canister": "kodak-portra.svg",
+ "canister": "kodak-portra800.svg",
  "dyes": "kodak-portra-800",
  "film": {
   "key": "kodak-portra-800",

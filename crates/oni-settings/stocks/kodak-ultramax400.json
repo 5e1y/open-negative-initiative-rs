@@ -6,7 +6,7 @@
  "brand": "Kodak",
  "type": "colour-negative",
  "iso": 400,
- "canister": "kodak-ultramax.svg",
+ "canister": "kodak-ultramax400.svg",
  "dyes": "kodak-ultramax-400",
  "film": {
   "key": "kodak-ultramax-400",

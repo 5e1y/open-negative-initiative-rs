@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
+  <rect x="-20" y="-20" width="420" height="408" fill="#f1f1ee"/>
+  <rect x="-20" y="-20" width="420" height="168" fill="#2f9d4e"/>
+  <rect x="-20" y="172" width="420" height="124" fill="#f2c823"/>
+  <rect x="86" y="34" width="34" height="26" fill="#d8232a"/>
+  <text x="103" y="52" font-family="Archivo" font-weight="800" font-size="11" text-anchor="middle" fill="#ffffff">FUJI</text>
+  <text x="212" y="56" font-family="Archivo" font-weight="800" font-size="24" letter-spacing="1" text-anchor="middle" fill="#f4f4f2">FUJIFILM</text>
+  <text x="190" y="112" font-family="Libre Baskerville" font-weight="400" font-size="34" text-anchor="middle" fill="#f4f4f2">Fujicolor</text>
+  <text x="190" y="140" font-family="Archivo" font-weight="800" font-size="22" letter-spacing="1" text-anchor="middle" fill="#f4f4f2">INDUSTRIAL</text>
+  <text x="148" y="262" font-family="Archivo" font-weight="800" font-size="72" text-anchor="middle" fill="#1f1f21">100</text>
+  <text x="264" y="208" font-family="Archivo" font-weight="800" font-size="17" text-anchor="middle" fill="#1f1f21">ISO 100</text>
+  <text x="264" y="240" font-family="Archivo" font-weight="700" font-size="12" text-anchor="middle" fill="#1f1f21">COLOR NEG.</text>
+  <text x="264" y="262" font-family="Archivo" font-weight="700" font-size="12" text-anchor="middle" fill="#1f1f21">FILM</text>
+  <text x="190" y="332" font-family="Archivo" font-weight="700" font-size="15" text-anchor="middle" fill="#2a2a2c">FILM FOR COLOR PRINTS</text>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
+  <rect x="-20" y="-20" width="420" height="408" fill="#b98d5c"/>
+  <rect x="86" y="46" width="124" height="32" rx="5" fill="#f3e6d2"/>
+  <text x="148" y="69" font-family="Barlow" font-weight="700" font-size="22" text-anchor="middle" fill="#b98d5c">lomography</text>
+  <text x="86" y="122" font-family="Barlow Semi Condensed" font-weight="700" font-size="34" fill="#f3e6d2">LOMO<tspan font-weight="300">CHROME</tspan></text>
+  <text x="190" y="200" font-family="Anton" font-size="82" text-anchor="middle" fill="#f6ecdc">COLOR</text>
+  <text x="190" y="272" font-family="Anton" font-size="82" text-anchor="middle" fill="#f6ecdc">'92</text>
+  <rect x="86" y="288" width="208" height="3" fill="#f3e6d2"/>
+  <text x="190" y="312" font-family="Barlow" font-weight="500" font-size="16" letter-spacing="1" text-anchor="middle" fill="#f3e6d2">COLOR NEGATIVE</text>
+  <text x="190" y="334" font-family="Barlow" font-weight="500" font-size="16" letter-spacing="1" text-anchor="middle" fill="#f3e6d2">35 MM · ISO 400</text>
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
+  <rect x="-20" y="-20" width="420" height="408" fill="#1f5fe0"/>
+  <rect x="80" y="32" width="24" height="24" rx="7" fill="#0f2f78"/>
+  <rect x="128" y="32" width="24" height="24" rx="7" fill="#0f2f78"/>
+  <rect x="176" y="32" width="24" height="24" rx="7" fill="#0f2f78"/>
+  <rect x="224" y="32" width="24" height="24" rx="7" fill="#0f2f78"/>
+  <rect x="272" y="32" width="24" height="24" rx="7" fill="#0f2f78"/>
+  <rect x="80" y="316" width="24" height="24" rx="7" fill="#0f2f78"/>
+  <rect x="128" y="316" width="24" height="24" rx="7" fill="#0f2f78"/>
+  <rect x="176" y="316" width="24" height="24" rx="7" fill="#0f2f78"/>
+  <rect x="224" y="316" width="24" height="24" rx="7" fill="#0f2f78"/>
+  <rect x="272" y="316" width="24" height="24" rx="7" fill="#0f2f78"/>
+  <text x="84" y="82" font-family="Jost" font-weight="400" font-size="15" letter-spacing="0.5" fill="#d3e0fb">EI 50/18° Daylight 5500K</text>
+  <text x="80" y="196" font-family="Jost" font-weight="400" font-size="100" fill="#f4f7ff">50D</text>
+  <text x="84" y="256" font-family="Jost" font-weight="400" font-size="44" fill="#f4f7ff">CineStill</text>
+  <text transform="translate(298 256) rotate(-90)" font-family="Jost" font-weight="400" font-size="22" fill="#f4f7ff">film</text>
+  <text x="84" y="296" font-family="Jost" font-weight="400" font-size="15" fill="#d3e0fb">fine grain color film</text>
+</svg>

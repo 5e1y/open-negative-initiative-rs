@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
+  <rect x="-20" y="-20" width="420" height="408" fill="#2f3fa8"/>
+  <rect x="-20" y="-20" width="70" height="408" fill="#2f3fa8"/>
+  <text transform="translate(124 342) rotate(-90)" font-family="Archivo Black" font-size="52" fill="#f4f4f1">FOMAPAN</text>
+  <text transform="translate(176 346) rotate(-90)" font-family="Barlow" font-weight="300" font-size="30" fill="#e6e9fa">profi line <tspan font-weight="500" fill="#f2b81c">classic</tspan></text>
+  <text transform="translate(262 346) rotate(-90)" font-family="Archivo Black" font-size="62" fill="#f2b81c">100/36</text>
+  <text transform="translate(296 346) rotate(-90)" font-family="Barlow Condensed" font-weight="600" font-size="20" fill="#e6e9fa">ISO 100/21°  135 – 36</text>
+</svg>

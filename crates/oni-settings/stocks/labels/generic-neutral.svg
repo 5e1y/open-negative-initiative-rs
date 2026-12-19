@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
+  <rect x="-20" y="-20" width="420" height="408" fill="#8c8f94"/>
+  <rect x="-20" y="236" width="420" height="160" fill="#4a4c50"/>
+  <text x="190" y="140" font-family="Zalando Sans Expanded" font-weight="900" font-size="78" text-anchor="middle" fill="#f2f2f2">ONI</text>
+  <g><rect x="113" y="170" width="26" height="40" fill="#2b2b2d"/><rect x="145" y="170" width="26" height="40" fill="#484a4e"/><rect x="177" y="170" width="26" height="40" fill="#6c6e73"/><rect x="209" y="170" width="26" height="40" fill="#b9bbbf"/><rect x="241" y="170" width="26" height="40" fill="#f2f2f2"/></g>
+  <text x="190" y="290" font-family="Zalando Sans Expanded" font-weight="900" font-size="34" text-anchor="middle" fill="#ffffff">NEUTRAL</text>
+  <text x="190" y="324" font-family="Barlow Semi Condensed" font-weight="600" font-size="17" letter-spacing="3" text-anchor="middle" fill="#d0d2d6">SCENE REFERENCE</text>
+</svg>

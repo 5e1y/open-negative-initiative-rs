@@ -6,7 +6,7 @@
  "brand": "Fujifilm",
  "type": "colour-negative",
  "iso": 100,
- "canister": "fujifilm-fujicolor.svg",
+ "canister": "fujifilm-fujicolor100.svg",
  "dyes": "fujifilm-fujicolor-100",
  "film": {
   "key": "fujifilm-fujicolor-100",
