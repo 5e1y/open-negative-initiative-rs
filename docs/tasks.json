@@ -23321,5 +23321,12 @@
     "title": "Straighten reaches ±45°; the phone lays the angle beside its turn, its frame fitted",
     "status": "done",
     "detail": "`Geometry::ANGLE_RANGE` goes from ±8° to ±45° (owner's call for the phone, one range for both apps so a sidecar reads the same). The phone's panel now holds the Crop tab's sliders, the angle, in a block marked `frame` that the phone lays with its quarter turn rather than among the effects. Setting the angle there straightens the frame with it (`straight`): a crop the phone fitted for its own angle is fitted again from the whole photo, so a turn back or a rest gives the whole photo again and no gesture ratchets the shrink; a crop made by hand is fitted where it stands."
+  },
+  {
+    "id": 6259,
+    "type": "feature",
+    "title": "The phone carries a double tap's zoom and an edit's new frame: the engine names the view a tap leads to and counts its frames",
+    "status": "done",
+    "detail": "`Core::toggled` gives the view a double tap at a point leads to (100 % about the point from fit, else fit), as `set_view` takes it, without moving the one shown, so the phone springs the view there frame by frame instead of jumping. Each frame asked of the screen is numbered (`Core::asked_frame`) and the last one laid or refused is kept (`Core::painted_frame`), so the phone holds the photo as it was over a paste, a reset or a roll turned until that edit's frame is in, then dissolves it."
   }
 ]

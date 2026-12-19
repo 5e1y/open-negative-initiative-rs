@@ -13,7 +13,7 @@ use oni_settings::PipelineSettings;
 use std::ffi::c_void;
 use std::path::Path;
 use std::ptr::NonNull;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 
 /// The window's ground, ONI's canvas grey, as the sRGB code each channel holds.
@@ -39,6 +39,15 @@ struct Job {
     canvas: (f64, f64),
     mat: Mat,
     coarse: bool,
+    /// Its place among the frames asked, which `Frames` counts: set as it is asked.
+    serial: u64,
+}
+
+/// The frames asked and the last one the screen laid or gave up on, so the phone knows when an edit's frame is in.
+#[derive(Default)]
+struct Frames {
+    asked: AtomicU64,
+    painted: AtomicU64,
 }
 
 /// What the screen shows of the photo: its view, the stage it is fitted in, the mat around it and the image's displayed
@@ -591,7 +600,7 @@ struct Encoded {
 impl Job {
     /// Whether `other` lays the same pictures as this job, at most Compare's share and split differing.
     fn renders_as(&self, other: &Job) -> bool {
-        let Job { photo, path, settings, before, without, viewport, stage, canvas, mat, coarse, blend: _, split: _ } = self;
+        let Job { photo, path, settings, before, without, viewport, stage, canvas, mat, coarse, blend: _, split: _, serial: _ } = self;
         *photo == other.photo
             && *path == other.path
             && *settings == other.settings
@@ -655,6 +664,7 @@ pub(crate) struct Screens {
     pub viewing: Arc<Viewing>,
     /// The photo the hand asked last: a first frame decoding for one left stops.
     pub asking: crate::asked::Asked,
+    frames: Arc<Frames>,
 }
 
 /// The viewer's work in flight: photos opening, and a frame of the screen asked or painting. An export waits on it at
@@ -712,6 +722,7 @@ impl Screens {
         let (building, ahead): (Arc<Latest<Job>>, Arc<Latest<Vec<String>>>) = Default::default();
         let viewing: Arc<Viewing> = Arc::default();
         let asking = crate::asked::Asked::default();
+        let frames: Arc<Frames> = Arc::default();
         let _ = std::thread::Builder::new().name("whole".into()).spawn({
             let (building, whole, engine, asked, canvas, last) = (building.clone(), whole.clone(), engine.clone(), asked.clone(), canvas.clone(), last.clone());
             move || build_wholes(&building, &whole, &engine, &asked, &canvas, &last)
@@ -737,7 +748,7 @@ impl Screens {
             timed_out: false,
             encoded: None,
         };
-        let (waits, told, working, asked_last) = (awaited.clone(), watcher.clone(), viewing.clone(), asking.clone());
+        let (waits, told, working, asked_last, counted) = (awaited.clone(), watcher.clone(), viewing.clone(), asking.clone(), frames.clone());
         // A wgpu error is told to the person, whose phone shows no log: a frame it voided stays black, its clear too.
         let told_wgpu = watcher.clone();
         gpu.device.on_uncaptured_error(Arc::new(move |e: wgpu::Error| {
@@ -771,6 +782,9 @@ impl Screens {
                 // A frame the compositor gave no image for in its second is asked again, unless a newer one waits.
                 if painter.timed_out && !painter.asked.waiting() {
                     painter.asked.put(job.clone());
+                }
+                if !matches!(painted, Ok(Painted::Unseen)) {
+                    counted.painted.fetch_max(job.serial, Ordering::AcqRel);
                 }
                 match painted {
                     Ok(Painted::Laid(moved, first)) => {
@@ -824,6 +838,7 @@ impl Screens {
             loupe: Mutex::default(),
             viewing,
             asking,
+            frames,
         }
     }
 
@@ -848,7 +863,8 @@ impl Screens {
         look.displayed()
     }
 
-    fn ask(&self, job: Job) {
+    fn ask(&self, mut job: Job) {
+        job.serial = self.frames.asked.fetch_add(1, Ordering::AcqRel) + 1;
         if let Ok(mut last) = self.last.lock() {
             *last = Some(job.clone());
         }
@@ -1253,6 +1269,23 @@ impl Core {
         self.screens.again(false);
     }
 
+    /// Where a double tap at `x`, `y` takes the view, as `set_view` takes it, nothing moved: the phone carries it there.
+    pub fn toggled(&self, x: f64, y: f64) -> View {
+        let mut look = self.screens.look();
+        look.toggle((x, y));
+        look.view()
+    }
+
+    /// The last frame asked of the screen, counted from one: an edit's frame is in once `painted_frame` reaches it.
+    pub fn asked_frame(&self) -> u64 {
+        self.screens.frames.asked.load(Ordering::Acquire)
+    }
+
+    /// The last frame asked that the screen laid, or could not render, as `asked_frame` counts them.
+    pub fn painted_frame(&self) -> u64 {
+        self.screens.frames.painted.load(Ordering::Acquire)
+    }
+
     /// How the photo is shown now: fitted to the screen or not, and its scale, 1 at 100 %.
     pub fn zoom(&self) -> Zoom {
         let look = self.screens.look();
@@ -1523,7 +1556,7 @@ impl Core {
         let before = look.compares().then(|| reference(look.without.as_deref(), &settings));
         let (without, split) = (look.without.clone(), look.split());
         let (viewport, stage, canvas, mat) = (look.viewport, look.stage, look.canvas, look.mat);
-        self.screens.ask(Job { photo, path, settings, before, without, blend: look.compare as f32, split, viewport, stage, canvas, mat, coarse: false });
+        self.screens.ask(Job { photo, path, settings, before, without, blend: look.compare as f32, split, viewport, stage, canvas, mat, coarse: false, serial: 0 });
     }
 
     /// Another photo opened, of `full` pixels as its header reads them cut and turned by `turn`: the loupe kept where
@@ -2061,6 +2094,7 @@ mod tests {
             canvas: (0.0, 0.0),
             mat: Mat::default(),
             coarse: false,
+            serial: 0,
         };
         let moved = Job { split: Some((420.0, 0.6)), blend: 0.8, ..job.clone() };
         assert!(job.renders_as(&moved));
