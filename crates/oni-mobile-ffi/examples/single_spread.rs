@@ -1,5 +1,6 @@
 //! Each lone frame's channels read in blocks at its own gains, before the levels, as its roll's measure reads them:
-//! per channel its black, its white and the shares at 10 % and 90 % of its counts, one line a frame.
+//! per channel its black, its white and the shares at 10 % and 90 % of its counts, one line a frame; each cell's
+//! three medians written to `<out>/<name>.cells`, one cell a line.
 
 use oni_measure::truncate::Stage;
 use std::path::Path;
@@ -15,7 +16,10 @@ fn main() {
         let path = raw.to_string_lossy().into_owned();
         let s = oni_settings::sidecar::read(&raw, true).unwrap().settings;
         let r = s.roll_reference.clone().unwrap();
-        let h = oni_engine::measuring::measurer().unwrap().with(&path, &s, |rd, copy| Some(rd.reading(copy, &s, Stage::Levels).histogram)).unwrap();
+        let read = oni_engine::measuring::measurer().unwrap().with(&path, &s, |rd, copy| Some(rd.reading(copy, &s, Stage::Levels))).unwrap();
+        let cells: String = read.cells.iter().map(|c| format!("{} {} {}\n", c[0], c[1], c[2])).collect();
+        std::fs::write(support.join(format!("{n}.cells")), cells).unwrap();
+        let h = read.histogram;
         let last = (h.rgb.len() - 1) as f32;
         let at = |c: usize, p: f32| {
             let total: f32 = h.rgb.iter().map(|b| b[c]).sum();
