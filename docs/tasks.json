@@ -23349,5 +23349,12 @@
     "title": "A zoomed pan lays the last render again until it nears its edge",
     "status": "done",
     "detail": "The canvas keeps its last region while it still covers the visible part and 3 % past each side, so a pan inside the 12.5 % margin renders nothing: the engine hands back the render it holds and the phone's screen lays its encoded picture again at the new place, no display pass. A pan near the edge renders the next region, centred again, copying what both cover. A job's settings and path are shared, so a gesture's event copies none."
+  },
+  {
+    "id": 6263,
+    "type": "fix",
+    "title": "Every detailed can's label bows with its caps",
+    "status": "done",
+    "detail": "Sixty-three cans had label art foreshortened across but never bowed down: bands, panels and lines ran straight under curved caps and over a curved foot, a flat sticker on a round can. scripts/canister-bow.py finds those paths (their near-horizontal runs flat where the cylinder slopes them) and lays each point 1.45 * sqrt(1 - u²) lower, the label foot's own ellipse, cutting a long run first so it bends; LomoChrome Purple and Metropolis, laid flat, are foreshortened too. --check fails while a flat path is left."
   }
 ]
