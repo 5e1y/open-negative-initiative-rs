@@ -16,6 +16,7 @@ impl Engine {
         let key = image.key();
         let before = self.fitted.shown.iter().find(|(k, _)| *k == key).map(|(_, s)| s.clone());
         let source = match (before, region) {
+            (Some(before), Some(region)) if before.extent() == region => before,
             (Some(before), Some(region)) => self.graph.materialise_over(&image, region, &before).map_err(|e| e.to_string())?,
             _ => self.one_texture(&image, region)?,
         };
@@ -135,8 +136,29 @@ impl Engine {
             let start = (origin + (v / stretch).floor() as i32 - margin).clamp(origin, end - size);
             (start, start + size)
         };
-        let ((x0, x1), (y0, y1)) = (span(vx, vw, extent.x, extent.right()), span(vy, vh, extent.y, extent.bottom()));
-        let region = Rect::from_corners(x0, y0, x1, y1);
+        // The last region stands while it still covers the visible part and a sliver past it, so most pan frames lay
+        // the picture already rendered and only a pan near its edge renders the next one, centred again.
+        let covers = |v: f64, len: f64, at: i32, end: i32, origin: i32, far: i32| {
+            let keep = (len / stretch * PAN_KEEP).ceil() as i32;
+            let (from, to) = (origin + (v / stretch).floor() as i32, (origin + ((v + len) / stretch).ceil() as i32).min(far));
+            (at <= from - keep || (at == origin && at <= from)) && (end >= to + keep || (end == far && end >= to))
+        };
+        let last = self.fitted.region.filter(|(e, s, r)| {
+            *e == extent
+                && *s == stretch.to_bits()
+                && covers(vx, vw, r.x, r.right(), extent.x, extent.right())
+                && covers(vy, vh, r.y, r.bottom(), extent.y, extent.bottom())
+        });
+        let region = match last {
+            Some((.., r)) => r,
+            None => {
+                let ((x0, x1), (y0, y1)) = (span(vx, vw, extent.x, extent.right()), span(vy, vh, extent.y, extent.bottom()));
+                Rect::from_corners(x0, y0, x1, y1)
+            }
+        };
+        if primary {
+            self.fitted.region = Some((extent, stretch.to_bits(), region));
+        }
         if region.is_empty() {
             return Err(tr("the image is off the canvas").into());
         }
@@ -219,6 +241,8 @@ fn kept_whole(whole: f64, size: (f64, f64), lighter: f64) -> bool {
 
 /// The share of the view rendered past each of its sides, which a pan reveals before its render lands.
 const PAN_MARGIN: f64 = 0.125;
+/// The share of the view a kept region must still cover past each side the view moves toward.
+const PAN_KEEP: f64 = 0.03;
 /// The pixels a view rendered during a gesture holds at most, about what a 1440p window's view does.
 const GESTURE_PIXELS: f64 = 4.0e6;
 /// A reduction kept whole when it holds at most this many canvases of pixels.
@@ -242,6 +266,8 @@ pub(crate) struct Fitting {
     pub(super) loupe: Option<((u64, Option<Rect>), Source)>,
     /// The canvas's last renders, each with its recipe.
     pub(super) shown: Vec<(u64, Source)>,
+    /// The canvas's last region, with the extent and the stretch it was laid for.
+    pub(super) region: Option<(Rect, u64, Rect)>,
     /// A digital photo's scans, from the preview and from the full frame, each with its recipe, and whether the last
     /// render stood the preview's scan in for a full one.
     pub(super) scan: Option<(u64, Source)>,

@@ -65,3 +65,32 @@ fn compares_before_holds_the_afters_region_under_a_crop_a_turn_and_a_look() {
     assert_ne!(other.extent(), after.extent());
     assert_ne!(engine.resident(&negative, &cropped, Some(&view)).unwrap().1, placed);
 }
+
+/// A pan within the region last rendered lays that render again where the view now puts it, nothing rendered; twin, a pan
+/// past its margin renders the next region.
+#[test]
+fn a_short_pan_lays_the_last_render_again() {
+    let Ok(device) = Device::open() else {
+        eprintln!("no adapter: a pan's kept region is not exercised");
+        return;
+    };
+    let mut engine = Engine::on(&device);
+    let (fw, fh) = (1600usize, 1000usize);
+    let gradient = |w: usize, h: usize| (0..w * h).map(|i| [0.2 + 0.5 * (i % w) as f32 / w as f32, 0.3, 0.4, 1.0]).collect::<Vec<_>>();
+    let negative = engine.prepare(Decoded { linear: Linear { width: 400, height: 250, pixels: gradient(400, 250) }, full_width: fw as f64, undeclared: None, seed: [0, 0] }).unwrap();
+    let full = engine.full(Decoded { linear: Linear { width: fw, height: fh, pixels: gradient(fw, fh) }, full_width: fw as f64, undeclared: None, seed: [0, 0] }).unwrap();
+    let rest = PipelineSettings::rest(oni_settings::ConversionMode::Positive, true);
+    let at = |x: f64| View { viewport: crate::viewport::Viewport { scale: Some(1.0), offset: (x, 0.0) }, size: (600.0, 400.0), full: Some(full.clone()), coarse: false };
+    // Where the image's own origin lands on the canvas, whatever region holds it.
+    let origin = |s: &Source, p: Placed| p.x - f64::from(s.extent().x) * p.width / f64::from(s.extent().w);
+    let (first, _) = engine.resident(&negative, &rest, Some(&at(0.0))).unwrap();
+    let (kept, placed) = engine.resident(&negative, &rest, Some(&at(6.0))).unwrap();
+    assert_eq!(kept.id(), first.id(), "the same render laid again");
+    let (fresh, laid) = Engine::on(&device).resident(&negative, &rest, Some(&at(6.0))).unwrap();
+    assert_ne!(fresh.extent(), kept.extent(), "a fresh render centres its region");
+    assert!((origin(&kept, placed.unwrap()) - origin(&fresh, laid.unwrap())).abs() < 1e-6, "laid where a fresh render lies");
+    // Twin: a pan past the margin renders the next region.
+    let (moved, _) = engine.resident(&negative, &rest, Some(&at(200.0))).unwrap();
+    assert_ne!(moved.id(), first.id());
+    assert_ne!(moved.extent(), first.extent());
+}

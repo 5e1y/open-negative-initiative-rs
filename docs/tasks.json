@@ -23342,5 +23342,12 @@
     "title": "Sixty-one more well-known film stocks, each with its canister",
     "status": "done",
     "detail": "Adox, Agfa, Bergger, CineStill BwXX, Ferrania, Foma R 100, Fujifilm (slides, Neopan, Industrial, Press, Eterna), Kentmere, Kodak (Gold, ProImage, Plus-X, BW400CN, Ektar 25, Portra 100T, Kodachrome, E100VS, Elite Chrome), Lomography, Lucky SHD, ORWO, Rollei and Shanghai stocks join the catalogue: identity, type and box speed, colour negatives read on the generic C-41 dyes, each with a can drawn whole on the lit body. LomoChrome Metropolis, LomoChrome Purple and Redscale XR are sold for a range of speeds and state none."
+  },
+  {
+    "id": 6262,
+    "type": "perf",
+    "title": "A zoomed pan lays the last render again until it nears its edge",
+    "status": "done",
+    "detail": "The canvas keeps its last region while it still covers the visible part and 3 % past each side, so a pan inside the 12.5 % margin renders nothing: the engine hands back the render it holds and the phone's screen lays its encoded picture again at the new place, no display pass. A pan near the edge renders the next region, centred again, copying what both cover. A job's settings and path are shared, so a gesture's event copies none."
   }
 ]

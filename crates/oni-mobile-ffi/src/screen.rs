@@ -23,10 +23,11 @@ const GROUND: f64 = 13.0 / 255.0;
 #[derive(Clone)]
 struct Job {
     photo: u32,
-    path: String,
-    settings: PipelineSettings,
+    /// Shared with every view the hand asks of the same edit, so a gesture's event copies no settings.
+    path: Arc<str>,
+    settings: Arc<PipelineSettings>,
     /// Compare's reference, laid over the photo by `blend`, 0 to 1, while a finger holds it.
-    before: Option<PipelineSettings>,
+    before: Option<Arc<PipelineSettings>>,
     /// The control Compare's reference holds at rest, none for the photo before any edit.
     without: Option<String>,
     blend: f32,
@@ -622,8 +623,9 @@ struct Painter {
     negatives: Negatives,
     display: display::Gpu,
     blit: Option<Blit>,
-    /// The photo's encoded picture and the one crossfaded over it, kept while their size holds.
-    targets: [Option<((u32, u32), wgpu::Texture)>; 2],
+    /// The photo's encoded picture and the one crossfaded over it, kept while their size holds, with the render each
+    /// holds encoded, so a pan laying the same render again encodes nothing.
+    targets: [Option<((u32, u32), wgpu::Texture, u64)>; 2],
     whole: Whole,
     /// The views that need the full resolution, read by the one thread that builds it.
     building: Arc<Latest<Job>>,
@@ -890,7 +892,7 @@ impl Screens {
         };
         // A reference of another kind, or of none, is made again from the settings the job lays.
         let kept = job.before.filter(|_| job.without == look.without);
-        let before = look.compares().then(|| kept.unwrap_or_else(|| reference(look.without.as_deref(), &job.settings)));
+        let before = look.compares().then(|| kept.unwrap_or_else(|| Arc::new(reference(look.without.as_deref(), &job.settings))));
         let (without, split) = (look.without.clone(), look.split());
         let (viewport, stage, canvas, mat) = (look.viewport, look.stage, look.canvas, look.mat);
         self.ask(Job { viewport, stage, canvas, mat, coarse, before, without, blend: look.compare as f32, split, ..job });
@@ -912,17 +914,17 @@ impl Screens {
 fn build_wholes(building: &Latest<Job>, whole: &Whole, engine: &Shared, asked: &Latest<Job>, canvas: &Mutex<Option<Canvas>>, last: &Mutex<Option<Job>>) {
     // A photo left, or a screen gone, wants no full resolution.
     let wanted =
-        |path: &str| canvas.lock().unwrap_or_else(PoisonError::into_inner).is_some() && last.lock().is_ok_and(|l| l.as_ref().is_some_and(|j| j.path == path));
+        |path: &str| canvas.lock().unwrap_or_else(PoisonError::into_inner).is_some() && last.lock().is_ok_and(|l| l.as_ref().is_some_and(|j| *j.path == *path));
     loop {
         let Taken::Value(job) = building.take(None) else {
             continue;
         };
         let reading = Reading::of(&job.settings);
-        let held = whole.lock().is_ok_and(|w| w.as_ref().is_some_and(|(p, r, _)| *p == job.path && *r == reading));
+        let held = whole.lock().is_ok_and(|w| w.as_ref().is_some_and(|(p, r, _)| **p == *job.path && *r == reading));
         if held || !wanted(&job.path) {
             continue;
         }
-        let Ok(decoded) = render::decode_full(Path::new(&job.path), reading.clone()) else {
+        let Ok(decoded) = render::decode_full(Path::new(&*job.path), reading.clone()) else {
             continue;
         };
         let Ok(full) = engine.full(decoded) else {
@@ -930,7 +932,7 @@ fn build_wholes(building: &Latest<Job>, whole: &Whole, engine: &Shared, asked: &
         };
         // Checked under the lock `release` takes, so a photo left while this one built is never kept.
         match whole.lock() {
-            Ok(mut w) if wanted(&job.path) => *w = Some((job.path.clone(), reading, full)),
+            Ok(mut w) if wanted(&job.path) => *w = Some((job.path.to_string(), reading, full)),
             _ => continue,
         }
         // A finger still down asks again sharp when it lifts.
@@ -978,7 +980,7 @@ impl Painter {
         // Compare's share or its split alone moved: the pictures last encoded are laid again, nothing rendered.
         let again = self.encoded.as_ref().filter(|e| e.job.renders_as(job) && e.whole == whole.is_some()).map(|e| e.laid);
         if let Some(laid) = again
-            && let (Some((_, photo)), Some((_, over))) = (self.targets[0].clone(), self.targets[1].clone())
+            && let (Some((_, photo, _)), Some((_, over, _))) = (self.targets[0].clone(), self.targets[1].clone())
         {
             let pictures = Pictures { photo: &photo, over: Some((&over, job.blend)), split: job.split };
             return Ok(self.present(pictures, laid)?.map_or(Painted::Unseen, |first| Painted::Laid(None, first)));
@@ -991,7 +993,7 @@ impl Painter {
         let (after, before, placed) = {
             let mut engine = self.engine.lock()?;
             let (after, placed) = engine.resident(&negative, &job.settings, Some(&view))?;
-            let before = engine.before(&negative, job.before.as_ref(), Some(&view))?;
+            let before = engine.before(&negative, job.before.as_deref(), Some(&view))?;
             (after, before, placed)
         };
         // The reference whole once it covers the photo, the photo alone while it lies under it; a split keeps both.
@@ -1035,15 +1037,13 @@ impl Painter {
     fn encoded(&mut self, slot: usize, source: &Source) -> Result<wgpu::Texture, String> {
         let e = source.extent();
         let texture = match &self.targets[slot] {
-            Some((size, t)) if *size == (e.w, e.h) => t.clone(),
-            _ => {
-                let t = display::Gpu::target(&self.device, e.w, e.h);
-                self.targets[slot] = Some(((e.w, e.h), t.clone()));
-                t
-            }
+            Some((_, t, id)) if *id == source.id() => return Ok(t.clone()),
+            Some((size, t, _)) if *size == (e.w, e.h) => t.clone(),
+            _ => display::Gpu::target(&self.device, e.w, e.h),
         };
         let picture = source.view().ok_or("a resident render is one texture")?;
         self.display.run(&self.device, &self.queue, picture, &Params::new(Screen::Srgb, e.w, e.h, 0), &texture);
+        self.targets[slot] = Some(((e.w, e.h), texture.clone(), source.id()));
         Ok(texture)
     }
 
@@ -1553,9 +1553,10 @@ impl Core {
             (i as u32, path, st.settings().clone())
         };
         let look = self.screens.look();
-        let before = look.compares().then(|| reference(look.without.as_deref(), &settings));
+        let before = look.compares().then(|| Arc::new(reference(look.without.as_deref(), &settings)));
         let (without, split) = (look.without.clone(), look.split());
         let (viewport, stage, canvas, mat) = (look.viewport, look.stage, look.canvas, look.mat);
+        let (path, settings) = (Arc::from(path), Arc::new(settings));
         self.screens.ask(Job { photo, path, settings, before, without, blend: look.compare as f32, split, viewport, stage, canvas, mat, coarse: false, serial: 0 });
     }
 
@@ -2084,8 +2085,8 @@ mod tests {
         let job = Job {
             photo: 0,
             path: "P.tif".into(),
-            settings: PipelineSettings::default(),
-            before: Some(PipelineSettings::default()),
+            settings: Arc::default(),
+            before: Some(Arc::default()),
             without: None,
             blend: 1.0,
             split: Some((300.0, 0.0)),
@@ -2100,7 +2101,7 @@ mod tests {
         assert!(job.renders_as(&moved));
         // Twin: an edit under the finger renders again.
         let mut edited = moved.clone();
-        edited.settings.gains.stops[0] += 0.1;
+        Arc::make_mut(&mut edited.settings).gains.stops[0] += 0.1;
         assert!(!job.renders_as(&edited));
         assert!(!job.renders_as(&Job { without: Some("lighting.exposure".into()), ..moved }));
     }
