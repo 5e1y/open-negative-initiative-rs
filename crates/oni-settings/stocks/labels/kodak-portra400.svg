@@ -1,11 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
   <rect x="-20" y="-20" width="420" height="408" fill="#2b2b2d"/>
-  <!-- The yellow notes panel on the left, under the process mark. -->
-  <rect x="-20" y="78" width="168" height="310" fill="#f2b21b"/>
-  <text x="104" y="62" font-family="Barlow" font-weight="700" font-size="30" text-anchor="middle" fill="#f4f4f2">C-41</text>
-  <text transform="translate(136 96) rotate(90)" font-family="Barlow" font-weight="500" font-size="11" letter-spacing="1.5" fill="#8a6410">NOTES</text>
-  <!-- The name, read bottom to top as on the can. -->
-  <text transform="translate(270 346) rotate(-90)" font-family="Barlow" font-weight="300" font-size="52" letter-spacing="2" fill="#e9e9e6">PORTRA 400</text>
-  <text transform="translate(302 346) rotate(-90)" font-family="Barlow" font-weight="700" font-size="19" fill="#e9e9e6">Kodak<tspan font-weight="300">Professional</tspan></text>
-  <text transform="translate(196 346) rotate(-90)" font-family="Barlow" font-weight="400" font-size="17" letter-spacing="1" fill="#d6d6d2">Color Negative Film</text>
+  <rect x="-20" y="40" width="144" height="348" fill="#f2b21b"/>
+  <text x="92" y="30" font-family="Barlow" font-weight="700" font-size="24" text-anchor="middle" fill="#f4f4f2">C-41</text>
+  <text transform="translate(112 54) rotate(90)" font-family="Barlow" font-weight="500" font-size="11" letter-spacing="1.5" fill="#8a6410">NOTES</text>
+  <text transform="translate(148 64) rotate(90)" font-family="Barlow" font-weight="400" font-size="21" fill="#d6d6d2">Color Negative Film</text>
+  <text transform="translate(203 62) rotate(90)" font-family="Barlow" font-weight="300" font-size="50" fill="#ececea">PORTRA 400</text>
+  <text transform="translate(262 62) rotate(90)" font-family="Barlow" font-weight="700" font-size="20" fill="#ececea">Kodak<tspan font-weight="300">Professional</tspan></text>
 </svg>

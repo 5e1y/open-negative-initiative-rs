@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#f2b21b"/>
-  <rect x="-20" y="-20" width="160" height="408" fill="#3a2a14"/>
-  <rect x="140" y="-20" width="8" height="408" fill="#d9331f"/>
-  <text transform="translate(132 346) rotate(-90)" font-family="Barlow Condensed" font-weight="700" font-size="100" letter-spacing="2" fill="#f2b21b">200</text>
-  <text transform="translate(300 346) rotate(-90)" font-family="Archivo Black" font-weight="400" font-size="34" fill="#d9331f">Kodak</text>
-  <text transform="translate(262 346) rotate(-90)" font-family="Archivo Black" font-weight="400" font-size="62" fill="#2b1c0c">ColorPlus</text>
-  <text transform="translate(200 346) rotate(-90)" font-family="Barlow" font-weight="600" font-size="19" letter-spacing="1" fill="#2b1c0c">35 mm Film for Color Prints</text>
-  <text transform="translate(176 346) rotate(-90)" font-family="Barlow" font-weight="500" font-size="14" letter-spacing="2" fill="#6a4a14">24 EXP</text>
+  <rect x="-20" y="-20" width="420" height="408" fill="#f7b02a"/>
+  <rect x="-20" y="-20" width="104" height="408" fill="#e8341c"/>
+  <text transform="translate(28 60) rotate(90)" font-family="Barlow" font-weight="800" font-size="34" fill="#ffffff">ColorPlus</text>
+  <text transform="translate(124 64) rotate(90)" font-family="Barlow" font-weight="700" font-size="74" letter-spacing="2" fill="#2b2422">200</text>
+  <text transform="translate(214 40) rotate(90)" font-family="Barlow" font-weight="600" font-size="15" fill="#2b2422">35mm Film for Color Prints</text>
+  <text transform="translate(240 40) rotate(90)" font-family="Barlow" font-weight="800" font-size="30" fill="#e2231a">Kodacolor</text>
+  <rect x="266" y="300" width="40" height="40" rx="3.2" fill="#e2231a"/>
+  <polygon points="297.2,308 278,320 297.2,332 297.2,325.6 286.8,320 297.2,314.4" fill="#fbb446"/>
 </svg>

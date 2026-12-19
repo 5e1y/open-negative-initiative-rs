@@ -1,10 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#f6b800"/>
-  <rect x="-20" y="-20" width="420" height="90" fill="#e0201a"/>
-  <rect x="-20" y="70" width="420" height="6" fill="#2b1c0c"/>
-  <text x="190" y="59" font-family="Archivo Black" font-weight="400" font-size="40" text-anchor="middle" fill="#f6b800">Kodak</text>
-  <text x="190" y="170" font-family="Archivo Black" font-weight="400" font-size="74" text-anchor="middle" fill="#1c1c1c">GOLD</text>
-  <text x="190" y="272" font-family="Archivo Black" font-weight="400" font-size="92" text-anchor="middle" fill="#d9231f">100</text>
-  <text x="190" y="322" font-family="Barlow" font-weight="700" font-size="22" text-anchor="middle" fill="#2b1c0c">Color Print Film</text>
-  <text x="190" y="346" font-family="Barlow" font-weight="500" font-size="15" letter-spacing="2" text-anchor="middle" fill="#6a4a14">135 · 24/36</text>
+  <rect x="-20" y="-20" width="420" height="408" fill="#151515"/>
+  <rect x="-20" y="-20" width="92" height="408" fill="#f2c21c"/>
+  <rect x="80" y="-20" width="4" height="408" fill="#e8e8e4"/>
+  <rect x="90" y="-20" width="4" height="408" fill="#e8e8e4"/>
+  <rect x="100" y="-20" width="4" height="408" fill="#e8e8e4"/>
+  <text transform="translate(22 40) rotate(90)" font-family="Barlow" font-weight="600" font-size="14" letter-spacing="1" fill="#151515">35mm FILM FOR</text>
+  <text transform="translate(42 40) rotate(90)" font-family="Barlow" font-weight="600" font-size="14" letter-spacing="1" fill="#151515">COLOUR PRINTS</text>
+  <text transform="translate(30 300) rotate(90)" font-family="Barlow" font-weight="800" font-size="22" fill="#151515">DX</text>
+  <text transform="translate(124 50) rotate(90)" font-family="Barlow" font-weight="800" font-size="80" letter-spacing="10" fill="none" stroke="#f2f2ee" stroke-width="2.4">GOLD</text>
+  <text transform="translate(176 290) rotate(90)" font-family="Barlow" font-weight="700" font-size="44" fill="#f2f2ee">100</text>
+  <text transform="translate(234 40) rotate(90)" font-family="Barlow" font-weight="800" font-size="34" fill="#f2f2ee">Kodak</text>
 </svg>

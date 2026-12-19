@@ -3,7 +3,7 @@
 
 A label is drawn flat, 380 × 368 (`labels/README.md`), then usvg turns its text into outlines and its transforms into
 coordinates, and every point is laid on the cylinder of radius 12 about x = 24, seen a little from above: across, the
-arc length s = (X − 190) / 10 lands at x = 24 + 12 sin(s / 12); down, y = 7.2 + Y / 10, lowered by 1.45 cos(s / 12) as
+arc length s = (X − 190) / 10 lands at x = 24 + 12 sin(s / 12); down, y = 7.6 + Y · 35.4 / 368, lowered by 1.45 cos(s / 12) as
 the label's foot is. Runs and curves are cut short across first, so a straight edge bends and no curve shows facets.
 
     python3 scripts/canister-wrap.py [key ...]     wraps the keys named, every label when none is
@@ -30,7 +30,9 @@ NS = "{http://www.w3.org/2000/svg}"
 
 # The flat label's size: the visible half of the can's round, 37.7 units, and the label's height, at ten to a unit.
 WIDTH, HEIGHT = 380.0, 368.0
-R, CX, TOP, SAG = 12.0, 24.0, 7.2, 1.45
+R, CX, TOP, SAG = 12.0, 24.0, 7.6, 1.45
+# The label's height on the can, between the caps, over the flat label's.
+DOWN = 35.4 / HEIGHT
 # A run or a curve is cut so no piece spans more than this across, in the flat label's units.
 STEP = 4.0
 # A soft label's shade, for a light one whose edges the full shade would dirty.
@@ -39,7 +41,7 @@ SOFT = 0.7
 
 def placed(X, Y):
     theta = max(-math.pi / 2, min(math.pi / 2, (X - WIDTH / 2) / 10 / R))
-    return CX + R * math.sin(theta), TOP + Y / 10 + SAG * math.cos(theta)
+    return CX + R * math.sin(theta), TOP + Y * DOWN + SAG * math.cos(theta)
 
 
 def matrix(attr):

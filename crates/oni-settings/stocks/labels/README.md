@@ -6,7 +6,7 @@ Every canister is its label drawn flat here, `<key>.svg`, wrapped onto the share
 ## The sheet
 
 - `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">`: the visible half of the
-  can's round unrolled, ten units to one of the can's. X runs along the round, Y down the label.
+  can's round unrolled, ten units to one of the can's across, 10.4 down. X runs along the round, Y down the label.
 - The wrap compresses X toward both edges as a cylinder does (X = 190 faces the eye, X = 0 and 380 are the
   silhouettes) and bows every row down toward the middle as the caps do. Draw straight: the bend is the wrap's.
 - **Bleed**: grounds and bands span the whole sheet, X 0 to 380 and Y 0 to 368, past it if you like.

@@ -23363,5 +23363,12 @@
     "title": "Every canister is its label drawn flat, then wrapped onto one can",
     "status": "done",
     "detail": "A can drawn straight on the cylinder showed facets, labels unbowed under curved caps and words skewed at the edges. Each of the 165 shipped cans is now its label drawn flat (crates/oni-settings/stocks/labels/<key>.svg, 380 × 368, flat colours, real text, spec in labels/README.md), and scripts/canister-wrap.py turns its words into outlines with usvg in the faces of assets/canister-fonts, then lays every point on the cylinder (x = 24 + 12 sin θ, y = 7.2 + Y / 10 + 1.45 cos θ), runs and curves cut short across so straight edges bend and curves show no facets, inside the one chassis of scripts/canister-chassis.svg (caps, lip, shade, gloss, grain). Stocks that shared a line's can now have their own, the generics an ONI family of their own (the neutral film included); scripts/canister-bow.py, which bent cans drawn flat, is gone. --check fails while a can differs from its label wrapped. The liveries were drawn from memory and the earlier cans, not yet from photographs of the real cartridges."
+  },
+  {
+    "id": 6265,
+    "type": "feature",
+    "title": "Canisters: thicker rims, Kodak labels drawn from photos",
+    "status": "done",
+    "detail": "The chassis's top and bottom rims are as thick as a real cartridge's: the label spans 7.6 to 43 (35.4 units), the wrap maps it so. Every Kodak flat label is redrawn from a photo of its cartridge, or from its box or a sibling stock where none was found; every can re-wrapped."
   }
 ]
