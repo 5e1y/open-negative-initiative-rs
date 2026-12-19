@@ -48,7 +48,7 @@ fn main() {
     println!("decode {decode:.0} ms, prepare {prepare:.0} ms, preview {w} x {h}, full width {}", negative.full_width);
 
     // The canvas's whole render at fit, then a notch of each kind through its cache.
-    let view = View { viewport: Default::default(), size: canvas, full: None, coarse: false };
+    let view = View { viewport: Default::default(), size: canvas, full: None, coarse: false, edit: false };
     let resident = |e: &mut Engine, s: &PipelineSettings| {
         let started = Instant::now();
         let (source, _) = e.resident(&negative, s, Some(&view)).unwrap();
@@ -95,7 +95,7 @@ fn main() {
     let started = Instant::now();
     let full = e.full(render::decode_full(photo, Reading::of(&s)).expect("a decode")).unwrap();
     println!("full decode and upload {:.0} ms", started.elapsed().as_secs_f64() * 1000.0);
-    let at = |dx: f64| View { viewport: oni_engine::viewport::Viewport { scale: Some(1.0), offset: (dx, 0.0) }, size: canvas, full: Some(full.clone()), coarse: false };
+    let at = |dx: f64| View { viewport: oni_engine::viewport::Viewport { scale: Some(1.0), offset: (dx, 0.0) }, size: canvas, full: Some(full.clone()), coarse: false, edit: false };
     let near = |e: &mut Engine, s: &PipelineSettings, v: &View| {
         let started = Instant::now();
         let (source, _) = e.resident(&negative, s, Some(v)).unwrap();
@@ -114,7 +114,7 @@ fn main() {
     // A pinch: lighter renders at a new scale each, then the same with each film effect at rest.
     let pinch = |e: &mut Engine, s: &PipelineSettings| {
         let times: Vec<f64> = (0..RUNS).map(|i| {
-            let v = View { viewport: oni_engine::viewport::Viewport { scale: Some(0.4 + 0.03 * i as f64), offset: (0.0, 0.0) }, size: canvas, full: Some(full.clone()), coarse: true };
+            let v = View { viewport: oni_engine::viewport::Viewport { scale: Some(0.4 + 0.03 * i as f64), offset: (0.0, 0.0) }, size: canvas, full: Some(full.clone()), coarse: true, edit: false };
             near(e, s, &v)
         }).collect();
         median(times)

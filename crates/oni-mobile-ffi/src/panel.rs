@@ -362,10 +362,17 @@ impl Core {
         self.lock().store.hold();
     }
 
+    /// The hand lifted: its step recorded, written by the host's next flush, and a control's light frames laid sharp.
     pub fn end_gesture(&self) {
-        let mut st = self.lock();
-        st.store.release();
-        st.store.flush();
+        let held = {
+            let mut st = self.lock();
+            let held = st.store.holding();
+            st.store.release();
+            held
+        };
+        if held {
+            self.draw();
+        }
     }
 
     /// Slider `id` at `position` on its track, from 0 to 1, and the slider as it now reads: a finger's move redraws its
@@ -410,7 +417,6 @@ impl Core {
         st.store.hold();
         st.store.apply(command);
         st.store.release();
-        st.store.flush();
         drop(st);
         self.draw();
         Ok(())
@@ -495,14 +501,12 @@ impl Core {
         let refused = {
             let mut st = self.lock();
             st.store.apply(c);
-            // A command under a held hand joins its step, recorded and written as the hand lifts.
-            let flushed = if st.store.holding() {
-                None
-            } else {
+            // A command under a held hand joins its step as it lifts; the file is written by the host's next flush,
+            // never before the frame.
+            if !st.store.holding() {
                 st.store.release();
-                st.store.flush()
-            };
-            st.store.failure.take().or(flushed)
+            }
+            st.store.failure.take()
         };
         self.draw();
         if let Some(why) = refused {

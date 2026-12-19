@@ -247,7 +247,7 @@ impl Gpu {
         let reading = Reading::of(&job.settings);
         let whole = whole_of(&self.whole, &job.path, &reading);
         let size = (f64::from(job.size.0), f64::from(job.size.1));
-        let laid = View { viewport: job.viewport, size, full: whole.clone(), coarse: job.coarse };
+        let laid = View { viewport: job.viewport, size, full: whole.clone(), coarse: job.coarse, edit: false };
         let (source, placed) = self.engine.lock()?.resident(&negative, &job.settings, Some(&laid))?;
         let e = source.extent();
         let (buffer, texture) = self.ring.next(&self.device.device, (e.w, e.h))?;

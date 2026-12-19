@@ -37,7 +37,7 @@ fn a_pan_on_a_digital_photo_reads_its_scans_and_makes_none() {
     let full = engine.full(decoded(fw, fh)).unwrap();
     let rest = PipelineSettings::rest(oni_settings::ConversionMode::Digital, true).picking(oni_settings::VirtualStock::NEUTRAL);
     let size = (600.0, 400.0);
-    let at = |scale: f64, x: f64, coarse: bool| View { viewport: crate::viewport::Viewport { scale: Some(scale), offset: (x, 0.0) }, size, full: Some(full.clone()), coarse };
+    let at = |scale: f64, x: f64, coarse: bool| View { viewport: crate::viewport::Viewport { scale: Some(scale), offset: (x, 0.0) }, size, full: Some(full.clone()), coarse, edit: false };
     // The render thread's order: a gesture's render on the preview's scan, then the sharp one once the hand rests, the full
     // scan made a band at a time before the render it sharpens.
     let step = |engine: &mut Engine, scale: f64, x: f64| {
@@ -80,7 +80,7 @@ fn a_full_scan_is_made_a_band_at_a_time_and_a_pan_between_reads_the_preview() {
     let full = engine.full(decoded(fw, fh)).unwrap();
     let mut rest = PipelineSettings::rest(oni_settings::ConversionMode::Digital, true).picking(oni_settings::VirtualStock::NEUTRAL);
     (rest.halation.amount, rest.halation.size) = (0.31, 200.0);
-    let at = |x: f64, coarse: bool| View { viewport: crate::viewport::Viewport { scale: Some(1.0), offset: (x, 0.0) }, size: (600.0, 400.0), full: Some(full.clone()), coarse };
+    let at = |x: f64, coarse: bool| View { viewport: crate::viewport::Viewport { scale: Some(1.0), offset: (x, 0.0) }, size: (600.0, 400.0), full: Some(full.clone()), coarse, edit: false };
     let (_, placed) = engine.resident(&negative, &rest, Some(&at(0.0, false))).unwrap();
     assert!(!placed.unwrap().at_full_resolution && engine.provisional() && engine.scanning(), "the rest starts the full scan and shows the preview's");
     let made = engine.scans_made();
@@ -113,7 +113,7 @@ fn a_pan_with_halation_draws_what_a_pan_with_none_does() {
         let negative = engine.prepare(decoded(400, 250)).unwrap();
         let full = engine.full(decoded(fw, fh)).unwrap();
         let step = |engine: &mut Engine, s: &PipelineSettings, x: f64| {
-            let at = |coarse| View { viewport: crate::viewport::Viewport { scale: Some(1.0), offset: (x, 0.0) }, size: (600.0, 400.0), full: Some(full.clone()), coarse };
+            let at = |coarse| View { viewport: crate::viewport::Viewport { scale: Some(1.0), offset: (x, 0.0) }, size: (600.0, 400.0), full: Some(full.clone()), coarse, edit: false };
             engine.resident(&negative, s, Some(&at(true))).unwrap();
             engine.resident(&negative, s, Some(&at(false))).unwrap();
             while engine.scan_band().unwrap() {}
@@ -136,7 +136,7 @@ fn a_pan_with_halation_draws_what_a_pan_with_none_does() {
     // Twin: a halation notch the hand asks is a scan made, its glow drawn, which the same count sees.
     let notch = oni_core::knob::Knob::HalationAmount.set(&halo, halo.halation.amount * 2.0);
     let before = engine.stats().pixels;
-    let at = View { viewport: crate::viewport::Viewport { scale: Some(1.0), offset: (0.0, 0.0) }, size: (600.0, 400.0), full: Some(full), coarse: false };
+    let at = View { viewport: crate::viewport::Viewport { scale: Some(1.0), offset: (0.0, 0.0) }, size: (600.0, 400.0), full: Some(full), coarse: false, edit: false };
     engine.resident(&negative, &notch, Some(&at)).unwrap();
     assert!(engine.stats().pixels - before > with.max(1) * 2, "twin: a notch asked is drawn");
 }

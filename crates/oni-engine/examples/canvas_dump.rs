@@ -18,7 +18,7 @@ fn main() {
     let negative = e.prepare(render::decode(photo, Reading::of(&s)).expect("a decode")).unwrap();
     let full = e.full(render::decode_full(photo, Reading::of(&s)).expect("a decode")).unwrap();
     for (name, scale) in [("fit", None), ("100", Some(1.0))] {
-        let view = View { viewport: oni_engine::viewport::Viewport { scale, offset: (0.0, 0.0) }, size: (3456.0, 2034.0), full: Some(full.clone()), coarse: false };
+        let view = View { viewport: oni_engine::viewport::Viewport { scale, offset: (0.0, 0.0) }, size: (3456.0, 2034.0), full: Some(full.clone()), coarse: false, edit: false };
         let (source, _) = e.resident(&negative, &s, Some(&view)).unwrap();
         let r = source.extent();
         let pixels = e.parts().0.render(&Image::new(&source), Rect::new(r.x, r.y, r.w, r.h), None).unwrap();

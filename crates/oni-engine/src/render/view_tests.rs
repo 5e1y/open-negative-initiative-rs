@@ -19,7 +19,7 @@ fn at_a_hundred_percent_a_cut_frame_shows_its_full_pixels_one_for_one() {
     // Turned, the left edge falls at 101 full pixels, 25.25 on the quarter preview, cut there a column wider.
     settings.geometry = Geometry { quarter_turns: 1, crop: oni_settings::cg::Rect::new(0.1003, 0.0, 0.8997, 1.0), ..Geometry::default() };
     let hundred = crate::viewport::Viewport { scale: Some(1.0), offset: (0.0, 0.0) };
-    let view = View { viewport: hundred, size: (600.0, 400.0), full: Some(full), coarse: false };
+    let view = View { viewport: hundred, size: (600.0, 400.0), full: Some(full), coarse: false, edit: false };
     let (source, placed) = engine.resident(&negative, &settings, Some(&view)).unwrap();
     let placed = placed.unwrap();
     let cut = geometry::extent(&settings.geometry, Rect::new(0, 0, fw as u32, fh as u32), 1.0);
@@ -51,7 +51,7 @@ fn compares_before_holds_the_afters_region_under_a_crop_a_turn_and_a_look() {
     let print = oni_settings::tone::Print { exposure: 0.8, ..rest.print };
     let live = PipelineSettings { geometry, print, ..rest };
     let hundred = crate::viewport::Viewport { scale: Some(1.0), offset: (0.0, 0.0) };
-    let view = View { viewport: hundred, size: (600.0, 400.0), full: Some(full), coarse: false };
+    let view = View { viewport: hundred, size: (600.0, 400.0), full: Some(full), coarse: false, edit: false };
     let (after, placed) = engine.resident(&negative, &live, Some(&view)).unwrap();
     assert!(placed.is_some_and(|p| !p.whole), "a part of the frame, as a pan shows it");
     let reference = oni_core::compare::reference(&live);
@@ -80,7 +80,7 @@ fn a_short_pan_lays_the_last_render_again() {
     let negative = engine.prepare(Decoded { linear: Linear { width: 400, height: 250, pixels: gradient(400, 250) }, full_width: fw as f64, undeclared: None, seed: [0, 0] }).unwrap();
     let full = engine.full(Decoded { linear: Linear { width: fw, height: fh, pixels: gradient(fw, fh) }, full_width: fw as f64, undeclared: None, seed: [0, 0] }).unwrap();
     let rest = PipelineSettings::rest(oni_settings::ConversionMode::Positive, true);
-    let at = |x: f64| View { viewport: crate::viewport::Viewport { scale: Some(1.0), offset: (x, 0.0) }, size: (600.0, 400.0), full: Some(full.clone()), coarse: false };
+    let at = |x: f64| View { viewport: crate::viewport::Viewport { scale: Some(1.0), offset: (x, 0.0) }, size: (600.0, 400.0), full: Some(full.clone()), coarse: false, edit: false };
     // Where the image's own origin lands on the canvas, whatever region holds it.
     let origin = |s: &Source, p: Placed| p.x - f64::from(s.extent().x) * p.width / f64::from(s.extent().w);
     let (first, _) = engine.resident(&negative, &rest, Some(&at(0.0))).unwrap();

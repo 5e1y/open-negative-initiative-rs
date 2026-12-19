@@ -23398,5 +23398,26 @@
     "title": "Phone engine: Prepare measures with the state free, a decode holds no list, export and Prepare in their own files",
     "status": "done",
     "detail": "Prepare measures the roll without holding the state and writes it under it, refusing a second run and a roll changed meanwhile, its running mark cleared however it ends; a photo's decode waits on its own slot, so a trim or another photo never waits on it; the phone's refusals are translated; a check that cannot run where ONI_REQUIRE_GPU is set fails; roll.rs gives its export and its Prepare to export.rs and prepare.rs."
+  },
+  {
+    "id": 6270,
+    "type": "perf",
+    "title": "Phone editor: a control under a hand renders the visible part alone, and its file is written after the frame",
+    "status": "done",
+    "detail": "A notch made while a hand holds a control renders the view's visible part with no pan margin and leaves the kept region as it stood, so a zoomed notch costs about two thirds of the pixels and its lift lays the margin back from what is kept; the commands, a rest and a lift no longer write the sidecar before the frame, the host's debounced flush writing it."
+  },
+  {
+    "id": 6271,
+    "type": "perf",
+    "title": "Phone screen: one frame on the GPU at a time, a pan at a steady scale sharp",
+    "status": "done",
+    "detail": "The screen thread waits for its last frame to run before taking the next job, so notches asked meanwhile give way to the newest instead of queuing on the GPU, and a frame counts painted once it ran; a hand that keeps the scale renders with the sharp recipe, so its edge renders copy the sharp region and its lift lays it without a render; a frame compares the same settings by pointer first."
+  },
+  {
+    "id": 6272,
+    "type": "perf",
+    "title": "Phone: tiles wait for a still frame, LibRaw's workers sleep between regions",
+    "status": "done",
+    "detail": "A tile drawn while the viewer works waits for it at most half a second, so it never shares the GPU queue with a hand's frames; OpenMP's block time is zero, so a decode's workers never spin every core past its regions."
   }
 ]

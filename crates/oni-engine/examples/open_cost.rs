@@ -32,7 +32,7 @@ fn main() {
         let engine = Engine::shared(&device);
         let mut e = engine.lock().unwrap();
         let negative = e.prepare(render::decode(selected, Reading::of(&s)).expect("a decode")).unwrap();
-        let fit = View { viewport: oni_engine::viewport::Viewport { scale: None, offset: (0.0, 0.0) }, size: (3456.0, 2034.0), full: None, coarse: false };
+        let fit = View { viewport: oni_engine::viewport::Viewport { scale: None, offset: (0.0, 0.0) }, size: (3456.0, 2034.0), full: None, coarse: false, edit: false };
         let (shown, _) = e.resident(&negative, &s, Some(&fit)).unwrap();
         let r = shown.extent();
         e.parts().0.render(&Image::new(&shown), Rect::new(r.x, r.y, 1, 1), None).unwrap();
@@ -57,7 +57,7 @@ fn main() {
             let r = src.extent();
             e.parts().0.render(&Image::new(src), Rect::new(r.x, r.y, 1, 1), None).unwrap();
         };
-        let fit = View { viewport: oni_engine::viewport::Viewport { scale: None, offset: (0.0, 0.0) }, size: (3456.0, 2034.0), full: None, coarse: false };
+        let fit = View { viewport: oni_engine::viewport::Viewport { scale: None, offset: (0.0, 0.0) }, size: (3456.0, 2034.0), full: None, coarse: false, edit: false };
         let (shown, _) = e.resident(&negative, &s, Some(&fit)).unwrap();
         sync(&mut e, &shown);
         step("scan baked and first render at fit", &mut at);
@@ -86,7 +86,7 @@ fn main() {
         step("full definition read", &mut at);
         let full = e.full(full).unwrap();
         step("full definition laid on the GPU", &mut at);
-        let hundred = View { viewport: oni_engine::viewport::Viewport { scale: Some(1.0), offset: (0.0, 0.0) }, size: (3456.0, 2034.0), full: Some(full.clone()), coarse: false };
+        let hundred = View { viewport: oni_engine::viewport::Viewport { scale: Some(1.0), offset: (0.0, 0.0) }, size: (3456.0, 2034.0), full: Some(full.clone()), coarse: false, edit: false };
         let (sharp, _) = e.resident(&negative, &s, Some(&hundred)).unwrap();
         sync(&mut e, &sharp);
         step("full scan baked and render at 100 %", &mut at);

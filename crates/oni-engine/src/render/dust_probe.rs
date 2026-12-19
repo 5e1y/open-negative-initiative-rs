@@ -89,7 +89,7 @@ fn the_canvas_s_renders_timed_on_a_frame_holding_dust_patches() {
         }
         healed = healed.max(n);
         println!("{n} patches, canvas {size:?}:");
-        let view = |scale: Option<f64>, coarse: bool| View { viewport: Viewport { scale, offset: (0.0, 0.0) }, size, full: Some(full.clone()), coarse };
+        let view = |scale: Option<f64>, coarse: bool| View { viewport: Viewport { scale, offset: (0.0, 0.0) }, size, full: Some(full.clone()), coarse, edit: false };
         let notch = |k: usize| {
             let mut s = settings.clone();
             s.print.exposure = 0.01 * k as f32;

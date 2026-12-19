@@ -331,6 +331,8 @@ impl Core {
             st.photos.get(index as usize).cloned().ok_or_else(|| failed(tr("No such photo.")))?
         };
         let key = tile_key(&path);
+        // A tile drawn while a hand moves the photo or a control would share its GPU queue: it waits for a still frame.
+        self.screens.viewing.yielded(TILE_YIELD);
         let (jpeg, tile) = oni_engine::thumbnails::drawn(&self.apart, &self.previews, &path, Screen::Srgb, 0, (&self.support, &key))
             .map_err(|_| failed(tr("The photo cannot be read.")))?;
         if let Some(jpeg) = jpeg
@@ -679,6 +681,8 @@ fn glimpse_key(path: &str, s: &PipelineSettings) -> String {
 
 /// A glimpse's long side, in pixels.
 const GLIMPSE: usize = 384;
+/// The longest a tile waits on the viewer's work, so a long pan still lets the strip go on.
+const TILE_YIELD: std::time::Duration = std::time::Duration::from_millis(500);
 
 /// A picture of `w` by `h` brought to `GLIMPSE` on its long side, its shape kept; a smaller one kept as it is.
 fn glimpse_size(w: usize, h: usize) -> (usize, usize) {

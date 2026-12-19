@@ -12,6 +12,8 @@ pub struct View {
     pub full: Option<Source>,
     /// A hand is moving the view: it is rendered lighter, the sharp render following once it stops.
     pub coarse: bool,
+    /// A hand is moving a control: the visible part alone is rendered, the region a pan keeps left as it stood.
+    pub edit: bool,
 }
 
 /// Where a render sits on the canvas, in drawable pixels, and what it covers.

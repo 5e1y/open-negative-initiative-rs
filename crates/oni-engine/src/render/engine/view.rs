@@ -128,10 +128,11 @@ impl Engine {
         let extent = image.extent();
         let stretch = scale * full.0 / extent.w as f64;
         let (vx, vy, vw, vh) = placement.visible;
-        // One size a view, the visible part's with a margin each side, so a pan keeps every texture it renders
-        // into and the picture it moves at once shows no bare edge before the next render lands.
+        // One size a view, the visible part's with a margin each side, so a pan shows no bare edge before the next
+        // render lands; a control under a hand leaves the view still, so its notches render no margin.
+        let pan_margin = if view.edit { 0.0 } else { PAN_MARGIN };
         let span = |v: f64, len: f64, origin: i32, end: i32| {
-            let margin = (len / stretch * PAN_MARGIN).ceil() as i32;
+            let margin = (len / stretch * pan_margin).ceil() as i32;
             let size = ((len / stretch).ceil() as i32 + 1 + 2 * margin).min(end - origin);
             let start = (origin + (v / stretch).floor() as i32 - margin).clamp(origin, end - size);
             (start, start + size)
@@ -144,7 +145,8 @@ impl Engine {
             (at <= from - keep || (at == origin && at <= from)) && (end >= to + keep || (end == far && end >= to))
         };
         let last = self.fitted.region.filter(|(e, s, r)| {
-            *e == extent
+            !view.edit
+                && *e == extent
                 && *s == stretch.to_bits()
                 && covers(vx, vw, r.x, r.right(), extent.x, extent.right())
                 && covers(vy, vh, r.y, r.bottom(), extent.y, extent.bottom())
@@ -156,7 +158,7 @@ impl Engine {
                 Rect::from_corners(x0, y0, x1, y1)
             }
         };
-        if primary {
+        if primary && !view.edit {
             self.fitted.region = Some((extent, stretch.to_bits(), region));
         }
         if region.is_empty() {

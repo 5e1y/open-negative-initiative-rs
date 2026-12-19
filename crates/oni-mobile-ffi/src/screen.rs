@@ -41,6 +41,8 @@ struct Job {
     canvas: (f64, f64),
     mat: Mat,
     coarse: bool,
+    /// A hand moves a control: the view stands, so its frames render the visible part alone.
+    edit: bool,
     /// Its place among the frames asked, which `Frames` counts: set as it is asked.
     serial: u64,
 }
@@ -483,7 +485,7 @@ fn uniform(corners: [f32; 4], srgb: bool, blend: f32, split: Option<(f32, f32)>)
 
 impl Blit {
     /// `laying` drawn on `target`, the rest of it on the ground.
-    fn draw(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, target: &wgpu::TextureView, laying: Laying) {
+    fn draw(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, target: &wgpu::TextureView, laying: Laying) -> wgpu::SubmissionIndex {
         let Laying { corners, srgb, pictures } = laying;
         let (over, blend) = pictures.over.unwrap_or((pictures.photo, 0.0));
         let laid = uniform(corners, srgb, blend, pictures.split.filter(|_| pictures.over.is_some()));
@@ -527,7 +529,7 @@ impl Blit {
             pass.set_bind_group(0, &*group, &[]);
             pass.draw(0..4, 0..1);
         }
-        queue.submit([encoder.finish()]);
+        queue.submit([encoder.finish()])
     }
 
     fn new(device: &wgpu::Device, format: wgpu::TextureFormat) -> Blit {
@@ -638,16 +640,21 @@ fn restretched(was: (f64, f64, f64, f64), laid: (f64, f64, f64, f64), now: (f64,
 impl Job {
     /// Whether `other` lays the same pictures as this job, at most Compare's share and split differing.
     fn renders_as(&self, other: &Job) -> bool {
-        self.shows_as(other) && self.viewport == other.viewport && self.coarse == other.coarse
+        self.shows_as(other) && self.viewport == other.viewport && self.coarse == other.coarse && self.edit == other.edit
     }
 
     /// Whether `other` shows the same photo as this job, as edited, at most where the view lays it differing.
     fn shows_as(&self, other: &Job) -> bool {
-        let Job { photo, path, settings, before, without, viewport: _, stage, canvas, mat, coarse: _, blend: _, split: _, serial: _ } = self;
+        let Job { photo, path, settings, before, without, viewport: _, stage, canvas, mat, coarse: _, edit: _, blend: _, split: _, serial: _ } = self;
+        // The same edit is most often the same Arc, so a hand's frame compares no settings field by field.
+        let same = |a: &Arc<PipelineSettings>, b: &Arc<PipelineSettings>| Arc::ptr_eq(a, b) || a == b;
         *photo == other.photo
             && *path == other.path
-            && *settings == other.settings
-            && *before == other.before
+            && same(settings, &other.settings)
+            && match (before, &other.before) {
+                (Some(a), Some(b)) => same(a, b),
+                (a, b) => a.is_none() && b.is_none(),
+            }
             && *without == other.without
             && *stage == other.stage
             && *canvas == other.canvas
@@ -675,6 +682,8 @@ struct Painter {
     shown: Arc<AtomicU32>,
     /// The last acquire ran out of time: its job is asked again.
     timed_out: bool,
+    /// The last frame's submission, which the next job waits for, so the GPU never holds more than one frame's work.
+    in_flight: Option<wgpu::SubmissionIndex>,
     /// What the target slots hold, when the last frame encoded both pictures.
     encoded: Option<Encoded>,
 }
@@ -788,6 +797,7 @@ impl Screens {
             asked: asked.clone(),
             shown: shown.clone(),
             timed_out: false,
+            in_flight: None,
             encoded: None,
         };
         let (waits, told, working, asked_last, counted) = (awaited.clone(), watcher.clone(), viewing.clone(), asking.clone(), frames.clone());
@@ -819,6 +829,11 @@ impl Screens {
                     Err(format!("The screen's frame panicked: {}", said(p.as_ref())))
                 });
                 drop(watched);
+                // The next job is taken once this frame ran, so notches asked meanwhile give way to the newest, never
+                // queued behind it on the GPU, and a frame counts painted once it truly is.
+                if let Some(index) = painter.in_flight.take() {
+                    let _ = oni_graph::ran(&painter.device, &index);
+                }
                 // The viewer's work ends with the last frame asked; a frame asked again below is the compositor's, not the hand's.
                 working.painted(|| painter.asked.waiting());
                 // A frame the compositor gave no image for in its second is asked again, unless a newer one waits.
@@ -935,7 +950,7 @@ impl Screens {
         let before = look.compares().then(|| kept.unwrap_or_else(|| Arc::new(reference(look.without.as_deref(), &job.settings))));
         let (without, split) = (look.without.clone(), look.split());
         let (viewport, stage, canvas, mat) = (look.viewport, look.stage, look.canvas, look.mat);
-        self.ask(Job { viewport, stage, canvas, mat, coarse, before, without, blend: look.compare as f32, split, ..job });
+        self.ask(Job { viewport, stage, canvas, mat, coarse, edit: false, before, without, blend: look.compare as f32, split, ..job });
     }
 
     fn look(&self) -> Look {
@@ -1043,11 +1058,13 @@ impl Painter {
                 return Ok(Painted::Laid(moved, first));
             }
         }
+        // A hand that keeps the scale renders sharp, so its region is the one its lift lays without a render.
+        let held_scale = self.encoded.as_ref().is_some_and(|e| e.job.viewport.scale == job.viewport.scale);
         self.encoded = None;
         let negative = self.negatives.of(&self.engine, &job.path, reading.clone())?;
         let framing = Framing { full: negative.shown(&job.settings), stage: job.stage, mat: job.mat };
         let drawn = framing.drawn(&job.viewport, job.canvas);
-        let view = render::View { viewport: framing.engine(&job.viewport, drawn), size: drawn.size, full: whole.clone(), coarse: job.coarse };
+        let view = render::View { viewport: framing.engine(&job.viewport, drawn), size: drawn.size, full: whole.clone(), coarse: job.coarse && !held_scale, edit: job.edit };
         let (after, before, placed) = {
             let mut engine = self.engine.lock()?;
             let (after, placed) = engine.resident(&negative, &job.settings, Some(&view))?;
@@ -1145,7 +1162,7 @@ impl Painter {
         // Laid on the whole surface, which the view's region may not fill.
         let corners = corners(laid, (f64::from(c.config.width), f64::from(c.config.height)));
         let target = frame.texture.create_view(&Default::default());
-        blit.draw(&self.device, &self.queue, &target, Laying { corners, srgb: c.srgb, pictures });
+        self.in_flight = Some(blit.draw(&self.device, &self.queue, &target, Laying { corners, srgb: c.srgb, pictures }));
         if let Some(refused) = pollster::block_on(drawn.pop()) {
             return Err(format!("the screen's surface was left undrawn: {refused}"));
         }
@@ -1420,7 +1437,7 @@ impl Core {
         let size = f64::from(side);
         let reading = Reading::of(&settings);
         let whole = self.screens.whole.lock().ok().and_then(|w| w.as_ref().filter(|(p, r, _)| *p == path && *r == reading).map(|(.., s)| s.clone()));
-        let view = render::View { viewport, size: (size, size), full: whole, coarse: false };
+        let view = render::View { viewport, size: (size, size), full: whole, coarse: false, edit: false };
         let (source, placed) = st.engine.lock()?.magnified(&negative, &settings, &view)?;
         drop(st);
         let e = source.extent();
@@ -1607,18 +1624,18 @@ pub struct Zoom {
 impl Core {
     /// The open photo asked of the screen as its settings now stand.
     pub(crate) fn draw(&self) {
-        let (photo, path, settings) = {
+        let (photo, path, settings, edit) = {
             let st = self.lock();
             let Some(i) = st.open else { return };
             let Ok(path) = st.path() else { return };
-            (i as u32, path, st.settings().clone())
+            (i as u32, path, st.settings().clone(), st.store.holding())
         };
         let look = self.screens.look();
         let before = look.compares().then(|| Arc::new(reference(look.without.as_deref(), &settings)));
         let (without, split) = (look.without.clone(), look.split());
         let (viewport, stage, canvas, mat) = (look.viewport, look.stage, look.canvas, look.mat);
         let (path, settings) = (Arc::from(path), Arc::new(settings));
-        self.screens.ask(Job { photo, path, settings, before, without, blend: look.compare as f32, split, viewport, stage, canvas, mat, coarse: false, serial: 0 });
+        self.screens.ask(Job { photo, path, settings, before, without, blend: look.compare as f32, split, viewport, stage, canvas, mat, coarse: false, edit, serial: 0 });
     }
 
     /// Another photo opened, of `full` pixels as its header reads them cut and turned by `turn`: the loupe kept where
@@ -2161,6 +2178,7 @@ mod tests {
             canvas: (0.0, 0.0),
             mat: Mat::default(),
             coarse: false,
+            edit: false,
             serial: 0,
         };
         let moved = Job { split: Some((420.0, 0.6)), blend: 0.8, ..job.clone() };

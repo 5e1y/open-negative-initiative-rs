@@ -386,6 +386,8 @@ impl Core {
         unsafe {
             std::env::set_var("ONI_SUPPORT", &support);
             std::env::set_var("ONI_CACHES", &caches);
+            // LibRaw's OpenMP workers sleep as a region ends, never spinning every core past a decode while a hand works.
+            std::env::set_var("KMP_BLOCKTIME", "0");
         }
         oni_engine::migration::support(&support);
         oni_decode::cache::keep_in(caches.join("Decodes"), 1 << 30);
