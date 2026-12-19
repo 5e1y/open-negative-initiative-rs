@@ -23307,5 +23307,12 @@
     "title": "Phone: an open runs under the photo asked last, a refused one gives the ask back",
     "status": "done",
     "detail": "An open asked its own photo, so one starting just after the hand asked another un-asked it, and an open refused (unprepared, no such photo) or a photo left unopened kept the ask, the open photo's frames called off and silent. `open_photo` now runs under the photo asked last (`Asked::open`: called off at once when another is asked, asking its photo when none is); a refusal leaves the open photo asked again unless another was asked since (`Asked::back`); a Prepare that closed the photo mid-read says so in its own words. The phone asks before every open (`measure_photo` asks itself)."
+  },
+  {
+    "id": 6257,
+    "type": "fix",
+    "title": "Phone: a zoomed photo is drawn over the whole screen, under the bands",
+    "status": "done",
+    "detail": "The screen rendered the photo over the stage alone and cleared the rest of the surface to the ground, so a zoomed photo stopped at the bands' edges (a pan margin past them) and the status bar, the top bar and the tools stood on grey. A frame now renders over what `Framing::drawn` says: the stage while the photo lies within it, as fitted, so a fitted render costs what it did, else the whole surface, so a zoomed photo lies under the bands; the engine's view is laid over that rectangle (`Framing::engine`), the region it renders still the visible one at the screen's definition. The fit, the mat, the pan and zoom limits and `Displayed` stay measured on the stage, in surface pixels; Compare's reference, the first frame and a turn take the same view."
   }
 ]

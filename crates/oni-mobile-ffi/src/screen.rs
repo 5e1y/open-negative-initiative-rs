@@ -35,6 +35,8 @@ struct Job {
     /// The view as `Framing` reads it, inside the mat.
     viewport: Viewport,
     stage: Stage,
+    /// The whole surface, in its pixels, which a photo past the stage is drawn over, under the bands.
+    canvas: (f64, f64),
     mat: Mat,
     coarse: bool,
 }
@@ -330,11 +332,22 @@ impl Framing {
         self.clamp(v);
     }
 
-    /// The engine's view over the whole stage laying the photo where `v` does.
-    fn engine(&self, v: &Viewport) -> Viewport {
+    /// What of a surface of `canvas` pixels the photo is rendered over at `v`: the stage while it lies within it, as
+    /// fitted, else the whole surface, so a zoomed photo lies under the bands.
+    fn drawn(&self, v: &Viewport, canvas: (f64, f64)) -> Stage {
         let (x, y, w, h) = self.image(v);
         let (sw, sh) = self.stage.size;
-        Viewport { scale: Some(self.scale(v)), offset: (x + w / 2.0 - sw / 2.0, y + h / 2.0 - sh / 2.0) }
+        // Half a pixel past the stage's edge is still within it: a fitted photo meets its edges to the rounding.
+        let within = x >= -0.5 && y >= -0.5 && x + w <= sw + 0.5 && y + h <= sh + 0.5;
+        if within { self.stage } else { Stage { at: (0.0, 0.0), size: canvas } }
+    }
+
+    /// The engine's view over `over`, a rectangle of the surface, laying the photo where `v` does.
+    fn engine(&self, v: &Viewport, over: Stage) -> Viewport {
+        let (x, y, w, h) = self.image(v);
+        let (x, y) = (x + self.stage.at.0 - over.at.0, y + self.stage.at.1 - over.at.1);
+        let (ow, oh) = over.size;
+        Viewport { scale: Some(self.scale(v)), offset: (x + w / 2.0 - ow / 2.0, y + h / 2.0 - oh / 2.0) }
     }
 }
 
@@ -578,7 +591,7 @@ struct Encoded {
 impl Job {
     /// Whether `other` lays the same pictures as this job, at most Compare's share and split differing.
     fn renders_as(&self, other: &Job) -> bool {
-        let Job { photo, path, settings, before, without, viewport, stage, mat, coarse, blend: _, split: _ } = self;
+        let Job { photo, path, settings, before, without, viewport, stage, canvas, mat, coarse, blend: _, split: _ } = self;
         *photo == other.photo
             && *path == other.path
             && *settings == other.settings
@@ -586,6 +599,7 @@ impl Job {
             && *without == other.without
             && *viewport == other.viewport
             && *stage == other.stage
+            && *canvas == other.canvas
             && *mat == other.mat
             && *coarse == other.coarse
     }
@@ -862,7 +876,8 @@ impl Screens {
         let kept = job.before.filter(|_| job.without == look.without);
         let before = look.compares().then(|| kept.unwrap_or_else(|| reference(look.without.as_deref(), &job.settings)));
         let (without, split) = (look.without.clone(), look.split());
-        self.ask(Job { viewport: look.viewport, stage: look.stage, mat: look.mat, coarse, before, without, blend: look.compare as f32, split, ..job });
+        let (viewport, stage, canvas, mat) = (look.viewport, look.stage, look.canvas, look.mat);
+        self.ask(Job { viewport, stage, canvas, mat, coarse, before, without, blend: look.compare as f32, split, ..job });
     }
 
     fn look(&self) -> Look {
@@ -955,7 +970,8 @@ impl Painter {
         self.encoded = None;
         let negative = self.negatives.of(&self.engine, &job.path, reading.clone())?;
         let framing = Framing { full: negative.shown(&job.settings), stage: job.stage, mat: job.mat };
-        let view = render::View { viewport: framing.engine(&job.viewport), size: job.stage.size, full: whole.clone(), coarse: job.coarse };
+        let drawn = framing.drawn(&job.viewport, job.canvas);
+        let view = render::View { viewport: framing.engine(&job.viewport, drawn), size: drawn.size, full: whole.clone(), coarse: job.coarse };
         let (after, before, placed) = {
             let mut engine = self.engine.lock()?;
             let (after, placed) = engine.resident(&negative, &job.settings, Some(&view))?;
@@ -969,7 +985,7 @@ impl Painter {
         };
         let photo = self.encoded(0, &photo)?;
         let over = over.map(|o| self.encoded(1, &o)).transpose()?;
-        let (at, size) = (job.stage.at, job.stage.size);
+        let (at, size) = (drawn.at, drawn.size);
         let laid = placed.map_or((at.0, at.1, size.0, size.1), |p| (at.0 + p.x, at.1 + p.y, p.width, p.height));
         if over.is_some() {
             self.encoded = Some(Encoded { job: job.clone(), whole: whole.is_some(), laid });
@@ -1506,8 +1522,8 @@ impl Core {
         let look = self.screens.look();
         let before = look.compares().then(|| reference(look.without.as_deref(), &settings));
         let (without, split) = (look.without.clone(), look.split());
-        let (viewport, stage, mat) = (look.viewport, look.stage, look.mat);
-        self.screens.ask(Job { photo, path, settings, before, without, blend: look.compare as f32, split, viewport, stage, mat, coarse: false });
+        let (viewport, stage, canvas, mat) = (look.viewport, look.stage, look.canvas, look.mat);
+        self.screens.ask(Job { photo, path, settings, before, without, blend: look.compare as f32, split, viewport, stage, canvas, mat, coarse: false });
     }
 
     /// Another photo opened, of `full` pixels as its header reads them cut and turned by `turn`: the loupe kept where
@@ -1687,8 +1703,9 @@ mod tests {
         let check = |look: &Look| {
             let framing = look.framing();
             let shown = look.displayed().unwrap();
-            let (x, y, w, h) = framing.engine(&look.viewport).placement(framing.full, framing.stage.size).image;
-            let at = framing.stage.at;
+            let over = framing.drawn(&look.viewport, look.canvas);
+            let (x, y, w, h) = framing.engine(&look.viewport, over).placement(framing.full, over.size).image;
+            let at = over.at;
             let laid = Bounds { left: at.0 + x, top: at.1 + y, right: at.0 + x + w, bottom: at.1 + y + h };
             let near = |a: f64, b: f64| (a - b).abs() < 1e-6;
             assert!(
@@ -1719,6 +1736,33 @@ mod tests {
         assert_eq!(corners((at.0, at.1, size.0, size.1), (1080.0, 2000.0)), [-1.0, 0.0, 1.0, -1.0]);
         // Twin: laid against the stage instead of the surface, the photo would stretch over the band.
         assert_eq!(corners((at.0, at.1, size.0, size.1), size), [-1.0, -1.0, 1.0, -3.0]);
+    }
+
+    #[test]
+    fn a_zoomed_photo_is_rendered_under_the_bands_and_a_fitted_one_in_the_stage() {
+        let mut look = looking((4000.0, 6000.0), (1080.0, 2000.0), Bands { top: 200.0, bottom: 600.0, ..Bands::default() });
+        let rows = |look: &Look, over: Stage| {
+            let framing = look.framing();
+            let p = framing.engine(&look.viewport, over).placement(framing.full, over.size);
+            let top = over.at.1 + p.image.1 + p.visible.1;
+            (top, top + p.visible.3)
+        };
+        let fitted = look.framing().drawn(&look.viewport, look.canvas);
+        assert_eq!(fitted, look.stage, "a fitted photo is rendered over the stage alone");
+        let (top, bottom) = rows(&look, fitted);
+        assert!(top >= 200.0 - 1e-6 && bottom <= 1400.0 + 1e-6, "{top} {bottom}");
+        // Twin: the stage's view rendered over the whole surface centres the photo there, past the foot's band.
+        let framing = look.framing();
+        let astray = framing.engine(&look.viewport, look.stage).placement(framing.full, look.canvas).image;
+        assert!(astray.1 + astray.3 > 1400.0 + 1.0, "{astray:?}");
+        look.set(Some(0.5), (0.5, 0.5), false);
+        let zoomed = look.framing().drawn(&look.viewport, look.canvas);
+        assert_eq!(zoomed, Stage { at: (0.0, 0.0), size: (1080.0, 2000.0) });
+        let (top, bottom) = rows(&look, zoomed);
+        assert!(top <= 1e-6 && bottom >= 2000.0 - 1e-6, "the band rows are covered: {top} {bottom}");
+        // Twin: rendered over the stage alone, as fitted, the zoomed photo stops at the bands.
+        let (top, bottom) = rows(&look, look.stage);
+        assert!(top >= 200.0 - 1e-6 && bottom <= 1400.0 + 1e-6, "{top} {bottom}");
     }
 
     #[test]
@@ -2014,6 +2058,7 @@ mod tests {
             split: Some((300.0, 0.0)),
             viewport: Viewport::default(),
             stage: Stage::default(),
+            canvas: (0.0, 0.0),
             mat: Mat::default(),
             coarse: false,
         };
