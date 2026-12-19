@@ -23433,5 +23433,12 @@
     "title": "Phone Prepare: the flat-field is any file on the phone",
     "status": "done",
     "detail": "The roll's flat-field is given as a file's path, read as its mask wherever it lies; a file of the roll stays out of the measure and the frames, one taken elsewhere stands apart from the roll."
+  },
+  {
+    "id": 6275,
+    "type": "chore",
+    "title": "Phone shots: the canister fixtures cover every stock their lists show",
+    "status": "done",
+    "detail": "The fixtures' example draws Portra 160 and Pro 400H too, so the phone's stock list shots draw each row's own canister from the current art."
   }
 ]

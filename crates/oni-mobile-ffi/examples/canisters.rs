@@ -3,7 +3,8 @@
 
 use oni_mobile_ffi::canister;
 
-const KEYS: [&str; 9] = [
+const KEYS: [&str; 11] = [
+    "kodak-portra160",
     "kodak-portra400",
     "ilford-hp5",
     "kodak-ektar100",
@@ -11,6 +12,7 @@ const KEYS: [&str; 9] = [
     "cinestill-800t",
     "kodak-400tx",
     "fujifilm-superia-xtra400",
+    "fujifilm-pro400h",
     "generic-color-negative",
     "generic-black-and-white",
 ];
