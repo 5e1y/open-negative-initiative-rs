@@ -23384,5 +23384,12 @@
     "title": "Canisters: Kodak labels refined in a second review round",
     "status": "done",
     "detail": "Each Kodak flat label was reviewed again against its photo and redrawn where it still differed in layout, type, size or colour; every Kodak can re-wrapped."
+  },
+  {
+    "id": 6268,
+    "type": "perf",
+    "title": "Phone: a pinch lays the last frame stretched, the blit allocates nothing a frame",
+    "status": "done",
+    "detail": "While a hand moves the view, the pictures last rendered are laid where the photo now lies as long as they cover what it shows within 1.5 times their size; the full resolution is asked as soon as a view under the hand reads past the preview; the blit keeps its uniform buffer and its bindings while the pictures stay the same."
   }
 ]

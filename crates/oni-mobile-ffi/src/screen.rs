@@ -428,6 +428,9 @@ struct Blit {
     layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
     format: wgpu::TextureFormat,
+    /// The uniform, written each frame, and the bindings of the last two pictures laid: a pan lays the same ones again.
+    block: wgpu::Buffer,
+    bound: Option<(wgpu::Texture, wgpu::Texture, wgpu::BindGroup)>,
 }
 
 const BLIT: &str = r#"
@@ -479,23 +482,29 @@ fn uniform(corners: [f32; 4], srgb: bool, blend: f32, split: Option<(f32, f32)>)
 
 impl Blit {
     /// `laying` drawn on `target`, the rest of it on the ground.
-    fn draw(&self, device: &wgpu::Device, queue: &wgpu::Queue, target: &wgpu::TextureView, laying: Laying) {
+    fn draw(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, target: &wgpu::TextureView, laying: Laying) {
         let Laying { corners, srgb, pictures } = laying;
         let (over, blend) = pictures.over.unwrap_or((pictures.photo, 0.0));
         let laid = uniform(corners, srgb, blend, pictures.split.filter(|_| pictures.over.is_some()));
-        use wgpu::util::DeviceExt;
         let bytes: Vec<u8> = laid.iter().flat_map(|v| v.to_ne_bytes()).collect();
-        let block = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("blit"), contents: &bytes, usage: wgpu::BufferUsages::UNIFORM });
-        let (picture, over) = (pictures.photo.create_view(&Default::default()), over.create_view(&Default::default()));
-        let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("blit"),
-            layout: &self.layout,
-            entries: &[
-                wgpu::BindGroupEntry { binding: 0, resource: block.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&picture) },
-                wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Sampler(&self.sampler) },
-                wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::TextureView(&over) },
-            ],
+        queue.write_buffer(&self.block, 0, &bytes);
+        if self.bound.as_ref().is_some_and(|(p, o, _)| p != pictures.photo || o != over) {
+            self.bound = None;
+        }
+        let (layout, block, sampler) = (&self.layout, &self.block, &self.sampler);
+        let (_, _, group) = self.bound.get_or_insert_with(|| {
+            let (picture, seen) = (pictures.photo.create_view(&Default::default()), over.create_view(&Default::default()));
+            let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("blit"),
+                layout,
+                entries: &[
+                    wgpu::BindGroupEntry { binding: 0, resource: block.as_entire_binding() },
+                    wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&picture) },
+                    wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Sampler(sampler) },
+                    wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::TextureView(&seen) },
+                ],
+            });
+            (pictures.photo.clone(), over.clone(), group)
         });
         let ground = if srgb { ((GROUND + 0.055) / 1.055).powf(2.4) } else { GROUND };
         let mut encoder = device.create_command_encoder(&Default::default());
@@ -514,7 +523,7 @@ impl Blit {
                 multiview_mask: None,
             });
             pass.set_pipeline(&self.pipeline);
-            pass.set_bind_group(0, &group, &[]);
+            pass.set_bind_group(0, &*group, &[]);
             pass.draw(0..4, 0..1);
         }
         queue.submit([encoder.finish()]);
@@ -569,7 +578,13 @@ impl Blit {
             min_filter: wgpu::FilterMode::Linear,
             ..Default::default()
         });
-        Blit { pipeline, layout, sampler, format }
+        let block = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("blit"),
+            size: (8 * std::mem::size_of::<f32>()) as u64,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        Blit { pipeline, layout, sampler, format, block, bound: None }
     }
 }
 
@@ -590,28 +605,52 @@ struct Pictures<'a> {
     split: Option<(f32, f32)>,
 }
 
-/// What the last frame encoded in the two target slots: its job, the after in slot 0 and the reference in slot 1, the
-/// full resolution it read and where it laid them; a frame changing Compare's share or its split alone lays them again.
+/// What the last frame encoded in the two target slots: its job, the after in slot 0 and the reference in slot 1 if
+/// `over`, the full resolution it read, where it laid them, and the photo's size and whole place on the surface then.
 struct Encoded {
     job: Job,
     whole: bool,
+    over: bool,
     laid: (f64, f64, f64, f64),
+    full: (f64, f64),
+    image: (f64, f64, f64, f64),
+}
+
+/// The most a hand's frame magnifies the pixels last rendered before it renders the view again.
+const MAX_STRETCH: f64 = 1.5;
+
+/// Where pictures laid at `laid`, the whole photo then lying at `was`, lie once it lies at `now`; none when that
+/// stretches them past `MAX_STRETCH` either way or leaves bare a part of `shown` the photo covers.
+fn restretched(was: (f64, f64, f64, f64), laid: (f64, f64, f64, f64), now: (f64, f64, f64, f64), shown: (f64, f64, f64, f64)) -> Option<(f64, f64, f64, f64)> {
+    let k = now.2 / was.2;
+    if !(k.is_finite() && (1.0 / MAX_STRETCH..=MAX_STRETCH).contains(&k)) {
+        return None;
+    }
+    let at = (now.0 + (laid.0 - was.0) * k, now.1 + (laid.1 - was.1) * k, laid.2 * k, laid.3 * k);
+    let (x0, y0) = (shown.0.max(now.0), shown.1.max(now.1));
+    let (x1, y1) = ((shown.0 + shown.2).min(now.0 + now.2), (shown.1 + shown.3).min(now.1 + now.3));
+    let edge = 0.5;
+    let covers = at.0 <= x0 + edge && at.1 <= y0 + edge && at.0 + at.2 >= x1 - edge && at.1 + at.3 >= y1 - edge;
+    covers.then_some(at)
 }
 
 impl Job {
     /// Whether `other` lays the same pictures as this job, at most Compare's share and split differing.
     fn renders_as(&self, other: &Job) -> bool {
-        let Job { photo, path, settings, before, without, viewport, stage, canvas, mat, coarse, blend: _, split: _, serial: _ } = self;
+        self.shows_as(other) && self.viewport == other.viewport && self.coarse == other.coarse
+    }
+
+    /// Whether `other` shows the same photo as this job, as edited, at most where the view lays it differing.
+    fn shows_as(&self, other: &Job) -> bool {
+        let Job { photo, path, settings, before, without, viewport: _, stage, canvas, mat, coarse: _, blend: _, split: _, serial: _ } = self;
         *photo == other.photo
             && *path == other.path
             && *settings == other.settings
             && *before == other.before
             && *without == other.without
-            && *viewport == other.viewport
             && *stage == other.stage
             && *canvas == other.canvas
             && *mat == other.mat
-            && *coarse == other.coarse
     }
 }
 
@@ -978,12 +1017,30 @@ impl Painter {
         let reading = Reading::of(&job.settings);
         let whole = self.whole(&job.path, &reading);
         // Compare's share or its split alone moved: the pictures last encoded are laid again, nothing rendered.
-        let again = self.encoded.as_ref().filter(|e| e.job.renders_as(job) && e.whole == whole.is_some()).map(|e| e.laid);
+        let again = self.encoded.as_ref().filter(|e| e.over && e.job.renders_as(job) && e.whole == whole.is_some()).map(|e| e.laid);
         if let Some(laid) = again
             && let (Some((_, photo, _)), Some((_, over, _))) = (self.targets[0].clone(), self.targets[1].clone())
         {
             let pictures = Pictures { photo: &photo, over: Some((&over, job.blend)), split: job.split };
             return Ok(self.present(pictures, laid)?.map_or(Painted::Unseen, |first| Painted::Laid(None, first)));
+        }
+        // A hand moving the view lays the last pictures where the photo now lies while they still cover what it shows.
+        let kept = self.encoded.as_ref().filter(|e| job.coarse && e.job.shows_as(job) && e.whole == whole.is_some());
+        if let Some(&Encoded { over, laid, full, image, .. }) = kept {
+            let framing = Framing { full, stage: job.stage, mat: job.mat };
+            let drawn = framing.drawn(&job.viewport, job.canvas);
+            let (x, y, w, h) = framing.image(&job.viewport);
+            let now = (x + job.stage.at.0, y + job.stage.at.1, w, h);
+            let shown = (drawn.at.0, drawn.at.1, drawn.size.0, drawn.size.1);
+            let over = if over { self.targets[1].clone().map(|(_, o, _)| o) } else { None };
+            if let (Some(laid), Some((_, photo, _))) = (restretched(image, laid, now, shown), self.targets[0].clone()) {
+                let pictures = Pictures { photo: &photo, over: over.as_ref().map(|o| (o, job.blend)), split: job.split };
+                let Some(first) = self.present(pictures, laid)? else {
+                    return Ok(Painted::Unseen);
+                };
+                let moved = self.look.lock().ok().and_then(|mut look| look.photo.is_none_or(|open| open == job.photo).then(|| look.moved()).flatten());
+                return Ok(Painted::Laid(moved, first));
+            }
         }
         self.encoded = None;
         let negative = self.negatives.of(&self.engine, &job.path, reading.clone())?;
@@ -1005,8 +1062,10 @@ impl Painter {
         let over = over.map(|o| self.encoded(1, &o)).transpose()?;
         let (at, size) = (drawn.at, drawn.size);
         let laid = placed.map_or((at.0, at.1, size.0, size.1), |p| (at.0 + p.x, at.1 + p.y, p.width, p.height));
-        if over.is_some() {
-            self.encoded = Some(Encoded { job: job.clone(), whole: whole.is_some(), laid });
+        if let Some(p) = &placed {
+            let (x, y, w, h) = framing.image(&job.viewport);
+            let image = (x + job.stage.at.0, y + job.stage.at.1, w, h);
+            self.encoded = Some(Encoded { job: job.clone(), whole: whole.is_some(), over: over.is_some(), laid, full: p.full, image });
         }
         let pictures = Pictures { photo: &photo, over: over.as_ref().map(|o| (o, job.blend)), split: job.split };
         let Some(first) = self.present(pictures, laid)? else {
@@ -1027,7 +1086,8 @@ impl Painter {
         let preview = f64::from(negative.size().0) / negative.full_width.max(1.0);
         let framing = Framing { full: p.full, ..framing };
         let scale = framing.scale(&job.viewport);
-        if !job.coarse && whole.is_none() && viewport::enlarged(scale, preview, p.at_full_resolution) {
+        // Asked as soon as a hand's view reads past the preview, so the full resolution is under way before it lifts.
+        if whole.is_none() && viewport::enlarged(scale, preview, p.at_full_resolution) {
             self.build_whole(job);
         }
         Ok(Painted::Laid(moved, first))
@@ -1062,7 +1122,7 @@ impl Painter {
         if self.blit.as_ref().is_none_or(|b| b.format != c.config.format) {
             self.blit = Some(Blit::new(&self.device, c.config.format));
         }
-        let blit = self.blit.as_ref().ok_or("no blit")?;
+        let blit = self.blit.as_mut().ok_or("no blit")?;
         // A surface outdated or lost is configured again once and asked again, as wgpu documents.
         let frame = match c.surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
@@ -2054,8 +2114,8 @@ mod tests {
             t
         };
         let (photo, reference) = (filled(0.0), filled(1.0));
-        let blit = Blit::new(device, wgpu::TextureFormat::Rgba8Unorm);
-        let laid = |over: Option<(&wgpu::Texture, f32)>| {
+        let mut blit = Blit::new(device, wgpu::TextureFormat::Rgba8Unorm);
+        let mut laid = |over: Option<(&wgpu::Texture, f32)>| {
             let target = display::Gpu::target(device, 4, 4);
             let laying = Laying { corners: [-1.0, 1.0, 1.0, -1.0], srgb: false, pictures: Pictures { photo: &photo, over, split: None } };
             blit.draw(device, queue, &target.create_view(&Default::default()), laying);
@@ -2066,6 +2126,11 @@ mod tests {
         assert_eq!(laid(Some((&reference, 0.0))), 0);
         // Twin: the photo laid alone, its reference left out, stays black.
         assert_ne!(laid(None), 64);
+        // Another picture laid on the same blit is bound anew, never the last one's kept bindings.
+        let target = display::Gpu::target(device, 4, 4);
+        let laying = Laying { corners: [-1.0, 1.0, 1.0, -1.0], srgb: false, pictures: Pictures { photo: &reference, over: None, split: None } };
+        blit.draw(device, queue, &target.create_view(&Default::default()), laying);
+        assert_eq!(display::read_back(device, queue, &target, 4, 4).expect("the target read back")[0], 255);
     }
 
     /// The split's seam and return ride in the uniform's last two floats; with no split, no pixel lies left of a seam.
@@ -2106,6 +2171,21 @@ mod tests {
         assert!(!job.renders_as(&Job { without: Some("lighting.exposure".into()), ..moved }));
     }
 
+    /// A hand's frame lays the last pictures moved and scaled with the photo while they cover what it shows, at most
+    /// `MAX_STRETCH` either way; past that, or leaving a bare edge, it renders.
+    #[test]
+    fn a_pinch_lays_the_last_pictures_until_they_no_longer_serve() {
+        let (was, laid, shown) = ((0.0, 0.0, 2000.0, 1000.0), (400.0, 100.0, 1200.0, 900.0), (0.0, 0.0, 1000.0, 1000.0));
+        // Zoomed in by a fifth about the screen's corner: the pictures grow with the photo and still cover the screen.
+        assert_eq!(restretched(was, laid, (-600.0, -150.0, 2400.0, 1200.0), shown), Some((-120.0, -30.0, 1440.0, 1080.0)));
+        // Twin: zoomed past MAX_STRETCH, a render is asked.
+        assert_eq!(restretched(was, laid, (-1000.0, -200.0, 3200.0, 1600.0), shown), None);
+        // Twin: panned so far the screen's left edge shows past the pictures, a render is asked.
+        assert_eq!(restretched(was, laid, (100.0, 0.0, 2000.0, 1000.0), shown), None);
+        // A photo smaller than the screen needs covering only where it lies.
+        assert!(restretched((0.0, 0.0, 800.0, 600.0), (0.0, 0.0, 800.0, 600.0), (100.0, 100.0, 800.0, 600.0), shown).is_some());
+    }
+
     /// Left of the seam the reference by Compare's share, right of it less the return, the seam white between dark edges.
     #[test]
     fn a_split_shows_the_reference_left_of_its_seam() {
@@ -2131,8 +2211,8 @@ mod tests {
             t
         };
         let (photo, reference) = (filled(0.0), filled(1.0));
-        let blit = Blit::new(device, wgpu::TextureFormat::Rgba8Unorm);
-        let laid = |split: Option<(f32, f32)>| {
+        let mut blit = Blit::new(device, wgpu::TextureFormat::Rgba8Unorm);
+        let mut laid = |split: Option<(f32, f32)>| {
             let target = display::Gpu::target(device, 8, 1);
             let pictures = Pictures { photo: &photo, over: Some((&reference, 1.0)), split };
             blit.draw(device, queue, &target.create_view(&Default::default()), Laying { corners: [-1.0, 1.0, 1.0, -1.0], srgb: false, pictures });
