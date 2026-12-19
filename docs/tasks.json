@@ -23300,5 +23300,12 @@
     "title": "Phone: an open overtaken by the photo asked next is called off",
     "status": "done",
     "detail": "The phone's swipe waited for the photo left to finish opening: its automatic modes read under the state's lock, uncalled-off, and the screen's first frame of a photo left decoded to its end. `Core::ask_photo` marks the photo the hand asks, without the lock (`asked::Asked`); an open reads its automations outside the lock, its decodes wanted while its photo is the one asked (`decode_gate::only_while`, LibRaw's abandon), and lays nothing once another is asked; the screen's frame decodes under the same ask, a frame called off saying nothing."
+  },
+  {
+    "id": 6256,
+    "type": "fix",
+    "title": "Phone: an open runs under the photo asked last, a refused one gives the ask back",
+    "status": "done",
+    "detail": "An open asked its own photo, so one starting just after the hand asked another un-asked it, and an open refused (unprepared, no such photo) or a photo left unopened kept the ask, the open photo's frames called off and silent. `open_photo` now runs under the photo asked last (`Asked::open`: called off at once when another is asked, asking its photo when none is); a refusal leaves the open photo asked again unless another was asked since (`Asked::back`); a Prepare that closed the photo mid-read says so in its own words. The phone asks before every open (`measure_photo` asks itself)."
   }
 ]

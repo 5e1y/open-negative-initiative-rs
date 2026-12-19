@@ -54,6 +54,7 @@ fn main() {
     write("compare.ppm", &core.render(1600, true).unwrap());
     let ph = core.photo().unwrap();
     println!("undo {} redo {} ({:?})", ph.can_undo, ph.can_redo, t.elapsed());
+    core.ask_photo(2);
     core.open_photo(2).unwrap();
     write("second.ppm", &core.render(1600, false).unwrap());
     core.press("balance.soft".into()).unwrap();

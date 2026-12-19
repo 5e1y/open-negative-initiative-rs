@@ -6082,6 +6082,14 @@ msgid "An export is running."
 msgstr "Un export est en cours."
 
 #: crates/oni-mobile-ffi/src/roll.rs
+msgid "Another photo was asked."
+msgstr "Une autre photo a été demandée."
+
+#: crates/oni-mobile-ffi/src/roll.rs
+msgid "The roll changed while this photo opened."
+msgstr "Le rouleau a changé pendant l'ouverture de cette photo."
+
+#: crates/oni-mobile-ffi/src/roll.rs
 msgid "Prepare the Roll was stopped."
 msgstr "Préparer la pellicule a été arrêté."
 

@@ -23,19 +23,45 @@ impl Asked {
         flag
     }
 
+    /// The flag an open of photo `index` runs under: the photo asked last, asked now when none is; already called off
+    /// when another photo is asked, so an open overtaken before it starts reads nothing.
+    pub fn open(&self, index: u32) -> Abandon {
+        let mut asked = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        match asked.as_ref() {
+            Some((i, flag)) if *i == index => flag.clone(),
+            Some(_) => called_off(),
+            None => {
+                let flag = Abandon::default();
+                *asked = Some((index, flag.clone()));
+                flag
+            }
+        }
+    }
+
+    /// An open of photo `index` refused, the photo `open` still open: it is asked again, unless another photo was asked
+    /// since, so its frames keep painting.
+    pub fn back(&self, index: u32, open: Option<u32>) {
+        let mut asked = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        if asked.as_ref().is_some_and(|(i, _)| *i == index) && open != Some(index) {
+            *asked = open.map(|o| (o, Abandon::default()));
+        }
+    }
+
     /// The flag work for photo `index` runs under: already called off when another photo is asked since.
     pub fn of(&self, index: u32) -> Abandon {
         let asked = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         match asked.as_ref() {
             Some((i, flag)) if *i == index => flag.clone(),
             None => Abandon::default(),
-            Some(_) => {
-                let off = Abandon::default();
-                off.abandon();
-                off
-            }
+            Some(_) => called_off(),
         }
     }
+}
+
+fn called_off() -> Abandon {
+    let off = Abandon::default();
+    off.abandon();
+    off
 }
 
 /// The calling thread's decodes wanted while `flag` stands, until the value is dropped.
@@ -72,6 +98,23 @@ mod tests {
         assert!(!second.abandoned() && !asked.of(2).abandoned());
         // Twin: the photo left reads as called off, the photo asked does not.
         assert!(asked.of(1).abandoned());
+    }
+
+    #[test]
+    fn an_open_runs_under_the_photo_asked_and_a_refused_one_gives_the_ask_back() {
+        let asked = Asked::default();
+        assert!(!asked.open(1).abandoned(), "nothing asked: the open asks its photo");
+        asked.ask(2);
+        assert!(asked.open(1).abandoned(), "overtaken before it starts, the open reads nothing");
+        assert!(!asked.open(2).abandoned());
+        // Photo 2 refused while photo 1 stays open: photo 1's frames paint again.
+        asked.back(2, Some(1));
+        assert!(!asked.of(1).abandoned() && asked.of(2).abandoned());
+        // Twin: a photo asked since the refusal keeps its ask.
+        asked.ask(3);
+        asked.back(1, Some(1));
+        asked.back(2, Some(1));
+        assert!(!asked.of(3).abandoned() && asked.of(1).abandoned());
     }
 
     #[test]

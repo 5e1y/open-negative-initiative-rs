@@ -565,17 +565,25 @@ impl Core {
         self.screens.asking.ask(index);
     }
 
-    /// Opens photo `index` of the roll, laying what the automatic modes read on it as it opens; another photo asked
-    /// while it reads calls it off, nothing laid.
+    /// Opens photo `index` of the roll, the photo asked last (asked now when none is), laying what the automatic modes
+    /// read on it as it opens; another photo asked before or while it reads calls it off, nothing laid.
     pub fn open_photo(&self, index: u32) -> Done<Photo> {
         // An export yields to a photo opening, from the hand's tap to its first frame asked.
         let _opening = self.screens.viewing.opening();
-        let asked = self.screens.asking.ask(index);
+        let asked = self.screens.asking.open(index);
+        if asked.abandoned() {
+            return Err(failed(tr("Another photo was asked.")));
+        }
         let mut st = self.lock();
-        let path = st.photos.get(index as usize).cloned().ok_or_else(|| failed("No such photo."))?;
+        // A refused open leaves the open photo asked, its frames painting on.
+        let refused = |st: &State, why: String| {
+            self.screens.asking.back(index, st.open.map(|o| o as u32));
+            Err(failed(why))
+        };
+        let Some(path) = st.photos.get(index as usize).cloned() else { return refused(&st, "No such photo.".into()) };
         // A photo its roll has not measured opens nothing, as the studio's gallery keeps it.
         if !oni_engine::prepare::prepared(&path) {
-            return Err(failed("This photo is not prepared yet: prepare the roll first."));
+            return refused(&st, "This photo is not prepared yet: prepare the roll first.".into());
         }
         st.store.flush();
         // A sidecar that cannot be read is said and the frame opens on its rest, as the studio's does.
@@ -593,8 +601,12 @@ impl Core {
                     a.read(&Reader, &path, &s)
                 };
                 st = self.lock();
-                if asked.abandoned() || st.open != Some(index as usize) {
-                    return Err(failed("Another photo was asked."));
+                if asked.abandoned() {
+                    return Err(failed(tr("Another photo was asked.")));
+                }
+                // A step that closed the photo meanwhile (a Prepare) leaves it unopened, said so.
+                if st.open != Some(index as usize) {
+                    return refused(&st, tr("The roll changed while this photo opened.").into());
                 }
                 if read.is_none() {
                     continue;
@@ -641,6 +653,8 @@ impl Core {
             let donor = open.or_else(first).ok_or_else(|| failed(tr("No photo of this roll is prepared yet: prepare the roll first.")))?;
             (path, donor)
         };
+        // Measured, the photo is the one asked.
+        self.ask_photo(index);
         if !oni_engine::prepare::prepared(&path) {
             let file = Path::new(&path);
             let joined = |loaded: &PipelineSettings| oni_core::store::joining(&donor, &path, loaded).unwrap_or_else(|| loaded.clone());
@@ -1104,6 +1118,7 @@ pub(crate) mod tests {
         assert_eq!(core.open_photo(2).expect("the later photo opens").index, 2);
         assert_eq!(kept(&left), before, "the photo left lays nothing");
         // Twin: the same photo asked again keeps its open running.
+        core.ask_photo(1);
         assert_eq!(opening(1).expect("the photo still asked opens").index, 1);
         let _ = std::fs::remove_dir_all(&root);
     }
@@ -1142,11 +1157,13 @@ pub(crate) mod tests {
         assert!((f64::from(preview.width) / f64::from(preview.height) - shape(placed)).abs() < 0.02);
         // Turned a quarter and left, the photo is placed and previewed upright the other way.
         core.rotate(1).expect("a turn");
+        core.ask_photo(0);
         core.open_photo(0).expect("another photo");
         let turned = core.placed(1).expect("a place");
         assert!(shape(turned) < 1.0 && shape(placed) > 1.0, "the place turns with the photo");
         let preview = core.photo_preview(1, 120).expect("a frame read small");
         assert!(preview.height > preview.width, "the preview turns with it");
+        core.ask_photo(1);
         core.open_photo(1).expect("back");
         assert_eq!(core.displayed(), Some(turned));
         // Twin: the place read before the turn no longer matches.
