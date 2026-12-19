@@ -23447,5 +23447,12 @@
     "title": "Bench: a lone frame prepared as a roll of one, beside its roll",
     "status": "done",
     "detail": "An example prepares each frame of a folder as a roll of one, its window and base fixed by hand, and renders it beside the same frame prepared in its whole roll, so a single-image mode is measured on real RAWs."
+  },
+  {
+    "id": 6277,
+    "type": "chore",
+    "title": "Bench: a lone frame's whites deduced from its picked black and its channels' spreads",
+    "status": "done",
+    "detail": "An example reads each lone frame's channels in blocks before the levels and gives their shares at 10 % and 90 %, so whites laid from the picked black and each channel's spread can be rendered with the balance at rest and set beside the roll's."
   }
 ]

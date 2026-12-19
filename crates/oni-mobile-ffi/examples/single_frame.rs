@@ -55,13 +55,16 @@ fn main() {
         }
         return;
     }
-    // `render`: each frame alone developed again as its sidecar now stands, into `again/`.
+    // `render`: each frame alone developed again as its sidecar now stands, into `again/`; `render original` with the balance at rest.
     if args.get(4).is_some_and(|a| a == "render") {
         for (n, _, _) in &frames {
             let c = core("one-engine");
             c.open_roll(out.join(format!("folders/one/{n}")).to_string_lossy().into()).unwrap();
             c.ask_photo(0);
             c.open_photo(0).unwrap();
+            if args.get(5).is_some_and(|a| a == "original") {
+                c.press("balance.original".into()).unwrap();
+            }
             write(out.join(format!("again/{n}.ppm")), &c.render(SIDE, false).unwrap());
             drop(c);
             let _ = std::fs::remove_dir_all(out.join("one-engine/caches"));
