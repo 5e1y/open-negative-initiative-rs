@@ -23314,5 +23314,12 @@
     "title": "Phone: a zoomed photo is drawn over the whole screen, under the bands",
     "status": "done",
     "detail": "The screen rendered the photo over the stage alone and cleared the rest of the surface to the ground, so a zoomed photo stopped at the bands' edges (a pan margin past them) and the status bar, the top bar and the tools stood on grey. A frame now renders over what `Framing::drawn` says: the stage while the photo lies within it, as fitted, so a fitted render costs what it did, else the whole surface, so a zoomed photo lies under the bands; the engine's view is laid over that rectangle (`Framing::engine`), the region it renders still the visible one at the screen's definition. The fit, the mat, the pan and zoom limits and `Displayed` stay measured on the stage, in surface pixels; Compare's reference, the first frame and a turn take the same view."
+  },
+  {
+    "id": 6258,
+    "type": "feature",
+    "title": "Straighten reaches ±45°; the phone lays the angle beside its turn, its frame fitted",
+    "status": "done",
+    "detail": "`Geometry::ANGLE_RANGE` goes from ±8° to ±45° (owner's call for the phone, one range for both apps so a sidecar reads the same). The phone's panel now holds the Crop tab's sliders, the angle, in a block marked `frame` that the phone lays with its quarter turn rather than among the effects. Setting the angle there straightens the frame with it (`straight`): a crop the phone fitted for its own angle is fitted again from the whole photo, so a turn back or a rest gives the whole photo again and no gesture ratchets the shrink; a crop made by hand is fitted where it stands."
   }
 ]

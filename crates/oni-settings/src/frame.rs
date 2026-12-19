@@ -72,7 +72,7 @@ impl Default for Geometry {
 }
 
 impl Geometry {
-    pub const ANGLE_RANGE: (f32, f32) = (-8.0, 8.0);
+    pub const ANGLE_RANGE: (f32, f32) = (-45.0, 45.0);
 
     pub fn is_neutral(&self) -> bool {
         self.angle == 0.0

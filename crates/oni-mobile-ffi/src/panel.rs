@@ -207,6 +207,9 @@ pub struct Block {
     pub controls: Vec<Control>,
     #[uniffi(default = false)]
     pub roll: bool,
+    /// Its controls frame the photo (the Crop tab's angle): the phone lays them with its turn, not as effects.
+    #[uniffi(default = false)]
+    pub frame: bool,
 }
 
 /// Whether `p` belongs to the roll rather than its photo: the Roll tab's settings and the film's stock.
@@ -236,9 +239,32 @@ fn prefs() -> Prefs {
     Prefs { base_radius: oni_measure::pipette::radius(oni_measure::roll::BASE_RADIUS), ..Prefs::default() }
 }
 
-/// Whether the phone lays `p` on `s`.
+/// Whether the phone lays `p` on `s`: the Roll and Colour tabs, and the Crop tab's sliders (its angle) beside its turn.
 fn reached(p: &Param, s: &PipelineSettings) -> bool {
-    matches!(p.tab, Tab::Roll | Tab::Colour) && !LEFT.contains(&p.block) && !matches!(p.control, oni_params::Control::Drawn(_)) && (p.shown)(s, prefs())
+    let tab = matches!(p.tab, Tab::Roll | Tab::Colour) || p.tab == Tab::Crop && matches!(p.control, oni_params::Control::Slider(_));
+    tab && !LEFT.contains(&p.block) && !matches!(p.control, oni_params::Control::Drawn(_)) && (p.shown)(s, prefs())
+}
+
+/// `g` straightened to `angle` on an image of `image` pixels, its crop shrunk so no corner falls outside the photo. A
+/// frame the phone fitted for its own angle grows back from the whole photo, so neither a turn back nor a rest ratchets.
+fn straight(g: &oni_settings::frame::Geometry, angle: f32, image: (f64, f64)) -> oni_settings::frame::Geometry {
+    let whole = oni_settings::frame::Geometry { crop: oni_settings::cg::Rect::UNIT, ..*g };
+    let fitted = whole.straightened(g.angle, image).crop;
+    let near = |a: f64, b: f64| (a - b).abs() < 1e-6;
+    let own = near(g.crop.x, fitted.x) && near(g.crop.y, fitted.y) && near(g.crop.width, fitted.width) && near(g.crop.height, fitted.height);
+    if own { whole.straightened(angle, image) } else { g.straightened(angle, image) }
+}
+
+/// The command laying slider `k` at `value` on the open photo: the angle straightens its frame with it.
+fn setting(st: &mut crate::State, k: &oni_params::control::Slider, value: f32) -> Done<Command> {
+    if k.knob != oni_core::knob::Knob::Angle {
+        return Ok(Command::Set { knob: k.knob, value });
+    }
+    let image = st.negative()?.full();
+    let mut s = st.settings().clone();
+    let (lo, hi) = oni_settings::frame::Geometry::ANGLE_RANGE;
+    s.geometry = straight(&s.geometry, value.clamp(lo, hi), image);
+    Ok(Command::Write(Box::new(s)))
 }
 
 /// Each key of `p` serving `s`, its latch read on `s` and on `fresh`, the frame as the roll lays it before any edit.
@@ -322,9 +348,10 @@ impl Core {
         for p in oni_params::all().iter().filter(|p| reached(p, s)) {
             let Some(c) = control(p, s) else { continue };
             let (tab, name, roll) = (tr(p.tab.label_on(s)).to_string(), worded(oni_i18n::current(), p.block).to_string(), roll_wide(p));
+            let frame = p.tab == Tab::Crop;
             match blocks.last_mut() {
                 Some(b) if b.name == name && b.tab == tab && b.roll == roll => b.controls.push(c),
-                _ => blocks.push(Block { tab, caps: caps(&name), name, controls: vec![c], roll }),
+                _ => blocks.push(Block { tab, caps: caps(&name), name, controls: vec![c], roll, frame }),
             }
         }
         Ok(blocks)
@@ -350,7 +377,8 @@ impl Core {
         };
         let mut st = self.lock();
         let value = k.at(st.settings(), position);
-        st.store.apply(Command::Set { knob: k.knob, value });
+        let command = setting(&mut st, k, value)?;
+        st.store.apply(command);
         let read = control(p, st.settings()).ok_or_else(|| failed("The slider is out of reach."));
         drop(st);
         self.draw();
@@ -373,7 +401,7 @@ impl Core {
         let mut st = self.lock();
         let s = st.settings().clone();
         let command = match &p.control {
-            oni_params::Control::Slider(k) => Command::Set { knob: k.knob, value: k.rest.of(k.knob, &s, oni_core::auto::Modes::current()) },
+            oni_params::Control::Slider(k) => setting(&mut st, k, k.rest.of(k.knob, &s, oni_core::auto::Modes::current()))?,
             oni_params::Control::Choice(c) => c.taken((c.chosen)(&oni_core::compare::reference(&s))),
             oni_params::Control::Switch(w) => w.turned((w.rest)(&s)),
             _ => return Err(failed("This control has no rest.")),
@@ -540,6 +568,23 @@ mod tests {
         assert!(order(taken[0].clone()) < order(taken[1].clone()), "the panel's order");
         // Twin: the same settings on both sides moved nothing a control shows.
         assert_eq!(changes(Some(&s), Some(&s), None), vec![Change { id: None, label: tr("Edits").to_string() }]);
+    }
+
+    #[test]
+    fn a_straightened_frame_shrinks_to_the_photo_and_grows_back_without_ratcheting() {
+        use oni_settings::{cg::Rect, frame::Geometry};
+        let image = (6000.0, 4000.0);
+        let flat = Geometry::default();
+        let turned = straight(&flat, 20.0, image);
+        assert_eq!(turned.angle, 20.0);
+        assert!(turned.crop.width < 1.0 && turned.crop.height < 1.0, "{:?}", turned.crop);
+        // Turned on from 20°, the frame is the one turned from the whole photo: no shrink on a shrink.
+        assert_eq!(straight(&turned, 10.0, image).crop, straight(&flat, 10.0, image).crop);
+        assert_eq!(straight(&turned, 0.0, image).crop, Rect::UNIT);
+        // Twin: a frame cropped by hand is no fit of the phone's, kept and fitted where it stands.
+        let cropped = Geometry { crop: Rect { x: 0.3, y: 0.3, width: 0.4, height: 0.4 }, ..flat };
+        assert_eq!(straight(&cropped, 0.0, image).crop, cropped.crop);
+        assert_ne!(straight(&straight(&cropped, 5.0, image), 0.0, image).crop, Rect::UNIT);
     }
 
     /// Every slider the panel lays on a negative's and a digital photo's settings.
