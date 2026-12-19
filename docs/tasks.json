@@ -23461,5 +23461,12 @@
     "title": "Bench: a lone frame's cells written out for its dark rise",
     "status": "done",
     "detail": "The spread example writes each cell's three medians beside its line, so the slopes the rise just above the picked black gives can be read off the blocks rather than the pixels, which a DSLR scan's coloured grain spoils near black."
+  },
+  {
+    "id": 6279,
+    "type": "chore",
+    "title": "Bench: a lone frame of any file type, inside a window given",
+    "status": "done",
+    "detail": "The lone-frame example finds each frame by its name whatever its extension and takes its window from ONI_WINDOW, so a scan's JPEG or TIFF is measured as a RAW is."
   }
 ]

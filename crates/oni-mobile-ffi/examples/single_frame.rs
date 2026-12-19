@@ -1,11 +1,12 @@
 //! A photo prepared alone against the same photo prepared with its roll, on the host: each frame of `points` (a line
 //! `name x y`, the bare film's place as fractions of the photo) developed both ways inside one window on the generic
-//! colour negative, the film base picked by hand at that place, written as `roll/<name>.ppm` and `one/<name>.ppm`.
+//! colour negative, the film base picked by hand at that place, written as `roll/<name>.ppm` and `one/<name>.ppm`; a name
+//! is the file's stem, any extension, and `ONI_WINDOW` (`x,y,width,height`) lays another window.
 
 use oni_mobile_ffi::*;
 use std::path::{Path, PathBuf};
 
-const WINDOW: Window = Window { x: 0.06, y: 0.07, width: 0.88, height: 0.81 };
+const WINDOW: [f64; 4] = [0.06, 0.07, 0.88, 0.81];
 const SIDE: u32 = 1200;
 
 fn main() {
@@ -19,14 +20,22 @@ fn main() {
             Some((w.next()?.to_owned(), w.next()?.parse().ok()?, w.next()?.parse().ok()?))
         })
         .collect();
-    let file = |name: &str| source.join(format!("{name}.RW2"));
+    let window = std::env::var("ONI_WINDOW").ok().map_or(WINDOW, |w| {
+        let v: Vec<f64> = w.split(',').map(|x| x.parse().unwrap()).collect();
+        [v[0], v[1], v[2], v[3]]
+    });
+    let window = || Window { x: window[0], y: window[1], width: window[2], height: window[3] };
+    let file = |name: &str| {
+        std::fs::read_dir(source).unwrap().filter_map(|e| e.ok()).map(|e| e.path()).find(|p| p.file_stem().is_some_and(|s| s == name)).unwrap()
+    };
     // Links, so every sidecar the engine writes lands beside them and the originals stay untouched.
     let folder = |dir: &Path, names: &[&str]| {
         std::fs::create_dir_all(dir).unwrap();
         for n in names {
-            let link = dir.join(format!("{n}.RW2"));
+            let original = file(n);
+            let link = dir.join(original.file_name().unwrap());
             if !link.exists() {
-                std::os::unix::fs::symlink(file(n), link).unwrap();
+                std::os::unix::fs::symlink(original, link).unwrap();
             }
         }
     };
@@ -79,7 +88,7 @@ fn main() {
     let c = core("roll-engine");
     let roll = c.open_roll(dir.to_string_lossy().into()).unwrap();
     c.set_flat(None).unwrap();
-    println!("roll: prepared {}", c.prepare(Film::Colour, stock(), WINDOW).unwrap());
+    println!("roll: prepared {}", c.prepare(Film::Colour, stock(), window()).unwrap());
     let at = |n: &str| roll.photos.iter().position(|p| p.starts_with(n)).unwrap() as u32;
     let (first, x, y) = &frames[0];
     c.ask_photo(at(first));
@@ -101,7 +110,7 @@ fn main() {
         let c = core("one-engine");
         c.open_roll(dir.to_string_lossy().into()).unwrap();
         c.set_flat(None).unwrap();
-        match c.prepare(Film::Colour, stock(), WINDOW) {
+        match c.prepare(Film::Colour, stock(), window()) {
             Ok(_) => {
                 c.ask_photo(0);
                 c.open_photo(0).unwrap();
