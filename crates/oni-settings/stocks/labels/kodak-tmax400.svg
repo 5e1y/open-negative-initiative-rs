@@ -1,14 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
-  <rect x="-20" y="-20" width="420" height="408" fill="#fed432"/>
-  <rect x="215" y="-20" width="200" height="408" fill="#2c2b2a"/>
-  <rect x="-20" y="-20" width="325" height="61" fill="#cbc7c5"/>
-  <text x="104" y="37" font-family="Libre Baskerville" font-weight="700" font-size="22" textLength="58" lengthAdjust="spacingAndGlyphs" fill="#1a1a1a">B&amp;W</text>
-  <text transform="translate(184 62) rotate(90)" font-family="Barlow" font-weight="500" font-size="22" textLength="291" lengthAdjust="spacing" fill="#1a1a1a">PROFESSIONAL</text>
-  <text transform="translate(152 62) rotate(90)" font-family="Barlow Condensed" font-weight="500" font-size="22" textLength="249" lengthAdjust="spacingAndGlyphs" fill="#1a1a1a">Black and White Print Film</text>
-  <text transform="translate(113 62) rotate(90)" font-family="Barlow Condensed" font-weight="800" font-size="46" textLength="132" lengthAdjust="spacingAndGlyphs" fill="#1a1a1a">TMY-24</text>
-  <text transform="translate(76 57) rotate(90)" font-family="Archivo Black" font-size="36" textLength="52" lengthAdjust="spacingAndGlyphs" fill="#1a1a1a">DX</text>
-  <text transform="translate(44 246) rotate(90)" font-family="Barlow Condensed" font-weight="800" font-size="70" textLength="94" lengthAdjust="spacingAndGlyphs" fill="#1a1a1a">400</text>
-  <text transform="translate(270 107) rotate(90)" font-family="Barlow" font-weight="800" font-size="30" textLength="82" lengthAdjust="spacingAndGlyphs" fill="#fed432">Kodak</text>
-  <text transform="translate(225 72) rotate(90)" font-family="Archivo Black" font-size="52" textLength="147" lengthAdjust="spacingAndGlyphs" fill="#ffffff">TMAX</text>
-  <text transform="translate(225 236) rotate(90)" font-family="Barlow Condensed" font-weight="800" font-size="87" textLength="114" lengthAdjust="spacingAndGlyphs" fill="#ffffff">400</text>
+  <rect x="-20" y="-20" width="420" height="408" fill="#fdd32e"/>
+  <rect x="220" y="-20" width="200" height="408" fill="#2c2b2a"/>
+  <rect x="-20" y="-20" width="325" height="60" fill="#cdc8c4"/>
+  <text x="100" y="31" font-family="Libre Baskerville" font-weight="700" font-size="27" textLength="67" lengthAdjust="spacingAndGlyphs" fill="#1a1a1a">B&amp;W</text>
+  <text transform="translate(188 56) rotate(90)" font-family="Barlow" font-weight="500" font-size="21" textLength="294" lengthAdjust="spacing" fill="#1a1a1a">PROFESSIONAL</text>
+  <text transform="translate(157 57) rotate(90)" font-family="Barlow Condensed" font-weight="500" font-size="19" textLength="252" lengthAdjust="spacingAndGlyphs" fill="#1a1a1a">Black and White Print Film</text>
+  <text transform="translate(113 58) rotate(90)" font-family="Barlow Condensed" font-weight="800" font-size="50" textLength="134" lengthAdjust="spacingAndGlyphs" fill="#1a1a1a">TMY-24</text>
+  <text transform="translate(69 48) rotate(90)" font-family="Archivo Black" font-size="50" textLength="50" lengthAdjust="spacingAndGlyphs" fill="#1a1a1a">DX</text>
+  <text transform="translate(38 244) rotate(90)" font-family="Barlow Condensed" font-weight="800" font-size="82" textLength="97" lengthAdjust="spacingAndGlyphs" fill="#1a1a1a">400</text>
+  <text transform="translate(284 108) rotate(90)" font-family="Barlow" font-weight="800" font-size="27" textLength="79" lengthAdjust="spacingAndGlyphs" fill="#fdd32e">Kodak</text>
+  <g fill="none" stroke="#ffffff" stroke-width="7" stroke-linejoin="miter">
+    <path d="M232 69 L282 69 M286 57 L286 83"/>
+    <path d="M232 82 L270 82 L244 104 L270 126 L232 126"/>
+    <path d="M232 131 L270 150 L232 169 M252 140 L252 160"/>
+    <path d="M232 174 L270 219 M270 174 L232 219"/>
+  </g>
+  <text transform="translate(231 242) rotate(90)" font-family="Barlow Condensed" font-weight="800" font-size="92" textLength="108" lengthAdjust="spacingAndGlyphs" fill="#ffffff">400</text>
 </svg>

@@ -1,18 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
   <rect x="-20" y="-20" width="420" height="408" fill="#141414"/>
-  <rect x="292" y="-20" width="110" height="408" fill="#e8e8e4"/>
-  <rect x="-20" y="-20" width="165" height="408" fill="#f2b61c"/>
-  <text transform="translate(64 22) rotate(90)" font-family="Archivo" font-weight="900" font-size="32" fill="#d9261c">Kodak</text>
-  <text transform="translate(66 140) rotate(90)" font-family="Archivo" font-weight="800" font-size="27" fill="#d9261c">Select</text>
-  <text transform="translate(104 24) rotate(90)" font-family="Archivo" font-weight="900" font-size="24" fill="#d9261c">DX</text>
-  <text transform="translate(120 100) rotate(90)" font-family="Archivo Narrow" font-weight="600" font-size="9" fill="#222">PROCESS C-41</text>
-  <text transform="translate(132 100) rotate(90)" font-family="Archivo Narrow" font-weight="500" font-size="7" fill="#222">ROYAL GOLD 24 • 400</text>
-  <text transform="translate(110 300) rotate(90)" font-family="Archivo" font-weight="800" font-size="17" fill="#222">RB</text>
-  <text transform="translate(204 38) rotate(90)" font-family="Playfair Display" font-weight="700" font-size="36" fill="#f2f2ee">ROYAL</text>
-  <text transform="translate(162 62) rotate(90)" font-family="Archivo Black" font-weight="400" font-size="52" letter-spacing="2" fill="#f2f2ee">GOLD</text>
-  <text transform="translate(259 30) rotate(90)" font-family="Barlow" font-weight="700" font-size="15" letter-spacing="1" fill="#f2f2ee">35mm FILM FOR</text>
-  <text transform="translate(237 30) rotate(90)" font-family="Barlow" font-weight="700" font-size="15" letter-spacing="1" fill="#f2f2ee">COLOR PRINTS</text>
-  <text transform="translate(248 262) rotate(90)" font-family="Archivo" font-weight="900" font-size="46" fill="#f2f2ee">400</text>
-  <text transform="translate(208 262) rotate(90)" font-family="Archivo" font-weight="900" font-size="38" fill="#f2f2ee">24</text>
-  <text transform="translate(200 304) rotate(90)" font-family="Archivo" font-weight="800" font-size="17" fill="#f2f2ee">EXP</text>
+  <rect x="281" y="-20" width="130" height="408" fill="#eceee9"/>
+  <rect x="-20" y="-20" width="100" height="408" fill="#f7d63a"/>
+  <rect x="81" y="-20" width="62" height="408" fill="#f7d63a"/>
+  <text transform="translate(54 12) rotate(90)" font-family="Archivo" font-weight="900" font-size="42" textLength="168" lengthAdjust="spacingAndGlyphs" fill="#e5432a">Kodak</text>
+  <text transform="translate(56 182) rotate(90)" font-family="Archivo" font-weight="800" font-size="38" textLength="75" lengthAdjust="spacingAndGlyphs" fill="#d9532e">Select</text>
+  <text transform="translate(56 270) rotate(90)" font-family="Archivo Narrow" font-weight="600" font-size="7" letter-spacing="1.5" fill="#222">SERIES</text>
+  <text transform="translate(104 8) rotate(90)" font-family="Archivo" font-weight="900" font-size="22" letter-spacing="-1" fill="#e5432a">DX</text>
+  <text transform="translate(113 33) rotate(90)" font-family="Archivo" font-weight="900" font-size="9" fill="#e5432a">N</text>
+  <text transform="translate(118 124) rotate(90)" font-family="Archivo Narrow" font-weight="600" font-size="9" fill="#222">PROCESS C-41</text>
+  <text transform="translate(102 160) rotate(90)" font-family="Archivo Narrow" font-weight="600" font-size="7" fill="#222">ROYAL GOLD 24 • 400</text>
+  <text transform="translate(98 312) rotate(90)" font-family="Archivo" font-weight="800" font-size="18" fill="#222">RB</text>
+  <text transform="translate(186 17) rotate(90) skewX(-12)" font-family="Playfair Display" font-weight="600" font-size="44" textLength="103" lengthAdjust="spacingAndGlyphs" fill="#f2f2ee">ROYAL</text>
+  <text transform="translate(151 60) rotate(90)" font-family="Archivo Black" font-weight="400" font-size="48" textLength="217" lengthAdjust="spacingAndGlyphs" fill="#f2f2ee">GOLD</text>
+  <text transform="translate(252 14) rotate(90)" font-family="Barlow Condensed" font-weight="700" font-size="22" textLength="213" lengthAdjust="spacingAndGlyphs" fill="#f2f2ee">35mm FILM FOR</text>
+  <text transform="translate(232 30) rotate(90)" font-family="Barlow Condensed" font-weight="700" font-size="21" textLength="179" lengthAdjust="spacingAndGlyphs" fill="#f2f2ee">COLOR PRINTS</text>
+  <text transform="translate(226 249) rotate(90)" font-family="Archivo" font-weight="900" font-size="61" textLength="100" lengthAdjust="spacingAndGlyphs" fill="#f2f2ee">400</text>
+  <text transform="translate(194 252) rotate(90)" font-family="Archivo" font-weight="900" font-size="36" textLength="66" lengthAdjust="spacingAndGlyphs" fill="#f2f2ee">24</text>
+  <text transform="translate(190 326) rotate(90)" font-family="Archivo" font-weight="800" font-size="20" textLength="38" lengthAdjust="spacingAndGlyphs" fill="#f2f2ee">EXP</text>
 </svg>

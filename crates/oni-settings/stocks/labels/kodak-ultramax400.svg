@@ -1,12 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#f8b237"/>
-  <rect x="162" y="-20" width="56" height="408" fill="#141211"/>
-  <text transform="translate(177 21) rotate(90)" font-family="Archivo" font-weight="800" font-size="40" textLength="128" lengthAdjust="spacingAndGlyphs" fill="#e0301e">KODAK</text>
-  <text transform="translate(177 158) rotate(90)" font-family="Archivo" font-weight="800" font-size="40" textLength="203" lengthAdjust="spacingAndGlyphs" fill="#f2eee6">ULTRAMAX</text>
-  <text transform="translate(91 53) rotate(90)" font-family="Archivo Black" font-size="74" textLength="212" lengthAdjust="spacingAndGlyphs" fill="#2b2422">400</text>
-  <text transform="translate(50 73) rotate(90)" font-family="Archivo" font-weight="600" font-size="8.5" textLength="226" lengthAdjust="spacing" fill="#2b2422">35MM COLOR NEGATIVE FILM</text>
-  <text transform="translate(34 132) rotate(90)" font-family="Archivo" font-weight="600" font-size="8.5" textLength="130" lengthAdjust="spacing" fill="#2b2422">PROCESS C-41</text>
-  <polygon points="240,149 311,149 311,174 275.5,158 240,174" fill="#e0453a"/>
-  <polygon points="240,184 275.5,167 311,184 311,235 240,235" fill="#e0453a"/>
-  <text x="275.5" y="226" font-family="Archivo" font-weight="800" font-size="9" fill="#f8b237" text-anchor="middle" textLength="46" lengthAdjust="spacing">KODAK</text>
+  <rect x="-20" y="-20" width="420" height="408" fill="#f9b22f"/>
+  <rect x="162" y="-20" width="59" height="408" fill="#141211"/>
+  <text transform="translate(176 26) rotate(90)" font-family="Archivo" font-weight="800" font-size="36" textLength="122" lengthAdjust="spacingAndGlyphs" fill="#e05343">KODAK</text>
+  <text transform="translate(176 162) rotate(90)" font-family="Archivo" font-weight="800" font-size="36" textLength="195" lengthAdjust="spacingAndGlyphs" fill="#eef3f7">ULTRAMAX</text>
+  <text transform="translate(90 111) rotate(90)" font-family="Archivo Black" font-size="74" textLength="152" lengthAdjust="spacingAndGlyphs" fill="#3d3637">400</text>
+  <text transform="translate(50 75) rotate(90)" font-family="Archivo" font-weight="600" font-size="9.5" textLength="222" lengthAdjust="spacing" fill="#2b2422">35MM COLOR NEGATIVE FILM</text>
+  <text transform="translate(34 132) rotate(90)" font-family="Archivo" font-weight="600" font-size="8.5" textLength="106" lengthAdjust="spacing" fill="#2b2422">PROCESS C-41</text>
+  <polygon points="243,148 282,148 282,153 243,175" fill="#e4604f"/>
+  <polygon points="282,148 318,148 318,175 282,153" fill="#e4604f"/>
+  <polygon points="282,164 318,199 318,233 243,233 243,199" fill="#e4604f"/>
+  <text x="275.5" y="226" font-family="Archivo" font-weight="900" font-size="13" fill="#f9b22f" text-anchor="middle" textLength="55" lengthAdjust="spacingAndGlyphs">KODAK</text>
 </svg>

@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
-  <rect x="-20" y="-20" width="420" height="408" fill="#f1f1ef"/>
-  <rect x="111" y="52" width="114" height="330" fill="#f2c21a"/>
-  <text x="187" y="46" font-family="Archivo" font-weight="800" font-size="25" text-anchor="middle" fill="#151515">B&amp;W</text>
-  <text transform="translate(203 62) rotate(90)" font-family="Barlow" font-weight="500" font-size="12" letter-spacing="2" fill="#5a4210">NOTES</text>
-  <text transform="translate(116 128) rotate(90)" font-family="Barlow" font-weight="400" font-size="12" letter-spacing="1" fill="#6b4e12">P3200TMZ • 36</text>
-  <text transform="translate(235 66) rotate(90)" font-family="Barlow" font-weight="400" font-size="12" letter-spacing="1.8" fill="#333333">BLACK &amp; WHITE NEGATIVE FILM</text>
-  <g transform="translate(254 58) rotate(90)">
-    <text font-family="Archivo" font-weight="700" font-size="43" fill="#111111">P3200</text>
-    <text transform="translate(128 0) skewX(-14)" font-family="Archivo Black" font-size="52" fill="#111111">T</text>
-    <text transform="translate(168 0) skewX(-14)" font-family="Archivo Black" font-size="42" fill="#111111">MAX</text>
+  <rect x="-20" y="-20" width="420" height="408" fill="#eeeeec"/>
+  <rect x="105" y="33" width="120" height="345" fill="#f2cb30"/>
+  <text x="194" y="25" font-family="Archivo" font-weight="800" font-size="27" text-anchor="middle" fill="#151515">B&amp;W</text>
+  <text transform="translate(202 53) rotate(90)" font-family="Barlow" font-weight="500" font-size="16" letter-spacing="1" fill="#5a3d10">NOTES</text>
+  <text transform="translate(106 107) rotate(90)" font-family="Barlow" font-weight="400" font-size="12.5" letter-spacing="1" fill="#6b4e12">P3200TMZ • 36</text>
+  <text transform="translate(239 42) rotate(90)" font-family="Barlow" font-weight="400" font-size="17" letter-spacing="1.6" fill="#2a2a2a">BLACK &amp; WHITE NEGATIVE FILM</text>
+  <g transform="translate(262 40) rotate(90)">
+    <text font-family="Archivo" font-weight="700" font-size="46" fill="#111111">P3200</text>
+    <text transform="translate(140 0) skewX(-14)" font-family="Archivo Black" font-size="56" fill="#111111">T</text>
+    <text transform="translate(180 0) skewX(-14)" font-family="Archivo Black" font-size="52" fill="#111111">MAX</text>
   </g>
-  <g transform="translate(44 50) rotate(90) scale(1 1.3)">
-    <text font-family="Archivo" font-weight="700" font-size="43" fill="#111111">P3200</text>
-    <text transform="translate(128 0) skewX(-14)" font-family="Archivo Black" font-size="52" fill="#111111">T</text>
-    <text transform="translate(168 0) skewX(-14)" font-family="Archivo Black" font-size="42" fill="#111111">MAX</text>
+  <g transform="translate(42 40) rotate(90) scale(1 1.3)">
+    <text font-family="Archivo" font-weight="700" font-size="46" fill="#111111">P3200</text>
+    <text transform="translate(140 0) skewX(-14)" font-family="Archivo Black" font-size="52" fill="#111111">T</text>
+    <text transform="translate(180 0) skewX(-14)" font-family="Archivo Black" font-size="50" fill="#111111">MAX</text>
   </g>
 </svg>

@@ -4,8 +4,8 @@
   <text transform="translate(60 26) rotate(90)" font-family="Barlow" font-weight="600" font-size="21" letter-spacing="3.5" fill="#2a1a10">For Colour Slides</text>
   <text transform="translate(102 26) rotate(90)" font-family="Barlow" font-weight="700" font-size="24" letter-spacing="1.2" fill="#2a1a10">35 mm Film</text>
   <text x="60" y="350" font-family="Barlow Condensed" font-weight="800" font-size="66" fill="#d8352a">DX</text>
-  <text transform="translate(150 34) rotate(90) scale(1 1.25)" font-family="Kaushan Script" font-weight="400" font-size="96" fill="#ffffff">Elite</text>
-  <text x="190" y="350" font-family="Barlow" font-weight="600" font-size="62" text-anchor="middle" fill="#ffffff">100</text>
+  <text transform="translate(148 34) rotate(90) scale(1 1.8)" font-family="Kaushan Script" font-weight="400" font-size="80" fill="#ffffff">Elite</text>
+  <text x="186" y="351" font-family="Barlow" font-weight="700" font-size="62" text-anchor="middle" fill="#ffffff">100</text>
   <text transform="translate(266 24) rotate(90)" font-family="Barlow" font-weight="600" font-size="16" letter-spacing="11" fill="#2a3f9a">EKTACHROME</text>
   <text transform="translate(288 24) rotate(90)" font-family="Barlow Condensed" font-weight="800" font-size="54" fill="#e0352a">Kodak</text>
 </svg>

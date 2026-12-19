@@ -23377,5 +23377,12 @@
     "title": "Canisters: Kodak labels redrawn faithfully from their photos",
     "status": "done",
     "detail": "Each Kodak flat label was checked against its photo (its family's where it has none) and redrawn to match its layout, colours, wording and type; every Kodak can re-wrapped."
+  },
+  {
+    "id": 6267,
+    "type": "fix",
+    "title": "Canisters: Kodak labels refined in a second review round",
+    "status": "done",
+    "detail": "Each Kodak flat label was reviewed again against its photo and redrawn where it still differed in layout, type, size or colour; every Kodak can re-wrapped."
   }
 ]

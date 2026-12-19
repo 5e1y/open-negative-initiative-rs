@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#1c1b20"/>
-  <rect x="-20" y="40" width="120" height="348" fill="#f6bc2e"/>
-  <text x="50" y="38" font-family="Archivo" font-weight="700" font-size="25" letter-spacing="2" text-anchor="middle" fill="#f0f0f0">C-41</text>
-  <text transform="translate(70 40) rotate(90)" font-family="Barlow" font-weight="500" font-size="10" letter-spacing="1.5" fill="#2a1d08">NOTES</text>
-  <text transform="translate(137 68) rotate(90)" font-family="Barlow" font-weight="300" font-size="25" fill="#e6e6e8">Color Negative Film</text>
-  <text transform="translate(184 66) rotate(90)" font-family="Barlow Semi Condensed" font-weight="300" font-size="58" letter-spacing="0" fill="#e6e6e8">PORTRA 160</text>
-  <text transform="translate(246 62) rotate(90)" font-family="Barlow" font-weight="700" font-size="29" fill="#e6e6e8">Kodak<tspan font-weight="300">Professional</tspan></text>
+  <rect x="-20" y="-20" width="420" height="408" fill="#1e1d22"/>
+  <rect x="-20" y="35" width="131" height="354" fill="#f6b92e"/>
+  <text x="77" y="33" font-family="Archivo" font-weight="700" font-size="24" text-anchor="middle" fill="#ececec">C-41</text>
+  <text transform="translate(88 41) rotate(90)" font-family="Barlow" font-weight="500" font-size="13" letter-spacing="1.5" fill="#2a1d08">NOTES</text>
+  <text transform="translate(144 55) rotate(90)" font-family="Barlow" font-weight="300" font-size="23.5" fill="#ececec">Color Negative Film</text>
+  <text transform="translate(188 52) rotate(90)" font-family="Barlow Semi Condensed" font-weight="300" font-size="71" letter-spacing="-4.3" fill="#ececec">PORTRA 160</text>
+  <text transform="translate(244 46) rotate(90)" font-family="Barlow Semi Condensed" font-weight="700" font-size="36.5" fill="#ececec">Kodak<tspan font-weight="300">Professional</tspan></text>
 </svg>

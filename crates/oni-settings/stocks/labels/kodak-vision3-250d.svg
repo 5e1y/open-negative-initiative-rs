@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
 <rect x="-20" y="-20" width="420" height="408" fill="#f1c966"/>
 <path d="M-20 -20 H400 V112 L380 104 Q190 76 0 104 L-20 112 Z" fill="#141414"/>
-<text x="119" y="53" font-family="Barlow Semi Condensed" font-weight="700" font-size="17" fill="#e2392f">Kodak</text>
-<text x="122" y="84" font-family="Jost" font-weight="300" font-size="40" textLength="112" lengthAdjust="spacingAndGlyphs" fill="#ededea">VISION</text>
+<text x="119" y="53" font-family="Barlow Semi Condensed" font-weight="700" font-size="18" fill="#e2392f">Kodak</text>
+<text x="122" y="84" font-family="Jost" font-weight="300" font-size="40" textLength="112" lengthAdjust="spacing" fill="#ededea">VISION</text>
 <text x="234" y="86" font-family="Jost" font-weight="300" font-size="66" textLength="30" lengthAdjust="spacingAndGlyphs" fill="#ededea">3</text>
-<text x="129" y="102" font-family="Barlow" font-weight="700" font-size="10" textLength="101" lengthAdjust="spacing" fill="#ededea">Color Negative Film</text>
-<rect x="234" y="95" width="7" height="7" fill="#ededea"/>
-<rect x="243" y="95" width="7" height="7" fill="#ededea"/>
-<rect x="252" y="95" width="7" height="7" fill="#ededea"/>
+<text x="129" y="102" font-family="Montserrat" font-weight="700" font-size="9" textLength="101" lengthAdjust="spacing" fill="#ededea">Color Negative Film</text>
+<rect x="238" y="95" width="7" height="7" fill="#ededea"/>
+<rect x="247" y="95" width="7" height="7" fill="#ededea"/>
+<rect x="256" y="95" width="7" height="7" fill="#ededea"/>
 <text x="116" y="154" font-family="Barlow Semi Condensed" font-weight="800" font-size="60" textLength="155" lengthAdjust="spacingAndGlyphs" fill="#141414">250D/5207</text>
 <text x="209" y="168" font-family="Barlow" font-weight="600" font-size="5" textLength="53" fill="#141414">5207 023 023.01 5.1</text>
 <rect x="108" y="177" width="160" height="42" fill="none" stroke="#141414" stroke-width="1.2"/>
@@ -16,16 +16,14 @@
 <text x="110" y="175" font-family="Barlow" font-weight="600" font-size="7" fill="#141414">Process ECN-2</text>
 <text x="224" y="189" font-family="Barlow" font-weight="600" font-size="6" fill="#141414">EI 250/25°</text>
 <text x="224" y="210" font-family="Barlow" font-weight="600" font-size="6" fill="#141414">EI 64/19° (80A)</text>
-<circle cx="114" cy="191" r="2" fill="none" stroke="#141414" stroke-width=".8"/>
+<circle cx="114" cy="190" r="2" fill="none" stroke="#141414" stroke-width=".8"/><rect x="113" y="192" width="2" height="1.5" fill="#141414"/>
 <text x="124" y="193" font-family="Barlow" font-weight="600" font-size="6" fill="#141414">5500 K</text>
 <text x="176" y="212" font-family="Barlow" font-weight="600" font-size="6" fill="#141414">No filter</text>
-<circle cx="114" cy="210" r="2" fill="none" stroke="#141414" stroke-width=".8"/>
-<rect x="272" y="179.0" width="28" height="2.4" fill="#141414"/>
-<rect x="272" y="183.2" width="28" height="1.6" fill="#141414"/>
-<rect x="272" y="187.4" width="28" height="2.4" fill="#141414"/>
-<rect x="272" y="191.6" width="28" height="1.6" fill="#141414"/>
-<rect x="272" y="195.8" width="28" height="2.4" fill="#141414"/>
-<rect x="272" y="200.0" width="28" height="1.6" fill="#141414"/>
+<circle cx="114" cy="210" r="1.3" fill="#141414"/><path d="M114 206.5V207.8M114 212.2V213.5M110.5 210H111.8M116.2 210H117.5M111.5 207.5L112.4 208.4M116.5 207.5L115.6 208.4M111.5 212.5L112.4 211.6M116.5 212.5L115.6 211.6" stroke="#141414" stroke-width=".6"/>
+<rect x="272" y="179" width="28" height="2.4" fill="#141414"/>
+<rect x="272" y="185" width="28" height="2.4" fill="#141414"/>
+<rect x="272" y="191" width="28" height="2.4" fill="#141414"/>
+<rect x="272" y="197" width="28" height="2.4" fill="#141414"/>
 <text x="80" y="242" font-family="Barlow" font-weight="600" font-size="7" fill="#141414">35 N4740(1866) EI</text>
 <text x="80" y="253" font-family="Barlow" font-weight="600" font-size="7" fill="#141414">5207 023 023.01 5.1</text>
 <text x="80" y="264" font-family="Barlow" font-weight="600" font-size="7" fill="#141414">305 m (1000 ft)</text>
@@ -148,4 +146,9 @@
 <rect x="297.7" y="265" width="1.3" height="16" fill="#141414"/>
 <text x="170" y="289" font-family="Barlow" font-weight="500" font-size="4.5" fill="#141414">(3220)001000(10)5207023023010501</text>
 <text x="214" y="322" font-family="Barlow Semi Condensed" font-weight="700" font-size="15" text-anchor="middle" fill="#141414">CAT 818 1380</text>
+<circle cx="72" cy="187" r="2.2" fill="none" stroke="#141414" stroke-width="1.2"/><circle cx="78" cy="187" r="2.2" fill="none" stroke="#141414" stroke-width="1.2"/><circle cx="75" cy="182.5" r="2.2" fill="none" stroke="#141414" stroke-width="1.2"/><rect x="83" y="185.5" width="12" height="3" fill="none" stroke="#141414" stroke-width=".6"/>
+<polyline points="60,212 70,222 80,232" fill="none" stroke="#141414" stroke-width=".8" stroke-dasharray="2 2"/><circle cx="71" cy="226" r="2.5" fill="none" stroke="#141414" stroke-width=".9"/>
+<text x="300" y="334" font-family="Barlow" font-weight="500" font-size="3.4" text-anchor="end" fill="#141414">XP127101 www.kodak.com/go/motion</text>
+<text x="300" y="339" font-family="Barlow" font-weight="500" font-size="3.4" text-anchor="end" fill="#141414">TM/MC/MR, Kodak, Keykode, Vision</text>
+<text x="300" y="344" font-family="Barlow" font-weight="500" font-size="3.4" text-anchor="end" fill="#141414">©Kodak, 2007</text>
 </svg>

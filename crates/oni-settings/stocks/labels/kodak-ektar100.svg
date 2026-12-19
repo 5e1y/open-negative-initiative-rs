@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#fbb02c"/>
-  <rect x="161" y="-20" width="57" height="408" fill="#2a211d"/>
-  <text transform="translate(172 21) rotate(90)" font-family="Oswald" font-weight="700" font-size="46" textLength="146" lengthAdjust="spacingAndGlyphs" fill="#e2302c">KODAK</text>
-  <text transform="translate(172 183) rotate(90)" font-family="Oswald" font-weight="700" font-size="46" textLength="133" lengthAdjust="spacingAndGlyphs" fill="#f6f2ea">EKTAR</text>
-  <text transform="translate(92 98) rotate(90)" font-family="Barlow Condensed" font-weight="700" font-size="72" textLength="133" lengthAdjust="spacingAndGlyphs" fill="#33261f">100</text>
-  <text transform="translate(55 63) rotate(90)" font-family="Barlow Condensed" font-weight="700" font-size="19" textLength="207" lengthAdjust="spacingAndGlyphs" fill="#3a2c20">35MM COLOR NEGATIVE FILM</text>
-  <text transform="translate(37 126) rotate(90)" font-family="Barlow Condensed" font-weight="700" font-size="19" textLength="82" lengthAdjust="spacingAndGlyphs" fill="#3a2c20">PROCESS C-41</text>
-  <rect x="244" y="8" width="45" height="51" rx="3" fill="#e2302c"/>
-  <polygon points="266.5,15 283,33 283,46 266.5,29 250,46 250,33" fill="#fbb02c"/>
-  <text transform="translate(306 10) rotate(90)" font-family="Barlow Condensed" font-weight="700" font-size="13" textLength="60" lengthAdjust="spacingAndGlyphs" fill="#3a2c20">NOTES:</text>
+  <rect x="-20" y="-20" width="420" height="408" fill="#fbb42c"/>
+  <rect x="162" y="-20" width="61" height="408" fill="#2a211d"/>
+  <text transform="translate(178 30) rotate(90)" font-family="Oswald" font-weight="600" font-size="54" textLength="148" lengthAdjust="spacingAndGlyphs" fill="#dc3632">KODAK</text>
+  <text transform="translate(178 195) rotate(90)" font-family="Oswald" font-weight="600" font-size="54" textLength="133" lengthAdjust="spacingAndGlyphs" fill="#eef0f0">EKTAR</text>
+  <text transform="translate(96 66) rotate(90)" font-family="Barlow Condensed" font-weight="800" font-size="66" textLength="175" lengthAdjust="spacingAndGlyphs" fill="#33261f">100</text>
+  <text transform="translate(62 43) rotate(90)" font-family="Barlow Condensed" font-weight="700" font-size="19" textLength="243" lengthAdjust="spacingAndGlyphs" fill="#3a2c20">35MM COLOR NEGATIVE FILM</text>
+  <text transform="translate(39 120) rotate(90)" font-family="Barlow Condensed" font-weight="700" font-size="15" textLength="98" lengthAdjust="spacingAndGlyphs" fill="#3a2c20">PROCESS C-41</text>
+  <rect x="253" y="8" width="42" height="51" rx="3" fill="#dc3632"/>
+  <polyline points="250,31 274,14 298,31" fill="none" stroke="#fbb42c" stroke-width="4" stroke-linejoin="miter"/>
+  <text transform="translate(321 7) rotate(90)" font-family="Barlow Condensed" font-weight="700" font-size="13" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#3a2c20">NOTES:</text>
 </svg>

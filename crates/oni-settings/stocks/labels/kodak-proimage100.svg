@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#f7c62c"/>
-  <rect x="-20" y="-20" width="420" height="58" fill="#1c2f78"/>
-  <rect x="-20" y="-20" width="75" height="408" fill="#1c2f78"/>
-  <text x="200" y="35" font-family="Archivo" font-weight="800" font-size="24" text-anchor="middle" fill="#ffffff">C-41</text>
-  <text transform="translate(22 48) rotate(90)" font-family="Archivo" font-weight="800" font-size="29" textLength="275" lengthAdjust="spacingAndGlyphs" fill="#e8ecf8">Pro Image 100</text>
-  <text transform="translate(56 108) rotate(90)" font-family="Libre Baskerville" font-weight="400" font-size="11" fill="#1c2f78">Pro Image 100 - 36</text>
-  <text transform="translate(103 70) rotate(90)" font-family="Barlow" font-weight="400" font-size="32" letter-spacing="6" fill="#1c2f78">135 / 36</text>
-  <text transform="translate(182 73) rotate(90)" font-family="Barlow" font-weight="500" font-size="20" letter-spacing="0.5" fill="#1c2f78">color negative film</text>
-  <text transform="translate(212 74) rotate(90)" font-family="Archivo Black" font-size="38" textLength="195" lengthAdjust="spacingAndGlyphs" fill="#111111">Pro Image</text>
-  <text transform="translate(212 276) rotate(90)" font-family="Barlow Condensed" font-weight="800" font-size="86" fill="#111111">100</text>
-  <text transform="translate(316 66) rotate(90)" font-family="Archivo" font-weight="900" font-size="36" textLength="92" lengthAdjust="spacingAndGlyphs" fill="#161210">Kodak</text>
-  <text transform="translate(305 160) rotate(90)" font-family="Archivo" font-weight="400" font-size="28" textLength="199" lengthAdjust="spacingAndGlyphs" fill="#161210">Professional</text>
+  <rect x="-20" y="-20" width="420" height="408" fill="#f2c23a"/>
+  <rect x="-20" y="-20" width="420" height="66" fill="#16233f"/>
+  <rect x="-20" y="-20" width="68" height="408" fill="#3a5088"/>
+  <text x="197" y="40" font-family="Archivo" font-weight="700" font-size="24" text-anchor="middle" fill="#ffffff">C-41</text>
+  <text transform="translate(22 58) rotate(90)" font-family="Archivo" font-weight="800" font-size="24" textLength="287" lengthAdjust="spacingAndGlyphs" fill="#e8ecf8">Pro Image 100</text>
+  <text transform="translate(56 116) rotate(90)" font-family="Libre Baskerville" font-weight="400" font-size="10" textLength="119" lengthAdjust="spacing" fill="#2a2a4a">Pro Image 100 - 36</text>
+  <text transform="translate(96 80) rotate(90)" font-family="Barlow" font-weight="300" font-size="38" textLength="116" lengthAdjust="spacing" fill="#16233f">135 / 36</text>
+  <text transform="translate(178 85) rotate(90)" font-family="Barlow" font-weight="500" font-size="20" textLength="158" lengthAdjust="spacing" fill="#16233f">color negative film</text>
+  <text transform="translate(207 81) rotate(90)" font-family="Roboto Condensed" font-weight="900" font-size="56" textLength="180" lengthAdjust="spacingAndGlyphs" fill="#101a30">Pro Image</text>
+  <text transform="translate(207 269) rotate(90)" font-family="Saira Extra Condensed" font-weight="800" font-size="86" textLength="83" lengthAdjust="spacingAndGlyphs" fill="#101a30">100</text>
+  <text transform="translate(309 74) rotate(90)" font-family="Archivo" font-weight="900" font-size="44" textLength="94" lengthAdjust="spacingAndGlyphs" fill="#161210">Kodak</text>
+  <text transform="translate(307 170) rotate(90)" font-family="Archivo" font-weight="400" font-size="30" textLength="179" lengthAdjust="spacingAndGlyphs" fill="#161210">Professional</text>
 </svg>
