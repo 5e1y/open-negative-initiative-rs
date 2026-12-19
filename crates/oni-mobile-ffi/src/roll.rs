@@ -559,10 +559,18 @@ impl Core {
         self.screens.placed(index, full, crate::screen::Turn::of(&s), keep)
     }
 
-    /// Opens photo `index` of the roll, laying what the automatic modes read on it as it opens.
+    /// Photo `index` asked by the hand, ahead of its open: the work for any photo left is called off, its decodes with it.
+    /// Never waits on a step under way, so it is asked as the hand moves.
+    pub fn ask_photo(&self, index: u32) {
+        self.screens.asking.ask(index);
+    }
+
+    /// Opens photo `index` of the roll, laying what the automatic modes read on it as it opens; another photo asked
+    /// while it reads calls it off, nothing laid.
     pub fn open_photo(&self, index: u32) -> Done<Photo> {
         // An export yields to a photo opening, from the hand's tap to its first frame asked.
         let _opening = self.screens.viewing.opening();
+        let asked = self.screens.asking.ask(index);
         let mut st = self.lock();
         let path = st.photos.get(index as usize).cloned().ok_or_else(|| failed("No such photo."))?;
         // A photo its roll has not measured opens nothing, as the studio's gallery keeps it.
@@ -578,10 +586,20 @@ impl Core {
             let s = st.settings().clone();
             let mut opening = a.opening(&Reader, &path, &s);
             if opening == Opening::Reads {
-                if a.read(&Reader, &path, &s).is_none() {
+                // Read outside the lock and under the ask, so a photo asked since opens without waiting for this read.
+                drop(st);
+                let read = {
+                    let _watched = crate::asked::Watched::by(&asked);
+                    a.read(&Reader, &path, &s)
+                };
+                st = self.lock();
+                if asked.abandoned() || st.open != Some(index as usize) {
+                    return Err(failed("Another photo was asked."));
+                }
+                if read.is_none() {
                     continue;
                 }
-                opening = a.opening(&Reader, &path, &s);
+                opening = a.opening(&Reader, &path, st.settings());
             }
             if let Opening::Lays(next) = opening {
                 st.store.lay_read_balance(&path, &next);
@@ -1061,6 +1079,33 @@ pub(crate) mod tests {
         let stock = core.default_stock(Film::Colour)?;
         core.prepare(Film::Colour, stock, Window { x: 0.1, y: 0.1, width: 0.8, height: 0.8 }).ok()?;
         Some((root, core))
+    }
+
+    #[test]
+    fn an_open_overtaken_before_its_reading_lands_lays_nothing_and_the_later_one_opens() {
+        let Some((root, core)) = prepared("overtaken") else {
+            return println!("SKIPPED the overtaken open: no device or nothing read");
+        };
+        let left = core.path_of(1).expect("a photo");
+        let before = kept(&left);
+        // A step holds the state: the open waits for it, and the photo asked meanwhile never waits on it.
+        let opening = |asked: u32| {
+            let held = core.lock();
+            let first = std::thread::spawn({
+                let core = core.clone();
+                move || core.open_photo(1)
+            });
+            std::thread::sleep(std::time::Duration::from_millis(200));
+            core.ask_photo(asked);
+            drop(held);
+            first.join().unwrap()
+        };
+        assert!(opening(2).is_err(), "overtaken, the first open is called off");
+        assert_eq!(core.open_photo(2).expect("the later photo opens").index, 2);
+        assert_eq!(kept(&left), before, "the photo left lays nothing");
+        // Twin: the same photo asked again keeps its open running.
+        assert_eq!(opening(1).expect("the photo still asked opens").index, 1);
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

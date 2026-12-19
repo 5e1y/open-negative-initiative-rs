@@ -3,6 +3,7 @@
 
 uniffi::setup_scaffolding!();
 
+mod asked;
 mod canister;
 mod exports;
 mod glyph;

@@ -639,6 +639,8 @@ pub(crate) struct Screens {
     loupe: Mutex<Option<display::Gpu>>,
     /// The viewer's work in flight, which an export yields to.
     pub viewing: Arc<Viewing>,
+    /// The photo the hand asked last: a first frame decoding for one left stops.
+    pub asking: crate::asked::Asked,
 }
 
 /// The viewer's work in flight: photos opening, and a frame of the screen asked or painting. An export waits on it at
@@ -695,6 +697,7 @@ impl Screens {
         let (whole, last): (Whole, Arc<Mutex<Option<Job>>>) = Default::default();
         let (building, ahead): (Arc<Latest<Job>>, Arc<Latest<Vec<String>>>) = Default::default();
         let viewing: Arc<Viewing> = Arc::default();
+        let asking = crate::asked::Asked::default();
         let _ = std::thread::Builder::new().name("whole".into()).spawn({
             let (building, whole, engine, asked, canvas, last) = (building.clone(), whole.clone(), engine.clone(), asked.clone(), canvas.clone(), last.clone());
             move || build_wholes(&building, &whole, &engine, &asked, &canvas, &last)
@@ -720,7 +723,7 @@ impl Screens {
             timed_out: false,
             encoded: None,
         };
-        let (waits, told, working) = (awaited.clone(), watcher.clone(), viewing.clone());
+        let (waits, told, working, asked_last) = (awaited.clone(), watcher.clone(), viewing.clone(), asking.clone());
         // A wgpu error is told to the person, whose phone shows no log: a frame it voided stays black, its clear too.
         let told_wgpu = watcher.clone();
         gpu.device.on_uncaptured_error(Arc::new(move |e: wgpu::Error| {
@@ -737,6 +740,8 @@ impl Screens {
                 };
                 // A panic ends its frame, not the screen: this thread is the only one that paints.
                 painter.timed_out = false;
+                // A frame's decode is wanted while its photo is the one asked, the photo the hand moved to opening next.
+                let watched = crate::asked::Watched::by(&asked_last.of(job.photo));
                 let painted = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| painter.paint(&job))).unwrap_or_else(|p| {
                     // What the frame held half built goes with it; the canvas and the view stay whole, so the next frame paints.
                     painter.blit = None;
@@ -746,6 +751,7 @@ impl Screens {
                     painter.look.clear_poison();
                     Err(format!("The screen's frame panicked: {}", said(p.as_ref())))
                 });
+                drop(watched);
                 // The viewer's work ends with the last frame asked; a frame asked again below is the compositor's, not the hand's.
                 working.painted(|| painter.asked.waiting());
                 // A frame the compositor gave no image for in its second is asked again, unless a newer one waits.
@@ -770,6 +776,8 @@ impl Screens {
                     }
                     Ok(Painted::Unseen) => {}
                     // A photo that cannot render is not waited for: the screen shows its ground and the strip goes on.
+                    // A decode called off as its photo was left says nothing: the photo asked since paints next.
+                    Err(e) if e.is_empty() => {}
                     Err(e) => {
                         oni_engine::timing::line(&format!("screen: {e}"));
                         if let Some(w) = told.lock().ok().as_ref().and_then(|w| w.as_ref()) {
@@ -801,6 +809,7 @@ impl Screens {
             queue: gpu.queue.clone(),
             loupe: Mutex::default(),
             viewing,
+            asking,
         }
     }
 
