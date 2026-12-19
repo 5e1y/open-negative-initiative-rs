@@ -979,7 +979,8 @@ fn build_wholes(building: &Latest<Job>, whole: &Whole, engine: &Shared, asked: &
         if held || !wanted(&job.path) {
             continue;
         }
-        let Ok(decoded) = render::decode_full(Path::new(&*job.path), reading.clone()) else {
+        // LibRaw's half size, the opening's own decode read back from the disk: the phone never demosaics a whole frame.
+        let Ok(decoded) = render::decode_for(Path::new(&*job.path), reading.clone(), oni_decode::HALF) else {
             continue;
         };
         let Ok(full) = engine.full(decoded) else {

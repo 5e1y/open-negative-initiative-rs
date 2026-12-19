@@ -367,18 +367,19 @@ impl Core {
         oni_settings::film::default_stock_id(film.mode()).map(str::to_string)
     }
 
-    /// Photo `index` taken as the roll's flat-field, read as its mask and left out of the measure; none takes none.
-    pub fn set_flat(&self, index: Option<u32>) -> Done<()> {
-        let path = match index {
-            None => {
-                self.lock().flat = None;
-                return Ok(());
-            }
-            Some(i) => self.lock().photos.get(i as usize).cloned().ok_or_else(|| failed(tr("No such photo.")))?,
+    /// The file at `path` taken as the roll's flat-field, read as its mask, left out of the measure when it is one of the
+    /// roll's photos; none takes none.
+    pub fn set_flat(&self, path: Option<String>) -> Done<()> {
+        let Some(path) = path else {
+            self.lock().flat = None;
+            return Ok(());
         };
         let entry = oni_engine::flat_fields::load(&self.support, Path::new(&path), |p| masks::picture(&self.apart, p)).map_err(|f| failed(tr(f.message())))?;
         let flat = masks::chose(&FlatField::default(), MaskLine::Custom(entry.id));
-        self.lock().flat = Some((index.unwrap_or_default() as usize, FlatField { amount: FlatField::default().amount, ..flat }));
+        let mut st = self.lock();
+        // A file of the roll is left out of its measure; one taken elsewhere on the phone stands apart from it.
+        let index = st.photos.iter().position(|p| Path::new(p) == Path::new(&path));
+        st.flat = Some((index, FlatField { amount: FlatField::default().amount, ..flat }));
         Ok(())
     }
 
@@ -732,7 +733,7 @@ impl Core {
     /// made from, by the name its mask keeps.
     pub(crate) fn flat_field(&self, st: &State) -> Option<usize> {
         if let Some((i, _)) = &st.flat {
-            return Some(*i);
+            return *i;
         }
         let donor = st.photos.iter().find(|p| oni_engine::prepare::prepared(p)).map(|p| kept(p))?;
         let custom = donor.flat_field.custom.filter(|_| donor.flat_field.mask == oni_settings::frame::FlatFieldMask::Custom)?;
@@ -1023,7 +1024,8 @@ pub(crate) mod tests {
         assert_eq!(core.lock().store.history().undo_mark(), mark, "written outside the undo");
         // Twin: a photo past the roll, the flat-field and a roll never prepared are refused.
         assert!(core.measure_photo(9).is_err());
-        core.set_flat(Some(3)).expect("a flat-field");
+        let flat = core.lock().photos[3].clone();
+        core.set_flat(Some(flat)).expect("a flat-field");
         assert!(core.measure_photo(3).is_err());
         let Some((bare, untouched)) = roll("measure-none", 2, None) else { return };
         assert!(untouched.measure_photo(0).is_err());
@@ -1068,7 +1070,8 @@ pub(crate) mod tests {
         let shape = |p: &Picture| f64::from(p.width) / f64::from(p.height);
         assert!((shape(&glimpse) / shape(&picture) - 1.0).abs() < 0.01, "{}x{} of {}x{}", glimpse.width, glimpse.height, picture.width, picture.height);
         // Another flat-field finds no glimpse, and photo 1 has no strip tile to stand in.
-        core.set_flat(Some(0)).expect("a flat-field");
+        let flat = core.lock().photos[0].clone();
+        core.set_flat(Some(flat)).expect("a flat-field");
         assert!(core.prepare_glimpse(1, Film::Colour).is_none());
         core.set_flat(None).expect("no flat-field");
         assert!(core.prepare_glimpse(1, Film::Colour).is_some());

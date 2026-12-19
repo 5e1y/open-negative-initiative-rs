@@ -96,7 +96,8 @@ mod tests {
     fn the_roll_takes_the_open_photo_s_orientation_its_flat_field_left_out_in_one_step() {
         let Some((root, core)) = roll("orient", 4, None) else { return crate::skipped("SKIPPED the orientation: no device") };
         opened(&core, &root);
-        core.set_flat(Some(3)).expect("a flat-field");
+        let flat = core.lock().photos[3].clone();
+        core.set_flat(Some(flat)).expect("a flat-field");
         core.rotate(1).expect("a turn");
         core.mirror().expect("a mirror");
         assert_eq!(core.orientation().expect("an orientation"), Orientation { quarter_turns: 1, mirrored: true, apart: 2 });

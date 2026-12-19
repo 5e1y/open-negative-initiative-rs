@@ -281,8 +281,8 @@ pub(crate) struct State {
     pub photos: Vec<String>,
     pub open: Option<usize>,
     pub negatives: Negatives,
-    /// The flat-field the next Prepare reads through, and the photo it was taken from.
-    pub flat: Option<(usize, FlatField)>,
+    /// The flat-field the next Prepare reads through, and the roll's photo it is when it lies in the roll.
+    pub flat: Option<(Option<usize>, FlatField)>,
 }
 
 impl State {

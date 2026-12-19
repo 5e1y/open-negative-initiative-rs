@@ -57,7 +57,7 @@ impl Core {
                 .photos
                 .iter()
                 .enumerate()
-                .filter(|(i, _)| flat.as_ref().is_none_or(|(f, _)| f != i))
+                .filter(|(i, _)| flat.as_ref().is_none_or(|(f, _)| *f != Some(*i)))
                 .map(|(_, p)| p.clone())
                 .collect();
             st.store.flush();

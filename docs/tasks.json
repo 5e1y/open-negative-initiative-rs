@@ -23419,5 +23419,19 @@
     "title": "Phone: tiles wait for a still frame, LibRaw's workers sleep between regions",
     "status": "done",
     "detail": "A tile drawn while the viewer works waits for it at most half a second, so it never shares the GPU queue with a hand's frames; OpenMP's block time is zero, so a decode's workers never spin every core past its regions."
+  },
+  {
+    "id": 6273,
+    "type": "perf",
+    "title": "Phone viewer: the zoomed photo reads LibRaw's half size, never a whole demosaic",
+    "status": "done",
+    "detail": "The viewer's sharp region is built on the opening's own half-size decode read back from the disk cache, so a zoom never demosaics a whole frame on the phone; exports keep the whole decode."
+  },
+  {
+    "id": 6274,
+    "type": "feature",
+    "title": "Phone Prepare: the flat-field is any file on the phone",
+    "status": "done",
+    "detail": "The roll's flat-field is given as a file's path, read as its mask wherever it lies; a file of the roll stays out of the measure and the frames, one taken elsewhere stands apart from the roll."
   }
 ]
