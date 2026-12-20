@@ -23566,5 +23566,12 @@
     "title": "Phone: a colour profile's camera matrix turned on or off, its base asked again",
     "status": "done",
     "detail": "A generic reference (generic, sheet or plain) now names the decode its frames read on: `RollReference::camera_channels`, the matrix's at rest, read by `balance::written` and `balance::profiled` instead of forced on. `Core::set_camera_matrix` lays the roll's profile on the other decode and waits on a base pick again, the bare film reading otherwise there; `Photo::matrix` offers it on a RAW whose profile is laid with no frame read. Tests: the decode a reference names, with a twin on the matrix; the matrix turned on a loose photo."
+  },
+  {
+    "id": 6294,
+    "type": "feature",
+    "title": "A photo's window width from the photo alone: its own tails, or its reference's spans scaled onto its longest channel",
+    "status": "in progress",
+    "detail": "`oni_measure::span`: `whites` places each channel's white past its black by its own high tail (`Method::Extremes`) or by the reference's spans, their proportions kept, scaled so the longest channel reaches its tail (`Method::Preset`); `laid` writes them as the photo's windows. A channel short of its preset keeps the preset's place. Tests, each with its twin: the tails, the proportions and the longest channel, the short channel, the ends of the axis, the windows laid. Not yet read from a photo nor shown."
   }
 ]

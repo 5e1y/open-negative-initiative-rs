@@ -20,6 +20,7 @@ pub mod registration;
 pub mod roll;
 pub mod tiles;
 pub mod slide_gains;
+pub mod span;
 pub mod truncate;
 pub mod window;
 
