@@ -177,6 +177,9 @@ pub struct Photo {
     /// on a RAW; none elsewhere.
     #[uniffi(default = None)]
     pub matrix: Option<bool>,
+    /// How a photo standing alone has its window width placed, offered once its base is answered; none elsewhere.
+    #[uniffi(default = None)]
+    pub span: Option<SpanMethod>,
 }
 
 /// The engine's own reader, an automation's eyes.
@@ -256,6 +259,22 @@ fn stock_of(s: &PipelineSettings) -> Option<String> {
         }
         _ => laid(s).and_then(|r| r.stock.clone()),
     }
+}
+
+/// The spans the film of `r` lays on its channels, whatever width an earlier method left: the stock's sheet or the
+/// generic film's, none on the plain profile, which has no film.
+fn film_spans(r: &RollReference, mode: ConversionMode) -> Option<[f32; 3]> {
+    let (g, _) = (!r.plain).then(|| oni_settings::virtual_film::StockReference::laid_roll(r.stock.as_deref(), mode == ConversionMode::Monochrome)).flatten()?;
+    let g = oni_measure::roll::ungained(g, mode);
+    Some([0, 1, 2].map(|c| g.white[c] - g.black[c]))
+}
+
+/// How `r`'s whites stand: on the film's proportions, or on the photo's own tails, which leave them.
+fn span_method(r: &RollReference, mode: ConversionMode) -> Option<SpanMethod> {
+    let film = film_spans(r, mode)?;
+    let own = [0, 1, 2].map(|c| r.white[c] - r.black[c]);
+    let kept = (0..3).all(|c| (own[c] / own[1] - film[c] / film[1]).abs() < 1e-3);
+    Some(if kept { SpanMethod::Preset } else { SpanMethod::Extremes })
 }
 
 /// The roll a base is picked for, while the photo is a measured negative.
@@ -359,6 +378,7 @@ impl State {
             sheet: profiled(s).is_some_and(|r| r.profiles().any(|p| p.profile() == Profile::Generic && p.sheet)),
             stock: stock_of(s),
             stock_name: stock_of(s).as_deref().and_then(stock_named),
+            span: laid(s).filter(|r| !r.awaiting_base && self.stands_alone()).and_then(|r| span_method(r, s.mode)),
             laid_film: match s.mode {
                 ConversionMode::Digital => Some(Film::Digital),
                 _ => laid(s).map(|_| if s.mode == ConversionMode::Monochrome { Film::Monochrome } else { Film::Colour }),
@@ -772,15 +792,7 @@ impl Core {
         let mut st = self.lock();
         let s = st.settings().clone();
         let r = laid(&s).filter(|r| !r.awaiting_base && st.stands_alone()).ok_or_else(|| failed(tr("This photo has no base to fit a width on.")))?.clone();
-        // The film's own spans, whatever width an earlier method left: the sheet's or the generic's, else the reference's.
-        let film = (!r.plain).then(|| oni_settings::virtual_film::StockReference::laid_roll(r.stock.as_deref(), s.mode == ConversionMode::Monochrome)).flatten();
-        let preset = match film {
-            Some((g, _)) => {
-                let g = oni_measure::roll::ungained(g, s.mode);
-                [0, 1, 2].map(|c| g.white[c] - g.black[c])
-            }
-            None => [0, 1, 2].map(|c| r.white[c] - r.black[c]),
-        };
+        let preset = film_spans(&r, s.mode).unwrap_or_else(|| [0, 1, 2].map(|c| r.white[c] - r.black[c]));
         let to = st.fitted(&r, preset, method.into(), &s)?;
         if to != r {
             self.laid_on_roll(&mut st, |st| st.lay_roll(&to, oni_i18n::marked("Window Width")))?;

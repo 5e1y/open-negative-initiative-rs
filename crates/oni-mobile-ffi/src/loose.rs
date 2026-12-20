@@ -344,14 +344,16 @@ mod tests {
         let film = oni_settings::virtual_film::StockReference::laid_roll(None, false).expect("the generic film");
         let preset = [0, 1, 2].map(|c| film.0.white[c] - film.0.black[c]);
         let proportion = |v: [f32; 3]| [v[0] / v[1], v[2] / v[1]];
-        core.pick_base(0.1, 0.5).expect("a pick");
+        let picked = core.pick_base(0.1, 0.5).expect("a pick");
+        assert_eq!(picked.span, Some(SpanMethod::Preset), "the first pick places the whites the film's way");
         let fitted = spans(&core);
         for (a, b) in proportion(fitted).into_iter().zip(proportion(preset)) {
             assert!((a - b).abs() < 1e-3, "the film's proportions are kept: {a} against {b}");
         }
         let axis = oni_settings::axis::graduation::span();
         assert!((fitted[1] - preset[1] * axis).abs() > 1e-3, "twin: a preset left as it came differs from a fitted one");
-        core.set_span_method(SpanMethod::Extremes).expect("the extremes");
+        let extremes = core.set_span_method(SpanMethod::Extremes).expect("the extremes");
+        assert_eq!(extremes.span, Some(SpanMethod::Extremes), "twin: the photo's own tails are no longer the film's proportions");
         let own = proportion(spans(&core));
         assert!(own.into_iter().zip(proportion(preset)).any(|(a, b)| (a - b).abs() > 1e-3), "each white on its own tail leaves the proportions");
         core.set_span_method(SpanMethod::Preset).expect("the preset");
