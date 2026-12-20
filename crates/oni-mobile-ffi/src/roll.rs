@@ -357,16 +357,24 @@ impl Core {
             return self.open_photos(folder.to_string_lossy().into_owned(), Vec::new());
         }
         let photos = photos_in(&folder)?;
-        self.opened_as_roll(folder, photos)
+        self.opened_as_roll(folder, photos, false)
     }
 }
 
 impl Core {
-    /// `photos` opened as the one roll the phone holds, kept in `folder`; the photo open before is written and closed.
-    pub(crate) fn opened_as_roll(&self, folder: PathBuf, photos: Vec<String>) -> Done<Roll> {
+    /// `photos` opened as the one roll the phone holds, kept in `folder`, their sidecars there where `apart`, else beside
+    /// each; the photo open before is written and closed, its writes landed where its own view keeps them.
+    pub(crate) fn opened_as_roll(&self, folder: PathBuf, photos: Vec<String>, apart: bool) -> Done<Roll> {
         let mut st = self.lock();
         st.store.flush();
         st.store.close();
+        // A photo in a roll and among the single photos has a sidecar in each: none may land in the other's.
+        let left: Vec<&Path> = st.photos.iter().map(Path::new).collect();
+        oni_settings::sidecar::pending::settle(&left);
+        match apart {
+            true => oni_settings::sidecar::keep_apart(&folder, photos.iter().map(PathBuf::from)),
+            false => oni_settings::sidecar::keep_beside(photos.iter().map(Path::new)),
+        }
         st.store.set_archive_paths(photos.clone());
         let prepared: Vec<bool> = photos.iter().map(|p| oni_engine::prepare::prepared(p)).collect();
         let names = photos.iter().map(|p| name_of(p)).collect();

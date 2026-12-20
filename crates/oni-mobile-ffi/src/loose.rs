@@ -47,8 +47,7 @@ impl Core {
         photos.retain(|p| !fresh.contains(p) && Path::new(p).is_file());
         photos.splice(0..0, fresh);
         list(&folder, &photos)?;
-        oni_settings::sidecar::keep_apart(&folder, photos.iter().map(PathBuf::from));
-        let mut roll = self.opened_as_roll(folder, photos.clone())?;
+        let mut roll = self.opened_as_roll(folder, photos.clone(), true)?;
         let read: Vec<(String, ConversionMode)> = photos
             .iter()
             .zip(&roll.prepared)
@@ -211,6 +210,36 @@ mod tests {
         // Twin: a stock with no sheet for rolls stays on the generic film.
         let generic = core.set_stock("kodak-portra400".into()).expect("another film");
         assert!(!generic.sheet && !generic.awaiting_base);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A roll's photo opened among the single photos has a sidecar in each place: edited alone it moves only its own,
+    /// and back on its roll it reads the roll's, never the other's.
+    #[test]
+    fn a_rolls_photo_opened_alone_keeps_a_sidecar_of_its_own() {
+        let Some((root, core)) = crate::roll::tests::prepared("loose-of-roll") else {
+            return crate::skipped("SKIPPED a roll's photo alone: no device or nothing read");
+        };
+        let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
+        let (folder, apart) = (root.join("roll"), root.join("support").join("Photos"));
+        let photo = path(&folder.join("N1.png"));
+        let on_roll = crate::roll::kept(&photo);
+        let beside = std::fs::read(folder.join("N1.png.json")).expect("the roll's sidecar");
+        let opened = core.open_photos(path(&apart), vec![photo.clone()]).expect("opened alone");
+        assert_eq!(opened.prepared, [true], "laid on its own film");
+        core.ask_photo(0);
+        let alone = core.open_photo(0).expect("the photo alone");
+        assert!(alone.generic && !alone.measured && alone.awaiting_base, "nothing of the roll's measure or base");
+        let laid = crate::roll::kept(&photo);
+        core.set_slider("lighting.exposure".into(), 0.8).expect("edited alone");
+        // Back on its roll, the edit written as the photo closed: the roll's sidecar is as it was and reads its own.
+        core.open_roll(path(&folder)).expect("back on the roll");
+        assert_eq!(std::fs::read(folder.join("N1.png.json")).unwrap(), beside, "the roll's sidecar untouched");
+        assert_eq!(crate::roll::kept(&photo), on_roll, "the roll reads its own");
+        // Twin: the single photos opened again read the edit made alone.
+        core.open_roll(path(&apart)).expect("the single photos again");
+        let edited = crate::roll::kept(&photo);
+        assert_ne!(edited.print.exposure, laid.print.exposure, "the edit alone kept in its own sidecar");
         let _ = std::fs::remove_dir_all(&root);
     }
 }

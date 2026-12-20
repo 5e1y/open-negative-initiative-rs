@@ -23510,5 +23510,12 @@
     "title": "A single photo with no orange mask is a digital one, shot on a virtual film",
     "status": "done",
     "detail": "A loose photo whose colour preview lies under no colour negative's orange mask (its median pixel and its brightest 2 % far toward red) reads as a digital photo (prepare::film_read) and opens shot on the neutral film (EditorStore::make_digital). Its Film setting names its virtual film's stock and set_stock shoots it on the film a stock names (digital_base); set_film reads a single photo again as a colour negative, a black and white one or a digital photo where its picture misread it, a negative's base asked again. The phone's Film gains Digital, whose canister is the neutral film's."
+  },
+  {
+    "id": 6286,
+    "type": "fix",
+    "title": "A roll's photo opened among the single photos keeps a sidecar of its own",
+    "status": "done",
+    "detail": "The originals kept apart are a map from each to its folder (sidecar::keep_apart, keep_beside): opening a roll returns its own photos to the sidecars beside them, opening the single photos sends theirs apart, and a photo left lands its pending writes before either moves (opened_as_roll). A roll's photo opened alone no longer reads or writes its roll's sidecar, so its type, base and tone answer, and back on its roll it reads the roll's."
   }
 ]

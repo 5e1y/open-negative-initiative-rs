@@ -233,7 +233,7 @@ the code; a costly trap keeps its constraint and its number in two lines.
   (Portra 800, Gold 200: owner's call, 2026-12-20) lays its own sheet's reference instead (`StockReference::laid_roll`); a roll measured later keeps it as its other
   profile (`RollReference::kept`) and `set_colour_profile` switches the two, each with its own pick. The studio's Prepare still measures.
 - **Single photos stand on no roll** (owner's call, 2026-12-20, the phone): `open_photos` keeps them listed in a folder of the app's own,
-  their sidecars there and never beside the photo (`sidecar::keep_apart`); each is laid on its own generic reference, colour or black and
+  their sidecars there and never beside the photo (`sidecar::keep_apart`), a roll's photo among them keeping one in each place, its roll opened again reading its own (`keep_beside`); each is laid on its own generic reference, colour or black and
   white as its embedded preview's hues spread, a colour one under no orange mask a digital photo shot on the neutral film
   (`prepare::film_read`); `set_stock` lays one stock's reference or virtual film on it, its base kept, and `set_film` reads it again
   as another type where its picture misread it.

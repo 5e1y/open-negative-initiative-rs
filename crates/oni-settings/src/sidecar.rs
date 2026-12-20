@@ -30,7 +30,7 @@ pub const WRITE_DELAY: Duration = Duration::from_millis(400);
 /// The suffix goes after the extension, so two originals sharing a base name never share a sidecar; an original kept
 /// apart has its sidecar in the folder that keeps it, named by its whole path.
 pub fn url_for(original: &Path) -> PathBuf {
-    if let Some(dir) = apart().as_ref().filter(|a| a.originals.contains(original)).map(|a| a.dir.clone()) {
+    if let Some(dir) = APART.read().unwrap_or_else(|e| e.into_inner()).get(original) {
         let hash = original.as_os_str().as_encoded_bytes().iter().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3));
         let name = original.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         return dir.join(format!("{hash:016x}-{name}.json"));
@@ -40,22 +40,20 @@ pub fn url_for(original: &Path) -> PathBuf {
     PathBuf::from(path)
 }
 
-/// Originals whose sidecars live in a folder of the app's own, beside none of them: photos opened one at a time from
+/// Each original kept apart and the folder of the app's own holding its sidecar: photos opened one at a time from
 /// places the app keeps nothing in.
-struct Apart {
-    dir: PathBuf,
-    originals: std::collections::HashSet<PathBuf>,
-}
+static APART: std::sync::RwLock<std::collections::BTreeMap<PathBuf, PathBuf>> = std::sync::RwLock::new(std::collections::BTreeMap::new());
 
-fn apart() -> std::sync::RwLockReadGuard<'static, Option<Apart>> {
-    APART.read().unwrap_or_else(|e| e.into_inner())
-}
-
-static APART: std::sync::RwLock<Option<Apart>> = std::sync::RwLock::new(None);
-
-/// `originals` keep their sidecars in `dir` from now on, in place of those kept apart before.
+/// `originals` keep their sidecars in `dir` from now on.
 pub fn keep_apart(dir: &Path, originals: impl IntoIterator<Item = PathBuf>) {
-    *APART.write().unwrap_or_else(|e| e.into_inner()) = Some(Apart { dir: dir.to_path_buf(), originals: originals.into_iter().collect() });
+    let mut apart = APART.write().unwrap_or_else(|e| e.into_inner());
+    apart.extend(originals.into_iter().map(|o| (o, dir.to_path_buf())));
+}
+
+/// `originals` keep their sidecars beside them again, as a roll's photos do, whatever folder kept them apart.
+pub fn keep_beside<'a>(originals: impl IntoIterator<Item = &'a Path>) {
+    let mut apart = APART.write().unwrap_or_else(|e| e.into_inner());
+    originals.into_iter().for_each(|o| _ = apart.remove(o));
 }
 
 /// What a read learns about a photo.
