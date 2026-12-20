@@ -30,6 +30,11 @@ pub fn roll_measured(r: &mut Reader, copy: Copy, path: &str, s: &PipelineSetting
     roll::measured(path, s, |stops| r.reading(copy, &at_gains(s, stops), Stage::Levels).histogram)
 }
 
+/// The frame's high tails, each channel's, as its roll would count them; `None` where a channel is too flat to place.
+pub fn high_tails(r: &mut Reader, copy: Copy, path: &str, s: &PipelineSettings) -> Option<[f32; 3]> {
+    roll_measured(r, copy, path, s).map(|m| m.tails.map(|t| t[1]))
+}
+
 /// A slide read at rest gains through its window, what the roll's screen sums; `None` for a blank
 /// slide: no cell of it holds a colour, every one black or clipped.
 pub fn slide_read(r: &mut Reader, copy: Copy, start: &PipelineSettings) -> Option<Histogram> {
@@ -300,6 +305,13 @@ impl Measurer {
         self.with(path, start, |r, copy| base(r, copy, start, unit, radius))
     }
 
+}
+
+impl Measurer {
+    /// The photo's high tails on `start`, the settings its frame is measured from (`high_tails`).
+    pub fn tails(&self, path: &str, start: &PipelineSettings) -> Option<[f32; 3]> {
+        self.with(path, start, |r, copy| high_tails(r, copy, path, start))
+    }
 }
 
 impl balance::Measure for Measurer {

@@ -6186,6 +6186,18 @@ msgid "This photo has no camera matrix to choose."
 msgstr "Esta foto no tiene una matriz de la cámara que elegir."
 
 #: crates/oni-mobile-ffi/src/roll.rs
+msgid "This photo has no base to fit a width on."
+msgstr "Esta foto no tiene una base sobre la que ajustar un ancho."
+
+#: crates/oni-mobile-ffi/src/roll.rs
+msgid "Nothing could be read on this photo."
+msgstr "No se ha podido leer nada en esta foto."
+
+#: crates/oni-mobile-ffi/src/roll.rs
+msgid "Window Width"
+msgstr "Ancho de la ventana"
+
+#: crates/oni-mobile-ffi/src/roll.rs
 msgid "Colour Profile"
 msgstr "Perfil de color"
 

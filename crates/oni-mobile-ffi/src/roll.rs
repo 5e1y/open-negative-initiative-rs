@@ -120,6 +120,22 @@ impl From<ColourProfile> for Profile {
     }
 }
 
+/// How a photo's window width is read from the photo alone.
+#[derive(uniffi::Enum, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SpanMethod {
+    Extremes,
+    Preset,
+}
+
+impl From<SpanMethod> for oni_measure::span::Method {
+    fn from(m: SpanMethod) -> Self {
+        match m {
+            SpanMethod::Extremes => Self::Extremes,
+            SpanMethod::Preset => Self::Preset,
+        }
+    }
+}
+
 /// The open photo as the screen lays its keys.
 #[derive(uniffi::Record)]
 pub struct Photo {
@@ -286,6 +302,21 @@ pub struct BaseProbe {
 }
 
 impl State {
+    /// Whether the open photo stands alone, on a reference of its own: a roll's frames share theirs.
+    fn stands_alone(&self) -> bool {
+        self.folder.as_ref().is_some_and(|f| crate::loose::is_loose(f))
+    }
+
+    /// `reference` with its whites where `method` places them for the open photo: its blacks kept, the photo's own tails
+    /// read on `s`, the spans `preset` the film lays.
+    fn fitted(&mut self, reference: &RollReference, preset: [f32; 3], method: oni_measure::span::Method, s: &PipelineSettings) -> Done<RollReference> {
+        let path = self.path()?;
+        let measurer = oni_engine::measuring::measurer().ok_or_else(|| failed(tr("The reader is not ready.")))?;
+        let tails = measurer.tails(&path, &start(s)).ok_or_else(|| failed(tr("Nothing could be read on this photo.")))?;
+        let white = oni_measure::span::whites(method, reference.black, preset, tails);
+        Ok(RollReference { white, ..reference.clone() })
+    }
+
     /// The bare film read at `x`, `y`, fractions of the photo shown from its top left, as a pick reads it: the disc,
     /// the roll it would rebase and the photo's settings.
     fn base_at(&mut self, x: f64, y: f64) -> Done<(oni_measure::pipette::Reading, RollReference, PipelineSettings)> {
@@ -678,6 +709,13 @@ impl Core {
         let white = if r.generic { [0, 1, 2].map(|c| r.black[c] + spans[c]) } else { r.white };
         let held = RollReference { stops: s.gains.stops, white, ..r };
         let rebased = oni_measure::roll::rebased(&held, read.fractions, s.mode);
+        // The first answer of a photo standing alone fits its whites onto its own tails, its reference's spans kept in proportion.
+        let rebased = if r.awaiting_base && r.generic && st.stands_alone() {
+            let preset = [0, 1, 2].map(|c| rebased.white[c] - rebased.black[c]);
+            st.fitted(&rebased, preset, oni_measure::span::Method::Preset, &s).unwrap_or(rebased)
+        } else {
+            rebased
+        };
         self.laid_on_roll(&mut st, |st| st.lay_roll(&rebased, oni_i18n::marked("Pick the Film Base")))?;
         let photo = st.photo();
         drop(st);
@@ -720,6 +758,32 @@ impl Core {
         let to = oni_measure::roll::profiled(&r, profile.into(), stock.as_deref()).ok_or_else(|| failed(tr("This roll was never measured.")))?;
         if to != r {
             self.laid_on_roll(&mut st, |st| st.lay_profile(r.id, &to, None, oni_i18n::marked("Colour Profile")))?;
+        }
+        let photo = st.photo();
+        drop(st);
+        self.draw();
+        photo
+    }
+
+    /// The open photo's window width read from the photo alone, its blacks kept: each channel's white on its own tail, or
+    /// its film's spans scaled onto its longest channel; no other photo is read. A roll's frames share one reference, which
+    /// its measure fits instead.
+    pub fn set_span_method(&self, method: SpanMethod) -> Done<Photo> {
+        let mut st = self.lock();
+        let s = st.settings().clone();
+        let r = laid(&s).filter(|r| !r.awaiting_base && st.stands_alone()).ok_or_else(|| failed(tr("This photo has no base to fit a width on.")))?.clone();
+        // The film's own spans, whatever width an earlier method left: the sheet's or the generic's, else the reference's.
+        let film = (!r.plain).then(|| oni_settings::virtual_film::StockReference::laid_roll(r.stock.as_deref(), s.mode == ConversionMode::Monochrome)).flatten();
+        let preset = match film {
+            Some((g, _)) => {
+                let g = oni_measure::roll::ungained(g, s.mode);
+                [0, 1, 2].map(|c| g.white[c] - g.black[c])
+            }
+            None => [0, 1, 2].map(|c| r.white[c] - r.black[c]),
+        };
+        let to = st.fitted(&r, preset, method.into(), &s)?;
+        if to != r {
+            self.laid_on_roll(&mut st, |st| st.lay_roll(&to, oni_i18n::marked("Window Width")))?;
         }
         let photo = st.photo();
         drop(st);
