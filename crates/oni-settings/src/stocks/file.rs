@@ -77,6 +77,10 @@ pub struct FilmBlock {
     /// on the generic colour negative's.
     #[serde(default, skip_serializing_if = "is_false")]
     pub rolls_on_sheet: bool,
+    /// Where a roll on this stock's sheet stands: the reference read off the sheet's own printed curves, no virtual film
+    /// between; `reference` where left out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub roll_reference: Option<StockReference>,
     /// A layer offset a file of the person's own may still hold from before ONI 2.0, read and left aside: a neutral
     /// exposes every layer at the same log exposure (owner's call).
     #[serde(default, skip_serializing)]
@@ -280,8 +284,9 @@ impl File {
 fn block(film: &FilmBlock) -> Result<(), String> {
     named(&film.key, &film.aliases, "film")?;
     key(&film.dyes)?;
-    match film.reference {
-        Some(r) if !r.stops.iter().chain(&r.black).chain(&r.white).all(|v| v.is_finite()) => Err("a reference holding a number that is not finite".into()),
+    let finite = |r: &StockReference| r.stops.iter().chain(&r.black).chain(&r.white).all(|v| v.is_finite());
+    match (film.reference, film.roll_reference) {
+        (Some(r), _) | (_, Some(r)) if !finite(&r) => Err("a reference holding a number that is not finite".into()),
         _ => Ok(()),
     }
 }

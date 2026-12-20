@@ -810,13 +810,16 @@ def refresh_references():
         stock_file = json.loads(path.read_text())
         for block in blocks(stock_file):
             reference = {k: [float32(v) for v in derived[path.name][block["key"]][k]] for k in ("stops", "black", "white")}
+            on_sheet = derived[path.name][block["key"]].get("roll")
             laid = {}
             for k, v in block.items():
-                if k in ("reference", "filtration"):
+                if k in ("reference", "filtration", "roll_reference"):
                     continue
                 laid[k] = v
                 if k == "dyes":
                     laid["reference"] = reference
+                if k == "rolls_on_sheet" and on_sheet:
+                    laid["roll_reference"] = {k: [float32(v) for v in on_sheet[k]] for k in ("stops", "black", "white")}
             block.clear()
             block.update(laid)
         path.write_text(json.dumps(stock_file, indent=1, ensure_ascii=False) + "\n")

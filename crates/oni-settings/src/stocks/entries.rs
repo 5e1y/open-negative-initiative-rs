@@ -25,6 +25,8 @@ pub struct VirtualEntry {
     pub reference: StockReference,
     /// A colour roll laid with no frame read on this stock stands on `reference` rather than the generic film's.
     pub rolls_on_sheet: bool,
+    /// Where such a roll stands, read off the sheet's curves; `reference` where its file gives none.
+    pub roll_reference: Option<StockReference>,
     pub profile: Arc<str>,
     pub silver: bool,
     /// A colour reversal film: its curves fall, and its slide reads as a positive.

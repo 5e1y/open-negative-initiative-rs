@@ -87,12 +87,12 @@ impl StockReference {
     }
 
     /// The reference a roll on `stock` stands on with no frame read, and whether it is that stock's own sheet's: its
-    /// film's where its file says so and it is of the roll's kind, else the generic negative's, `silver` or colour.
+    /// sheet's curves read as they are where its file says so and it is of the roll's kind, else the generic negative's, `silver` or colour.
     pub fn laid_roll(stock: Option<&str>, silver: bool) -> Option<(StockReference, bool)> {
         let catalogue = crate::stocks::current();
         let film = stock.and_then(|k| catalogue.film(k)).and_then(|k| k.film).and_then(|v| catalogue.virtual_film(v));
         match film.filter(|v| v.rolls_on_sheet && v.silver == silver) {
-            Some(v) => Some((v.reference, true)),
+            Some(v) => Some((v.roll_reference.unwrap_or(v.reference), true)),
             None if silver => Self::generic_silver().map(|g| (g, false)),
             None => Self::generic_colour().map(|g| (g, false)),
         }

@@ -23531,5 +23531,12 @@
     "title": "A base picked again keeps the gains in hand",
     "status": "done",
     "detail": "pick_base laid the roll's reference stops over the photo's gains, so a channel's gain moved by hand was undone by the next pick. The base is now picked at the gains the photo stands on (a RollReference with those stops), its black moved onto them as rebased does, so the picture holds still, a gain being a translation its black follows, until a channel's black would leave the window (a base near its start with a gain that large)."
+  },
+  {
+    "id": 6289,
+    "type": "fix",
+    "title": "A roll on its sheet stands on the sheet's printed curves, not on the virtual film",
+    "status": "done",
+    "detail": "A stock whose film rolls on its sheet (Portra 800, Gold 200) now lays a roll_reference derived by film::derive_sheet: each layer's Status M curve above the sheet's D-min, read at the log H a neutral at the decode's white lands on, over the bare film's D-min, through the same two points a channel as every reference. Until then the roll took the virtual film's reference, fitted curves and couplers between the sheet and the roll: Gold 200's blue ran 5 % short of the sheet's. The virtual film's reference stays what a digital photo on that stock reads. scripts/datasheet-profiles.py lays the new reference with the other."
   }
 ]
