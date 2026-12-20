@@ -27,11 +27,35 @@ pub use fields::{auto_balance, auto_white, set_auto_balance, set_auto_white, set
 /// Delay after the last slider movement, coalescing writes instead of one per frame.
 pub const WRITE_DELAY: Duration = Duration::from_millis(400);
 
-/// The suffix goes after the extension, so two originals sharing a base name never share a sidecar.
+/// The suffix goes after the extension, so two originals sharing a base name never share a sidecar; an original kept
+/// apart has its sidecar in the folder that keeps it, named by its whole path.
 pub fn url_for(original: &Path) -> PathBuf {
+    if let Some(dir) = apart().as_ref().filter(|a| a.originals.contains(original)).map(|a| a.dir.clone()) {
+        let hash = original.as_os_str().as_encoded_bytes().iter().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3));
+        let name = original.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        return dir.join(format!("{hash:016x}-{name}.json"));
+    }
     let mut path = original.as_os_str().to_owned();
     path.push(".json");
     PathBuf::from(path)
+}
+
+/// Originals whose sidecars live in a folder of the app's own, beside none of them: photos opened one at a time from
+/// places the app keeps nothing in.
+struct Apart {
+    dir: PathBuf,
+    originals: std::collections::HashSet<PathBuf>,
+}
+
+fn apart() -> std::sync::RwLockReadGuard<'static, Option<Apart>> {
+    APART.read().unwrap_or_else(|e| e.into_inner())
+}
+
+static APART: std::sync::RwLock<Option<Apart>> = std::sync::RwLock::new(None);
+
+/// `originals` keep their sidecars in `dir` from now on, in place of those kept apart before.
+pub fn keep_apart(dir: &Path, originals: impl IntoIterator<Item = PathBuf>) {
+    *APART.write().unwrap_or_else(|e| e.into_inner()) = Some(Apart { dir: dir.to_path_buf(), originals: originals.into_iter().collect() });
 }
 
 /// What a read learns about a photo.
@@ -377,4 +401,23 @@ pub fn flush(settings: &PipelineSettings, original: Option<&Path>, persisted: Op
         return None;
     }
     write(settings, original, WriteOptions::default()).err().map(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod apart_tests {
+    use super::*;
+
+    /// An original kept apart has its sidecar in the keeping folder, two of the same name apart; any other stays beside
+    /// its photo.
+    #[test]
+    fn an_original_kept_apart_has_its_sidecar_in_the_keeping_folder() {
+        let dir = Path::new("/kept/photos");
+        let (a, b) = (PathBuf::from("/dcim/one/IMG_1.jpg"), PathBuf::from("/dcim/two/IMG_1.jpg"));
+        keep_apart(dir, [a.clone(), b.clone()]);
+        let (sa, sb) = (url_for(&a), url_for(&b));
+        assert!(sa.starts_with(dir) && sb.starts_with(dir) && sa != sb, "{sa:?} {sb:?}");
+        assert!(sa.file_name().unwrap().to_string_lossy().ends_with("-IMG_1.jpg.json"));
+        // Twin: an original not kept apart keeps its sidecar beside it.
+        assert_eq!(url_for(Path::new("/dcim/three/IMG_2.jpg")), PathBuf::from("/dcim/three/IMG_2.jpg.json"));
+    }
 }

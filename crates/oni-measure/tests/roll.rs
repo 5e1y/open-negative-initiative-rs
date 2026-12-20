@@ -107,7 +107,7 @@ fn the_roll_s_median_is_the_middle_frame_s_moved_and_one_frame_without_its_own_g
 
 #[test]
 fn a_frame_on_the_roll_s_window_carries_its_colour_whole_and_a_narrower_one_by_its_span() {
-    let reference = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.19, 0.23, 0.31], white: [0.53, 0.58, 0.67], base: None, median: None, awaiting_base: false, camera_channels: false, generic: false, sheet: false, kept: None };
+    let reference = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.19, 0.23, 0.31], white: [0.53, 0.58, 0.67], base: None, median: None, awaiting_base: false, camera_channels: false, generic: false, sheet: false, stock: None, kept: None };
     let base = PipelineSettings { density_ceiling: density_axis::MOSAIC_REST, ..PipelineSettings::default() };
     let on_roll = written(&reference, &base);
     assert_eq!(decompression_weights(&on_roll), (1.0, 0.0), "the windows' colour whole, the film's none");
@@ -171,7 +171,7 @@ fn two_frames_with_a_tinted_black_leave_the_roll_s_black_neutral() {
 /// measured roll's white stays where its frames read it.
 #[test]
 fn a_generic_roll_s_white_follows_its_picked_black_and_a_measured_one_s_stays() {
-    let generic = oni_measure::roll::generic(None).expect("the generic set ships");
+    let generic = oni_measure::roll::generic(None, NEGATIVE).expect("the generic set ships");
     let span = [0, 1, 2].map(|c| generic.white[c] - generic.black[c]);
     let picked = [0.2, 0.25, 0.3];
     let on = rebased(&generic, picked, NEGATIVE);
@@ -190,11 +190,11 @@ fn a_generic_roll_s_white_follows_its_picked_black_and_a_measured_one_s_stays() 
 #[test]
 fn a_profile_switched_keeps_the_other_and_finds_it_again() {
     use oni_measure::roll::profiled;
-    let generic = rebased(&oni_measure::roll::generic(None).unwrap(), [0.2, 0.25, 0.3], NEGATIVE);
+    let generic = rebased(&oni_measure::roll::generic(None, NEGATIVE).unwrap(), [0.2, 0.25, 0.3], NEGATIVE);
     assert_eq!(profiled(&generic, false, None), None, "never measured");
     let measured = RollReference {
         id: Id::new(), stops: [0.2, 0.0, -0.3], black: [0.1, 0.12, 0.15], white: [0.8, 0.82, 0.9], base: None, median: None,
-        awaiting_base: true, camera_channels: false, generic: false, sheet: false, kept: Some(Box::new(generic.clone())),
+        awaiting_base: true, camera_channels: false, generic: false, sheet: false, stock: None, kept: Some(Box::new(generic.clone())),
     };
     let back = profiled(&measured, true, None).expect("the generic kept");
     assert_eq!(RollReference { kept: None, ..back.clone() }, generic, "its pick with it");
@@ -211,9 +211,9 @@ fn a_profile_switched_keeps_the_other_and_finds_it_again() {
 #[test]
 fn a_roll_laid_on_a_sheet_s_stock_carries_its_spans_and_another_the_generic_s() {
     let span = |r: &RollReference| [0, 1, 2].map(|c| r.white[c] - r.black[c]);
-    let generic = oni_measure::roll::generic(None).unwrap();
+    let generic = oni_measure::roll::generic(None, NEGATIVE).unwrap();
     for (stock, want) in [("kodak-portra800", [0.320f32, 0.348, 0.376]), ("kodak-gold200", [0.335, 0.356, 0.369])] {
-        let laid = rebased(&oni_measure::roll::generic(Some(stock)).unwrap(), [0.2, 0.25, 0.3], NEGATIVE);
+        let laid = rebased(&oni_measure::roll::generic(Some(stock), NEGATIVE).unwrap(), [0.2, 0.25, 0.3], NEGATIVE);
         assert!(laid.generic && laid.sheet, "{stock}");
         let got = span(&laid);
         assert!((0..3).all(|c| (got[c] - want[c]).abs() < 0.002), "{stock}: {got:?}");
@@ -221,7 +221,12 @@ fn a_roll_laid_on_a_sheet_s_stock_carries_its_spans_and_another_the_generic_s() 
         assert!((0..3).any(|c| (got[c] - span(&generic)[c]).abs() > 0.01), "{stock}");
     }
     for stock in [None, Some("kodak-portra400"), Some("kodak-ultramax400"), Some("no-such-stock")] {
-        let laid = oni_measure::roll::generic(stock).unwrap();
+        let laid = oni_measure::roll::generic(stock, NEGATIVE).unwrap();
         assert!(!laid.sheet && laid.stops == generic.stops && span(&laid) == span(&generic), "{stock:?}");
     }
+    // A black and white roll stands on the black and white films' mean, whatever colour stock it names.
+    let silver = oni_measure::roll::generic(Some("kodak-portra800"), oni_settings::ConversionMode::Monochrome).unwrap();
+    assert!(silver.generic && !silver.sheet);
+    // Twin: its spans are not the colour negative's.
+    assert!((0..3).any(|c| (span(&silver)[c] - span(&generic)[c]).abs() > 0.01), "{:?}", span(&silver));
 }

@@ -819,7 +819,7 @@ msgstr "Vues"
 msgid "Rolls"
 msgstr "Pellicules"
 
-#: crates/oni-engine/src/wrapped.rs crates/oni-params/src/registry/colour.rs
+#: crates/oni-engine/src/wrapped.rs crates/oni-mobile-ffi/src/loose.rs crates/oni-params/src/registry/colour.rs
 msgid "Film"
 msgstr "Pellicule"
 
@@ -6070,6 +6070,18 @@ msgstr "Aucun rouleau n’est ouvert."
 #: crates/oni-mobile-ffi/src/lib.rs crates/oni-mobile-ffi/src/roll.rs
 msgid "No photo is open."
 msgstr "Aucune photo n’est ouverte."
+
+#: crates/oni-mobile-ffi/src/loose.rs
+msgid "The photos could not be written."
+msgstr "Les photos n’ont pas pu être écrites."
+
+#: crates/oni-mobile-ffi/src/loose.rs
+msgid "Single photos"
+msgstr "Photos seules"
+
+#: crates/oni-mobile-ffi/src/loose.rs
+msgid "This photo has no film to choose."
+msgstr "Cette photo n’a pas de pellicule à choisir."
 
 #: crates/oni-mobile-ffi/src/panel.rs
 msgid "Not a slider."

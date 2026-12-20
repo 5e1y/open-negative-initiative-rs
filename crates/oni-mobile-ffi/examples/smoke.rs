@@ -12,7 +12,7 @@ fn main() {
     println!("roll {} {:?} {:?} ({:?})", roll.name, roll.photos, roll.prepared, t.elapsed());
     let brands = core.stocks(Film::Colour);
     println!("{} brands, first {} {:?}", brands.len(), brands[0].name, brands[0].stocks.iter().map(|s| &s.name).collect::<Vec<_>>());
-    let flat = roll.photos.iter().position(|p| p.starts_with("flat")).map(|i| i as u32);
+    let flat = roll.photos.iter().find(|p| p.starts_with("flat")).map(|p| std::path::Path::new(folder).join(p).to_string_lossy().into_owned());
     core.set_flat(flat).unwrap();
     let p = core.prepare_picture(0, Film::Colour, 800).unwrap();
     println!("prepare picture {}x{} ({:?})", p.width, p.height, t.elapsed());

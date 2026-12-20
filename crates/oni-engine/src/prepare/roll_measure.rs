@@ -69,7 +69,7 @@ pub fn measure_until(
 pub fn generic(asked: Asked) -> Ended {
     let Asked { frames: paths, film, window, mask, stock, open, .. } = asked;
     let unwritten = Ended { written: None, blank: Vec::new(), stopped: false };
-    let Some(reference) = oni_measure::roll::generic(stock.as_deref()) else { return unwritten };
+    let Some(reference) = oni_measure::roll::generic(stock.as_deref(), film) else { return unwritten };
     let stops = stops_of(&paths);
     let written = paths
         .iter()

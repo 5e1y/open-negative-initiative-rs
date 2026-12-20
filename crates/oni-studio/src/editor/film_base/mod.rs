@@ -211,6 +211,7 @@ mod tests {
             camera_channels: false,
             generic: false,
             sheet: false,
+            stock: None,
             kept: None,
         }
     }

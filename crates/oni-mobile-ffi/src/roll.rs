@@ -120,6 +120,12 @@ pub struct Photo {
     /// Whether its profile laid with no frame read stands on its stock's own sheet rather than the generic film.
     #[uniffi(default = false)]
     pub sheet: bool,
+    /// The stock its reference was laid for with no frame read and its name, which its Film setting shows; none where
+    /// it has no such reference or names none.
+    #[uniffi(default = None)]
+    pub stock: Option<String>,
+    #[uniffi(default = None)]
+    pub stock_name: Option<String>,
 }
 
 /// The engine's own reader, an automation's eyes.
@@ -149,7 +155,7 @@ fn stock_name(k: &oni_settings::film::FilmStockKind) -> String {
 }
 
 /// The name of the stock keyed `key`, none where no file defines it.
-fn stock_named(key: &str) -> Option<String> {
+pub(crate) fn stock_named(key: &str) -> Option<String> {
     oni_settings::film::stocks().iter().find(|k| k.id == key).map(stock_name)
 }
 
@@ -183,6 +189,11 @@ fn frame_size(path: &str) -> Option<Extent> {
 
 pub(crate) fn name_of(path: &str) -> String {
     Path::new(path).file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned())
+}
+
+/// The reference a photo stands on laid with no frame read, colour or black and white: the one its Film setting changes.
+pub(crate) fn laid(s: &PipelineSettings) -> Option<&RollReference> {
+    s.roll_reference.as_ref().filter(|r| r.generic && matches!(s.mode, ConversionMode::Negative | ConversionMode::Monochrome))
 }
 
 /// The roll a base is picked for, while the photo is a measured negative.
@@ -252,7 +263,7 @@ impl State {
         Ok(Picture::of((render::encoded(&linear, &Params::new(Screen::Srgb, w as u32, h as u32, 0), 1), w, h)))
     }
 
-    fn photo(&self) -> Done<Photo> {
+    pub(crate) fn photo(&self) -> Done<Photo> {
         let index = self.open.ok_or_else(|| failed(tr("No photo is open.")))?;
         let s = self.settings();
         Ok(Photo {
@@ -268,6 +279,8 @@ impl State {
             generic: profiled(s).is_some_and(|r| r.generic),
             measured: profiled(s).is_some_and(|r| !r.generic || r.kept.is_some()),
             sheet: profiled(s).and_then(|r| if r.generic { Some(r) } else { r.kept.as_deref() }).is_some_and(|g| g.sheet),
+            stock: laid(s).and_then(|r| r.stock.clone()),
+            stock_name: laid(s).and_then(|r| r.stock.as_deref()).and_then(stock_named),
         })
     }
 
@@ -284,16 +297,22 @@ impl State {
         self.flushed()
     }
 
-    /// The roll `from` laid on its other colour profile, the open photo balanced on the reading made for it, one step.
-    fn lay_profile(&mut self, from: oni_settings::Id, reference: &RollReference) -> Done<()> {
+    /// The roll `from` laid on another reference of its own, a colour profile or a stock's, its frames dyed as `stock`
+    /// where one is named, the open photo balanced on the reading made for it, one step named `label`.
+    pub(crate) fn lay_profile(&mut self, from: oni_settings::Id, reference: &RollReference, stock: Option<String>, label: &str) -> Done<()> {
         let path = self.path()?;
-        let based = oni_core::balance::profiled(reference, self.settings());
+        let dyed = move |mut s: PipelineSettings| {
+            oni_engine::prepare::dyed(&mut s, stock.as_deref());
+            s
+        };
+        let based = dyed(oni_core::balance::profiled(reference, self.settings()));
         let outcome = Reader.kept_balance(&path, &based).or_else(|| Reader.balance(&path, &based));
         let default = Modes::current().balance;
         let followed = move |p: &str, s: PipelineSettings| {
+            let s = dyed(s);
             if p == path { oni_core::balance::opened(&s, outcome.as_ref(), default).unwrap_or(s) } else { s }
         };
-        self.store.lay_profile(from, reference, oni_i18n::marked("Colour Profile"), followed);
+        self.store.lay_profile(from, reference, label, followed);
         self.flushed()
     }
 
@@ -308,11 +327,21 @@ impl State {
 impl Core {
     /// Opens the roll in `folder`, the one roll the phone holds; the photo open before is written and closed.
     pub fn open_roll(&self, folder: String) -> Done<Roll> {
+        let folder = PathBuf::from(folder);
+        if crate::loose::is_loose(&folder) {
+            return self.open_photos(folder.to_string_lossy().into_owned(), Vec::new());
+        }
+        let photos = photos_in(&folder)?;
+        self.opened_as_roll(folder, photos)
+    }
+}
+
+impl Core {
+    /// `photos` opened as the one roll the phone holds, kept in `folder`; the photo open before is written and closed.
+    pub(crate) fn opened_as_roll(&self, folder: PathBuf, photos: Vec<String>) -> Done<Roll> {
         let mut st = self.lock();
         st.store.flush();
         st.store.close();
-        let folder = PathBuf::from(folder);
-        let photos = photos_in(&folder)?;
         st.store.set_archive_paths(photos.clone());
         let prepared: Vec<bool> = photos.iter().map(|p| oni_engine::prepare::prepared(p)).collect();
         let names = photos.iter().map(|p| name_of(p)).collect();
@@ -326,6 +355,10 @@ impl Core {
         let stock_name = stock.as_deref().and_then(stock_named);
         Ok(Roll { name: name_of(&folder.to_string_lossy()), photos: names, prepared, refusal: refusal(&folder), film, stock, stock_name })
     }
+}
+
+#[uniffi::export]
+impl Core {
 
     /// Why no sidecar can be written in the open roll's folder now, the system's own words; none when one can, or no
     /// roll is open.
@@ -620,7 +653,7 @@ impl Core {
         let stock = st.folder.as_ref().and_then(|f| oni_library::folders::roll(&f.to_string_lossy())).and_then(|f| f.stock);
         let to = oni_measure::roll::profiled(&r, generic, stock.as_deref()).ok_or_else(|| failed(tr("This roll was never measured.")))?;
         if to != r {
-            self.laid_on_roll(&mut st, |st| st.lay_profile(r.id, &to))?;
+            self.laid_on_roll(&mut st, |st| st.lay_profile(r.id, &to, None, oni_i18n::marked("Colour Profile")))?;
         }
         let photo = st.photo();
         drop(st);
@@ -703,7 +736,7 @@ impl Core {
     }
 
     /// `lay` laying a roll on every frame of it, each untouched frame's new look taken as Prepare's.
-    fn laid_on_roll(&self, st: &mut State, lay: impl FnOnce(&mut State) -> Done<()>) -> Done<()> {
+    pub(crate) fn laid_on_roll(&self, st: &mut State, lay: impl FnOnce(&mut State) -> Done<()>) -> Done<()> {
         let open = st.open.and_then(|i| st.photos.get(i).cloned()).map(|p| (p, st.settings().clone()));
         let photos = st.photos.clone();
         let before = kept_all(&photos, open.as_ref().map(|(p, s)| (p.as_str(), s)));

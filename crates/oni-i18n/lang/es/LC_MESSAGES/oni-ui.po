@@ -819,7 +819,7 @@ msgstr "Fotogramas"
 msgid "Rolls"
 msgstr "Rollos"
 
-#: crates/oni-engine/src/wrapped.rs crates/oni-params/src/registry/colour.rs
+#: crates/oni-engine/src/wrapped.rs crates/oni-mobile-ffi/src/loose.rs crates/oni-params/src/registry/colour.rs
 msgid "Film"
 msgstr "Película"
 
@@ -6070,6 +6070,18 @@ msgstr "No hay ningún rollo abierto."
 #: crates/oni-mobile-ffi/src/lib.rs crates/oni-mobile-ffi/src/roll.rs
 msgid "No photo is open."
 msgstr "No hay ninguna foto abierta."
+
+#: crates/oni-mobile-ffi/src/loose.rs
+msgid "The photos could not be written."
+msgstr "No se pudieron escribir las fotos."
+
+#: crates/oni-mobile-ffi/src/loose.rs
+msgid "Single photos"
+msgstr "Fotos sueltas"
+
+#: crates/oni-mobile-ffi/src/loose.rs
+msgid "This photo has no film to choose."
+msgstr "Esta foto no tiene película que elegir."
 
 #: crates/oni-mobile-ffi/src/panel.rs
 msgid "Not a slider."

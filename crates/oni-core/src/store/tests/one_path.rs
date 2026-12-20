@@ -8,7 +8,7 @@ use oni_settings::DyeSet;
 use oni_settings::frame::RollReference;
 
 fn roll(id: Id) -> RollReference {
-    RollReference { id, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false, camera_channels: false, generic: false, sheet: false, kept: None }
+    RollReference { id, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false, camera_channels: false, generic: false, sheet: false, stock: None, kept: None }
 }
 
 fn on(id: Id) -> PipelineSettings {

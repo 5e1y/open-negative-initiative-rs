@@ -9,6 +9,7 @@ mod export;
 mod exports;
 mod glyph;
 mod hand;
+mod loose;
 mod orient;
 mod panel;
 mod paste;

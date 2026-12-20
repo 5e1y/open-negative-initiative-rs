@@ -232,6 +232,9 @@ the code; a costly trap keeps its constraint and its number in two lines.
   read, its base picked as any roll's, each white carried a generic span above its black; a stock whose film says `rolls_on_sheet`
   (Portra 800, Gold 200: owner's call, 2026-12-20) lays its own sheet's reference instead (`StockReference::laid_roll`); a roll measured later keeps it as its other
   profile (`RollReference::kept`) and `set_colour_profile` switches the two, each with its own pick. The studio's Prepare still measures.
+- **Single photos stand on no roll** (owner's call, 2026-12-20, the phone): `open_photos` keeps them listed in a folder of the app's own,
+  their sidecars there and never beside the photo (`sidecar::keep_apart`); each is laid on its own generic reference, colour or black and
+  white as its embedded preview's hues spread (`prepare::film_read`), and `set_stock` lays one stock's reference on it, its base kept.
 - **A roll's film base is picked in the editor or skipped** (owner's call, 2026-11-29): a negative roll prepared waits on its bare film,
   PICK FILM BASE armed by its keycap, the line above the loupe saying what to do; Skip beside it lets the roll go on with the blacks its
   frames read, written on every frame so no photo asks again, the pick still offered in its block.

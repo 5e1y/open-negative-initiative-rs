@@ -78,13 +78,22 @@ impl StockReference {
         (!found.is_empty()).then(|| StockReference { stops: mean(|r| r.stops), black: mean(|r| r.black), white: mean(|r| r.white) })
     }
 
-    /// The reference a colour roll on `stock` stands on with no frame read, and whether it is that stock's own sheet's:
-    /// its film's where its file says so, else the generic colour negative's.
-    pub fn laid_roll(stock: Option<&str>) -> Option<(StockReference, bool)> {
+    /// The generic black and white negative's reference: each figure the mean of the black and white films'.
+    pub fn generic_silver() -> Option<StockReference> {
+        let found: Vec<StockReference> = crate::stocks::current().virtuals().iter().filter(|v| v.silver && !v.reversal && !v.neutral).map(|v| v.reference).collect();
+        let n = found.len() as f32;
+        let mean = |pick: fn(&StockReference) -> [f32; 3]| [0, 1, 2].map(|c| found.iter().map(|r| pick(r)[c]).sum::<f32>() / n);
+        (!found.is_empty()).then(|| StockReference { stops: mean(|r| r.stops), black: mean(|r| r.black), white: mean(|r| r.white) })
+    }
+
+    /// The reference a roll on `stock` stands on with no frame read, and whether it is that stock's own sheet's: its
+    /// film's where its file says so and it is of the roll's kind, else the generic negative's, `silver` or colour.
+    pub fn laid_roll(stock: Option<&str>, silver: bool) -> Option<(StockReference, bool)> {
         let catalogue = crate::stocks::current();
         let film = stock.and_then(|k| catalogue.film(k)).and_then(|k| k.film).and_then(|v| catalogue.virtual_film(v));
-        match film.filter(|v| v.rolls_on_sheet) {
+        match film.filter(|v| v.rolls_on_sheet && v.silver == silver) {
             Some(v) => Some((v.reference, true)),
+            None if silver => Self::generic_silver().map(|g| (g, false)),
             None => Self::generic_colour().map(|g| (g, false)),
         }
     }

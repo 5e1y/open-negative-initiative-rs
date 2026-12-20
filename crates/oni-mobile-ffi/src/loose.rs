@@ -1,0 +1,159 @@
+//! Photos opened one at a time, from the gallery or the files: no roll of their own, their list and their sidecars kept
+//! in a folder of the app's, each read in place, its film read off its preview and laid with no frame read.
+
+use crate::roll::{Photo, Roll, laid};
+use crate::{Core, Done, failed};
+use oni_core::auto::Modes;
+use oni_engine::prepare::{film_read, roll_measure};
+use oni_i18n::tr;
+use oni_settings::cg::Rect;
+use oni_settings::frame::RollReference;
+use oni_settings::virtual_film::StockReference;
+use oni_settings::ConversionMode;
+use std::path::{Path, PathBuf};
+
+/// The file naming the loose photos, the latest opened first, in the folder that keeps their sidecars.
+const LIST: &str = "photos.json";
+
+/// Whether `folder` keeps loose photos rather than holding a roll.
+pub(crate) fn is_loose(folder: &Path) -> bool {
+    folder.join(LIST).is_file()
+}
+
+fn listed(folder: &Path) -> Vec<String> {
+    std::fs::read(folder.join(LIST)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+}
+
+/// The list written whole beside itself, then moved over the last, so a write cut short never loses it.
+fn list(folder: &Path, photos: &[String]) -> Done<()> {
+    let (at, beside) = (folder.join(LIST), folder.join(format!("{LIST}.new")));
+    let bytes = serde_json::to_vec(photos).map_err(|e| failed(e.to_string()))?;
+    std::fs::write(&beside, bytes).and_then(|()| std::fs::rename(&beside, &at)).map_err(|e| failed(crate::roll::system(&e)))
+}
+
+#[uniffi::export]
+impl Core {
+    /// The loose photos kept in `apart`, `added` leading them as the latest opened, opened as the roll the phone holds:
+    /// each read in place, never copied, its sidecar in `apart`; a photo new to them laid on its film's generic
+    /// reference, colour or black and white as its preview reads, its base asked.
+    pub fn open_photos(&self, apart: String, added: Vec<String>) -> Done<Roll> {
+        let folder = PathBuf::from(apart);
+        std::fs::create_dir_all(&folder).map_err(|e| failed(crate::roll::system(&e)))?;
+        let mut photos = listed(&folder);
+        let fresh: Vec<String> = added
+            .into_iter()
+            .filter(|p| Path::new(p).is_file() && oni_library::library::is_importable(Path::new(p)))
+            .collect();
+        photos.retain(|p| !fresh.contains(p) && Path::new(p).is_file());
+        photos.splice(0..0, fresh);
+        list(&folder, &photos)?;
+        oni_settings::sidecar::keep_apart(&folder, photos.iter().map(PathBuf::from));
+        let mut roll = self.opened_as_roll(folder, photos.clone())?;
+        let unlaid: Vec<&String> = photos.iter().zip(&roll.prepared).filter(|(_, ready)| !**ready).map(|(p, _)| p).collect();
+        // Each photo on a reference of its own, so a base picked on one lays on it alone.
+        let written: Vec<_> = unlaid
+            .iter()
+            .filter_map(|p| {
+                let film = film_read::film_of(Path::new(p.as_str())).unwrap_or(ConversionMode::Negative);
+                let asked = roll_measure::Asked {
+                    frames: vec![(*p).clone()],
+                    film,
+                    window: Rect { x: 0.0, y: 0.0, width: 1.0, height: 1.0 },
+                    mask: None,
+                    stock: None,
+                    modes: Modes::current(),
+                    open: None,
+                };
+                roll_measure::generic(asked).written
+            })
+            .flatten()
+            .collect();
+        if !written.is_empty() {
+            let mut st = self.lock();
+            st.store.land_roll(&written, None, None).map_err(|_| failed(tr("The photos could not be written.")))?;
+            let refused = st.store.flush();
+            if let Some(why) = st.store.failure.take().or(refused) {
+                return Err(failed(why));
+            }
+        }
+        roll.prepared = photos.iter().map(|p| oni_engine::prepare::prepared(p)).collect();
+        roll.name = tr("Single photos").to_string();
+        Ok(roll)
+    }
+
+    /// The open photo's film named `stock`: its reference laid with no frame read becomes that stock's sheet where its
+    /// file keeps one for rolls, else the generic film's, the base picked kept; every photo sharing it follows.
+    pub fn set_stock(&self, stock: String) -> Done<Photo> {
+        let mut st = self.lock();
+        let s = st.settings().clone();
+        let r = laid(&s).ok_or_else(|| failed(tr("This photo has no film to choose.")))?.clone();
+        let (g, sheet) = StockReference::laid_roll(Some(&stock), s.mode == ConversionMode::Monochrome)
+            .ok_or_else(|| failed(tr("This photo has no film to choose.")))?;
+        let on = RollReference { stops: g.stops, black: g.black, white: g.white, sheet, stock: Some(stock.clone()), ..r.clone() };
+        // The bare film picked stays where it was read: its reading before the old stops' shift, laid on the new ones.
+        let to = match r.base {
+            Some(base) => {
+                let picked = [0, 1, 2].map(|c| base[c] - oni_measure::auto_levels::shift(r.stops[c], s.mode));
+                oni_measure::roll::rebased(&on, picked, s.mode)
+            }
+            None => on,
+        };
+        if to != r {
+            self.laid_on_roll(&mut st, |st| st.lay_profile(r.id, &to, Some(stock), oni_i18n::marked("Film")))?;
+        }
+        let photo = st.photo();
+        drop(st);
+        self.draw();
+        photo
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::roll::tests::roll;
+
+    /// Loose photos open with no roll of their own: each laid on its film as its preview reads, colour or black and
+    /// white, its sidecar in the app's folder and none beside it; a film named keeps the base picked.
+    #[test]
+    fn loose_photos_lay_each_on_its_film_and_keep_their_sidecars_apart() {
+        let Some((root, core)) = roll("loose", 0, None) else { return crate::skipped("SKIPPED loose photos: no device") };
+        let (scans, apart) = (root.join("dcim"), root.join("support").join("Photos"));
+        std::fs::create_dir_all(&scans).unwrap();
+        let colour = scans.join("C.png");
+        let mono = scans.join("M.png");
+        image::RgbImage::from_fn(300, 200, |x, y| match x < 60 {
+            true => image::Rgb([214, 140, 96]),
+            false => image::Rgb([(200 - (x + y) / 3) as u8, (60 + x / 3) as u8, (40 + y / 2) as u8]),
+        })
+        .save(&colour)
+        .unwrap();
+        image::RgbImage::from_fn(300, 200, |x, y| {
+            let v = 40.0 + (f64::from(x) + f64::from(y)) / 3.0;
+            image::Rgb([v as u8, (v * 0.9) as u8, (v * 0.8) as u8])
+        })
+        .save(&mono)
+        .unwrap();
+        let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
+        let opened = core.open_photos(path(&apart), vec![path(&mono), path(&colour)]).expect("the loose photos");
+        assert_eq!(opened.photos, ["M.png", "C.png"]);
+        assert!(opened.prepared.iter().all(|p| *p), "{:?}", opened.prepared);
+        let modes: Vec<_> = [&mono, &colour].map(|p| crate::roll::kept(&path(p)).mode).into();
+        assert_eq!(modes, [oni_settings::ConversionMode::Monochrome, oni_settings::ConversionMode::Negative]);
+        assert!(!scans.join("C.png.json").exists() && !scans.join("M.png.json").exists(), "nothing written beside the photos");
+        assert!(std::fs::read_dir(&apart).unwrap().filter_map(Result::ok).filter(|e| e.path().extension().is_some_and(|x| x == "json")).count() >= 3);
+        // Reopened by its folder, as a cold launch does: the same photos, already laid.
+        let again = core.open_roll(path(&apart)).expect("reopened");
+        assert_eq!(again.photos, ["M.png", "C.png"]);
+        core.ask_photo(1);
+        let photo = core.open_photo(1).expect("the colour photo");
+        assert!(photo.awaiting_base && photo.stock.is_none());
+        let picked = core.pick_base(0.1, 0.5).expect("a pick");
+        assert!(!picked.awaiting_base);
+        let on = core.set_stock("kodak-gold200".into()).expect("a film named");
+        assert!(!on.awaiting_base && on.sheet && on.stock.as_deref() == Some("kodak-gold200"), "the base kept, the sheet laid");
+        // Twin: a stock with no sheet for rolls stays on the generic film.
+        let generic = core.set_stock("kodak-portra400".into()).expect("another film");
+        assert!(!generic.sheet && !generic.awaiting_base);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+}

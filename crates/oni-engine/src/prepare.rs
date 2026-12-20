@@ -1,6 +1,7 @@
 //! Prepare the Roll without its window: its model, the roll's measure and what it lays, the same in every shell.
 
 pub mod autos;
+pub mod film_read;
 pub mod model;
 pub mod passes;
 pub mod roll_measure;
