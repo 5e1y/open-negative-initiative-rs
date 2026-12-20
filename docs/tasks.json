@@ -23524,5 +23524,12 @@
     "title": "The phone lays each channel's gain among the photo's effects",
     "status": "done",
     "detail": "The Filtration block (Cyan ↔ Red, Magenta ↔ Green, Yellow ↔ Blue, in stops, resting on the roll's reference gains) is no longer the roll's on the phone (panel::roll_wide, oni_params::FILTRATION): its three sliders stand in the row as any photo's effect, so the alignment a roll's reference lays can be read and moved on one photo."
+  },
+  {
+    "id": 6288,
+    "type": "fix",
+    "title": "A base picked again keeps the gains in hand",
+    "status": "done",
+    "detail": "pick_base laid the roll's reference stops over the photo's gains, so a channel's gain moved by hand was undone by the next pick. The base is now picked at the gains the photo stands on (a RollReference with those stops), its black moved onto them as rebased does, so the picture holds still, a gain being a translation its black follows, until a channel's black would leave the window (a base near its start with a gain that large)."
   }
 ]

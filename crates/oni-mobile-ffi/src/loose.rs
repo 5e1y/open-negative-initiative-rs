@@ -242,4 +242,37 @@ mod tests {
         assert_ne!(edited.print.exposure, laid.print.exposure, "the edit alone kept in its own sidecar");
         let _ = std::fs::remove_dir_all(&root);
     }
+
+    /// A base picked again after a channel's gain moved keeps that gain and re-lays the black at it: the picture does not
+    /// move, the gain being a translation the black follows.
+    #[test]
+    fn a_base_picked_again_keeps_the_gains_in_hand_and_the_picture() {
+        let Some((root, core)) = roll("loose-gains", 0, None) else { return crate::skipped("SKIPPED gains and pick: no device") };
+        let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
+        let (scans, apart) = (root.join("dcim"), root.join("support").join("Photos"));
+        std::fs::create_dir_all(&scans).unwrap();
+        let negative = scans.join("C.png");
+        image::RgbImage::from_fn(300, 200, |x, y| match x < 60 {
+            true => image::Rgb([214, 140, 96]),
+            false => image::Rgb([(200 - (x + y) / 3) as u8, (60 + x / 3) as u8, (40 + y / 2) as u8]),
+        })
+        .save(&negative)
+        .unwrap();
+        core.open_photos(path(&apart), vec![path(&negative)]).expect("a loose negative");
+        core.ask_photo(0);
+        core.open_photo(0).expect("opened");
+        core.pick_base(0.1, 0.5).expect("a first pick");
+        let stops = |core: &crate::Core| core.lock().settings().gains.stops;
+        let (rest, shown) = (stops(&core), core.render(96, false).expect("a render"));
+        core.set_slider("filtration.red".into(), 0.4).expect("a gain moved by hand");
+        let moved = stops(&core);
+        assert_ne!(moved[0], rest[0], "the gain moved");
+        assert_ne!(core.render(96, false).unwrap().rgba, shown.rgba, "moved alone, the gain moves the picture");
+        core.pick_base(0.1, 0.5).expect("picked again");
+        assert_eq!(stops(&core), moved, "the pick keeps the gains in hand");
+        let near = |a: &[u8], b: &[u8]| a.iter().zip(b).map(|(x, y)| x.abs_diff(*y)).max().unwrap_or(0);
+        let again = core.render(96, false).unwrap();
+        assert!(near(&again.rgba, &shown.rgba) <= 2, "picked at its gains, the picture is the one it was: {}", near(&again.rgba, &shown.rgba));
+        let _ = std::fs::remove_dir_all(&root);
+    }
 }

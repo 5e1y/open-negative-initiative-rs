@@ -644,7 +644,9 @@ impl Core {
     pub fn pick_base(&self, x: f64, y: f64) -> Done<Photo> {
         let mut st = self.lock();
         let (read, r, s) = st.base_at(x, y)?;
-        let rebased = oni_measure::roll::rebased(&r, read.fractions, s.mode);
+        // The base is picked at the gains the photo stands on, a hand's included, so a pick never undoes them.
+        let held = RollReference { stops: s.gains.stops, ..r };
+        let rebased = oni_measure::roll::rebased(&held, read.fractions, s.mode);
         self.laid_on_roll(&mut st, |st| st.lay_roll(&rebased, oni_i18n::marked("Pick the Film Base")))?;
         let photo = st.photo();
         drop(st);
