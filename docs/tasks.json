@@ -23580,5 +23580,12 @@
     "title": "Photos standing alone read together: the roll's spans for each",
     "status": "done",
     "detail": "oni_measure::span::roll_spans gives the spans most of a set of photos end at (their tails at the roll's 0.8 rank over their median black, by extremes or by the film's proportions fitted on the longest channel) and `over` lays them on a photo's own black, never past the axis. oni-mobile-ffi: Core::widths_ready lists the pile's photos that can take them (standing alone, negative, base answered); Core::improve_widths(with, method) reads those chosen with the open photo, lays the spans on the open photo's reference and on each other's own reference through its sidecar, no roll made and no photo hand-edited. Tests with twins in oni-measure/tests/span.rs and loose.rs."
+  },
+  {
+    "id": 6296,
+    "type": "feature",
+    "title": "A roll's measure places its whites by extremes or on the film's proportions",
+    "status": "done",
+    "detail": "roll_measure::Asked takes a span method: Extremes keeps the ends the roll's frames read; Preset lays the stock's sheet's or the generic film's spans (oni_measure::span::whites) over the roll's blacks, fitted to its longest channel, so a channel the roll's lights leave short is not stretched. Core::prepare takes the method; prepare_generic and single photos keep Extremes. Test with its twin in oni-mobile-ffi roll.rs."
   }
 ]

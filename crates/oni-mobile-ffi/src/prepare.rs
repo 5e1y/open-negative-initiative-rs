@@ -36,20 +36,20 @@ impl Core {
 
     /// PREPARE ROLL: every photo but the flat-field measured on `film` and `stock` inside `window`, then written as one
     /// roll; the number of photos written. Blocks until done: `progress` counts it, `stop` ends it.
-    pub fn prepare(&self, film: Film, stock: String, window: Window) -> Done<u32> {
-        self.prepared(film, stock, Some(window))
+    pub fn prepare(&self, film: Film, stock: String, window: Window, span: crate::roll::SpanMethod) -> Done<u32> {
+        self.prepared(film, stock, Some(window), span)
     }
 
     /// A colour negative roll prepared with no frame read: every photo but the flat-field written on the generic colour
     /// negative and `stock`, each waiting on its base's pick; the number of photos written.
     pub fn prepare_generic(&self, stock: String) -> Done<u32> {
-        self.prepared(Film::Colour, stock, None)
+        self.prepared(Film::Colour, stock, None, crate::roll::SpanMethod::Extremes)
     }
 }
 
 impl Core {
     /// A roll measured inside `window`, or laid on the generic colour negative where none is given, then written.
-    fn prepared(&self, film: Film, stock: String, window: Option<Window>) -> Done<u32> {
+    fn prepared(&self, film: Film, stock: String, window: Option<Window>, span: crate::roll::SpanMethod) -> Done<u32> {
         // An export counts its frames on the same counter: a Prepare waits for its end.
         if self.counter.exporting.load(Ordering::Acquire) {
             return Err(failed(tr("An export is running.")));
@@ -106,6 +106,7 @@ impl Core {
             stock: Some(stock.clone()),
             modes: Modes::current(),
             open: None,
+            span: span.into(),
         };
         let counter = &self.counter;
         let ended = if window.is_none() {

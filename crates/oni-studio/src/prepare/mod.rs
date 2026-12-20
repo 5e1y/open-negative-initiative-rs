@@ -331,6 +331,7 @@ impl Studio {
             stock: roll.stock.clone(),
             modes: oni_core::auto::Modes::current(),
             open: None,
+            span: oni_measure::span::Method::Extremes,
         };
         let (tx, mut heard) = futures::channel::mpsc::unbounded::<Heard>();
         let on = roll.clone();

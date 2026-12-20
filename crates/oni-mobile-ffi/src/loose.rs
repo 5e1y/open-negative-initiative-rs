@@ -115,6 +115,7 @@ fn generic(path: String, film: ConversionMode) -> Vec<oni_core::store::roll::Wri
         stock: None,
         modes: Modes::current(),
         open: None,
+        span: oni_measure::span::Method::Extremes,
     };
     roll_measure::generic(asked).written.unwrap_or_default()
 }

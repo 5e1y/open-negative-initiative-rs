@@ -1092,6 +1092,11 @@ pub(crate) mod tests {
 
     /// A roll of three negatives prepared on the default colour stock, none opened; none where nothing reads.
     pub(crate) fn prepared(name: &str) -> Option<(PathBuf, Arc<Core>)> {
+        prepared_by(name, SpanMethod::Extremes)
+    }
+
+    /// The same roll measured with its whites placed the way `span` places them.
+    fn prepared_by(name: &str, span: SpanMethod) -> Option<(PathBuf, Arc<Core>)> {
         let (root, core) = roll(name, 0, None)?;
         let folder = root.join("roll");
         for i in 0..3u32 {
@@ -1100,8 +1105,28 @@ pub(crate) mod tests {
         }
         core.open_roll(folder.to_string_lossy().into_owned()).ok()?;
         let stock = core.default_stock(Film::Colour)?;
-        core.prepare(Film::Colour, stock, Window { x: 0.1, y: 0.1, width: 0.8, height: 0.8 }).ok()?;
+        core.prepare(Film::Colour, stock, Window { x: 0.1, y: 0.1, width: 0.8, height: 0.8 }, span).ok()?;
         Some((root, core))
+    }
+
+    /// A roll measured by the film's proportions stands on them fitted to its longest channel, never past the axis; measured
+    /// by its extremes it keeps the ends its frames read.
+    #[test]
+    fn a_roll_measured_on_the_films_proportions_fits_them_to_its_longest_channel() {
+        let (Some((r1, by_film)), Some((r2, by_ends))) = (prepared_by("span-film", SpanMethod::Preset), prepared_by("span-ends", SpanMethod::Extremes)) else {
+            return crate::skipped("SKIPPED the roll's width: no device or nothing read");
+        };
+        let of = |core: &Core| {
+            let s = kept(&core.path_of(0).expect("a photo"));
+            (s.roll_reference.clone().expect("a measured roll"), s.mode)
+        };
+        let ((film, mode), (ends, _)) = (of(&by_film), of(&by_ends));
+        let preset = film_spans(&film, mode).expect("the film's spans");
+        let own = |r: &RollReference| [0, 1, 2].map(|c| r.white[c] - r.black[c]);
+        let (f, e) = (own(&film), own(&ends));
+        assert!((0..3).all(|c| (f[c] / f[1] - preset[c] / preset[1]).abs() < 1e-3 || film.white[c] >= 1.0), "the film's proportions: {f:?} of {preset:?}");
+        assert!((0..3).any(|c| (e[c] / e[1] - preset[c] / preset[1]).abs() > 1e-3), "twin: the ends read keep their own: {e:?}");
+        let _ = (std::fs::remove_dir_all(r1), std::fs::remove_dir_all(r2));
     }
 
     #[test]
@@ -1199,7 +1224,7 @@ pub(crate) mod tests {
         };
         let stock = core.default_stock(Film::Colour).expect("a stock");
         let window = Window { x: 0.1, y: 0.1, width: 0.8, height: 0.8 };
-        assert!(core.prepare(Film::Colour, stock.clone(), window).is_err());
+        assert!(core.prepare(Film::Colour, stock.clone(), window, crate::roll::SpanMethod::Extremes).is_err());
         let failure = core.prepare_failure().expect("a failure");
         assert_eq!(failure.kind, crate::prepare::PrepareFault::Unmeasured, "{}", failure.reason);
         // Twin: a roll that reads is written, and the failure goes with the next Prepare.
@@ -1207,7 +1232,7 @@ pub(crate) mod tests {
             .save(root.join("roll").join("P1.png"))
             .unwrap();
         core.open_roll(root.join("roll").to_string_lossy().into_owned()).expect("the roll");
-        if core.prepare(Film::Colour, stock, window).is_ok() {
+        if core.prepare(Film::Colour, stock, window, crate::roll::SpanMethod::Extremes).is_ok() {
             assert_eq!(core.prepare_failure(), None);
         }
         let _ = std::fs::remove_dir_all(&root);
@@ -1296,11 +1321,11 @@ pub(crate) mod tests {
         let window = Window { x: 0.1, y: 0.1, width: 0.8, height: 0.8 };
         {
             let _running = crate::export::Exporting::on(&core.counter);
-            let refused = core.prepare(Film::Colour, stock.clone(), window).err().map(|e| e.to_string());
+            let refused = core.prepare(Film::Colour, stock.clone(), window, crate::roll::SpanMethod::Extremes).err().map(|e| e.to_string());
             assert!(refused.is_some_and(|r| r.contains(tr("An export is running."))));
         }
         // Twin: the export ended, the Prepare runs, whatever it then reads.
-        let ran = core.prepare(Film::Colour, stock, window).err().map(|e| e.to_string());
+        let ran = core.prepare(Film::Colour, stock, window, crate::roll::SpanMethod::Extremes).err().map(|e| e.to_string());
         assert!(!ran.is_some_and(|r| r.contains(tr("An export is running."))));
         let _ = std::fs::remove_dir_all(&root);
     }
@@ -1435,7 +1460,7 @@ pub(crate) mod tests {
         core.open_roll(folder.to_string_lossy().into_owned()).expect("the roll");
         let stock = core.default_stock(Film::Colour).expect("a stock");
         let window = Window { x: 0.25, y: 0.1, width: 0.7, height: 0.8 };
-        let Ok(count) = core.prepare(Film::Colour, stock, window) else { return crate::skipped("SKIPPED the probe: the roll reads nothing") };
+        let Ok(count) = core.prepare(Film::Colour, stock, window, crate::roll::SpanMethod::Extremes) else { return crate::skipped("SKIPPED the probe: the roll reads nothing") };
         assert_eq!(count, 3);
         let photo = core.open_photo(0).expect("a prepared photo");
         assert!(photo.awaiting_base);
@@ -1478,7 +1503,7 @@ pub(crate) mod tests {
         assert!(core.set_colour_profile(ColourProfile::Measured).is_err());
         let picked = core.pick_base(0.1, 0.5).expect("a pick");
         assert!(!picked.awaiting_base && picked.generic);
-        let Ok(_) = core.prepare(Film::Colour, stock, Window { x: 0.25, y: 0.1, width: 0.7, height: 0.8 }) else {
+        let Ok(_) = core.prepare(Film::Colour, stock, Window { x: 0.25, y: 0.1, width: 0.7, height: 0.8 }, crate::roll::SpanMethod::Extremes) else {
             return crate::skipped("SKIPPED the profiles: the roll reads nothing");
         };
         let measured = core.open_photo(1).expect("a measured photo");
@@ -1508,7 +1533,7 @@ pub(crate) mod tests {
         }
         core.open_roll(folder.to_string_lossy().into_owned()).expect("the roll");
         let stock = core.default_stock(Film::Colour).expect("a stock");
-        let Ok(_) = core.prepare(Film::Colour, stock, Window { x: 0.1, y: 0.1, width: 0.8, height: 0.8 }) else {
+        let Ok(_) = core.prepare(Film::Colour, stock, Window { x: 0.1, y: 0.1, width: 0.8, height: 0.8 }, crate::roll::SpanMethod::Extremes) else {
             return crate::skipped("SKIPPED the marks: the roll reads nothing");
         };
         let untouched = |marks: &[FrameMark]| marks.iter().all(|f| !f.edited && f.export == Mark::None);

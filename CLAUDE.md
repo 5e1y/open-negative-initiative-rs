@@ -236,7 +236,7 @@ the code; a costly trap keeps its constraint and its number in two lines.
   every channel, the hand's stretch (`Knob::Stretch`, the white moved from the anchored black) its only slope. No reference carries a gain
   (owner's call, 2026-12-20): a gain is a translation the black follows, so `ungained` folds it into the black and Prepare moves no channel onto another's.
   A single photo's whites are placed from the photo alone (`oni_measure::span`, owner's call, 2026-12-20): the film's spans fitted to its longest channel at its first pick, or each channel's own tail (`set_span_method`); no other photo is read.
-  The studio's Prepare still measures.
+  A roll's measure places its whites by each channel's extreme or on the film's spans fitted to its longest channel (`Asked::span`, owner's call, 2026-12-20). The studio's Prepare still measures.
 - **Single photos stand on no roll** (owner's call, 2026-12-20, the phone): `open_photos` keeps them listed in a folder of the app's own,
   their sidecars there and never beside the photo (`sidecar::keep_apart`), a roll's photo among them keeping one in each place, its roll opened again reading its own (`keep_beside`); each is laid on its own generic reference, colour or black and
   white as its embedded preview's hues spread, a colour one under no orange mask a digital photo shot on the neutral film

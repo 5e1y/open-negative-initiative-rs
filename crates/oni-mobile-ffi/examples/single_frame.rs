@@ -104,7 +104,7 @@ fn main() {
     let c = core("roll-engine");
     let roll = c.open_roll(dir.to_string_lossy().into()).unwrap();
     c.set_flat(None).unwrap();
-    println!("roll: prepared {}", c.prepare(Film::Colour, stock(), window()).unwrap());
+    println!("roll: prepared {}", c.prepare(Film::Colour, stock(), window(), oni_mobile_ffi::SpanMethod::Extremes).unwrap());
     let at = |n: &str| roll.photos.iter().position(|p| p.starts_with(n)).unwrap() as u32;
     let (first, x, y) = &frames[0];
     c.ask_photo(at(first));
@@ -126,7 +126,7 @@ fn main() {
         let c = core("one-engine");
         c.open_roll(dir.to_string_lossy().into()).unwrap();
         c.set_flat(None).unwrap();
-        match c.prepare(Film::Colour, stock(), window()) {
+        match c.prepare(Film::Colour, stock(), window(), oni_mobile_ffi::SpanMethod::Extremes) {
             Ok(_) => {
                 c.ask_photo(0);
                 c.open_photo(0).unwrap();

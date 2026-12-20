@@ -18,6 +18,9 @@ pub struct Asked {
     pub stock: Option<String>,
     pub modes: Modes,
     pub open: Option<(String, PipelineSettings)>,
+    /// How a negative roll's whites stand over its blacks: on each channel's own extreme, or on its film's proportions
+    /// fitted to the longest channel.
+    pub span: oni_measure::span::Method,
 }
 
 /// A frame read: its tile, uncropped, where one was drawn, and the roll so far.
@@ -95,7 +98,7 @@ fn stops_of(paths: &[String]) -> impl Fn(&str) -> f32 {
 }
 
 fn negatives(asked: Asked, stop: &AtomicBool, enough: &AtomicBool, reading: &dyn Fn(&str), mut landed: impl FnMut(Landed), laying: &(dyn Fn(usize, usize) + Sync)) -> Ended {
-    let Asked { frames: paths, film, window, mask, stock, modes, open } = asked;
+    let Asked { frames: paths, film, window, mask, stock, modes, open, span } = asked;
     let stops = stops_of(&paths);
     let m = crate::measuring::measurer();
     // RGB passes: each band's magnification read once on the first frames, then each frame's shifts on its own preview.
@@ -168,7 +171,7 @@ fn negatives(asked: Asked, stop: &AtomicBool, enough: &AtomicBool, reading: &dyn
     // The bare film is picked in the editor, on the roll measured: until then its colour waits on it.
     let channels = jobs.first().is_some_and(|j| j.start.camera_channels);
     let awaiting = |r| oni_settings::frame::RollReference { awaiting_base: true, camera_channels: channels, ..r };
-    let reference = if stopped { None } else { roll::combined(&frames, film, None).map(awaiting) };
+    let reference = if stopped { None } else { roll::combined(&frames, film, None).map(awaiting).map(|r| fitted(r, span, stock.as_deref(), film)) };
     let mut written: Option<Vec<WrittenFrame>> =
         reference.map(|reference| jobs.iter().map(|j| (j.path.clone(), j.before.clone(), oni_core::balance::written(&reference, &j.start))).collect());
     // The white stands on the window's white, there without the base; the balance waits on the base's pick.
@@ -177,6 +180,19 @@ fn negatives(asked: Asked, stop: &AtomicBool, enough: &AtomicBool, reading: &dyn
     }
     let stopped = stop.load(Ordering::Relaxed);
     Ended { written: written.filter(|_| !stopped), blank, stopped }
+}
+
+/// `reference` with its whites on `span`'s method: its measured ends as they stand, or its film's spans (the stock's sheet's
+/// or the generic film's) scaled onto the roll's longest channel, so a channel the roll's lights leave short is not stretched.
+fn fitted(reference: oni_settings::frame::RollReference, span: oni_measure::span::Method, stock: Option<&str>, film: ConversionMode) -> oni_settings::frame::RollReference {
+    if span == oni_measure::span::Method::Extremes {
+        return reference;
+    }
+    let Some((g, _)) = oni_settings::virtual_film::StockReference::laid_roll(stock, film == ConversionMode::Monochrome) else { return reference };
+    let g = roll::ungained(g, film);
+    let preset = [0, 1, 2].map(|c| g.white[c] - g.black[c]);
+    let white = oni_measure::span::whites(span, reference.black, preset, reference.white);
+    oni_settings::frame::RollReference { white, ..reference }
 }
 
 /// A slide roll: every slide on the window, its gains at rest on the decode's white, its windows from the roll's black,
@@ -282,7 +298,7 @@ mod tests {
     }
 
     fn asked(frames: Vec<String>) -> Asked {
-        Asked { frames, film: ConversionMode::Negative, window: Rect::UNIT, mask: None, stock: None, modes: Modes::OFF, open: None }
+        Asked { frames, film: ConversionMode::Negative, window: Rect::UNIT, mask: None, stock: None, modes: Modes::OFF, open: None, span: oni_measure::span::Method::Extremes }
     }
 
     #[test]
