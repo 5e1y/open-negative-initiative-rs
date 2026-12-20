@@ -126,6 +126,9 @@ pub struct Photo {
     pub stock: Option<String>,
     #[uniffi(default = None)]
     pub stock_name: Option<String>,
+    /// The film type of that reference, whose stocks its Film setting lists.
+    #[uniffi(default = None)]
+    pub laid_film: Option<Film>,
 }
 
 /// The engine's own reader, an automation's eyes.
@@ -281,6 +284,7 @@ impl State {
             sheet: profiled(s).and_then(|r| if r.generic { Some(r) } else { r.kept.as_deref() }).is_some_and(|g| g.sheet),
             stock: laid(s).and_then(|r| r.stock.clone()),
             stock_name: laid(s).and_then(|r| r.stock.as_deref()).and_then(stock_named),
+            laid_film: laid(s).map(|_| if s.mode == ConversionMode::Monochrome { Film::Monochrome } else { Film::Colour }),
         })
     }
 

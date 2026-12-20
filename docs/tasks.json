@@ -23496,5 +23496,12 @@
     "title": "Single photos open without a roll, each laid on the film its own picture reads",
     "status": "done",
     "detail": "The phone opens loose photos as one list kept in a folder of the app's own (oni-mobile-ffi loose: open_photos), their sidecars written in that folder, never beside the photo (sidecar::keep_apart, url_for). Each photo is laid on its own generic reference with no frame read, colour or black and white as its embedded preview's hues spread (prepare::film_read), a black and white one on the generic silver film (StockReference::generic_silver). set_stock lays a chosen stock's reference on one photo, its picked base kept; a roll reference names its stock (RollReference::stock), which the phone's Photo shows."
+  },
+  {
+    "id": 6284,
+    "type": "feature",
+    "title": "A photo laid with no frame read names its film type",
+    "status": "done",
+    "detail": "The phone's Photo carries laid_film, colour or black and white, for a photo standing on a reference laid with no frame read, so a single photo's Film setting lists the stocks of its own type."
   }
 ]
