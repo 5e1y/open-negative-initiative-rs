@@ -65,6 +65,18 @@ impl StockReference {
         };
         LevelsSet { red: at(0), green: at(1), blue: at(2) }
     }
+
+    /// The generic colour negative's reference, which a roll laid with no frame read stands on: each figure the mean
+    /// of the films whose dyes make the generic set; none while the catalogue lacks them.
+    pub fn generic_colour() -> Option<StockReference> {
+        let catalogue = crate::stocks::current();
+        let crate::stocks::DyeSource::Mean(sets) = &catalogue.dye_set(DyeSet::default())?.source else { return None };
+        let found: Vec<StockReference> =
+            sets.iter().filter_map(|set| catalogue.virtuals().iter().find(|v| v.dyes == *set).map(|v| v.reference)).collect();
+        let n = found.len() as f32;
+        let mean = |pick: fn(&StockReference) -> [f32; 3]| [0, 1, 2].map(|c| found.iter().map(|r| pick(r)[c]).sum::<f32>() / n);
+        (!found.is_empty()).then(|| StockReference { stops: mean(|r| r.stops), black: mean(|r| r.black), white: mean(|r| r.white) })
+    }
 }
 
 /// The rests of a digital photo's film effects on a stock: its halation, its emulsion's blur and its grain.

@@ -84,3 +84,25 @@ fn picking_a_film_lays_its_effects_and_preparing_keeps_the_photos() {
     let prepared = photo.on_stock(stock);
     assert_eq!((prepared.grain.size, prepared.halation.amount), (40.0, 0.2));
 }
+
+/// The generic colour negative's reference is the mean of its set's films: each figure inside their spread, its spans
+/// rising from red to blue as a C-41 film's slopes do.
+#[test]
+fn the_generic_colour_reference_is_its_sets_mean() {
+    let generic = StockReference::generic_colour().expect("the generic set ships");
+    let span = [0, 1, 2].map(|c| generic.white[c] - generic.black[c]);
+    for (c, want) in [0.345f32, 0.364, 0.398].into_iter().enumerate() {
+        assert!((span[c] - want).abs() < 0.005, "channel {c}: span {} for {want}", span[c]);
+    }
+    let catalogue = crate::stocks::current();
+    let crate::stocks::DyeSource::Mean(sets) = &catalogue.dye_set(DyeSet::default()).unwrap().source else { panic!("a mean set") };
+    let films: Vec<StockReference> =
+        sets.iter().filter_map(|set| catalogue.virtuals().iter().find(|v| v.dyes == *set).map(|v| v.reference)).collect();
+    assert!(films.len() > 1);
+    for c in 0..3 {
+        let (low, high) = films.iter().fold((f32::MAX, f32::MIN), |(l, h), f| (l.min(f.white[c]), h.max(f.white[c])));
+        assert!((low..=high).contains(&generic.white[c]), "channel {c}");
+    }
+    // Twin: one film of the set is not the mean.
+    assert!(films.iter().any(|f| (0..3).any(|c| (f.white[c] - f.black[c] - span[c]).abs() > 0.005)));
+}

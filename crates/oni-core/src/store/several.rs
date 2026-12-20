@@ -42,11 +42,34 @@ impl EditorStore {
         label: &str,
         then: impl Fn(&str, PipelineSettings) -> PipelineSettings + Send + Sync + 'static,
     ) -> usize {
-        let members: Vec<String> = self.measured_with(reference.id).into_iter().collect();
+        self.lay_reference(reference.id, reference, balance::rebased, label, then)
+    }
+
+    /// The colour negative roll `from` on its other profile, `reference`, as `lay_base` lays a pick.
+    pub fn lay_profile(
+        &mut self,
+        from: oni_settings::Id,
+        reference: &oni_settings::frame::RollReference,
+        label: &str,
+        then: impl Fn(&str, PipelineSettings) -> PipelineSettings + Send + Sync + 'static,
+    ) -> usize {
+        self.lay_reference(from, reference, balance::profiled, label, then)
+    }
+
+    /// Every frame measured with roll `from` laid on `reference` by `lay`, then `then`, one step named `label`.
+    fn lay_reference(
+        &mut self,
+        from: oni_settings::Id,
+        reference: &oni_settings::frame::RollReference,
+        lay: fn(&oni_settings::frame::RollReference, &PipelineSettings) -> PipelineSettings,
+        label: &str,
+        then: impl Fn(&str, PipelineSettings) -> PipelineSettings + Send + Sync + 'static,
+    ) -> usize {
+        let members: Vec<String> = self.measured_with(from).into_iter().collect();
         let (reference, label) = (reference.clone(), label.to_string());
         let based = move |p: &str, s: &PipelineSettings| {
-            let on_roll = s.roll_reference.as_ref().is_some_and(|r| r.id == reference.id);
-            if on_roll { then(p, balance::rebased(&reference, s)) } else { s.clone() }
+            let on_roll = s.roll_reference.as_ref().is_some_and(|r| r.id == from);
+            if on_roll { then(p, lay(&reference, s)) } else { s.clone() }
         };
         self.lay_on(&members, based, move |_| label.clone())
     }
@@ -246,7 +269,7 @@ mod tests {
     use oni_settings::frame::RollReference;
 
     fn on_roll(id: Id) -> PipelineSettings {
-        let reference = RollReference { id, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false, camera_channels: false };
+        let reference = RollReference { id, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false, camera_channels: false, generic: false, kept: None };
         PipelineSettings { roll_reference: Some(reference), ..PipelineSettings::rest(ConversionMode::Negative, false) }
     }
 

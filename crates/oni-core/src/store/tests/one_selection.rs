@@ -96,7 +96,7 @@ fn a_gain_and_a_film_type_on_frames_together_reach_each_frame_s_roll_from_that_f
     let rolls: Vec<Id> = (0..3).map(|_| Id::new()).collect();
     let on = |roll: usize, red: f32| {
         let mut s = PipelineSettings::rest(ConversionMode::Negative, true);
-        s.roll_reference = Some(RollReference { id: rolls[roll], stops: [0.0; 3], black: [0.0; 3], white: [3.0; 3], base: None, median: None, awaiting_base: false, camera_channels: false });
+        s.roll_reference = Some(RollReference { id: rolls[roll], stops: [0.0; 3], black: [0.0; 3], white: [3.0; 3], base: None, median: None, awaiting_base: false, camera_channels: false, generic: false, kept: None });
         s.gains.stops[0] = red;
         s
     };
@@ -152,7 +152,7 @@ fn a_roll_field_moved_over_two_rolls_reaches_each_roll_from_its_own_frame() {
     let rolls = [Id::new(), Id::new()];
     let on = |roll: usize, red: f32| {
         let mut s = PipelineSettings::rest(ConversionMode::Negative, true);
-        s.roll_reference = Some(RollReference { id: rolls[roll], stops: [0.0; 3], black: [0.0; 3], white: [3.0; 3], base: None, median: None, awaiting_base: false, camera_channels: false });
+        s.roll_reference = Some(RollReference { id: rolls[roll], stops: [0.0; 3], black: [0.0; 3], white: [3.0; 3], base: None, median: None, awaiting_base: false, camera_channels: false, generic: false, kept: None });
         s.gains.stops[0] = red;
         s
     };

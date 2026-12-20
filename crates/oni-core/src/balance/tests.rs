@@ -2,7 +2,7 @@ use super::*;
 use oni_settings::Id;
 
 fn reference() -> RollReference {
-    RollReference { id: Id::new(), stops: [0.2, 0.0, -0.3], black: [0.1, 0.12, 0.15], white: [0.8, 0.82, 0.9], base: None, median: None, awaiting_base: false, camera_channels: false }
+    RollReference { id: Id::new(), stops: [0.2, 0.0, -0.3], black: [0.1, 0.12, 0.15], white: [0.8, 0.82, 0.9], base: None, median: None, awaiting_base: false, camera_channels: false, generic: false, kept: None }
 }
 
 #[test]
@@ -127,4 +127,23 @@ fn a_reset_lays_its_choice_on_the_reading_as_a_press_does() {
         assert_eq!((bits(&reset), &reset), (bits(&click), &click), "a Reset and a press on Warm, one picture");
         assert_ne!(bits(&rest_read(kept_rest, None)), bits(&click), "twin: the kept correction is another picture");
     }
+}
+
+/// A generic roll is read through the camera's matrix and a measured one on the RAW's channels; a frame switched keeps the
+/// hand's gains as moves off its roll's.
+#[test]
+fn a_generic_roll_reads_through_the_matrix_and_a_switch_keeps_the_hand_s_gains() {
+    let mut raw = PipelineSettings::rest(ConversionMode::Negative, true);
+    assert!(raw.camera_channels);
+    let generic = RollReference { generic: true, stops: [0.0, 0.0, 0.1], ..reference() };
+    assert!(!written(&generic, &raw).camera_channels);
+    // Twin: a measured roll keeps the RAW's channels.
+    assert!(written(&reference(), &raw).camera_channels);
+    raw = written(&reference(), &raw);
+    raw.gains.stops[0] += 0.25;
+    let switched = profiled(&generic, &raw);
+    assert!(!switched.camera_channels && switched.roll_reference.as_ref() == Some(&generic));
+    assert!((switched.gains.stops[0] - 0.25).abs() < 1e-6 && (switched.gains.stops[2] - 0.1).abs() < 1e-6, "{:?}", switched.gains.stops);
+    let home = profiled(&reference(), &switched);
+    assert!(home.camera_channels && home.gains.stops == raw.gains.stops);
 }

@@ -23475,5 +23475,12 @@
     "title": "Bench: a lone frame turned onto its camera's colour matrix",
     "status": "done",
     "detail": "The lone-frame example's matrix mode switches each prepared lone frame onto the camera's colour matrix and picks its base again, so generic slopes can be rendered on the matrix's channels beside the camera's own."
+  },
+  {
+    "id": 6281,
+    "type": "feature",
+    "title": "A colour roll laid on the generic negative, its profile switched with the measured one",
+    "status": "done",
+    "detail": "The phone's Prepare can write a colour negative roll with no frame read (prepare_generic): every frame on the mean of the generic C-41 films' references (StockReference::generic_colour), read through the camera's colour matrix, its base asked; a base picked carries each white a generic span above its black. A roll measured afterwards keeps the generic profile and its pick beside it (RollReference::kept), and set_colour_profile lays either on the whole roll, each with its own pick, the hand's gains kept as moves off the roll's; the measured profile is refused while the roll was never measured. A pick reads the photo's own decode, and a roll is measured on the RAW's channels whatever matrix a generic roll laid."
   }
 ]

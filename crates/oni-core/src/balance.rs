@@ -75,6 +75,8 @@ pub fn levelled(balance: &Balance, settings: &PipelineSettings) -> PipelineSetti
 pub fn written(reference: &RollReference, settings: &PipelineSettings) -> PipelineSettings {
     let mut out = applied(&Balance::of(reference), settings);
     out.balance_method = None;
+    // A generic roll's spans are a data sheet's densities, which the camera's matrix brings its channels nearest.
+    out.camera_channels &= !reference.generic;
     out.roll_reference = Some(reference.clone());
     out
 }
@@ -88,6 +90,16 @@ pub fn rebased(reference: &RollReference, settings: &PipelineSettings) -> Pipeli
         levels.white = graduation::value(reference.white[c], settings.mode);
     }
     out.roll_reference = Some(reference.clone());
+    out
+}
+
+/// A frame of the roll on its other colour profile: its ends and gains on `reference`, the hand's gains kept as moves off
+/// the roll's, on the profile's decode, the generic's through the camera's matrix.
+pub fn profiled(reference: &RollReference, settings: &PipelineSettings) -> PipelineSettings {
+    let mut out = rebased(reference, settings);
+    let was = settings.roll_reference.as_ref().map_or(reference.stops, |r| r.stops);
+    out.gains.stops = [0, 1, 2].map(|c| settings.gains.stops[c] - was[c] + reference.stops[c]);
+    out.camera_channels = !reference.generic && PipelineSettings::rest(settings.mode, settings.decoded_from_mosaic).camera_channels;
     out
 }
 

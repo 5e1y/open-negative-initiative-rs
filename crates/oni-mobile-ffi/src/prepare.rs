@@ -37,6 +37,19 @@ impl Core {
     /// PREPARE ROLL: every photo but the flat-field measured on `film` and `stock` inside `window`, then written as one
     /// roll; the number of photos written. Blocks until done: `progress` counts it, `stop` ends it.
     pub fn prepare(&self, film: Film, stock: String, window: Window) -> Done<u32> {
+        self.prepared(film, stock, Some(window))
+    }
+
+    /// A colour negative roll prepared with no frame read: every photo but the flat-field written on the generic colour
+    /// negative and `stock`, each waiting on its base's pick; the number of photos written.
+    pub fn prepare_generic(&self, stock: String) -> Done<u32> {
+        self.prepared(Film::Colour, stock, None)
+    }
+}
+
+impl Core {
+    /// A roll measured inside `window`, or laid on the generic colour negative where none is given, then written.
+    fn prepared(&self, film: Film, stock: String, window: Option<Window>) -> Done<u32> {
         // An export counts its frames on the same counter: a Prepare waits for its end.
         if self.counter.exporting.load(Ordering::Acquire) {
             return Err(failed(tr("An export is running.")));
@@ -83,19 +96,24 @@ impl Core {
         let asked = roll_measure::Asked {
             frames: frames.clone(),
             film: film.mode(),
-            window: Rect {
-                x: window.x,
-                y: 1.0 - window.y - window.height,
-                width: window.width,
-                height: window.height,
-            },
+            window: window.as_ref().map_or(Rect { x: 0.0, y: 0.0, width: 1.0, height: 1.0 }, |w| Rect {
+                x: w.x,
+                y: 1.0 - w.y - w.height,
+                width: w.width,
+                height: w.height,
+            }),
             mask: flat.map(|(_, f)| f),
             stock: Some(stock.clone()),
             modes: Modes::current(),
             open: None,
         };
         let counter = &self.counter;
-        let ended = roll_measure::measure_until(
+        let ended = if window.is_none() {
+            let ended = roll_measure::generic(asked);
+            counter.done.fetch_add(frames.len() as u32, Ordering::Relaxed);
+            ended
+        } else {
+            roll_measure::measure_until(
             asked,
             &counter.stop,
             &counter.commit,
@@ -120,8 +138,9 @@ impl Core {
                 counter.done.fetch_add(1, Ordering::Relaxed);
             },
             &|_, _| {},
-        );
-        let Some(written) = ended.written.filter(|w| !w.is_empty()) else {
+        )
+        };
+        let Some(mut written) = ended.written.filter(|w| !w.is_empty()) else {
             if ended.stopped {
                 return Err(failed(tr("Prepare the Roll was stopped.")));
             }
@@ -130,6 +149,13 @@ impl Core {
             );
             return Err(failing(PrepareFault::Unmeasured, said.to_string()));
         };
+        // A colour roll measured keeps the generic profile it stood on, its pick with it, to switch back to.
+        for (_, before, after) in written.iter_mut() {
+            let generic = before.roll_reference.as_ref().filter(|r| r.generic && window.is_some());
+            if let (Some(g), Some(r)) = (generic, after.roll_reference.as_mut()) {
+                r.kept = Some(Box::new(oni_settings::frame::RollReference { kept: None, ..g.clone() }));
+            }
+        }
         let mut st = self.lock();
         // A roll opened while this one was measured keeps its own sidecars: nothing measured here lands on it.
         if st.folder.as_ref() != Some(&folder) {

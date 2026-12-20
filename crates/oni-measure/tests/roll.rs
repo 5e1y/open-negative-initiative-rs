@@ -107,7 +107,7 @@ fn the_roll_s_median_is_the_middle_frame_s_moved_and_one_frame_without_its_own_g
 
 #[test]
 fn a_frame_on_the_roll_s_window_carries_its_colour_whole_and_a_narrower_one_by_its_span() {
-    let reference = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.19, 0.23, 0.31], white: [0.53, 0.58, 0.67], base: None, median: None, awaiting_base: false, camera_channels: false };
+    let reference = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.19, 0.23, 0.31], white: [0.53, 0.58, 0.67], base: None, median: None, awaiting_base: false, camera_channels: false, generic: false, kept: None };
     let base = PipelineSettings { density_ceiling: density_axis::MOSAIC_REST, ..PipelineSettings::default() };
     let on_roll = written(&reference, &base);
     assert_eq!(decompression_weights(&on_roll), (1.0, 0.0), "the windows' colour whole, the film's none");
@@ -165,4 +165,43 @@ fn two_frames_with_a_tinted_black_leave_the_roll_s_black_neutral() {
         v[1]
     };
     assert!(spread([second(0), second(1), second(2)]) > 0.1);
+}
+
+/// A base picked on the generic film carries each white a generic span above its black, no frame having placed it; a
+/// measured roll's white stays where its frames read it.
+#[test]
+fn a_generic_roll_s_white_follows_its_picked_black_and_a_measured_one_s_stays() {
+    let generic = oni_measure::roll::generic().expect("the generic set ships");
+    let span = [0, 1, 2].map(|c| generic.white[c] - generic.black[c]);
+    let picked = [0.2, 0.25, 0.3];
+    let on = rebased(&generic, picked, NEGATIVE);
+    for c in 0..3 {
+        assert!((on.white[c] - on.black[c] - span[c]).abs() < 1e-5, "channel {c}: {on:?}");
+    }
+    assert!(!on.awaiting_base && on.generic);
+    // Twin: measured, the same reference keeps its white whatever black is picked.
+    let measured = rebased(&RollReference { generic: false, ..generic.clone() }, picked, NEGATIVE);
+    assert_eq!(measured.white, generic.white);
+    assert!((0..3).any(|c| (measured.white[c] - measured.black[c] - span[c]).abs() > 0.01));
+}
+
+/// A roll switched to its other profile keeps the one it left, picks included, and finds it again; a roll never measured
+/// has no measured profile.
+#[test]
+fn a_profile_switched_keeps_the_other_and_finds_it_again() {
+    use oni_measure::roll::profiled;
+    let generic = rebased(&oni_measure::roll::generic().unwrap(), [0.2, 0.25, 0.3], NEGATIVE);
+    assert_eq!(profiled(&generic, false), None, "never measured");
+    let measured = RollReference {
+        id: Id::new(), stops: [0.2, 0.0, -0.3], black: [0.1, 0.12, 0.15], white: [0.8, 0.82, 0.9], base: None, median: None,
+        awaiting_base: true, camera_channels: false, generic: false, kept: Some(Box::new(generic.clone())),
+    };
+    let back = profiled(&measured, true).expect("the generic kept");
+    assert_eq!(RollReference { kept: None, ..back.clone() }, generic, "its pick with it");
+    let again = profiled(&back, false).expect("the measured kept");
+    assert_eq!(again, RollReference { kept: Some(Box::new(generic.clone())), ..measured.clone() });
+    assert_eq!(profiled(&measured, false).as_ref(), Some(&measured), "already on it");
+    // Twin: a measured roll with nothing kept gets a fresh generic, its base asked again.
+    let fresh = profiled(&RollReference { kept: None, ..measured.clone() }, true).unwrap();
+    assert!(fresh.generic && fresh.awaiting_base && fresh.base.is_none() && fresh.kept.is_some());
 }

@@ -209,6 +209,9 @@ mod tests {
             median: None,
             awaiting_base: awaiting,
             camera_channels: false,
+            generic: false,
+            kept: None,
+        kept: None,
         }
     }
 

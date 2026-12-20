@@ -5537,7 +5537,7 @@ msgstr "Passes RGB"
 msgid "Digitised with"
 msgstr "Numérisé avec"
 
-#: crates/oni-mobile-ffi/src/roll.rs crates/oni-studio/src/prepare/landing.rs
+#: crates/oni-mobile-ffi/src/prepare.rs crates/oni-studio/src/prepare/landing.rs
 msgid "No frame of this roll could be measured: the files could not be read, or the measuring window holds nothing to balance."
 msgstr "Aucune vue de cette pellicule n’a pu être mesurée : les fichiers n’ont pas pu être lus, ou la fenêtre de mesure ne contient rien à équilibrer."
 
@@ -6063,6 +6063,10 @@ msgstr "Publiez les cartes en story et identifiez {} avec {}. Un clic sur une ca
 msgid "Save card {number}"
 msgstr "Enregistrer la carte {number}"
 
+#: crates/oni-mobile-ffi/src/export.rs crates/oni-mobile-ffi/src/prepare.rs
+msgid "No roll is open."
+msgstr "Aucun rouleau n’est ouvert."
+
 #: crates/oni-mobile-ffi/src/lib.rs crates/oni-mobile-ffi/src/roll.rs
 msgid "No photo is open."
 msgstr "Aucune photo n’est ouverte."
@@ -6097,6 +6101,26 @@ msgctxt "phone"
 msgid "Available with a flat-field"
 msgstr "Disponible avec une photo de la lumière seule"
 
+#: crates/oni-mobile-ffi/src/prepare.rs
+msgid "An export is running."
+msgstr "Un export est en cours."
+
+#: crates/oni-mobile-ffi/src/prepare.rs
+msgid "Prepare the Roll is already running."
+msgstr "Préparer le rouleau est déjà en cours."
+
+#: crates/oni-mobile-ffi/src/prepare.rs
+msgid "Prepare the Roll was stopped."
+msgstr "Préparer la pellicule a été arrêté."
+
+#: crates/oni-mobile-ffi/src/prepare.rs
+msgid "Another roll was opened while this one was prepared."
+msgstr "Un autre rouleau a été ouvert pendant la préparation de celui-ci."
+
+#: crates/oni-mobile-ffi/src/prepare.rs
+msgid "The roll could not be written."
+msgstr "La pellicule n’a pas pu être écrite."
+
 #: crates/oni-mobile-ffi/src/roll.rs
 msgid "The reader is not ready."
 msgstr "La lecture n’est pas prête."
@@ -6112,30 +6136,6 @@ msgstr "Cette photo n’existe pas."
 #: crates/oni-mobile-ffi/src/roll.rs
 msgid "The photo cannot be read."
 msgstr "La photo ne peut pas être lue."
-
-#: crates/oni-mobile-ffi/src/roll.rs
-msgid "An export is running."
-msgstr "Un export est en cours."
-
-#: crates/oni-mobile-ffi/src/roll.rs
-msgid "Prepare the Roll is already running."
-msgstr "Préparer le rouleau est déjà en cours."
-
-#: crates/oni-mobile-ffi/src/roll.rs
-msgid "No roll is open."
-msgstr "Aucun rouleau n’est ouvert."
-
-#: crates/oni-mobile-ffi/src/roll.rs
-msgid "Prepare the Roll was stopped."
-msgstr "Préparer la pellicule a été arrêté."
-
-#: crates/oni-mobile-ffi/src/roll.rs
-msgid "Another roll was opened while this one was prepared."
-msgstr "Un autre rouleau a été ouvert pendant la préparation de celui-ci."
-
-#: crates/oni-mobile-ffi/src/roll.rs
-msgid "The roll could not be written."
-msgstr "La pellicule n’a pas pu être écrite."
 
 #: crates/oni-mobile-ffi/src/roll.rs
 msgid "Another photo was asked."
@@ -6156,6 +6156,18 @@ msgstr "La photo de la lumière seule n’est pas mesurée avec sa pellicule."
 #: crates/oni-mobile-ffi/src/roll.rs
 msgid "No photo of this roll is prepared yet: prepare the roll first."
 msgstr "Aucune photo de cette pellicule n’est encore préparée : préparez d’abord la pellicule."
+
+#: crates/oni-mobile-ffi/src/roll.rs
+msgid "This photo has no colour profile to choose."
+msgstr "Cette photo n’a pas de profil colorimétrique à choisir."
+
+#: crates/oni-mobile-ffi/src/roll.rs
+msgid "This roll was never measured."
+msgstr "Ce rouleau n’a jamais été mesuré."
+
+#: crates/oni-mobile-ffi/src/roll.rs
+msgid "Colour Profile"
+msgstr "Profil colorimétrique"
 
 #: crates/oni-mobile-ffi/src/screen.rs
 msgid "No window."

@@ -317,6 +317,13 @@ pub struct RollReference {
     /// measured again in them as it opens.
     #[serde(rename = "cameraChannels", skip_serializing_if = "std::ops::Not::not", default)]
     pub camera_channels: bool,
+    /// Laid on the generic colour negative with no frame read: each white a generic film's span above its black, so a
+    /// base picked carries it, on the camera's colour matrix (`StockReference::generic_colour`).
+    #[serde(skip_serializing_if = "std::ops::Not::not", default)]
+    pub generic: bool,
+    /// The colour negative's other profile, generic or measured, as last laid: a switch back finds its pick and window.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub kept: Option<Box<RollReference>>,
 }
 
 impl RollReference {
@@ -331,7 +338,7 @@ mod tests {
     fn a_films_raw_rests_on_its_own_channels_and_a_digital_photos_on_its_matrix() {
         use crate::{ConversionMode, PipelineSettings};
         assert!(PipelineSettings::rest(ConversionMode::Negative, true).camera_channels);
-        let old = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.1; 3], white: [0.9; 3], base: None, median: None, awaiting_base: false, camera_channels: false };
+        let old = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.1; 3], white: [0.9; 3], base: None, median: None, awaiting_base: false, camera_channels: false, generic: false, kept: None };
         let read: RollReference = serde_json::from_value(serde_json::to_value(&old).unwrap()).unwrap();
         assert!(!read.camera_channels && serde_json::to_value(&old).unwrap().get("cameraChannels").is_none());
         // A slide's and a monochrome roll's RAW rest on their own channels too, a digital photo's on its matrix; a TIFF has none.

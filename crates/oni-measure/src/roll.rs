@@ -146,23 +146,50 @@ pub fn combined(frames: &[Measured], mode: ConversionMode, base: Option<[f32; 3]
             )
         })
     });
-    let reference = RollReference { id: Id::new(), stops, black, white, base: None, median, awaiting_base: false, camera_channels: false };
+    let reference = RollReference { id: Id::new(), stops, black, white, base: None, median, awaiting_base: false, camera_channels: false, generic: false, kept: None };
     Some(base.map_or_else(|| reference.clone(), |picked| rebased(&reference, picked, mode)))
 }
 
 /// The roll's reference on the bare film picked: each channel's black on it, moved to the roll's gains, the scene's own
-/// zero and neutral by construction; its white held a span above. The same roll, its id kept.
+/// zero and neutral by construction; its white held a span above, a generic roll's carried with its black, as no light
+/// of its frames placed it. The same roll, its id kept.
 pub fn rebased(reference: &RollReference, picked: [f32; 3], mode: ConversionMode) -> RollReference {
     let base = [0, 1, 2].map(|c| picked[c] + auto_levels::shift(reference.stops[c], mode));
     let black = base.map(|b| b.max(0.0).min(1.0 - auto_levels::MINIMUM_SPAN));
-    let white = [0, 1, 2].map(|c| reference.white[c].max(black[c] + auto_levels::MINIMUM_SPAN).min(1.0));
+    let held = |c: usize| if reference.generic { black[c] + reference.white[c] - reference.black[c] } else { reference.white[c] };
+    let white = [0, 1, 2].map(|c| held(c).max(black[c] + auto_levels::MINIMUM_SPAN).min(1.0));
     RollReference { black, white, base: Some(base), awaiting_base: false, ..reference.clone() }
 }
 
 /// The settings a frame of the roll is measured from: the look at rest, framing, flat-field and dust
+
+/// A colour negative roll laid with no frame read: the generic film's reference, its base waiting on the pick, read on
+/// the camera's matrix; none while the catalogue lacks the generic films.
+pub fn generic() -> Option<RollReference> {
+    let g = oni_settings::virtual_film::StockReference::generic_colour()?;
+    let (stops, black, white) = (g.stops, g.black, g.white);
+    Some(RollReference { id: Id::new(), stops, black, white, base: None, median: None, awaiting_base: true, camera_channels: false, generic: true, kept: None })
+}
+
+/// The colour negative roll on its generic or measured profile, each with the pick it last had and the other kept beside
+/// it; none where the measured profile is asked of a roll never measured.
+pub fn profiled(reference: &RollReference, generic: bool) -> Option<RollReference> {
+    if reference.generic == generic {
+        return Some(reference.clone());
+    }
+    let left = RollReference { kept: None, ..reference.clone() };
+    let other = match reference.kept.as_deref() {
+        Some(kept) if kept.generic == generic => kept.clone(),
+        _ if generic => self::generic()?,
+        _ => return None,
+    };
+    Some(RollReference { kept: Some(Box::new(left)), ..other })
+}
 /// carried over, on the roll's film, window and mask.
 pub fn start(before: &PipelineSettings, film: ConversionMode, window: Rect, mask: Option<&FlatField>, capture_stops: f32) -> PipelineSettings {
     let mut s = parameters::imported(before).carried(film);
+    // A roll is measured on the RAW's own channels, whatever matrix a generic roll laid.
+    s.camera_channels = PipelineSettings::rest(film, before.decoded_from_mosaic).camera_channels;
     s.measured_gains = None;
     s.corrections = before.corrections.clone();
     s.capture_stops = capture_stops;

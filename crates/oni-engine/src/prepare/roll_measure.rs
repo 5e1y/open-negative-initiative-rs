@@ -64,6 +64,27 @@ pub fn measure_until(
     }
 }
 
+/// A colour negative roll laid on the generic reference with no frame read: every writable frame on the camera's
+/// matrix, its black waiting on the base's pick and its white a generic film's span above; none while no generic is.
+pub fn generic(asked: Asked) -> Ended {
+    let Asked { frames: paths, film, window, mask, stock, open, .. } = asked;
+    let unwritten = Ended { written: None, blank: Vec::new(), stopped: false };
+    let Some(reference) = oni_measure::roll::generic() else { return unwritten };
+    let stops = stops_of(&paths);
+    let written = paths
+        .iter()
+        .filter_map(|path| {
+            let (before, writable) = match &open {
+                Some((p, live)) if p == path => (live.clone(), true),
+                _ => sidecar::read(Path::new(path), mosaic(path)).map(|l| (l.settings, l.writable)).ok()?,
+            };
+            let start = measuring_start(&before, film, window, mask.as_ref(), stops(path), stock.as_deref());
+            writable.then(|| (path.clone(), before, oni_core::balance::written(&reference, &start)))
+        })
+        .collect();
+    Ended { written: Some(written), blank: Vec::new(), stopped: false }
+}
+
 /// Each frame's exposure in stops off the roll's common one, where both are read.
 fn stops_of(paths: &[String]) -> impl Fn(&str) -> f32 {
     let common = CaptureExposure::common(&paths.iter().map(|p| CaptureExposure::read(Path::new(p))).collect::<Vec<_>>());
