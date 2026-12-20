@@ -278,6 +278,41 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
+    /// The camera's matrix turned off lays the profile's frames on the RAW's own channels and asks the base again, the
+    /// pick keeping the decode; turned on, the matrix is back, and a measured profile has none to choose.
+    #[test]
+    fn the_camera_matrix_turned_asks_the_base_again_on_the_decode_it_lays() {
+        let Some((root, core)) = roll("loose-matrix", 0, None) else { return crate::skipped("SKIPPED the camera matrix: no device") };
+        let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
+        let (scans, apart) = (root.join("dcim"), root.join("support").join("Photos"));
+        std::fs::create_dir_all(&scans).unwrap();
+        let negative = scans.join("M.png");
+        image::RgbImage::from_fn(300, 200, |x, y| match x < 60 {
+            true => image::Rgb([214, 140, 96]),
+            false => image::Rgb([(200 - (x + y) / 3) as u8, (60 + x / 3) as u8, (40 + y / 2) as u8]),
+        })
+        .save(&negative)
+        .unwrap();
+        core.open_photos(path(&apart), vec![path(&negative)]).expect("a loose negative");
+        core.ask_photo(0);
+        core.open_photo(0).expect("opened");
+        let picked = core.pick_base(0.1, 0.5).expect("a pick");
+        assert!(!picked.awaiting_base && !core.lock().settings().camera_channels);
+        let off = core.set_camera_matrix(false).expect("the matrix off");
+        assert!(off.awaiting_base, "the base is asked again");
+        assert!(core.lock().settings().camera_channels, "the frame reads the RAW's own channels");
+        let again = core.pick_base(0.1, 0.5).expect("the pick again");
+        assert!(!again.awaiting_base && core.lock().settings().camera_channels, "the pick keeps the decode");
+        let reference = core.lock().settings().roll_reference.clone().expect("the reference");
+        assert!(reference.camera_channels && reference.generic);
+        // The profile switched keeps each decode with its own pick: the plain one derived from it reads there too.
+        let plain = core.set_colour_profile(crate::roll::ColourProfile::Plain).expect("plain");
+        assert!(plain.plain && core.lock().settings().camera_channels);
+        let on = core.set_camera_matrix(true).expect("the matrix on");
+        assert!(on.awaiting_base && !core.lock().settings().camera_channels, "twin: the matrix again");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     /// A loose photo laid on the plain profile has the picked black and one span on each channel, no gain; its stretch
     /// narrows a channel from that black, a pick again keeps it, and the profile it left is found again.
     #[test]

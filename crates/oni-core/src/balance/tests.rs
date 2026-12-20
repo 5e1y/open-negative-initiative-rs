@@ -147,3 +147,16 @@ fn a_generic_roll_reads_through_the_matrix_and_a_switch_keeps_the_hand_s_gains()
     let home = profiled(&reference(), &switched);
     assert!(home.camera_channels && home.gains.stops == raw.gains.stops);
 }
+
+/// A generic roll laid on the camera's own channels reads every frame of it there, whichever profile lays it; the same
+/// roll left on the matrix reads through it.
+#[test]
+fn a_generic_roll_reads_the_decode_its_reference_names() {
+    let raw = PipelineSettings::rest(ConversionMode::Negative, true);
+    let on_matrix = RollReference { generic: true, ..reference() };
+    let in_channels = RollReference { camera_channels: true, ..on_matrix.clone() };
+    for lay in [written, profiled] {
+        assert!(lay(&in_channels, &raw).camera_channels);
+        assert!(!lay(&on_matrix, &raw).camera_channels, "twin: the matrix's");
+    }
+}

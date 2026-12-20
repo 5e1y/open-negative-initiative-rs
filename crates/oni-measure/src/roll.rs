@@ -162,7 +162,7 @@ pub fn rebased(reference: &RollReference, picked: [f32; 3], mode: ConversionMode
 /// The settings a frame of the roll is measured from: the look at rest, framing, flat-field and dust
 
 /// A negative roll on `stock`, colour or black and white as `mode` says, laid with no frame read: its sheet's reference or the generic film's
-/// (`StockReference::laid_roll`), its base waiting on the pick, read on the camera's matrix; none while neither ships.
+/// (`StockReference::laid_roll`), its base waiting on the pick, read on the camera's matrix until the roll says otherwise; none while neither ships.
 pub fn generic(stock: Option<&str>, mode: ConversionMode) -> Option<RollReference> {
     let (g, sheet) = oni_settings::virtual_film::StockReference::laid_roll(stock, mode == ConversionMode::Monochrome)?;
     let g = ungained(g, mode);
@@ -204,7 +204,7 @@ fn plain(reference: &RollReference) -> RollReference {
     let black = picked.map(|b| b.clamp(0.0, 1.0 - auto_levels::MINIMUM_SPAN));
     let span = (0..3).map(|c| reference.white[c] - reference.black[c]).sum::<f32>() / 3.0;
     let white = black.map(|b| (b + span).clamp(b + auto_levels::MINIMUM_SPAN, 1.0));
-    RollReference { id: Id::new(), stops: [0.0; 3], black, white, median: None, camera_channels: false, generic: true, sheet: false, plain: true, kept: None, ..reference.clone() }
+    RollReference { id: Id::new(), stops: [0.0; 3], black, white, median: None, camera_channels: reference.generic && reference.camera_channels, generic: true, sheet: false, plain: true, kept: None, ..reference.clone() }
 }
 /// carried over, on the roll's film, window and mask.
 pub fn start(before: &PipelineSettings, film: ConversionMode, window: Rect, mask: Option<&FlatField>, capture_stops: f32) -> PipelineSettings {

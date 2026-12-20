@@ -231,7 +231,7 @@ the code; a costly trap keeps its constraint and its number in two lines.
   frame on the mean of the generic C-41 films' references (`StockReference::generic_colour`) through the camera's matrix, no frame
   read, its base picked as any roll's, each white carried a generic span above its black; a stock whose film says `rolls_on_sheet`
   (Portra 800, Gold 200: owner's call, 2026-12-20) lays its own sheet's reference instead (`StockReference::laid_roll`), read off the sheet's printed Status M curves over its D-min with no virtual film between (`roll_reference`, `film::derive_sheet`); a roll measured later keeps it as its other
-  profile (`RollReference::kept`) and `set_colour_profile` switches them, each with its own pick. A third profile, the plain one
+  profile (`RollReference::kept`) and `set_colour_profile` switches them, each with its own pick and its own decode, the camera's matrix on or off (`set_camera_matrix`, owner's call, 2026-12-20: its base picked again). A third profile, the plain one
   (`RollReference::plain`, owner's call, 2026-12-20, a roll or a single photo), lays no film's curve: the picked black alone, one span on
   every channel, the hand's stretch (`Knob::Stretch`, the white moved from the anchored black) its only slope. No reference carries a gain
   (owner's call, 2026-12-20): a gain is a translation the black follows, so `ungained` folds it into the black and Prepare moves no channel onto another's.

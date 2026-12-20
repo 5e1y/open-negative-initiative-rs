@@ -313,8 +313,8 @@ pub struct RollReference {
     /// Prepared without its bare film: the editor asks for the base before any other colour setting.
     #[serde(rename = "awaitingBase", skip_serializing_if = "std::ops::Not::not", default)]
     pub awaiting_base: bool,
-    /// Measured on a RAW's own channels, no camera matrix: a colour negative's roll measured through the matrix is
-    /// measured again in them as it opens.
+    /// Read on a RAW's own channels, no camera matrix: a measured roll is measured again in them as it opens; a generic
+    /// roll's frames read as it says.
     #[serde(rename = "cameraChannels", skip_serializing_if = "std::ops::Not::not", default)]
     pub camera_channels: bool,
     /// Laid with no frame read: each white a film's span above its black, so a base picked carries it, on the camera's

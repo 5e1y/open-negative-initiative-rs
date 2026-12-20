@@ -1693,7 +1693,7 @@ msgstr "Más ajustes de color"
 msgid "Filtration"
 msgstr "Filtrado"
 
-#: crates/oni-params/src/lib.rs crates/oni-params/src/registry/roll.rs
+#: crates/oni-mobile-ffi/src/roll.rs crates/oni-params/src/lib.rs crates/oni-params/src/registry/roll.rs
 msgid "Camera Matrix"
 msgstr "Matriz de la cámara"
 
@@ -6180,6 +6180,10 @@ msgstr "Esta foto no tiene un perfil de color que elegir."
 #: crates/oni-mobile-ffi/src/roll.rs
 msgid "This roll was never measured."
 msgstr "Este rollo nunca se ha medido."
+
+#: crates/oni-mobile-ffi/src/roll.rs
+msgid "This photo has no camera matrix to choose."
+msgstr "Esta foto no tiene una matriz de la cámara que elegir."
 
 #: crates/oni-mobile-ffi/src/roll.rs
 msgid "Colour Profile"

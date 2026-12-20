@@ -157,6 +157,10 @@ pub struct Photo {
     /// The film type its Film setting lists the stocks of: a digital photo's, or that of its reference laid with no frame read.
     #[uniffi(default = None)]
     pub laid_film: Option<Film>,
+    /// Whether its frames read through the camera's colour matrix, offered where its profile is laid with no frame read
+    /// on a RAW; none elsewhere.
+    #[uniffi(default = None)]
+    pub matrix: Option<bool>,
 }
 
 /// The engine's own reader, an automation's eyes.
@@ -328,6 +332,7 @@ impl State {
                 ConversionMode::Digital => Some(Film::Digital),
                 _ => laid(s).map(|_| if s.mode == ConversionMode::Monochrome { Film::Monochrome } else { Film::Colour }),
             },
+            matrix: profiled(s).filter(|r| r.generic && s.decoded_from_mosaic).map(|_| !s.camera_channels),
         })
     }
 
@@ -715,6 +720,21 @@ impl Core {
         let to = oni_measure::roll::profiled(&r, profile.into(), stock.as_deref()).ok_or_else(|| failed(tr("This roll was never measured.")))?;
         if to != r {
             self.laid_on_roll(&mut st, |st| st.lay_profile(r.id, &to, None, oni_i18n::marked("Colour Profile")))?;
+        }
+        let photo = st.photo();
+        drop(st);
+        self.draw();
+        photo
+    }
+
+    /// The roll's profile read through the camera's colour matrix or on the RAW's own channels, every frame of it; its
+    /// base waits on a pick again, as the bare film reads otherwise on the other decode.
+    pub fn set_camera_matrix(&self, on: bool) -> Done<Photo> {
+        let mut st = self.lock();
+        let r = profiled(st.settings()).filter(|r| r.generic).ok_or_else(|| failed(tr("This photo has no camera matrix to choose.")))?.clone();
+        let to = RollReference { camera_channels: !on, awaiting_base: true, ..r.clone() };
+        if to != r {
+            self.laid_on_roll(&mut st, |st| st.lay_profile(r.id, &to, None, oni_i18n::marked("Camera Matrix")))?;
         }
         let photo = st.photo();
         drop(st);

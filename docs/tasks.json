@@ -23559,5 +23559,12 @@
     "title": "No gain aligns the channels: a roll's references carry none and Prepare moves none",
     "status": "done",
     "detail": "A gain is an exact translation of the densities that the window's black and white follow, so once a base is picked it moved no pixel (a render with the gains folded into the window matches bit for bit). A roll laid with no frame read now stands on a reference with no gain, its shift folded into its black and white (oni_measure::roll::ungained), and Prepare reads each frame at the gains it stands on instead of bringing red and blue onto green's median (auto_levels::recentred is gone); the black a pick lays is no longer held to the window's ends by the gains' shift. A roll already written keeps its gains and renders as it did. What goes with the step: a channel piled on the window's top is no longer pulled back into it before its tails are read."
+  },
+  {
+    "id": 6293,
+    "type": "feature",
+    "title": "Phone: a colour profile's camera matrix turned on or off, its base asked again",
+    "status": "done",
+    "detail": "A generic reference (generic, sheet or plain) now names the decode its frames read on: `RollReference::camera_channels`, the matrix's at rest, read by `balance::written` and `balance::profiled` instead of forced on. `Core::set_camera_matrix` lays the roll's profile on the other decode and waits on a base pick again, the bare film reading otherwise there; `Photo::matrix` offers it on a RAW whose profile is laid with no frame read. Tests: the decode a reference names, with a twin on the matrix; the matrix turned on a loose photo."
   }
 ]
