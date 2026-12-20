@@ -23517,5 +23517,12 @@
     "title": "A roll's photo opened among the single photos keeps a sidecar of its own",
     "status": "done",
     "detail": "The originals kept apart are a map from each to its folder (sidecar::keep_apart, keep_beside): opening a roll returns its own photos to the sidecars beside them, opening the single photos sends theirs apart, and a photo left lands its pending writes before either moves (opened_as_roll). A roll's photo opened alone no longer reads or writes its roll's sidecar, so its type, base and tone answer, and back on its roll it reads the roll's."
+  },
+  {
+    "id": 6287,
+    "type": "feature",
+    "title": "The phone lays each channel's gain among the photo's effects",
+    "status": "done",
+    "detail": "The Filtration block (Cyan ↔ Red, Magenta ↔ Green, Yellow ↔ Blue, in stops, resting on the roll's reference gains) is no longer the roll's on the phone (panel::roll_wide, oni_params::FILTRATION): its three sliders stand in the row as any photo's effect, so the alignment a roll's reference lays can be read and moved on one photo."
   }
 ]

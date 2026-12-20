@@ -9,11 +9,11 @@ use oni_settings::SourceEncoding;
 
 const FLAT: (Tab, &str) = (Tab::Roll, "Flat-Field");
 const LENS: (Tab, &str) = (Tab::Roll, "Lens Corrections");
-const FILTRATION: (Tab, &str) = (Tab::Roll, oni_i18n::marked("Filtration"));
 const HIGHLIGHTS: (Tab, &str) = (Tab::Roll, "Highlight Detail");
 const MATRIX: (Tab, &str) = (Tab::Roll, oni_i18n::marked("Camera Matrix"));
 const PROFILE: (Tab, &str) = (Tab::Roll, oni_i18n::marked("Scan Profile"));
 pub const LEVELS: &str = oni_i18n::marked("Per-Channel Levels");
+pub const FILTRATION: &str = oni_i18n::marked("Filtration");
 
 pub(super) fn all() -> Vec<Param> {
     let flat = Formula::Textures { kernel: "flat_field", textures: "the light's falloff divided out through its mask, by its amount, warmed and tinted" };
@@ -27,7 +27,7 @@ pub(super) fn all() -> Vec<Param> {
     // A channel's gain is its light in stops; a slide's two axes balance channels, their mean held, and read bare.
     let gain = |id, label, knob, fill| {
         let readout = if Quantity::of(knob) == Quantity::Light { Readout::Stops } else { Readout::SignedDecimal };
-        slider(id, label, FILTRATION, Stage::Window, gains, Slider { fill, ..Slider::on(knob, Gains::RANGE, readout) }).rest(Rest::Gains)
+        slider(id, label, (Tab::Roll, FILTRATION), Stage::Window, gains, Slider { fill, ..Slider::on(knob, Gains::RANGE, readout) }).rest(Rest::Gains)
     };
     let fringe = |id, label, knob, c| {
         slider(id, label, LENS, Stage::Frame, map, Slider { fill: bipolar(c), ..Slider::on(knob, LensCorrection::RANGE, Readout::SignedWhole) }).shown(digital)

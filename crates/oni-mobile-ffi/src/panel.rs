@@ -212,9 +212,10 @@ pub struct Block {
     pub frame: bool,
 }
 
-/// Whether `p` belongs to the roll rather than its photo: the Roll tab's settings and the film's stock.
+/// Whether `p` belongs to the roll rather than its photo: the Roll tab's settings and the film's stock. Each channel's
+/// gain is the photo's own, among its effects, so a cast the roll's alignment leaves can be read and moved on one photo.
 fn roll_wide(p: &Param) -> bool {
-    p.tab == Tab::Roll || p.id == "film.stock"
+    (p.tab == Tab::Roll && p.block != oni_params::FILTRATION) || p.id == "film.stock"
 }
 
 /// An engine text in `language`, in the phone's own words where its catalogue keys them under `phone`, else the
@@ -572,6 +573,14 @@ mod tests {
         assert!(order(taken[0].clone()) < order(taken[1].clone()), "the panel's order");
         // Twin: the same settings on both sides moved nothing a control shows.
         assert_eq!(changes(Some(&s), Some(&s), None), vec![Change { id: None, label: tr("Edits").to_string() }]);
+    }
+
+    #[test]
+    fn each_channels_gain_is_the_photos_own_effect_and_the_flat_field_the_rolls() {
+        let of = |id| roll_wide(oni_params::get(id).expect("a parameter"));
+        assert!(["filtration.red", "filtration.green", "filtration.blue"].into_iter().all(|id| !of(id)));
+        // Twin: the rest of the Roll tab and the stock stay the roll's.
+        assert!(of("flat.amount") && of("highlights.ceiling") && of("film.stock"));
     }
 
     #[test]
