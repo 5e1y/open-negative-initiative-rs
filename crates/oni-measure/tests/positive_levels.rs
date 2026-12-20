@@ -42,7 +42,7 @@ fn a_slide_joins_its_roll_on_its_window_unmeasured_its_earlier_roll_and_look_at_
         awaiting_base: false,
         camera_channels: false,
         generic: false,
-        kept: None,
+        sheet: false,
         kept: None,
     });
     let mask = FlatField { amount: 0.5, ..FlatField::default() };

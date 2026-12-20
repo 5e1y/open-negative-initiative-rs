@@ -77,6 +77,17 @@ impl StockReference {
         let mean = |pick: fn(&StockReference) -> [f32; 3]| [0, 1, 2].map(|c| found.iter().map(|r| pick(r)[c]).sum::<f32>() / n);
         (!found.is_empty()).then(|| StockReference { stops: mean(|r| r.stops), black: mean(|r| r.black), white: mean(|r| r.white) })
     }
+
+    /// The reference a colour roll on `stock` stands on with no frame read, and whether it is that stock's own sheet's:
+    /// its film's where its file says so, else the generic colour negative's.
+    pub fn laid_roll(stock: Option<&str>) -> Option<(StockReference, bool)> {
+        let catalogue = crate::stocks::current();
+        let film = stock.and_then(|k| catalogue.film(k)).and_then(|k| k.film).and_then(|v| catalogue.virtual_film(v));
+        match film.filter(|v| v.rolls_on_sheet) {
+            Some(v) => Some((v.reference, true)),
+            None => Self::generic_colour().map(|g| (g, false)),
+        }
+    }
 }
 
 /// The rests of a digital photo's film effects on a stock: its halation, its emulsion's blur and its grain.

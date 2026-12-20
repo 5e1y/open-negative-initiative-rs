@@ -43,7 +43,7 @@ const INPUTS: [Change; 23] = [
     ("chroma_decompression", |s| s.chroma_decompression = 0.3),
     ("chroma_decompression_by_hand", |s| s.chroma_decompression_by_hand = !s.chroma_decompression_by_hand),
     ("roll_reference", |s| s.roll_reference = Some(RollReference { id: Id::new(), stops: [0.2, 0.0, -0.2], black: [0.0; 3], white: [1.0; 3],
-        base: None, median: None, awaiting_base: false, camera_channels: false, generic: false, kept: None })),
+        base: None, median: None, awaiting_base: false, camera_channels: false, generic: false, sheet: false, kept: None })),
     ("density", |s| s.density = 0.4),
     ("geometry", |s| s.geometry.mirrored = !s.geometry.mirrored),
 ];
@@ -98,7 +98,7 @@ const LOOKS: [Change; 33] = [
 ];
 
 fn reference() -> RollReference {
-    RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false, camera_channels: false, generic: false, kept: None }
+    RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false, camera_channels: false, generic: false, sheet: false, kept: None }
 }
 
 fn on_roll() -> PipelineSettings {

@@ -73,6 +73,10 @@ pub struct FilmBlock {
     /// Derived from the profile when left out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reference: Option<StockReference>,
+    /// A colour roll prepared on this stock with no frame read stands on this reference, its sheet's spans, rather than
+    /// on the generic colour negative's.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub rolls_on_sheet: bool,
     /// A layer offset a file of the person's own may still hold from before ONI 2.0, read and left aside: a neutral
     /// exposes every layer at the same log exposure (owner's call).
     #[serde(default, skip_serializing)]

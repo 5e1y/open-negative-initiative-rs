@@ -229,7 +229,8 @@ the code; a costly trap keeps its constraint and its number in two lines.
   selected, its column on the film step.
 - **A colour roll can stand on the generic film** (owner's call, 2026-12-19, the phone's single images): `prepare_generic` lays every
   frame on the mean of the generic C-41 films' references (`StockReference::generic_colour`) through the camera's matrix, no frame
-  read, its base picked as any roll's, each white carried a generic span above its black; a roll measured later keeps it as its other
+  read, its base picked as any roll's, each white carried a generic span above its black; a stock whose film says `rolls_on_sheet`
+  (Portra 800, Gold 200: owner's call, 2026-12-20) lays its own sheet's reference instead (`StockReference::laid_roll`); a roll measured later keeps it as its other
   profile (`RollReference::kept`) and `set_colour_profile` switches the two, each with its own pick. The studio's Prepare still measures.
 - **A roll's film base is picked in the editor or skipped** (owner's call, 2026-11-29): a negative roll prepared waits on its bare film,
   PICK FILM BASE armed by its keycap, the line above the loupe saying what to do; Skip beside it lets the roll go on with the blacks its

@@ -64,12 +64,12 @@ pub fn measure_until(
     }
 }
 
-/// A colour negative roll laid on the generic reference with no frame read: every writable frame on the camera's
-/// matrix, its black waiting on the base's pick and its white a generic film's span above; none while no generic is.
+/// A colour negative roll laid with no frame read, on its stock's sheet or the generic film: every writable frame on the
+/// camera's matrix, its black waiting on the base's pick and its white that film's span above; none while neither is.
 pub fn generic(asked: Asked) -> Ended {
     let Asked { frames: paths, film, window, mask, stock, open, .. } = asked;
     let unwritten = Ended { written: None, blank: Vec::new(), stopped: false };
-    let Some(reference) = oni_measure::roll::generic() else { return unwritten };
+    let Some(reference) = oni_measure::roll::generic(stock.as_deref()) else { return unwritten };
     let stops = stops_of(&paths);
     let written = paths
         .iter()

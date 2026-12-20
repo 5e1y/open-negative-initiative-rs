@@ -23482,5 +23482,12 @@
     "title": "A colour roll laid on the generic negative, its profile switched with the measured one",
     "status": "done",
     "detail": "The phone's Prepare can write a colour negative roll with no frame read (prepare_generic): every frame on the mean of the generic C-41 films' references (StockReference::generic_colour), read through the camera's colour matrix, its base asked; a base picked carries each white a generic span above its black. A roll measured afterwards keeps the generic profile and its pick beside it (RollReference::kept), and set_colour_profile lays either on the whole roll, each with its own pick, the hand's gains kept as moves off the roll's; the measured profile is refused while the roll was never measured. A pick reads the photo's own decode, and a roll is measured on the RAW's channels whatever matrix a generic roll laid."
+  },
+  {
+    "id": 6282,
+    "type": "feature",
+    "title": "A colour roll laid with no frame read stands on its stock's sheet where its file says so",
+    "status": "done",
+    "detail": "A film block's rolls_on_sheet sends a colour roll prepared on its stock with no frame read to that film's own reference, derived from its data sheet, in place of the generic colour negative's mean (StockReference::laid_roll); every other stock keeps the generic one. Kodak Portra 800 (E-4040) and Gold 200 (E-7022) take it. The roll's reference says it stands on its sheet (RollReference::sheet), which the phone's Photo shows. Two test targets that no longer compiled since 6281 (a field written twice) build again."
   }
 ]

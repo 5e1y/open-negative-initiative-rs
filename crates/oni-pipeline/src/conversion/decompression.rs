@@ -50,7 +50,7 @@ mod tests {
     fn on_roll() -> PipelineSettings {
         let mut s = PipelineSettings::rest(ConversionMode::Negative, true);
         s.roll_reference = Some(RollReference { id: oni_settings::Id::new(), stops: [0.0; 3], black: [0.1; 3], white: [0.9; 3],
-            base: None, median: None, awaiting_base: false, camera_channels: false, generic: false, kept: None });
+            base: None, median: None, awaiting_base: false, camera_channels: false, generic: false, sheet: false, kept: None });
         s.print.black_point = 0.05;
         s.print.white_point = 0.1;
         s

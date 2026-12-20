@@ -146,7 +146,7 @@ pub fn combined(frames: &[Measured], mode: ConversionMode, base: Option<[f32; 3]
             )
         })
     });
-    let reference = RollReference { id: Id::new(), stops, black, white, base: None, median, awaiting_base: false, camera_channels: false, generic: false, kept: None };
+    let reference = RollReference { id: Id::new(), stops, black, white, base: None, median, awaiting_base: false, camera_channels: false, generic: false, sheet: false, kept: None };
     Some(base.map_or_else(|| reference.clone(), |picked| rebased(&reference, picked, mode)))
 }
 
@@ -163,24 +163,24 @@ pub fn rebased(reference: &RollReference, picked: [f32; 3], mode: ConversionMode
 
 /// The settings a frame of the roll is measured from: the look at rest, framing, flat-field and dust
 
-/// A colour negative roll laid with no frame read: the generic film's reference, its base waiting on the pick, read on
-/// the camera's matrix; none while the catalogue lacks the generic films.
-pub fn generic() -> Option<RollReference> {
-    let g = oni_settings::virtual_film::StockReference::generic_colour()?;
+/// A colour negative roll on `stock` laid with no frame read: its sheet's reference or the generic film's
+/// (`StockReference::laid_roll`), its base waiting on the pick, read on the camera's matrix; none while neither ships.
+pub fn generic(stock: Option<&str>) -> Option<RollReference> {
+    let (g, sheet) = oni_settings::virtual_film::StockReference::laid_roll(stock)?;
     let (stops, black, white) = (g.stops, g.black, g.white);
-    Some(RollReference { id: Id::new(), stops, black, white, base: None, median: None, awaiting_base: true, camera_channels: false, generic: true, kept: None })
+    Some(RollReference { id: Id::new(), stops, black, white, base: None, median: None, awaiting_base: true, camera_channels: false, generic: true, sheet, kept: None })
 }
 
-/// The colour negative roll on its generic or measured profile, each with the pick it last had and the other kept beside
-/// it; none where the measured profile is asked of a roll never measured.
-pub fn profiled(reference: &RollReference, generic: bool) -> Option<RollReference> {
+/// The colour negative roll on `stock` on its generic or measured profile, each with the pick it last had and the other
+/// kept beside it; none where the measured profile is asked of a roll never measured.
+pub fn profiled(reference: &RollReference, generic: bool, stock: Option<&str>) -> Option<RollReference> {
     if reference.generic == generic {
         return Some(reference.clone());
     }
     let left = RollReference { kept: None, ..reference.clone() };
     let other = match reference.kept.as_deref() {
         Some(kept) if kept.generic == generic => kept.clone(),
-        _ if generic => self::generic()?,
+        _ if generic => self::generic(stock)?,
         _ => return None,
     };
     Some(RollReference { kept: Some(Box::new(left)), ..other })

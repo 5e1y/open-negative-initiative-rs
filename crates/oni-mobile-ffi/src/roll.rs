@@ -117,6 +117,9 @@ pub struct Photo {
     pub generic: bool,
     #[uniffi(default = false)]
     pub measured: bool,
+    /// Whether its profile laid with no frame read stands on its stock's own sheet rather than the generic film.
+    #[uniffi(default = false)]
+    pub sheet: bool,
 }
 
 /// The engine's own reader, an automation's eyes.
@@ -264,6 +267,7 @@ impl State {
             profiled: profiled(s).is_some(),
             generic: profiled(s).is_some_and(|r| r.generic),
             measured: profiled(s).is_some_and(|r| !r.generic || r.kept.is_some()),
+            sheet: profiled(s).and_then(|r| if r.generic { Some(r) } else { r.kept.as_deref() }).is_some_and(|g| g.sheet),
         })
     }
 
@@ -613,7 +617,8 @@ impl Core {
     pub fn set_colour_profile(&self, generic: bool) -> Done<Photo> {
         let mut st = self.lock();
         let r = profiled(st.settings()).ok_or_else(|| failed(tr("This photo has no colour profile to choose.")))?.clone();
-        let to = oni_measure::roll::profiled(&r, generic).ok_or_else(|| failed(tr("This roll was never measured.")))?;
+        let stock = st.folder.as_ref().and_then(|f| oni_library::folders::roll(&f.to_string_lossy())).and_then(|f| f.stock);
+        let to = oni_measure::roll::profiled(&r, generic, stock.as_deref()).ok_or_else(|| failed(tr("This roll was never measured.")))?;
         if to != r {
             self.laid_on_roll(&mut st, |st| st.lay_profile(r.id, &to))?;
         }
@@ -1199,8 +1204,8 @@ pub(crate) mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
-    /// A colour roll prepared with no window stands on the generic film, its base asked; measured, it keeps that profile
-    /// and its pick, and each profile switched to finds its own.
+    /// A colour roll prepared with no window stands on its stock's sheet or the generic film, its base asked; measured, it
+    /// keeps that profile and its pick, and each profile switched to finds its own.
     #[test]
     fn a_generic_roll_measured_keeps_its_profile_and_each_finds_its_own_pick() {
         let Some((root, core)) = roll("profile", 0, None) else { return crate::skipped("SKIPPED the profiles: no device") };
@@ -1214,10 +1219,14 @@ pub(crate) mod tests {
             frame.save(folder.join(format!("N{i}.png"))).unwrap();
         }
         core.open_roll(folder.to_string_lossy().into_owned()).expect("the roll");
-        let stock = core.default_stock(Film::Colour).expect("a stock");
-        assert_eq!(core.prepare_generic(stock.clone()).expect("a generic roll"), 3);
+        assert_eq!(core.prepare_generic("kodak-portra400".into()).expect("a generic roll"), 3);
+        // Twin: a stock whose file keeps no sheet for rolls stands on the generic film.
+        assert!(!core.open_photo(1).expect("a prepared photo").sheet);
+        let stock = "kodak-gold200".to_string();
+        assert_eq!(core.prepare_generic(stock.clone()).expect("a roll on its sheet"), 3);
+        core.ask_photo(1);
         let photo = core.open_photo(1).expect("a prepared photo");
-        assert!(photo.awaiting_base && photo.profiled && photo.generic && !photo.measured);
+        assert!(photo.awaiting_base && photo.profiled && photo.generic && photo.sheet && !photo.measured);
         // Twin: a roll never measured has no measured profile to switch to.
         assert!(core.set_colour_profile(false).is_err());
         let picked = core.pick_base(0.1, 0.5).expect("a pick");
@@ -1227,8 +1236,9 @@ pub(crate) mod tests {
         };
         let measured = core.open_photo(1).expect("a measured photo");
         assert!(measured.awaiting_base && !measured.generic && measured.measured);
+        assert!(measured.sheet, "the sheet's profile kept");
         let back = core.set_colour_profile(true).expect("the generic profile");
-        assert!(back.generic && !back.awaiting_base, "the generic profile keeps its pick");
+        assert!(back.generic && back.sheet && !back.awaiting_base, "the generic profile keeps its pick");
         core.ask_photo(2);
         let other = core.open_photo(2).expect("another frame");
         assert!(other.generic && !other.awaiting_base, "the whole roll switched");

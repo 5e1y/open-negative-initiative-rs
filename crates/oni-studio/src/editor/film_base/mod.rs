@@ -210,8 +210,8 @@ mod tests {
             awaiting_base: awaiting,
             camera_channels: false,
             generic: false,
+            sheet: false,
             kept: None,
-        kept: None,
         }
     }
 
