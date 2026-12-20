@@ -23573,5 +23573,12 @@
     "title": "A photo's window width from the photo alone: its own tails, or its film's spans scaled onto its longest channel",
     "status": "done",
     "detail": "`oni_measure::span`: `whites` places each channel's white past its black by its own high tail (`Method::Extremes`) or by the film's spans, their proportions kept, scaled so the longest channel reaches its tail (`Method::Preset`); a channel short of its preset keeps the preset's place. `Measurer::tails` reads a photo's high tails. On the phone, the first pick of a photo standing alone lays its reference with the preset's way, and `Core::set_span_method` places the open photo's whites by either way on the film's own spans; a roll's frames share one reference, which its measure fits instead. Tests, each with its twin: the placing, its ends, and a loose photo picked, fitted on its tails and put back. `Photo::span` tells which way the open photo's whites stand."
+  },
+  {
+    "id": 6295,
+    "type": "feature",
+    "title": "Photos standing alone read together: the roll's spans for each",
+    "status": "done",
+    "detail": "oni_measure::span::roll_spans gives the spans most of a set of photos end at (their tails at the roll's 0.8 rank over their median black, by extremes or by the film's proportions fitted on the longest channel) and `over` lays them on a photo's own black, never past the axis. oni-mobile-ffi: Core::widths_ready lists the pile's photos that can take them (standing alone, negative, base answered); Core::improve_widths(with, method) reads those chosen with the open photo, lays the spans on the open photo's reference and on each other's own reference through its sidecar, no roll made and no photo hand-edited. Tests with twins in oni-measure/tests/span.rs and loose.rs."
   }
 ]

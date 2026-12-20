@@ -37,3 +37,31 @@ pub fn laid(s: &PipelineSettings, whites: [f32; 3]) -> PipelineSettings {
     }
     out
 }
+
+/// The share of a roll's photos, darkest tail first, whose tails give the roll's: a few photos' lights stay past it, as
+/// a roll's own whites stand (`roll::DEPTH`).
+const ROLL_TAIL: f32 = crate::roll::DEPTH[1];
+
+/// The value at share `p` of `values`, the nearest rank.
+fn rank(mut values: Vec<f32>, p: f32) -> f32 {
+    values.sort_by(|a, b| a.total_cmp(b));
+    values[((p * (values.len() - 1) as f32).round() as usize).min(values.len() - 1)]
+}
+
+/// The spans a roll's photos take, each channel's, from their `blacks` and the high `tails` each read: the roll's tail
+/// is where `ROLL_TAIL` of them end, its black the median, the way `method` places the whites between them; `None` for
+/// no photo. A photo then stands that far over its own black.
+pub fn roll_spans(method: Method, blacks: &[[f32; 3]], preset: [f32; 3], tails: &[[f32; 3]]) -> Option<[f32; 3]> {
+    if blacks.is_empty() || blacks.len() != tails.len() {
+        return None;
+    }
+    let black = [0, 1, 2].map(|c| rank(blacks.iter().map(|b| b[c]).collect(), 0.5));
+    let tail = [0, 1, 2].map(|c| rank(tails.iter().map(|t| t[c]).collect(), ROLL_TAIL));
+    let white = whites(method, black, preset, tail);
+    Some([0, 1, 2].map(|c| white[c] - black[c]))
+}
+
+/// A photo's whites on `spans` over its own `black`, none past the axis' end.
+pub fn over(black: [f32; 3], spans: [f32; 3]) -> [f32; 3] {
+    [0, 1, 2].map(|c| (black[c] + spans[c]).min(1.0))
+}

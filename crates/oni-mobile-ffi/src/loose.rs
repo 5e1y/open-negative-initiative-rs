@@ -362,6 +362,54 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
+    /// Photos standing alone read together: the open one and the one chosen take the same spans over their own blacks, each
+    /// on a reference of its own, the other's sidecar written; one whose base is not answered is not offered.
+    #[test]
+    fn photos_standing_alone_read_together_take_the_same_spans_each_on_its_own_reference() {
+        use crate::roll::SpanMethod;
+        let Some((root, core)) = roll("loose-together", 0, None) else { return crate::skipped("SKIPPED the widths together: no device") };
+        let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
+        let (scans, apart) = (root.join("dcim"), root.join("support").join("Photos"));
+        std::fs::create_dir_all(&scans).unwrap();
+        let make = |name: &str, bright: u32| {
+            let file = scans.join(name);
+            image::RgbImage::from_fn(300, 200, |x, y| match x < 60 {
+                true => image::Rgb([214, 140, 96]),
+                false => image::Rgb([(220 - (x + y) / 4 - bright).min(255) as u8, (60 + x / 3 + bright / 2) as u8, (40 + y / 2) as u8]),
+            })
+            .save(&file)
+            .unwrap();
+            path(&file)
+        };
+        let (a, b, c) = (make("A.png", 0), make("B.png", 14), make("C.png", 7));
+        let roll = core.open_photos(path(&apart), vec![a.clone(), b.clone(), c.clone()]).expect("loose negatives");
+        let index = |p: &str| roll.photos.iter().position(|x| p.ends_with(x.as_str())).expect("listed") as u32;
+        let (ia, ib, ic) = (index(&a), index(&b), index(&c));
+        for i in [ia, ib] {
+            core.ask_photo(i);
+            core.open_photo(i).expect("opened");
+            core.pick_base(0.1, 0.5).unwrap_or_else(|e| panic!("pick on {i} of {:?}: {e:?}", (ia, ib, ic)));
+        }
+        core.ask_photo(ia);
+        core.open_photo(ia).expect("back on the first");
+        assert_eq!(core.widths_ready()[ic as usize], false, "a photo whose base is not answered is not offered");
+        assert!(core.widths_ready()[ib as usize]);
+        let spans = |p: &str| {
+            let w = crate::roll::kept(p).levels.windows();
+            [0, 1, 2].map(|c| w[c].white - w[c].black)
+        };
+        let before = spans(&b);
+        core.improve_widths(vec![ib], SpanMethod::Extremes).expect("read together");
+        let (sa, sb) = (spans(&a), spans(&b));
+        let live = core.lock().settings().levels.windows().map(|w| w.white - w.black);
+        assert!((0..3).all(|k| (live[k] - sb[k]).abs() < 1e-3 || (live[k] - sa[k]).abs() < 1e-3), "the open photo's windows stand where its sidecar's do");
+        assert!((0..3).all(|k| (sa[k] - sb[k]).abs() < 1e-3), "the same spans over each photo's own black: {sa:?} {sb:?}");
+        assert!((0..3).any(|k| (sb[k] - before[k]).abs() > 1e-3), "twin: the other photo's own width is what it was before");
+        let (ra, rb) = (crate::roll::kept(&a).roll_reference.unwrap(), crate::roll::kept(&b).roll_reference.unwrap());
+        assert_ne!(ra.id, rb.id, "each on a reference of its own: no roll is made");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     /// A loose photo laid on the plain profile has the picked black and one span on each channel, no gain; its stretch
     /// narrows a channel from that black, a pick again keeps it, and the profile it left is found again.
     #[test]

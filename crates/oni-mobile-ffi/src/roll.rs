@@ -803,6 +803,63 @@ impl Core {
         photo
     }
 
+    /// The photos of the pile whose base is answered, which `improve_widths` may take along: each on a reference of its own.
+    pub fn widths_ready(&self) -> Vec<bool> {
+        let st = self.lock();
+        let open = st.open;
+        st.photos
+            .iter()
+            .enumerate()
+            .map(|(i, p)| {
+                let s = if Some(i) == open { st.settings().clone() } else { kept(p) };
+                st.stands_alone() && laid(&s).is_some_and(|r| !r.awaiting_base && s.mode == ConversionMode::Negative)
+            })
+            .collect()
+    }
+
+    /// The open single photo's window width and those of the photos `with`, read together: each one's own tails read, the
+    /// roll's spans placed from them the way `method` places a photo's, each photo standing that far over its own black
+    /// on a reference of its own, none made a roll.
+    pub fn improve_widths(&self, with: Vec<u32>, method: SpanMethod) -> Done<Photo> {
+        let mut st = self.lock();
+        let open = st.open.ok_or_else(|| failed(tr("No photo is open.")))?;
+        if !st.stands_alone() {
+            return Err(failed(tr("This photo has no base to fit a width on.")));
+        }
+        let mut indices: Vec<usize> = with.into_iter().map(|i| i as usize).chain([open]).collect();
+        indices.sort_unstable();
+        indices.dedup();
+        let measurer = oni_engine::measuring::measurer().ok_or_else(|| failed(tr("The reader is not ready.")))?;
+        let mut ones: Vec<(usize, String, RollReference, [f32; 3])> = Vec::new();
+        for i in indices {
+            let Some(path) = st.photos.get(i).cloned() else { continue };
+            let s = if i == open { st.settings().clone() } else { kept(&path) };
+            let Some(r) = laid(&s).filter(|r| !r.awaiting_base && s.mode == ConversionMode::Negative).cloned() else { continue };
+            if let Some(tails) = measurer.tails(&path, &start(&s)) {
+                ones.push((i, path, r, tails));
+            }
+        }
+        let here = ones.iter().find(|o| o.0 == open).ok_or_else(|| failed(tr("Nothing could be read on this photo.")))?;
+        let s = st.settings().clone();
+        let preset = film_spans(&here.2, s.mode).unwrap_or_else(|| [0, 1, 2].map(|c| here.2.white[c] - here.2.black[c]));
+        let blacks: Vec<[f32; 3]> = ones.iter().map(|o| o.2.black).collect();
+        let tails: Vec<[f32; 3]> = ones.iter().map(|o| o.3).collect();
+        let spans = oni_measure::span::roll_spans(method.into(), &blacks, preset, &tails).ok_or_else(|| failed(tr("Nothing could be read on this photo.")))?;
+        for (i, path, r, _) in ones {
+            let to = RollReference { white: oni_measure::span::over(r.black, spans), ..r };
+            if i == open {
+                self.laid_on_roll(&mut st, |st| st.lay_roll(&to, oni_i18n::marked("Window Width")))?;
+            } else {
+                let file = Path::new(&path);
+                oni_settings::sidecar::update(file, oni_decode::decodes_via_mosaic(file), |loaded| oni_core::balance::rebased(&to, loaded)).map_err(|e| failed(e.to_string()))?;
+            }
+        }
+        let photo = st.photo();
+        drop(st);
+        self.draw();
+        photo
+    }
+
     /// The roll's profile read through the camera's colour matrix or on the RAW's own channels, every frame of it; its
     /// base waits on a pick again, as the bare film reads otherwise on the other decode.
     pub fn set_camera_matrix(&self, on: bool) -> Done<Photo> {
