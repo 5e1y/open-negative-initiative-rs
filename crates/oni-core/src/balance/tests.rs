@@ -2,7 +2,7 @@ use super::*;
 use oni_settings::Id;
 
 fn reference() -> RollReference {
-    RollReference { id: Id::new(), stops: [0.2, 0.0, -0.3], black: [0.1, 0.12, 0.15], white: [0.8, 0.82, 0.9], base: None, median: None, awaiting_base: false, camera_channels: false, generic: false, sheet: false, stock: None, kept: None }
+    RollReference { id: Id::new(), stops: [0.2, 0.0, -0.3], black: [0.1, 0.12, 0.15], white: [0.8, 0.82, 0.9], base: None, median: None, awaiting_base: false, camera_channels: false, generic: false, sheet: false, plain: false, stock: None, kept: None }
 }
 
 #[test]

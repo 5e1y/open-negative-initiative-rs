@@ -10,7 +10,7 @@ use oni_engine::render;
 use oni_i18n::tr;
 use oni_params::{Eyes, Opening};
 use oni_settings::cg::Point;
-use oni_settings::frame::{FlatField, RollReference};
+use oni_settings::frame::{FlatField, Profile, RollReference};
 use oni_settings::{ConversionMode, PipelineSettings};
 use std::path::{Path, PathBuf};
 
@@ -102,6 +102,24 @@ pub struct Extent {
     pub height: f64,
 }
 
+/// The curves a colour negative's reference lays under its black.
+#[derive(uniffi::Enum, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ColourProfile {
+    Generic,
+    Measured,
+    Plain,
+}
+
+impl From<ColourProfile> for Profile {
+    fn from(p: ColourProfile) -> Profile {
+        match p {
+            ColourProfile::Generic => Profile::Generic,
+            ColourProfile::Measured => Profile::Measured,
+            ColourProfile::Plain => Profile::Plain,
+        }
+    }
+}
+
 /// The open photo as the screen lays its keys.
 #[derive(uniffi::Record)]
 pub struct Photo {
@@ -119,9 +137,12 @@ pub struct Photo {
     /// Whether its roll is a colour negative's, read on a chosen profile: the generic film's or the one measured on it.
     #[uniffi(default = false)]
     pub profiled: bool,
-    /// Whether that profile is the generic film's, and whether the roll was measured, its profile laid or kept.
+    /// Whether that profile is the generic film's, whether it is the plain one (the picked black alone, no film's
+    /// curve), and whether the roll was measured, its profile laid or kept.
     #[uniffi(default = false)]
     pub generic: bool,
+    #[uniffi(default = false)]
+    pub plain: bool,
     #[uniffi(default = false)]
     pub measured: bool,
     /// Whether its profile laid with no frame read stands on its stock's own sheet rather than the generic film.
@@ -297,9 +318,10 @@ impl State {
             mirrored: s.geometry.mirrored,
             has_base: reference(s).is_some(),
             profiled: profiled(s).is_some(),
-            generic: profiled(s).is_some_and(|r| r.generic),
-            measured: profiled(s).is_some_and(|r| !r.generic || r.kept.is_some()),
-            sheet: profiled(s).and_then(|r| if r.generic { Some(r) } else { r.kept.as_deref() }).is_some_and(|g| g.sheet),
+            generic: profiled(s).is_some_and(|r| r.profile() == Profile::Generic),
+            plain: profiled(s).is_some_and(|r| r.profile() == Profile::Plain),
+            measured: profiled(s).is_some_and(|r| r.profiles().any(|p| p.profile() == Profile::Measured)),
+            sheet: profiled(s).is_some_and(|r| r.profiles().any(|p| p.profile() == Profile::Generic && p.sheet)),
             stock: stock_of(s),
             stock_name: stock_of(s).as_deref().and_then(stock_named),
             laid_film: match s.mode {
@@ -644,8 +666,12 @@ impl Core {
     pub fn pick_base(&self, x: f64, y: f64) -> Done<Photo> {
         let mut st = self.lock();
         let (read, r, s) = st.base_at(x, y)?;
-        // The base is picked at the gains the photo stands on, a hand's included, so a pick never undoes them.
-        let held = RollReference { stops: s.gains.stops, ..r };
+        // The base is picked at the gains and spans the photo stands on, a hand's included, so a pick never undoes them;
+        // a measured roll's whites are its frames' lights, which no pick moves.
+        let windows = s.levels.windows();
+        let spans = [0, 1, 2].map(|c| (windows[c].white - windows[c].black) / oni_settings::axis::graduation::span());
+        let white = if r.generic { [0, 1, 2].map(|c| r.black[c] + spans[c]) } else { r.white };
+        let held = RollReference { stops: s.gains.stops, white, ..r };
         let rebased = oni_measure::roll::rebased(&held, read.fractions, s.mode);
         self.laid_on_roll(&mut st, |st| st.lay_roll(&rebased, oni_i18n::marked("Pick the Film Base")))?;
         let photo = st.photo();
@@ -682,11 +708,11 @@ impl Core {
 
     /// The roll on its generic or measured colour profile, every frame of it one step, each profile with its own pick;
     /// refused where the measured profile is asked of a roll never measured, which Prepare's window measures.
-    pub fn set_colour_profile(&self, generic: bool) -> Done<Photo> {
+    pub fn set_colour_profile(&self, profile: ColourProfile) -> Done<Photo> {
         let mut st = self.lock();
         let r = profiled(st.settings()).ok_or_else(|| failed(tr("This photo has no colour profile to choose.")))?.clone();
         let stock = st.folder.as_ref().and_then(|f| oni_library::folders::roll(&f.to_string_lossy())).and_then(|f| f.stock);
-        let to = oni_measure::roll::profiled(&r, generic, stock.as_deref()).ok_or_else(|| failed(tr("This roll was never measured.")))?;
+        let to = oni_measure::roll::profiled(&r, profile.into(), stock.as_deref()).ok_or_else(|| failed(tr("This roll was never measured.")))?;
         if to != r {
             self.laid_on_roll(&mut st, |st| st.lay_profile(r.id, &to, None, oni_i18n::marked("Colour Profile")))?;
         }
@@ -1296,7 +1322,7 @@ pub(crate) mod tests {
         let photo = core.open_photo(1).expect("a prepared photo");
         assert!(photo.awaiting_base && photo.profiled && photo.generic && photo.sheet && !photo.measured);
         // Twin: a roll never measured has no measured profile to switch to.
-        assert!(core.set_colour_profile(false).is_err());
+        assert!(core.set_colour_profile(ColourProfile::Measured).is_err());
         let picked = core.pick_base(0.1, 0.5).expect("a pick");
         assert!(!picked.awaiting_base && picked.generic);
         let Ok(_) = core.prepare(Film::Colour, stock, Window { x: 0.25, y: 0.1, width: 0.7, height: 0.8 }) else {
@@ -1305,14 +1331,14 @@ pub(crate) mod tests {
         let measured = core.open_photo(1).expect("a measured photo");
         assert!(measured.awaiting_base && !measured.generic && measured.measured);
         assert!(measured.sheet, "the sheet's profile kept");
-        let back = core.set_colour_profile(true).expect("the generic profile");
+        let back = core.set_colour_profile(ColourProfile::Generic).expect("the generic profile");
         assert!(back.generic && back.sheet && !back.awaiting_base, "the generic profile keeps its pick");
         core.ask_photo(2);
         let other = core.open_photo(2).expect("another frame");
         assert!(other.generic && !other.awaiting_base, "the whole roll switched");
         core.ask_photo(1);
         core.open_photo(1).expect("the photo again");
-        let again = core.set_colour_profile(false).expect("the measured profile");
+        let again = core.set_colour_profile(ColourProfile::Measured).expect("the measured profile");
         assert!(!again.generic && again.awaiting_base, "the measured profile asks its own pick");
         let _ = std::fs::remove_dir_all(&root);
     }

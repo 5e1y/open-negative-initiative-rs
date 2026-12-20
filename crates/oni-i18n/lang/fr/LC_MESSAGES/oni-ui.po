@@ -1705,7 +1705,7 @@ msgstr "Tonalité"
 msgid "Straighten"
 msgstr "Redresser"
 
-#: crates/oni-params/src/mixer.rs crates/oni-params/src/registry/colour.rs
+#: crates/oni-params/src/mixer.rs crates/oni-params/src/registry/colour.rs crates/oni-params/src/registry/roll.rs
 msgid "Red"
 msgstr "Rouge"
 
@@ -1717,7 +1717,7 @@ msgstr "Orange"
 msgid "Yellow"
 msgstr "Jaune"
 
-#: crates/oni-params/src/mixer.rs crates/oni-params/src/readout.rs
+#: crates/oni-params/src/mixer.rs crates/oni-params/src/readout.rs crates/oni-params/src/registry/roll.rs
 msgid "Green"
 msgstr "Vert"
 
@@ -1725,7 +1725,7 @@ msgstr "Vert"
 msgid "Aqua"
 msgstr "Bleu-vert"
 
-#: crates/oni-params/src/mixer.rs crates/oni-params/src/registry/colour.rs
+#: crates/oni-params/src/mixer.rs crates/oni-params/src/registry/colour.rs crates/oni-params/src/registry/roll.rs
 msgid "Blue"
 msgstr "Bleu"
 
@@ -2012,6 +2012,10 @@ msgstr "Atténuation des halos"
 #: crates/oni-params/src/registry/roll.rs
 msgid "Per-Channel Levels"
 msgstr "Niveaux par canal"
+
+#: crates/oni-params/src/registry/roll.rs
+msgid "Stretch"
+msgstr "Étirement"
 
 #: crates/oni-params/src/registry/roll.rs
 msgid "Read as"

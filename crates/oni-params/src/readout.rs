@@ -70,6 +70,7 @@ impl Quantity {
             Knob::SharpenRadius | Knob::ChromaRadius | Knob::GrainSize | Knob::HalationSize | Knob::Bloom => Quantity::Length,
             Knob::DensityCeiling
             | Knob::Level(..)
+            | Knob::Stretch(_)
             | Knob::Shoulder
             | Knob::ColourCompression
             | Knob::BlackLift

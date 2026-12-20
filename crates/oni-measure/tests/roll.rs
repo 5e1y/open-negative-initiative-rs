@@ -107,7 +107,7 @@ fn the_roll_s_median_is_the_middle_frame_s_moved_and_one_frame_without_its_own_g
 
 #[test]
 fn a_frame_on_the_roll_s_window_carries_its_colour_whole_and_a_narrower_one_by_its_span() {
-    let reference = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.19, 0.23, 0.31], white: [0.53, 0.58, 0.67], base: None, median: None, awaiting_base: false, camera_channels: false, generic: false, sheet: false, stock: None, kept: None };
+    let reference = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.19, 0.23, 0.31], white: [0.53, 0.58, 0.67], base: None, median: None, awaiting_base: false, camera_channels: false, generic: false, sheet: false, plain: false, stock: None, kept: None };
     let base = PipelineSettings { density_ceiling: density_axis::MOSAIC_REST, ..PipelineSettings::default() };
     let on_roll = written(&reference, &base);
     assert_eq!(decompression_weights(&on_roll), (1.0, 0.0), "the windows' colour whole, the film's none");
@@ -190,20 +190,48 @@ fn a_generic_roll_s_white_follows_its_picked_black_and_a_measured_one_s_stays() 
 #[test]
 fn a_profile_switched_keeps_the_other_and_finds_it_again() {
     use oni_measure::roll::profiled;
+    use oni_settings::frame::Profile::{Generic, Measured};
     let generic = rebased(&oni_measure::roll::generic(None, NEGATIVE).unwrap(), [0.2, 0.25, 0.3], NEGATIVE);
-    assert_eq!(profiled(&generic, false, None), None, "never measured");
+    assert_eq!(profiled(&generic, Measured, None), None, "never measured");
     let measured = RollReference {
         id: Id::new(), stops: [0.2, 0.0, -0.3], black: [0.1, 0.12, 0.15], white: [0.8, 0.82, 0.9], base: None, median: None,
-        awaiting_base: true, camera_channels: false, generic: false, sheet: false, stock: None, kept: Some(Box::new(generic.clone())),
+        awaiting_base: true, camera_channels: false, generic: false, sheet: false, plain: false, stock: None, kept: Some(Box::new(generic.clone())),
     };
-    let back = profiled(&measured, true, None).expect("the generic kept");
+    let back = profiled(&measured, Generic, None).expect("the generic kept");
     assert_eq!(RollReference { kept: None, ..back.clone() }, generic, "its pick with it");
-    let again = profiled(&back, false, None).expect("the measured kept");
+    let again = profiled(&back, Measured, None).expect("the measured kept");
     assert_eq!(again, RollReference { kept: Some(Box::new(generic.clone())), ..measured.clone() });
-    assert_eq!(profiled(&measured, false, None).as_ref(), Some(&measured), "already on it");
+    assert_eq!(profiled(&measured, Measured, None).as_ref(), Some(&measured), "already on it");
     // Twin: a measured roll with nothing kept gets a fresh generic, its base asked again.
-    let fresh = profiled(&RollReference { kept: None, ..measured.clone() }, true, Some("kodak-gold200")).unwrap();
+    let fresh = profiled(&RollReference { kept: None, ..measured.clone() }, Generic, Some("kodak-gold200")).unwrap();
     assert!(fresh.generic && fresh.sheet && fresh.awaiting_base && fresh.base.is_none() && fresh.kept.is_some());
+}
+
+/// The plain profile lays the picked black and one span on every channel, no gain; a switch away and back finds each
+/// profile it left with its own pick, three kept at once.
+#[test]
+fn the_plain_profile_is_the_picked_black_alone_and_the_three_profiles_are_kept_together() {
+    use oni_measure::roll::profiled;
+    use oni_settings::frame::Profile::{Generic, Measured, Plain};
+    let generic = rebased(&oni_measure::roll::generic(Some("kodak-portra800"), NEGATIVE).unwrap(), [0.2, 0.25, 0.3], NEGATIVE);
+    assert!(generic.stops.iter().any(|s| *s != 0.0) && generic.white[0] - generic.black[0] != generic.white[2] - generic.black[2]);
+    let plain = profiled(&generic, Plain, None).unwrap();
+    let span = |r: &RollReference| [0, 1, 2].map(|c| r.white[c] - r.black[c]);
+    assert!(plain.plain && plain.generic && plain.stops == [0.0; 3] && plain.profile() == Plain);
+    assert_eq!(plain.black, [0.2, 0.25, 0.3], "the picked base itself");
+    assert!(span(&plain).iter().all(|s| (*s - span(&plain)[0]).abs() < 1e-6), "one span on every channel");
+    // Twin: the sheet's profile spans differ by channel, so an equal span is the plain's doing.
+    assert!(span(&generic)[0] != span(&generic)[2]);
+    let measured = RollReference { generic: false, sheet: false, kept: None, awaiting_base: false, ..generic.clone() };
+    let on_measured = RollReference { kept: Some(Box::new(generic.clone())), ..measured.clone() };
+    let plain_of_measured = profiled(&on_measured, Plain, None).unwrap();
+    assert_eq!(plain_of_measured.profiles().map(|r| r.profile()).collect::<Vec<_>>(), [Plain, Measured, Generic]);
+    let back = profiled(&plain_of_measured, Generic, None).unwrap();
+    assert_eq!(RollReference { kept: None, ..back.clone() }, generic, "the generic's pick with it");
+    assert_eq!(back.profiles().map(|r| r.profile()).collect::<Vec<_>>(), [Generic, Plain, Measured]);
+    assert_eq!(profiled(&back, Measured, None).unwrap().profiles().count(), 3, "none lost");
+    // Twin: a roll never measured has no measured profile, the plain no help.
+    assert_eq!(profiled(&plain, Measured, None), None);
 }
 
 /// A roll laid on a stock whose file sends it to its sheet carries that sheet's spans; any other stock, or none, the

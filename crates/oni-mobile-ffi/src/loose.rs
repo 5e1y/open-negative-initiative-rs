@@ -84,7 +84,8 @@ impl Core {
         let r = laid(&s).ok_or_else(|| failed(tr("This photo has no film to choose.")))?.clone();
         let (g, sheet) = StockReference::laid_roll(Some(&stock), s.mode == ConversionMode::Monochrome)
             .ok_or_else(|| failed(tr("This photo has no film to choose.")))?;
-        let on = RollReference { stops: g.stops, black: g.black, white: g.white, sheet, stock: Some(stock.clone()), ..r.clone() };
+        // The plain profile has no film's curve to swap: it only names the stock its frames are dyed as.
+        let on = if r.plain { RollReference { stock: Some(stock.clone()), ..r.clone() } } else { RollReference { stops: g.stops, black: g.black, white: g.white, sheet, stock: Some(stock.clone()), ..r.clone() } };
         // The bare film picked stays where it was read: its reading before the old stops' shift, laid on the new ones.
         let to = match r.base {
             Some(base) => {
@@ -273,6 +274,69 @@ mod tests {
         let near = |a: &[u8], b: &[u8]| a.iter().zip(b).map(|(x, y)| x.abs_diff(*y)).max().unwrap_or(0);
         let again = core.render(96, false).unwrap();
         assert!(near(&again.rgba, &shown.rgba) <= 2, "picked at its gains, the picture is the one it was: {}", near(&again.rgba, &shown.rgba));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A loose photo laid on the plain profile has the picked black and one span on each channel, no gain; its stretch
+    /// narrows a channel from that black, a pick again keeps it, and the profile it left is found again.
+    #[test]
+    fn the_plain_profile_stretches_each_channel_from_the_picked_black_on_a_loose_photo() {
+        use crate::roll::ColourProfile;
+        let Some((root, core)) = roll("loose-plain", 0, None) else { return crate::skipped("SKIPPED the plain profile: no device") };
+        let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
+        let (scans, apart) = (root.join("dcim"), root.join("support").join("Photos"));
+        std::fs::create_dir_all(&scans).unwrap();
+        let negative = scans.join("C.png");
+        image::RgbImage::from_fn(300, 200, |x, y| match x < 60 {
+            true => image::Rgb([214, 140, 96]),
+            false => image::Rgb([(200 - (x + y) / 3) as u8, (60 + x / 3) as u8, (40 + y / 2) as u8]),
+        })
+        .save(&negative)
+        .unwrap();
+        core.open_photos(path(&apart), vec![path(&negative)]).expect("a loose negative");
+        core.ask_photo(0);
+        core.open_photo(0).expect("opened");
+        let picked = core.pick_base(0.1, 0.5).expect("a pick");
+        assert!(picked.generic && !picked.plain);
+        let spans = |core: &crate::Core| core.lock().settings().levels.windows().map(|w| w.white - w.black);
+        let sheet_black = core.lock().settings().levels.windows().map(|w| w.black);
+        let sheet_spans = spans(&core);
+        let picked_on = core.lock().settings().roll_reference.clone();
+        let plain = core.set_colour_profile(ColourProfile::Plain).expect("the plain profile on a loose photo");
+        assert!(plain.plain && !plain.generic && plain.profiled && !plain.awaiting_base);
+        let s = core.lock().settings().clone();
+        assert_eq!(s.gains.stops, [0.0; 3], "no gain of any film");
+        let equal = spans(&core);
+        assert!(equal.iter().all(|w| (w - equal[0]).abs() < 1e-5), "one span on every channel: {equal:?}");
+        let blacks = s.levels.windows().map(|w| w.black);
+        let sheet = picked_on.expect("the sheet's reference");
+        let pick = [0, 1, 2].map(|c| {
+            let raw = sheet.base.expect("the pick")[c] - oni_measure::auto_levels::shift(sheet.stops[c], s.mode);
+            oni_settings::axis::graduation::value(raw, s.mode)
+        });
+        assert!(blacks.iter().zip(&pick).all(|(a, b)| (a - b).abs() < 1e-4), "the black is the pick's own: {blacks:?} for {pick:?}");
+        // Twin: the sheet's blacks are the pick moved by its gains, so the plain ones are not those.
+        assert!(blacks.iter().zip(&sheet_black).any(|(a, b)| (a - b).abs() > 0.05), "{blacks:?} for {sheet_black:?}");
+        // Twin: the sheet's spans were not equal, so the equal ones are the profile's own doing.
+        assert!(sheet_spans.iter().any(|w| (w - sheet_spans[0]).abs() > 1e-3), "{sheet_spans:?}");
+        // The stretch is shown on this photo, and narrows the channel it moves alone, its black anchored.
+        let panel = core.panel().expect("the panel");
+        assert!(panel.iter().flat_map(|b| &b.controls).any(|c| matches!(c, crate::panel::Control::Slider { id, .. } if id == "stretch.red")), "the stretch is shown");
+        let shown = core.render(96, false).expect("a render");
+        core.set_slider("stretch.red".into(), 0.9).expect("the stretch moved by hand");
+        let moved = spans(&core);
+        assert!(moved[0] < equal[0] - 1e-3 && moved[1] == equal[1] && moved[2] == equal[2], "{moved:?} from {equal:?}");
+        assert_eq!(core.lock().settings().levels.red.black, blacks[0], "the anchored black stays");
+        assert_ne!(core.render(96, false).unwrap().rgba, shown.rgba, "the stretch moves the picture");
+        // A pick again keeps the stretch: the spans stay where the hand put them and the black lands on the same film.
+        let blacked = core.lock().settings().levels.windows().map(|w| w.black);
+        core.pick_base(0.1, 0.5).expect("picked again");
+        assert!(spans(&core).iter().zip(&moved).all(|(a, b)| (a - b).abs() < 1e-5), "the pick keeps the spans in hand");
+        assert!(core.lock().settings().levels.windows().iter().zip(&blacked).all(|(w, b)| (w.black - b).abs() < 1e-4), "the same film, the same black");
+        // The profile it left is found again, its own spans back.
+        let back = core.set_colour_profile(ColourProfile::Generic).expect("the generic profile");
+        assert!(back.generic && !back.plain);
+        assert!(spans(&core).iter().zip(&sheet_spans).all(|(a, b)| (a - b).abs() < 1e-4), "the sheet's spans again");
         let _ = std::fs::remove_dir_all(&root);
     }
 }

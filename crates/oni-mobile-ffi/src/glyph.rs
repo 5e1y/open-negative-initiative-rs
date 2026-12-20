@@ -46,7 +46,7 @@ pub(crate) fn glyph_of(id: &str) -> Glyph {
         "colour.temperature" | "flat.temperature" | "filtration.temperature" => Temperature,
         "colour.tint" | "flat.tint" | "filtration.tint" => Tint,
         "colour.cyan" | "colour.magenta" | "colour.yellow" | "filtration.red" | "filtration.green" | "filtration.blue" | "proof.red"
-        | "proof.green" | "proof.blue" => Filter,
+        | "proof.green" | "proof.blue" | "stretch.red" | "stretch.green" | "stretch.blue" => Filter,
         "colour.saturation" => Saturation,
         "lighting.exposure" => Exposure,
         "lighting.contrast" => Contrast,
@@ -112,7 +112,7 @@ pub(crate) fn block_glyph_of(block: &str) -> BlockGlyph {
         "Effects" => Effects,
         "Flat-Field" => FlatField,
         "Lens Corrections" => Lens,
-        "Filtration" => Filtration,
+        "Filtration" | "Stretch" => Filtration,
         "Highlight Detail" => HighlightDetail,
         "Camera Matrix" => CameraMatrix,
         "Scan Profile" => ScanProfile,

@@ -2,7 +2,7 @@
 //! `Step` address, each clamped to its slider's range and reporting the field it writes.
 
 use crate::fields::Field;
-use oni_settings::axis::density_axis;
+use oni_settings::axis::{density_axis, graduation};
 use oni_settings::blocks::{Bloom, ChromaDenoise, Gains, Grain, Halation, PaperCorrection, Sharpen, Texture, Vignette};
 use oni_settings::frame::{FlatField, Geometry};
 use oni_settings::lens::LensCorrection;
@@ -95,6 +95,9 @@ pub enum Knob {
     LensRed,
     LensBlue,
     LensVignetting,
+    /// A channel's window stretched from its black: its span's share under the roll reference's, so the black the pick
+    /// anchored stays and the white comes in (positive) or goes out (negative).
+    Stretch(Channel),
     /// The stops of light a digital photo's virtual film takes over its scene's own.
     FilmExposure,
 }
@@ -105,7 +108,7 @@ impl Knob {
         match self {
             Knob::Gain(_) | Knob::GainTemperature | Knob::GainTint => Field::Gains,
             Knob::DensityCeiling => Field::DensityCeiling,
-            Knob::Level(..) => Field::Levels,
+            Knob::Level(..) | Knob::Stretch(_) => Field::Levels,
             Knob::Exposure
             | Knob::Shoulder
             | Knob::ColourCompression
@@ -152,6 +155,7 @@ impl Knob {
             Knob::Level(_, Handle::Shadows) => Levels::SHADOW_RANGE,
             Knob::Level(_, Handle::Highlights) => Levels::HIGHLIGHT_RANGE,
             Knob::Level(..) => return None,
+            Knob::Stretch(_) => STRETCH_RANGE,
             Knob::Exposure => Print::EXPOSURE_RANGE,
             Knob::Shoulder => Print::SHOULDER_RANGE,
             Knob::ColourCompression => Print::COMPRESSION_RANGE,
@@ -198,6 +202,7 @@ impl Knob {
             Knob::GainTint => gain_tint(s.gains.stops),
             Knob::DensityCeiling => s.density_ceiling,
             Knob::Level(c, h) => handle(levels(s, c), h),
+            Knob::Stretch(c) => stretch(s, c),
             Knob::Exposure => p.exposure,
             Knob::Shoulder => p.shoulder,
             Knob::ColourCompression => s.colour_compression(),
@@ -255,6 +260,12 @@ impl Knob {
             Knob::GainTint => shift_gains(&mut out.gains, GAIN_TINT_AXIS, v - Knob::GainTint.get(s)),
             Knob::DensityCeiling => out.density_ceiling = v,
             Knob::Level(c, h) => set_handle(levels_mut(&mut out, c), h, v),
+            Knob::Stretch(c) => {
+                if let Some(span) = reference_span(s, c) {
+                    let window = levels_mut(&mut out, c);
+                    window.set_white(window.black + span / (1.0 + v));
+                }
+            }
             Knob::Exposure => out.print.exposure = v,
             Knob::Shoulder => out.print.shoulder = v,
             Knob::ColourCompression => out.print.colour_compression = Some(v),
@@ -324,6 +335,22 @@ impl Knob {
 fn shift_filters(p: &mut Print, axis: [f32; 3], by: f32) {
     let f = p.filters();
     p.set_filters([f[0] + by * axis[0], f[1] + by * axis[1], f[2] + by * axis[2]]);
+}
+
+/// What the stretch's slider spans: from the span halved to the span doubled.
+pub const STRETCH_RANGE: (f32, f32) = (-0.5, 1.0);
+
+/// The span, in density, the roll's reference lays on `c`; none on a photo standing on no roll.
+fn reference_span(s: &PipelineSettings, c: Channel) -> Option<f32> {
+    let r = s.roll_reference.as_ref()?;
+    Some((r.white[c.index()] - r.black[c.index()]) * graduation::span())
+}
+
+/// How much narrower `c`'s window is than its reference's, 0 where they match.
+fn stretch(s: &PipelineSettings, c: Channel) -> f32 {
+    let (Some(span), now) = (reference_span(s, c), levels(s, c)) else { return 0.0 };
+    let now = now.white - now.black;
+    if now > Levels::EPSILON { span / now - 1.0 } else { 0.0 }
 }
 
 fn handle(l: &Levels, h: Handle) -> f32 {

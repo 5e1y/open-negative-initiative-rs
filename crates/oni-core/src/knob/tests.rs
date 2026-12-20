@@ -143,3 +143,29 @@ fn the_colour_filters_and_the_vignette_reach_four_stops() {
     // Twin: the former tracks, ±2 and ±1.5, would have held 3.5 at their end.
     assert!(3.5_f32.clamp(-2.0, 2.0) != 3.5 && 3.5_f32.clamp(-1.5, 1.5) != 3.5);
 }
+
+#[test]
+fn a_stretch_narrows_a_channels_window_from_its_black_and_reads_back() {
+    use oni_settings::frame::RollReference;
+    use oni_settings::{ConversionMode, Id};
+    let mut s = PipelineSettings::rest(ConversionMode::Negative, true);
+    s.roll_reference = Some(RollReference { id: Id::new(), stops: [0.0; 3], black: [0.2; 3], white: [0.5; 3], base: None, median: None, awaiting_base: false, camera_channels: false, generic: true, sheet: false, plain: false, stock: None, kept: None });
+    let (lo, hi) = (graduation::value(0.2, s.mode), graduation::value(0.5, s.mode));
+    s.levels.green.black = lo;
+    s.levels.green.white = hi;
+    let at_rest = Knob::Stretch(Channel::Green).get(&s);
+    assert!(at_rest.abs() < 1e-5, "the reference's own span reads no stretch: {at_rest}");
+    let moved = Knob::Stretch(Channel::Green).set(&s, 0.5);
+    assert_eq!(moved.levels.green.black, lo, "the anchored black stays");
+    assert!(((moved.levels.green.white - lo) - (hi - lo) / 1.5).abs() < 1e-4, "a half more contrast: {}", moved.levels.green.white);
+    assert!((Knob::Stretch(Channel::Green).get(&moved) - 0.5).abs() < 1e-4);
+    assert_eq!(moved.levels.red, s.levels.red, "the other channels stay");
+    assert_eq!(FieldSet::between(&s, &moved).iter().collect::<Vec<_>>(), vec![Field::Levels]);
+    // Twin: a stretch of zero lays the reference's span back whatever the window was.
+    let back = Knob::Stretch(Channel::Green).set(&moved, 0.0);
+    assert!((back.levels.green.white - hi).abs() < 1e-4);
+    // Twin: a photo on no roll has no span to stretch from.
+    let alone = PipelineSettings::rest(ConversionMode::Negative, true);
+    assert_eq!(Knob::Stretch(Channel::Green).set(&alone, 0.5), alone);
+    assert_eq!(Knob::Stretch(Channel::Green).get(&alone), 0.0);
+}

@@ -5,7 +5,7 @@ use crate::auto_levels;
 use crate::histogram::Histogram;
 use oni_core::parameters;
 use oni_settings::cg::Rect;
-use oni_settings::frame::{FlatField, RollReference};
+use oni_settings::frame::{FlatField, Profile, RollReference};
 use oni_settings::{ConversionMode, Id, PipelineSettings};
 
 /// The base pick's disc at rest, in pixels of the measuring copy: the pipette's narrowest, since the
@@ -146,7 +146,7 @@ pub fn combined(frames: &[Measured], mode: ConversionMode, base: Option<[f32; 3]
             )
         })
     });
-    let reference = RollReference { id: Id::new(), stops, black, white, base: None, median, awaiting_base: false, camera_channels: false, generic: false, sheet: false, stock: None, kept: None };
+    let reference = RollReference { id: Id::new(), stops, black, white, base: None, median, awaiting_base: false, camera_channels: false, generic: false, sheet: false, plain: false, stock: None, kept: None };
     Some(base.map_or_else(|| reference.clone(), |picked| rebased(&reference, picked, mode)))
 }
 
@@ -168,22 +168,37 @@ pub fn rebased(reference: &RollReference, picked: [f32; 3], mode: ConversionMode
 pub fn generic(stock: Option<&str>, mode: ConversionMode) -> Option<RollReference> {
     let (g, sheet) = oni_settings::virtual_film::StockReference::laid_roll(stock, mode == ConversionMode::Monochrome)?;
     let (stops, black, white) = (g.stops, g.black, g.white);
-    Some(RollReference { id: Id::new(), stops, black, white, base: None, median: None, awaiting_base: true, camera_channels: false, generic: true, sheet, stock: stock.map(str::to_string), kept: None })
+    Some(RollReference { id: Id::new(), stops, black, white, base: None, median: None, awaiting_base: true, camera_channels: false, generic: true, sheet, plain: false, stock: stock.map(str::to_string), kept: None })
 }
 
-/// The colour negative roll on `stock` on its generic or measured profile, each with the pick it last had and the other
-/// kept beside it; none where the measured profile is asked of a roll never measured.
-pub fn profiled(reference: &RollReference, generic: bool, stock: Option<&str>) -> Option<RollReference> {
-    if reference.generic == generic {
+/// The colour negative roll on `stock` on the profile `want`, each with the pick it last had and the others kept
+/// beside it, the latest left first; a profile never laid is made fresh, the generic from its stock, the plain from the
+/// roll's own base; none where the measured profile is asked of a roll never measured.
+pub fn profiled(reference: &RollReference, want: Profile, stock: Option<&str>) -> Option<RollReference> {
+    if reference.profile() == want {
         return Some(reference.clone());
     }
-    let left = RollReference { kept: None, ..reference.clone() };
-    let other = match reference.kept.as_deref() {
-        Some(kept) if kept.generic == generic => kept.clone(),
-        _ if generic => self::generic(stock, ConversionMode::Negative)?,
-        _ => return None,
+    let mut others: Vec<RollReference> = reference.profiles().map(|r| RollReference { kept: None, ..r.clone() }).collect();
+    let target = match others.iter().position(|r| r.profile() == want) {
+        Some(at) => others.remove(at),
+        None => match want {
+            Profile::Generic => self::generic(stock, ConversionMode::Negative)?,
+            Profile::Plain => plain(reference),
+            Profile::Measured => return None,
+        },
     };
-    Some(RollReference { kept: Some(Box::new(left)), ..other })
+    let chain = others.into_iter().rev().fold(None, |kept, r| Some(Box::new(RollReference { kept, ..r })));
+    Some(RollReference { kept: chain, ..target })
+}
+
+/// `reference` with no curve of any film: its pick the black and every channel the mean of its spans, no gain.
+fn plain(reference: &RollReference) -> RollReference {
+    // The base is stored moved by the gains, so the pick itself is that less their shift.
+    let picked = reference.base.map_or(reference.black, |b| [0, 1, 2].map(|c| b[c] - auto_levels::shift(reference.stops[c], ConversionMode::Negative)));
+    let black = picked.map(|b| b.clamp(0.0, 1.0 - auto_levels::MINIMUM_SPAN));
+    let span = (0..3).map(|c| reference.white[c] - reference.black[c]).sum::<f32>() / 3.0;
+    let white = black.map(|b| (b + span).clamp(b + auto_levels::MINIMUM_SPAN, 1.0));
+    RollReference { id: Id::new(), stops: [0.0; 3], black, white, median: None, camera_channels: false, generic: true, sheet: false, plain: true, kept: None, ..reference.clone() }
 }
 /// carried over, on the roll's film, window and mask.
 pub fn start(before: &PipelineSettings, film: ConversionMode, window: Rect, mask: Option<&FlatField>, capture_stops: f32) -> PipelineSettings {

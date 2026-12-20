@@ -18,7 +18,7 @@ pub use automation::{Automation, Eyes, Finding, Opening};
 pub use control::{Bend, Choice, Control, Drawing, Drawn, Entry, Slider, Switch};
 pub use formula::Formula;
 pub use readout::{Axis, Figure, Quantity, Readout, Unit};
-pub use registry::{CURVES, FILTRATION, LEVELS, SATURATION};
+pub use registry::{CURVES, FILTRATION, LEVELS, SATURATION, STRETCH};
 pub use rest::Rest;
 pub use shown::Shown;
 pub use stage::Stage;

@@ -13,7 +13,7 @@ mod roll;
 
 pub use colour::{CURVES, SATURATION};
 pub(crate) use colour::MIXER;
-pub use roll::{FILTRATION, LEVELS};
+pub use roll::{FILTRATION, LEVELS, STRETCH};
 
 pub(super) fn all() -> Vec<Param> {
     let mut out = roll::all();

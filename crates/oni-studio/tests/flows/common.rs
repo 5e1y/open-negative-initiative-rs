@@ -78,7 +78,7 @@ pub fn roll(root: &Root, names: &[&str]) -> Vec<PathBuf> {
 pub fn prepared(frames: &[impl AsRef<Path>]) {
     use oni_settings::{ConversionMode, Id, PipelineSettings, frame::RollReference, sidecar};
     let mut s = PipelineSettings::rest(ConversionMode::Negative, false);
-    s.roll_reference = Some(RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false, camera_channels: false, generic: false, sheet: false, stock: None, kept: None });
+    s.roll_reference = Some(RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false, camera_channels: false, generic: false, sheet: false, plain: false, stock: None, kept: None });
     for path in frames {
         sidecar::write(&s, path.as_ref(), sidecar::WriteOptions::default()).unwrap();
     }

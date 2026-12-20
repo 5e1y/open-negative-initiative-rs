@@ -14,6 +14,7 @@ const MATRIX: (Tab, &str) = (Tab::Roll, oni_i18n::marked("Camera Matrix"));
 const PROFILE: (Tab, &str) = (Tab::Roll, oni_i18n::marked("Scan Profile"));
 pub const LEVELS: &str = oni_i18n::marked("Per-Channel Levels");
 pub const FILTRATION: &str = oni_i18n::marked("Filtration");
+pub const STRETCH: &str = oni_i18n::marked("Stretch");
 
 pub(super) fn all() -> Vec<Param> {
     let flat = Formula::Textures { kernel: "flat_field", textures: "the light's falloff divided out through its mask, by its amount, warmed and tinted" };
@@ -31,6 +32,11 @@ pub(super) fn all() -> Vec<Param> {
     };
     let fringe = |id, label, knob, c| {
         slider(id, label, LENS, Stage::Frame, map, Slider { fill: bipolar(c), ..Slider::on(knob, LensCorrection::RANGE, Readout::SignedWhole) }).shown(digital)
+    };
+    // A channel's window narrowed (+) or widened (−) from its anchored black: each channel's contrast on the roll's.
+    let stretch = |id, label, c| {
+        slider(id, label, (Tab::Roll, STRETCH), Stage::Window, levels, Slider { fill: bipolar(c), ..Slider::on(Knob::Stretch(c), oni_core::knob::STRETCH_RANGE, Readout::SignedPercent) })
+            .shown(stretched)
     };
     let range = oni_settings::axis::density_axis::mosaic_range();
     vec![
@@ -62,11 +68,19 @@ pub(super) fn all() -> Vec<Param> {
             .shown(not_slide)
             .turned(oni_i18n::marked("Green ↔ Magenta")),
         gain("filtration.blue", oni_i18n::marked("Yellow ↔ Blue"), Knob::Gain(Channel::Blue), bipolar(Channel::Blue)).shown(not_slide).turned(oni_i18n::marked("Blue ↔ Yellow")),
+        stretch("stretch.red", oni_i18n::marked("Red"), Channel::Red),
+        stretch("stretch.green", oni_i18n::marked("Green"), Channel::Green),
+        stretch("stretch.blue", oni_i18n::marked("Blue"), Channel::Blue),
         drawn("levels.window", (Tab::Roll, LEVELS), Stage::Window, levels, Drawn { drawing: Drawing::Window, counts: Some(Stage::Window), moved: |s| crate::levels::marked(s).contains(&true) }, |s| {
             *s = crate::levels::rest(s)
         }),
         slider("highlights.ceiling", oni_i18n::marked("Ceiling"), HIGHLIGHTS, Stage::Window, ceiling, Slider::on(Knob::DensityCeiling, (*range.start(), *range.end()), Readout::Ceiling)),
     ]
+}
+
+/// A colour negative standing on a roll's reference, whose spans the stretch moves.
+fn stretched(s: &PipelineSettings, _: Prefs) -> bool {
+    s.roll_reference.is_some() && !s.mode.is_slide() && !s.is_monochrome()
 }
 
 fn matrix_switch() -> Switch {
