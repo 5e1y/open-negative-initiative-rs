@@ -1,7 +1,7 @@
 //! Photos opened one at a time, from the gallery or the files: no roll of their own, their list and their sidecars kept
 //! in a folder of the app's, each read in place, its film read off its preview and laid with no frame read.
 
-use crate::roll::{Photo, Roll, laid};
+use crate::roll::{Film, Photo, Roll, laid};
 use crate::{Core, Done, failed};
 use oni_core::auto::Modes;
 use oni_engine::prepare::{film_read, roll_measure};
@@ -9,7 +9,7 @@ use oni_i18n::tr;
 use oni_settings::cg::Rect;
 use oni_settings::frame::RollReference;
 use oni_settings::virtual_film::StockReference;
-use oni_settings::ConversionMode;
+use oni_settings::{ConversionMode, VirtualStock};
 use std::path::{Path, PathBuf};
 
 /// The file naming the loose photos, the latest opened first, in the folder that keeps their sidecars.
@@ -34,8 +34,8 @@ fn list(folder: &Path, photos: &[String]) -> Done<()> {
 #[uniffi::export]
 impl Core {
     /// The loose photos kept in `apart`, `added` leading them as the latest opened, opened as the roll the phone holds:
-    /// each read in place, never copied, its sidecar in `apart`; a photo new to them laid on its film's generic
-    /// reference, colour or black and white as its preview reads, its base asked.
+    /// each read in place, never copied, its sidecar in `apart`; a photo new to them laid as its preview reads, a
+    /// negative on its film's generic reference, its base asked, a digital photo on the neutral film.
     pub fn open_photos(&self, apart: String, added: Vec<String>) -> Done<Roll> {
         let folder = PathBuf::from(apart);
         std::fs::create_dir_all(&folder).map_err(|e| failed(crate::roll::system(&e)))?;
@@ -49,28 +49,19 @@ impl Core {
         list(&folder, &photos)?;
         oni_settings::sidecar::keep_apart(&folder, photos.iter().map(PathBuf::from));
         let mut roll = self.opened_as_roll(folder, photos.clone())?;
-        let unlaid: Vec<&String> = photos.iter().zip(&roll.prepared).filter(|(_, ready)| !**ready).map(|(p, _)| p).collect();
-        // Each photo on a reference of its own, so a base picked on one lays on it alone.
-        let written: Vec<_> = unlaid
+        let read: Vec<(String, ConversionMode)> = photos
             .iter()
-            .filter_map(|p| {
-                let film = film_read::film_of(Path::new(p.as_str())).unwrap_or(ConversionMode::Negative);
-                let asked = roll_measure::Asked {
-                    frames: vec![(*p).clone()],
-                    film,
-                    window: Rect { x: 0.0, y: 0.0, width: 1.0, height: 1.0 },
-                    mask: None,
-                    stock: None,
-                    modes: Modes::current(),
-                    open: None,
-                };
-                roll_measure::generic(asked).written
-            })
-            .flatten()
+            .zip(&roll.prepared)
+            .filter(|(_, ready)| !**ready)
+            .map(|(p, _)| (p.clone(), film_read::film_of(Path::new(p)).unwrap_or(ConversionMode::Negative)))
             .collect();
-        if !written.is_empty() {
+        let (digital, negatives): (Vec<_>, Vec<_>) = read.into_iter().partition(|(_, film)| *film == ConversionMode::Digital);
+        let digital: Vec<String> = digital.into_iter().map(|(p, _)| p).collect();
+        let written: Vec<_> = negatives.into_iter().flat_map(|(p, film)| generic(p, film)).collect();
+        if !written.is_empty() || !digital.is_empty() {
             let mut st = self.lock();
             st.store.land_roll(&written, None, None).map_err(|_| failed(tr("The photos could not be written.")))?;
+            st.store.make_digital(&digital, VirtualStock::NEUTRAL).map_err(|_| failed(tr("The photos could not be written.")))?;
             let refused = st.store.flush();
             if let Some(why) = st.store.failure.take().or(refused) {
                 return Err(failed(why));
@@ -81,9 +72,14 @@ impl Core {
         Ok(roll)
     }
 
-    /// The open photo's film named `stock`: its reference laid with no frame read becomes that stock's sheet where its
-    /// file keeps one for rolls, else the generic film's, the base picked kept; every photo sharing it follows.
+    /// The open photo's film named `stock`: a digital photo shot on that stock's virtual film; a negative's reference
+    /// laid with no frame read becomes that stock's sheet where its file keeps one for rolls, else the generic film's,
+    /// the base picked kept; every photo sharing it follows.
     pub fn set_stock(&self, stock: String) -> Done<Photo> {
+        if self.lock().settings().mode == ConversionMode::Digital {
+            self.choose("film.stock".into(), Some(oni_engine::prepare::digital_base(Some(&stock)).key().to_string()))?;
+            return self.lock().photo();
+        }
         let mut st = self.lock();
         let s = st.settings().clone();
         let r = laid(&s).ok_or_else(|| failed(tr("This photo has no film to choose.")))?.clone();
@@ -101,6 +97,46 @@ impl Core {
         if to != r {
             self.laid_on_roll(&mut st, |st| st.lay_profile(r.id, &to, Some(stock), oni_i18n::marked("Film")))?;
         }
+        let photo = st.photo();
+        drop(st);
+        self.draw();
+        photo
+    }
+}
+
+/// `path` laid on `film`'s generic reference, no frame read: a reference of its own, so a base picked on it lays on it alone.
+fn generic(path: String, film: ConversionMode) -> Vec<oni_core::store::roll::WrittenFrame> {
+    let asked = roll_measure::Asked {
+        frames: vec![path],
+        film,
+        window: Rect { x: 0.0, y: 0.0, width: 1.0, height: 1.0 },
+        mask: None,
+        stock: None,
+        modes: Modes::current(),
+        open: None,
+    };
+    roll_measure::generic(asked).written.unwrap_or_default()
+}
+
+#[uniffi::export]
+impl Core {
+    /// The open single photo read as `film` where its preview misread it: a negative laid on that film's generic
+    /// reference, its base asked again, a digital photo on the neutral film; one step.
+    pub fn set_film(&self, film: Film) -> Done<Photo> {
+        let mut st = self.lock();
+        let path = st.path()?;
+        if Film::of_photo(st.settings()) == Some(film) {
+            return st.photo();
+        }
+        let refused = st.store.flush();
+        if let Some(why) = st.store.failure.take().or(refused) {
+            return Err(failed(why));
+        }
+        let laid = match film {
+            Film::Digital => st.store.make_digital(&[path], VirtualStock::NEUTRAL).map(|_| ()),
+            _ => st.store.land_roll(&generic(path, film.mode()), None, None).map(|_| ()),
+        };
+        laid.map_err(|_| failed(tr("The photos could not be written.")))?;
         let photo = st.photo();
         drop(st);
         self.draw();
@@ -133,19 +169,40 @@ mod tests {
         })
         .save(&mono)
         .unwrap();
+        // A positive: varied hues, its lights white.
+        let digital = scans.join("D.png");
+        image::RgbImage::from_fn(300, 200, |x, y| match x > 270 {
+            true => image::Rgb([255, 255, 255]),
+            false => image::Rgb([(40 + x * 2 / 3) as u8, (60 + y) as u8, (220 - x * 2 / 3) as u8]),
+        })
+        .save(&digital)
+        .unwrap();
         let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
-        let opened = core.open_photos(path(&apart), vec![path(&mono), path(&colour)]).expect("the loose photos");
-        assert_eq!(opened.photos, ["M.png", "C.png"]);
+        let opened = core.open_photos(path(&apart), vec![path(&digital), path(&mono), path(&colour)]).expect("the loose photos");
+        assert_eq!(opened.photos, ["D.png", "M.png", "C.png"]);
         assert!(opened.prepared.iter().all(|p| *p), "{:?}", opened.prepared);
-        let modes: Vec<_> = [&mono, &colour].map(|p| crate::roll::kept(&path(p)).mode).into();
-        assert_eq!(modes, [oni_settings::ConversionMode::Monochrome, oni_settings::ConversionMode::Negative]);
-        assert!(!scans.join("C.png.json").exists() && !scans.join("M.png.json").exists(), "nothing written beside the photos");
+        let modes: Vec<_> = [&digital, &mono, &colour].map(|p| crate::roll::kept(&path(p)).mode).into();
+        use oni_settings::ConversionMode::{Digital, Monochrome, Negative};
+        assert_eq!(modes, [Digital, Monochrome, Negative]);
+        assert!(["C", "M", "D"].iter().all(|n| !scans.join(format!("{n}.png.json")).exists()), "nothing written beside the photos");
         assert!(std::fs::read_dir(&apart).unwrap().filter_map(Result::ok).filter(|e| e.path().extension().is_some_and(|x| x == "json")).count() >= 3);
         // Reopened by its folder, as a cold launch does: the same photos, already laid.
         let again = core.open_roll(path(&apart)).expect("reopened");
-        assert_eq!(again.photos, ["M.png", "C.png"]);
-        core.ask_photo(1);
-        let photo = core.open_photo(1).expect("the colour photo");
+        assert_eq!(again.photos, ["D.png", "M.png", "C.png"]);
+        // The digital photo: no base, shot on the neutral film, then on the film a stock names.
+        core.ask_photo(0);
+        let shot = core.open_photo(0).expect("the digital photo");
+        assert!(!shot.has_base && shot.laid_film == Some(crate::roll::Film::Digital), "{:?}", shot.stock);
+        let on = core.set_stock("kodak-portra400".into()).expect("a virtual film");
+        assert_eq!(on.stock.as_deref(), Some("kodak-portra400"));
+        // Misread, it is read as a colour negative, its base asked, and back.
+        let negative = core.set_film(crate::roll::Film::Colour).expect("read as a negative");
+        assert!(negative.laid_film == Some(crate::roll::Film::Colour), "{:?}", negative.laid_film);
+        assert!(negative.awaiting_base, "base asked");
+        let back = core.set_film(crate::roll::Film::Digital).expect("read as digital again");
+        assert!(!back.has_base && back.laid_film == Some(crate::roll::Film::Digital));
+        core.ask_photo(2);
+        let photo = core.open_photo(2).expect("the colour photo");
         assert!(photo.awaiting_base && photo.stock.is_none());
         let picked = core.pick_base(0.1, 0.5).expect("a pick");
         assert!(!picked.awaiting_base);

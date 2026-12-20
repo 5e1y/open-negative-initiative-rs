@@ -14,11 +14,12 @@ use oni_settings::frame::{FlatField, RollReference};
 use oni_settings::{ConversionMode, PipelineSettings};
 use std::path::{Path, PathBuf};
 
-/// The film a roll is prepared on: the phone reads negatives alone.
-#[derive(Clone, Copy, uniffi::Enum)]
+/// The film a roll is prepared on, negatives alone; a single photo may also be a digital one, shot on a virtual film.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
 pub enum Film {
     Colour,
     Monochrome,
+    Digital,
 }
 
 impl Film {
@@ -31,10 +32,16 @@ impl Film {
         }
     }
 
+    /// The film a single photo stands on: a digital photo's, else its negative's.
+    pub(crate) fn of_photo(s: &PipelineSettings) -> Option<Film> {
+        if s.mode == ConversionMode::Digital { Some(Film::Digital) } else { Film::of(s.mode) }
+    }
+
     pub(crate) fn mode(self) -> ConversionMode {
         match self {
             Film::Colour => ConversionMode::Negative,
             Film::Monochrome => ConversionMode::Monochrome,
+            Film::Digital => ConversionMode::Digital,
         }
     }
 }
@@ -126,7 +133,7 @@ pub struct Photo {
     pub stock: Option<String>,
     #[uniffi(default = None)]
     pub stock_name: Option<String>,
-    /// The film type of that reference, whose stocks its Film setting lists.
+    /// The film type its Film setting lists the stocks of: a digital photo's, or that of its reference laid with no frame read.
     #[uniffi(default = None)]
     pub laid_film: Option<Film>,
 }
@@ -197,6 +204,17 @@ pub(crate) fn name_of(path: &str) -> String {
 /// The reference a photo stands on laid with no frame read, colour or black and white: the one its Film setting changes.
 pub(crate) fn laid(s: &PipelineSettings) -> Option<&RollReference> {
     s.roll_reference.as_ref().filter(|r| r.generic && matches!(s.mode, ConversionMode::Negative | ConversionMode::Monochrome))
+}
+
+/// The stock a photo's Film setting names: a digital photo's film's, else its reference laid with no frame read names.
+fn stock_of(s: &PipelineSettings) -> Option<String> {
+    match s.mode {
+        ConversionMode::Digital => {
+            let film = s.film()?.stock;
+            oni_settings::film::stocks().iter().find(|k| k.film == Some(film)).map(|k| k.id.to_string())
+        }
+        _ => laid(s).and_then(|r| r.stock.clone()),
+    }
 }
 
 /// The roll a base is picked for, while the photo is a measured negative.
@@ -282,9 +300,12 @@ impl State {
             generic: profiled(s).is_some_and(|r| r.generic),
             measured: profiled(s).is_some_and(|r| !r.generic || r.kept.is_some()),
             sheet: profiled(s).and_then(|r| if r.generic { Some(r) } else { r.kept.as_deref() }).is_some_and(|g| g.sheet),
-            stock: laid(s).and_then(|r| r.stock.clone()),
-            stock_name: laid(s).and_then(|r| r.stock.as_deref()).and_then(stock_named),
-            laid_film: laid(s).map(|_| if s.mode == ConversionMode::Monochrome { Film::Monochrome } else { Film::Colour }),
+            stock: stock_of(s),
+            stock_name: stock_of(s).as_deref().and_then(stock_named),
+            laid_film: match s.mode {
+                ConversionMode::Digital => Some(Film::Digital),
+                _ => laid(s).map(|_| if s.mode == ConversionMode::Monochrome { Film::Monochrome } else { Film::Colour }),
+            },
         })
     }
 

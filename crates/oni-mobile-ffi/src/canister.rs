@@ -5,14 +5,18 @@ use crate::roll::Film;
 use oni_settings::film::FilmType;
 use resvg::{tiny_skia, usvg};
 
-/// The canister of `stock`, else of `film`'s generic, else the colour negative's, on a square `side` pixels wide (16 to
+/// The canister of `stock`, else of `film`'s generic (a digital photo's the neutral film's), else the colour negative's, on a square `side` pixels wide (16 to
 /// 512), centred as its 48-unit artwork is: premultiplied RGBA, rows top first; none if no SVG resolves or parses.
 #[uniffi::export]
 pub fn canister(stock: Option<String>, film: Option<Film>, side: u32) -> Option<Picture> {
     let side = side.clamp(16, 512);
-    let kind = film.map(|f| match f {
-        Film::Colour => FilmType::ColourNegative,
-        Film::Monochrome => FilmType::BlackAndWhite,
+    // A digital photo's generic is the neutral film, which no film type names.
+    let neutral = || oni_settings::film::stocks().iter().find(|k| k.film == Some(oni_settings::VirtualStock::NEUTRAL)).map(|k| k.id.to_string());
+    let stock = stock.or_else(|| film.filter(|f| *f == Film::Digital).and_then(|_| neutral()));
+    let kind = film.and_then(|f| match f {
+        Film::Colour => Some(FilmType::ColourNegative),
+        Film::Monochrome => Some(FilmType::BlackAndWhite),
+        Film::Digital => None,
     });
     drawn(&oni_settings::stocks::canister_svg(stock.as_deref(), kind)?, side, side as f32 / ARTWORK)
 }

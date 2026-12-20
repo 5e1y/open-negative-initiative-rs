@@ -23503,5 +23503,12 @@
     "title": "A photo laid with no frame read names its film type",
     "status": "done",
     "detail": "The phone's Photo carries laid_film, colour or black and white, for a photo standing on a reference laid with no frame read, so a single photo's Film setting lists the stocks of its own type."
+  },
+  {
+    "id": 6285,
+    "type": "feature",
+    "title": "A single photo with no orange mask is a digital one, shot on a virtual film",
+    "status": "done",
+    "detail": "A loose photo whose colour preview lies under no colour negative's orange mask (its median pixel and its brightest 2 % far toward red) reads as a digital photo (prepare::film_read) and opens shot on the neutral film (EditorStore::make_digital). Its Film setting names its virtual film's stock and set_stock shoots it on the film a stock names (digital_base); set_film reads a single photo again as a colour negative, a black and white one or a digital photo where its picture misread it, a negative's base asked again. The phone's Film gains Digital, whose canister is the neutral film's."
   }
 ]
