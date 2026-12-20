@@ -49,7 +49,7 @@ fn alike(s: &PipelineSettings) -> bool {
 }
 
 #[test]
-fn a_negative_roll_of_the_same_frames_still_combines_into_one_reference_and_aligns_its_gains() {
+fn a_negative_roll_of_the_same_frames_still_combines_into_one_reference_and_carries_no_gain() {
     let Some(m) = measurer() else { return eprintln!("no GPU adapter: the negative roll is not exercised") };
     let film = ConversionMode::Negative;
     let rest = PipelineSettings::rest(film, false);
@@ -62,8 +62,9 @@ fn a_negative_roll_of_the_same_frames_still_combines_into_one_reference_and_alig
     let ids: Vec<_> = frames.iter().map(|s| s.roll_reference.as_ref().map(|r| r.id)).collect();
     assert!(ids.iter().all(|id| *id == Some(reference.id)), "{ids:?}");
     assert!(frames.iter().all(|s| s.levels == frames[0].levels), "one roll, one set of windows");
-    // Twin: the negative's gains align its channels, where a slide's stay at rest.
-    assert_ne!(reference.stops, [0.0; 3]);
+    // No channel is moved onto another's: the windows alone differ by channel.
+    assert_eq!(reference.stops, [0.0; 3]);
+    // Twin: the channels' own densities differ, so their windows are not one.
     assert!(!alike(&frames[0]), "{:?}", frames[0].levels);
 }
 

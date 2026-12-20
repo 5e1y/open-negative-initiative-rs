@@ -6,6 +6,7 @@ use crate::histogram::Histogram;
 use oni_core::parameters;
 use oni_settings::cg::Rect;
 use oni_settings::frame::{FlatField, Profile, RollReference};
+use oni_settings::virtual_film::StockReference;
 use oni_settings::{ConversionMode, Id, PipelineSettings};
 
 /// The base pick's disc at rest, in pixels of the measuring copy: the pipette's narrowest, since the
@@ -32,23 +33,20 @@ pub struct Measured {
     pub counts: Vec<[f32; 3]>,
 }
 
-/// A frame's Classic through `reading`, which renders it at given gains.
+/// A frame's Classic through `reading`, which renders it at the gains it stands on: no channel is moved onto another's.
 pub fn measured(path: &str, settings: &PipelineSettings, mut reading: impl FnMut([f32; 3]) -> Histogram) -> Option<Measured> {
     let stops = settings.gains.stops;
-    let mode = settings.mode;
-    let first = reading(stops);
-    if first.is_empty() {
+    let after = reading(stops);
+    if after.is_empty() {
         return None;
     }
-    let moved = auto_levels::recentred(&first, stops, mode, 0.0)?;
-    let after = if moved == stops { first } else { reading(moved) };
     let tails = after.ends.as_ref().filter(|e| e.len() == 3).map(|e| [e[0], e[1], e[2]])?;
     // A frame with a channel too flat to place is no measure of the roll.
     auto_levels::placement(&after, 0.0)?;
     let scale = (after.rgb.len().saturating_sub(1)).max(1) as f32;
     let medians: Vec<f32> = (0..3).filter_map(|c| auto_levels::median(&after.channel(c)).map(|m| m / scale)).collect();
     let median = (medians.len() == 3).then(|| [medians[0], medians[1], medians[2]]);
-    Some(Measured { path: path.to_string(), stops: moved, tails, median, counts: after.rgb })
+    Some(Measured { path: path.to_string(), stops, tails, median, counts: after.rgb })
 }
 
 /// The roll's histogram as `combined` reads it: every frame's counts moved to the roll's gains, as
@@ -167,8 +165,16 @@ pub fn rebased(reference: &RollReference, picked: [f32; 3], mode: ConversionMode
 /// (`StockReference::laid_roll`), its base waiting on the pick, read on the camera's matrix; none while neither ships.
 pub fn generic(stock: Option<&str>, mode: ConversionMode) -> Option<RollReference> {
     let (g, sheet) = oni_settings::virtual_film::StockReference::laid_roll(stock, mode == ConversionMode::Monochrome)?;
+    let g = ungained(g, mode);
     let (stops, black, white) = (g.stops, g.black, g.white);
     Some(RollReference { id: Id::new(), stops, black, white, base: None, median: None, awaiting_base: true, camera_channels: false, generic: true, sheet, plain: false, stock: stock.map(str::to_string), kept: None })
+}
+
+/// `g` with no gain: a gain is an exact translation of the densities, so its shift is folded into its black and white
+/// and the picture a pick lays is the same one.
+pub fn ungained(g: StockReference, mode: ConversionMode) -> StockReference {
+    let by = g.stops.map(|s| auto_levels::shift(s, mode));
+    StockReference { stops: [0.0; 3], black: [0, 1, 2].map(|c| g.black[c] - by[c]), white: [0, 1, 2].map(|c| g.white[c] - by[c]) }
 }
 
 /// The colour negative roll on `stock` on the profile `want`, each with the pick it last had and the others kept

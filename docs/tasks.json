@@ -23552,5 +23552,12 @@
     "title": "A third colour profile: the picked black alone, on a roll or a single photo",
     "status": "done",
     "detail": "RollReference.plain lays no curve of any film: its stops are none, its black the pick itself and every channel the mean of the profile's spans, so the hand's stretch is the only slope. oni_measure::roll::profiled takes a Profile (generic, measured or plain) and keeps every profile a roll was laid on, the latest left first, each with its own pick, where it kept one. The phone's set_colour_profile and Photo flags name the three, the Colour profile row lists them, and a single photo is offered the plain one beside its film's."
+  },
+  {
+    "id": 6292,
+    "type": "refactor",
+    "title": "No gain aligns the channels: a roll's references carry none and Prepare moves none",
+    "status": "done",
+    "detail": "A gain is an exact translation of the densities that the window's black and white follow, so once a base is picked it moved no pixel (a render with the gains folded into the window matches bit for bit). A roll laid with no frame read now stands on a reference with no gain, its shift folded into its black and white (oni_measure::roll::ungained), and Prepare reads each frame at the gains it stands on instead of bringing red and blue onto green's median (auto_levels::recentred is gone); the black a pick lays is no longer held to the window's ends by the gains' shift. A roll already written keeps its gains and renders as it did. What goes with the step: a channel piled on the window's top is no longer pulled back into it before its tails are read."
   }
 ]

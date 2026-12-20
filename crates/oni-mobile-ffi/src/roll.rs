@@ -297,7 +297,7 @@ impl State {
     }
 
     /// The open photo developed on `s`, `side` on its long side, as the sRGB screen shows it.
-    fn developed(&mut self, s: &PipelineSettings, side: u32) -> Done<Picture> {
+    pub(crate) fn developed(&mut self, s: &PipelineSettings, side: u32) -> Done<Picture> {
         let negative = self.negative()?;
         let linear =
             self.engine.lock().map_err(|_| failed(tr("the render engine failed earlier")))?.render(&negative, s, Some(side as usize)).map_err(failed)?;

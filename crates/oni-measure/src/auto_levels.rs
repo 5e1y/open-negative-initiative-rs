@@ -4,7 +4,6 @@
 use crate::histogram::Histogram;
 use oni_core::balance::Suggestion;
 use oni_settings::axis::graduation;
-use oni_settings::blocks::Gains;
 use oni_settings::levels::LevelsChannel;
 use oni_settings::ConversionMode;
 
@@ -115,28 +114,6 @@ pub fn shift(stops: f32, mode: ConversionMode) -> f32 {
 
 pub fn stops_for_shift(shift: f32, mode: ConversionMode) -> f32 {
     (if mode.inverts_gain_sense() { -shift } else { shift }) * stops_per_unit_e()
-}
-
-/// Step one: red and blue brought onto green's median, never past the window's ends, held to the
-/// gains' track; a channel too flat to place still moves, being the one needing it.
-pub fn recentred(h: &Histogram, stops: [f32; 3], mode: ConversionMode, threshold: f32) -> Option<[f32; 3]> {
-    if h.is_empty() {
-        return None;
-    }
-    let scale = (h.rgb.len() - 1) as f32;
-    let channels: Vec<Vec<f32>> = (0..3).map(|c| h.channel(c)).collect();
-    let target = median(&channels[REFERENCE])? / scale;
-    let mut out = stops;
-    for c in (0..3).filter(|&c| c != REFERENCE) {
-        let Some(bin) = median(&channels[c]) else { continue };
-        let mut travel = target - bin / scale;
-        if let Some(ends) = suggest_counts(&channels[c], threshold) {
-            travel = travel.max(-ends.black).min(1.0 - ends.white);
-        }
-        let asked = stops[c] + stops_for_shift(travel, mode);
-        out[c] = asked.max(Gains::RANGE.0).min(Gains::RANGE.1);
-    }
-    Some(out)
 }
 
 /// Each channel's window at rest on `mode`'s axis under `ceiling`, as a balance lays it.

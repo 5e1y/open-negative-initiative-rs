@@ -214,7 +214,7 @@ fn the_plain_profile_is_the_picked_black_alone_and_the_three_profiles_are_kept_t
     use oni_measure::roll::profiled;
     use oni_settings::frame::Profile::{Generic, Measured, Plain};
     let generic = rebased(&oni_measure::roll::generic(Some("kodak-portra800"), NEGATIVE).unwrap(), [0.2, 0.25, 0.3], NEGATIVE);
-    assert!(generic.stops.iter().any(|s| *s != 0.0) && generic.white[0] - generic.black[0] != generic.white[2] - generic.black[2]);
+    assert!(generic.stops == [0.0; 3], "a roll laid with no frame read carries no gain");
     let plain = profiled(&generic, Plain, None).unwrap();
     let span = |r: &RollReference| [0, 1, 2].map(|c| r.white[c] - r.black[c]);
     assert!(plain.plain && plain.generic && plain.stops == [0.0; 3] && plain.profile() == Plain);
@@ -240,7 +240,7 @@ fn the_plain_profile_is_the_picked_black_alone_and_the_three_profiles_are_kept_t
 fn a_roll_laid_on_a_sheet_s_stock_carries_its_spans_and_another_the_generic_s() {
     let span = |r: &RollReference| [0, 1, 2].map(|c| r.white[c] - r.black[c]);
     let generic = oni_measure::roll::generic(None, NEGATIVE).unwrap();
-    for (stock, want) in [("kodak-portra800", [0.320f32, 0.348, 0.376]), ("kodak-gold200", [0.335, 0.356, 0.369])] {
+    for (stock, want) in [("kodak-portra800", [0.3258f32, 0.354, 0.3823]), ("kodak-gold200", [0.3448, 0.3658, 0.3882])] {
         let laid = rebased(&oni_measure::roll::generic(Some(stock), NEGATIVE).unwrap(), [0.2, 0.25, 0.3], NEGATIVE);
         assert!(laid.generic && laid.sheet, "{stock}");
         let got = span(&laid);
@@ -257,4 +257,20 @@ fn a_roll_laid_on_a_sheet_s_stock_carries_its_spans_and_another_the_generic_s() 
     assert!(silver.generic && !silver.sheet);
     // Twin: its spans are not the colour negative's.
     assert!((0..3).any(|c| (span(&silver)[c] - span(&generic)[c]).abs() > 0.01), "{:?}", span(&silver));
+}
+
+/// A reference laid with no frame read carries no gain, and the black a pick lays is the pick itself; a gain folded
+/// into the black and white instead would move the unpicked black by its shift, the span staying.
+#[test]
+fn a_reference_laid_with_no_frame_read_folds_its_gains_into_its_black() {
+    use oni_settings::virtual_film::StockReference;
+    let sheet = StockReference { stops: [-1.2, 0.0, 1.1], black: [0.28; 3], white: [0.6, 0.63, 0.66] };
+    let flat = oni_measure::roll::ungained(sheet, NEGATIVE);
+    assert_eq!(flat.stops, [0.0; 3]);
+    let by = sheet.stops.map(|s| oni_measure::auto_levels::shift(s, NEGATIVE));
+    for c in 0..3 {
+        assert!((flat.black[c] + by[c] - sheet.black[c]).abs() < 1e-6 && (flat.white[c] - flat.black[c] - (sheet.white[c] - sheet.black[c])).abs() < 1e-6, "{c}");
+    }
+    // Twin: the gain moved the two ends, so a reference that kept its black would differ from one that folded it.
+    assert!(by.iter().any(|b| b.abs() > 0.05) && (flat.black[0] - sheet.black[0]).abs() > 0.05);
 }

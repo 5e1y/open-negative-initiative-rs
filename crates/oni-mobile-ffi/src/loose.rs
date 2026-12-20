@@ -84,6 +84,7 @@ impl Core {
         let r = laid(&s).ok_or_else(|| failed(tr("This photo has no film to choose.")))?.clone();
         let (g, sheet) = StockReference::laid_roll(Some(&stock), s.mode == ConversionMode::Monochrome)
             .ok_or_else(|| failed(tr("This photo has no film to choose.")))?;
+        let g = oni_measure::roll::ungained(g, s.mode);
         // The plain profile has no film's curve to swap: it only names the stock its frames are dyed as.
         let on = if r.plain { RollReference { stock: Some(stock.clone()), ..r.clone() } } else { RollReference { stops: g.stops, black: g.black, white: g.white, sheet, stock: Some(stock.clone()), ..r.clone() } };
         // The bare film picked stays where it was read: its reading before the old stops' shift, laid on the new ones.
@@ -315,8 +316,9 @@ mod tests {
             oni_settings::axis::graduation::value(raw, s.mode)
         });
         assert!(blacks.iter().zip(&pick).all(|(a, b)| (a - b).abs() < 1e-4), "the black is the pick's own: {blacks:?} for {pick:?}");
-        // Twin: the sheet's blacks are the pick moved by its gains, so the plain ones are not those.
-        assert!(blacks.iter().zip(&sheet_black).any(|(a, b)| (a - b).abs() > 0.05), "{blacks:?} for {sheet_black:?}");
+        // The sheet carries no gain either, so both profiles stand on the one black: only their spans part.
+        assert!(blacks.iter().zip(&sheet_black).all(|(a, b)| (a - b).abs() < 1e-4), "{blacks:?} for {sheet_black:?}");
+        assert_eq!(sheet.stops, [0.0; 3], "the sheet moves no channel onto another's");
         // Twin: the sheet's spans were not equal, so the equal ones are the profile's own doing.
         assert!(sheet_spans.iter().any(|w| (w - sheet_spans[0]).abs() > 1e-3), "{sheet_spans:?}");
         // The stretch is shown on this photo, and narrows the channel it moves alone, its black anchored.
@@ -337,6 +339,47 @@ mod tests {
         let back = core.set_colour_profile(ColourProfile::Generic).expect("the generic profile");
         assert!(back.generic && !back.plain);
         assert!(spans(&core).iter().zip(&sheet_spans).all(|(a, b)| (a - b).abs() < 1e-4), "the sheet's spans again");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A gain is a translation the window follows: the photo laid on no gain renders as the one on gains whose shift its
+    /// black and white carry, bit for bit; the gains alone, their window left, move it.
+    #[test]
+    fn a_gain_the_window_follows_moves_no_pixel() {
+        let Some((root, core)) = roll("loose-no-gain", 0, None) else { return crate::skipped("SKIPPED the gains: no device") };
+        let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
+        let (scans, apart) = (root.join("dcim"), root.join("support").join("Photos"));
+        std::fs::create_dir_all(&scans).unwrap();
+        let negative = scans.join("C.png");
+        image::RgbImage::from_fn(300, 200, |x, y| match x < 60 {
+            true => image::Rgb([214, 140, 96]),
+            false => image::Rgb([(200 - (x + y) / 3) as u8, (60 + x / 3) as u8, (40 + y / 2) as u8]),
+        })
+        .save(&negative)
+        .unwrap();
+        core.open_photos(path(&apart), vec![path(&negative)]).expect("a loose negative");
+        core.ask_photo(0);
+        core.open_photo(0).expect("opened");
+        core.pick_base(0.1, 0.5).expect("a pick");
+        let mut st = core.lock();
+        let s = st.settings().clone();
+        assert_eq!(s.gains.stops, [0.0; 3], "a photo laid on the generic film carries no gain");
+        let flat = st.developed(&s, 128).unwrap();
+        let gains = [-1.3f32, 0.0, 0.8];
+        let by = gains.map(|g| oni_measure::auto_levels::shift(g, s.mode) * oni_settings::axis::graduation::span());
+        let mut gained = s.clone();
+        gained.gains.stops = gains;
+        let mut windows = [&mut gained.levels.red, &mut gained.levels.green, &mut gained.levels.blue];
+        for (c, w) in windows.iter_mut().enumerate() {
+            w.black += by[c];
+            w.white += by[c];
+        }
+        assert_eq!(st.developed(&gained, 128).unwrap().rgba, flat.rgba, "the window followed the gains");
+        // Twin: the same gains with the window left where it was move the picture.
+        let mut lost = s.clone();
+        lost.gains.stops = gains;
+        assert_ne!(st.developed(&lost, 128).unwrap().rgba, flat.rgba);
+        drop(st);
         let _ = std::fs::remove_dir_all(&root);
     }
 }

@@ -233,7 +233,9 @@ the code; a costly trap keeps its constraint and its number in two lines.
   (Portra 800, Gold 200: owner's call, 2026-12-20) lays its own sheet's reference instead (`StockReference::laid_roll`), read off the sheet's printed Status M curves over its D-min with no virtual film between (`roll_reference`, `film::derive_sheet`); a roll measured later keeps it as its other
   profile (`RollReference::kept`) and `set_colour_profile` switches them, each with its own pick. A third profile, the plain one
   (`RollReference::plain`, owner's call, 2026-12-20, a roll or a single photo), lays no film's curve: the picked black alone, one span on
-  every channel, the hand's stretch (`Knob::Stretch`, the white moved from the anchored black) its only slope. The studio's Prepare still measures.
+  every channel, the hand's stretch (`Knob::Stretch`, the white moved from the anchored black) its only slope. No reference carries a gain
+  (owner's call, 2026-12-20): a gain is a translation the black follows, so `ungained` folds it into the black and Prepare moves no channel onto another's.
+  The studio's Prepare still measures.
 - **Single photos stand on no roll** (owner's call, 2026-12-20, the phone): `open_photos` keeps them listed in a folder of the app's own,
   their sidecars there and never beside the photo (`sidecar::keep_apart`), a roll's photo among them keeping one in each place, its roll opened again reading its own (`keep_beside`); each is laid on its own generic reference, colour or black and
   white as its embedded preview's hues spread, a colour one under no orange mask a digital photo shot on the neutral film

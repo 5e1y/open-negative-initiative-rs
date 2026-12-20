@@ -303,7 +303,7 @@ flowchart TD
   DR[".oni-prepare.json Draft, saved each step<br/>app/prepare/measure.rs:254"]
   START["roll::start: look at rest on the film, captureStops, window, flat-field mask<br/>oni-measure/src/roll.rs:155"]
   BASE["Base pick: key::base on bare settings, pipette disc in density<br/>key.rs:209, pipette.rs"]
-  FR["Each ticked frame: roll::measured<br/>read at its gains, recentred, read again<br/>roll.rs:32, auto_levels.rs:145"]
+  FR["Each ticked frame: roll::measured<br/>read at the gains it stands on, no channel moved<br/>roll.rs:32"]
   FLAG["Flagged or blank frames ride along, no vote<br/>measure.rs:77"]
   COMB["roll::combined: median stops, trimmed ends, base as black<br/>roll.rs:100"]
   RR["RollReference: id, stops, black, white, base, median<br/>oni-settings/src/frame.rs:307"]
