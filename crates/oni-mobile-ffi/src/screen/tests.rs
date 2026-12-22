@@ -1,5 +1,6 @@
 use super::*;
 
+mod carried;
 mod drawn;
 mod moved;
 

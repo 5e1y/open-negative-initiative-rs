@@ -22,6 +22,10 @@ Read before touching what is decoded when, what the canvas shows while it waits,
   alone, before the screen is asked for an image: that wait lasts up to a refresh whatever the render took, and counted as slowness it
   brought every phone to its floor. The frame that settles is always whole. A paste or a reset of the roll draws the open photo before it
   writes the files.
+- **A double tap's zoom renders nothing on its way** (owner's call, 2026-12-22: the way in and out must be fluid): the picture it ends on is
+  rendered first (`Core::glide`, a frame or two, the view still), then every frame lays two pictures already encoded, the photo whole under
+  the zoomed one, which comes in between a quarter and three fifths of the way (`screen::glide`). Rendered on its way, the photo was computed
+  at each half step of scale going in and at every frame going out. The full resolution 100 % reads is built from the first tap (`Core::nears`).
 - **Detail's taps are weighed once a render**, in its uniform, and the kernels past it (the sauce, a black and white's luma, the output clip)
   run in its columns' own pass: a notch writes the frame one time less and computes no `erf` a pixel.
 - **The phone says its own times** (`Core::waited`): the median and the 95th percentile of an opening, an edit, a tile, a photo decoded

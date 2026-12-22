@@ -705,5 +705,12 @@
     "title": "On the phone, what the hand asks waits on no computation",
     "status": "done",
     "detail": "The whole roll is read ahead from its opening (decodes, automatic readings, a sharp stand-in for each photo), a paste or a reset draws the open photo before it writes the files, and the engine says how long the person truly waited. The settled render is unchanged."
+  },
+  {
+    "id": 6323,
+    "type": "perf",
+    "title": "The phone's double tap zoom lays pictures and renders none on its way",
+    "status": "done",
+    "detail": "The view an animation carries (Core::glide) has its landing rendered ahead; the photo whole, kept as last rendered, lies under the zoomed picture, which comes in by its share of the way. Zooming out rendered every frame before, zooming in at each half step of scale. The full resolution is built from the first tap (Core::nears), and its landing asks a render only of a frame that lacked it. Tests: carried.rs."
   }
 ]

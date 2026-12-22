@@ -49,7 +49,8 @@ fn the_reference_crossfades_over_the_photo_by_its_share() {
     let mut blit = Blit::new(device, wgpu::TextureFormat::Rgba8Unorm);
     let mut laid = |over: Option<(&wgpu::Texture, f32)>| {
         let target = display::Gpu::target(device, 4, 4);
-        let laying = Laying { corners: [-1.0, 1.0, 1.0, -1.0], srgb: false, pictures: Pictures { photo: &photo, over, split: None } };
+        let over = over.map(|(picture, blend)| Over { picture: picture.clone(), blend, split: None });
+        let laying = Laying { size: (4.0, 4.0), srgb: false, layers: &[Layer { photo: photo.clone(), over, laid: (0.0, 0.0, 4.0, 4.0), share: 1.0 }] };
         blit.draw(device, queue, &target.create_view(&Default::default()), laying);
         display::read_back(device, queue, &target, 4, 4).expect("the target read back")[0]
     };
@@ -60,7 +61,7 @@ fn the_reference_crossfades_over_the_photo_by_its_share() {
     assert_ne!(laid(None), 64);
     // Another picture laid on the same blit is bound anew, never the last one's kept bindings.
     let target = display::Gpu::target(device, 4, 4);
-    let laying = Laying { corners: [-1.0, 1.0, 1.0, -1.0], srgb: false, pictures: Pictures { photo: &reference, over: None, split: None } };
+    let laying = Laying { size: (4.0, 4.0), srgb: false, layers: &[Layer { photo: reference.clone(), over: None, laid: (0.0, 0.0, 4.0, 4.0), share: 1.0 }] };
     blit.draw(device, queue, &target.create_view(&Default::default()), laying);
     assert_eq!(display::read_back(device, queue, &target, 4, 4).expect("the target read back")[0], 255);
 }
@@ -93,6 +94,7 @@ fn a_seam_moved_asks_no_new_render() {
         mat: Mat::default(),
         coarse: false,
         edit: false,
+        to: None,
         serial: 0,
         edited: None,
     };
@@ -148,8 +150,8 @@ fn a_split_shows_the_reference_left_of_its_seam() {
     let mut blit = Blit::new(device, wgpu::TextureFormat::Rgba8Unorm);
     let mut laid = |split: Option<(f32, f32)>| {
         let target = display::Gpu::target(device, 8, 1);
-        let pictures = Pictures { photo: &photo, over: Some((&reference, 1.0)), split };
-        blit.draw(device, queue, &target.create_view(&Default::default()), Laying { corners: [-1.0, 1.0, 1.0, -1.0], srgb: false, pictures });
+        let layer = Layer { photo: photo.clone(), over: Some(Over { picture: reference.clone(), blend: 1.0, split }), laid: (0.0, 0.0, 8.0, 1.0), share: 1.0 };
+        blit.draw(device, queue, &target.create_view(&Default::default()), Laying { size: (8.0, 1.0), srgb: false, layers: &[layer] });
         let rgba = display::read_back(device, queue, &target, 8, 1).expect("the target read back");
         (0..8).map(|x| rgba[x * 4]).collect::<Vec<u8>>()
     };

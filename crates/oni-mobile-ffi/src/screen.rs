@@ -14,12 +14,13 @@ use oni_settings::PipelineSettings;
 use std::ffi::c_void;
 use std::path::Path;
 use std::ptr::NonNull;
-use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 mod ahead;
 mod framing;
+mod glide;
 mod look;
 mod loupe;
 mod painter;
@@ -30,6 +31,7 @@ mod tests;
 
 pub use framing::{Bands, Bounds, Displayed, Mat};
 use framing::*;
+use glide::*;
 pub(crate) use look::Turn;
 pub use look::{View, Zoom};
 use look::*;
@@ -64,6 +66,8 @@ struct Job {
     coarse: bool,
     /// A hand moves a control: the view stands, so its frames render the visible part alone.
     edit: bool,
+    /// The view an animation carries this one to, whose picture is rendered ahead.
+    to: Option<Viewport>,
     /// Its place among the frames asked, which `Frames` counts: set as it is asked.
     serial: u64,
     /// When the edit it shows was made; none for a frame that shows no new edit.
@@ -225,7 +229,7 @@ impl Core {
 
     /// The finger lifted: the hand let go and the view rendered sharp.
     pub fn settle(&self) {
-        self.screens.view(|look| look.hand = None);
+        self.screens.view(|look| (look.hand, look.to) = (None, None));
         self.screens.again(false);
     }
 
@@ -330,7 +334,7 @@ impl Core {
         let (without, split) = (look.without.clone(), look.split());
         let (viewport, stage, canvas, mat) = (look.viewport, look.stage, look.canvas, look.mat);
         let (path, settings) = (Arc::from(path), Arc::new(settings));
-        self.screens.ask(Job { photo, path, settings, before, without, blend: look.compare as f32, split, viewport, stage, canvas, mat, coarse: false, edit, serial: 0, edited: Some(Instant::now()) });
+        self.screens.ask(Job { photo, path, settings, before, without, blend: look.compare as f32, split, viewport, stage, canvas, mat, coarse: false, edit, to: None, serial: 0, edited: Some(Instant::now()) });
     }
 
     /// Another photo opened, of `full` pixels as its header reads them cut and turned by `turn`: the loupe kept where

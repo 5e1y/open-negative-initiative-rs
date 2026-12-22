@@ -160,6 +160,12 @@ impl Framing {
         (rx + (rw - iw) / 2.0 + v.offset.0, ry + share * (rh - ih) + v.offset.1, iw, ih)
     }
 
+    /// The photo's corner and size at `v`, in the surface's pixels.
+    pub(super) fn placed(&self, v: &Viewport) -> (f64, f64, f64, f64) {
+        let (x, y, w, h) = self.image(v);
+        (x + self.stage.at.0, y + self.stage.at.1, w, h)
+    }
+
     /// How far a pan reaches at scale `s` along each axis: the photo still covering the region it overflows.
     pub(super) fn limit(&self, s: f64) -> (f64, f64) {
         let (.., rw, rh) = self.region(self.melted(s));

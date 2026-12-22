@@ -11,6 +11,8 @@ pub(crate) struct Screens {
     /// The last job asked, which a gesture asks again on its new view.
     pub(super) last: Arc<Mutex<Option<Job>>>,
     pub(super) whole: Whole,
+    /// The photo whose full resolution is asked, as the painter asks it.
+    pub(super) building: Arc<Latest<Job>>,
     /// The photos to read ahead, the latest list replacing one under way.
     pub(super) ahead: Arc<Latest<Ahead>>,
     /// The photo whose first frame the watcher waits for, plus one; none at zero.
@@ -129,13 +131,14 @@ impl Screens {
         let (whole, last): (Whole, Arc<Mutex<Option<Job>>>) = Default::default();
         let (building, ahead): (Arc<Latest<Job>>, Arc<Latest<Ahead>>) = Default::default();
         let viewing: Arc<Viewing> = Arc::default();
+        let short: Arc<AtomicBool> = Arc::default();
         let asking = crate::asked::Asked::default();
         let frames: Arc<Frames> = Arc::default();
         let waits: Arc<crate::pace::Waits> = Arc::default();
         let asked_at: Arc<Mutex<Option<(u32, Instant)>>> = Arc::default();
         let _ = std::thread::Builder::new().name("whole".into()).spawn({
-            let (building, whole, engine, asked, canvas, last) = (building.clone(), whole.clone(), engine.clone(), asked.clone(), canvas.clone(), last.clone());
-            move || build_wholes(&building, &whole, &engine, &asked, &canvas, &last)
+            let (building, whole, engine, asked, canvas, last, short) = (building.clone(), whole.clone(), engine.clone(), asked.clone(), canvas.clone(), last.clone(), short.clone());
+            move || build_wholes(&building, &whole, &engine, &asked, (&canvas, &last), &short)
         });
         let _ = std::thread::Builder::new().name("ahead".into()).spawn({
             let ahead = ahead.clone();
@@ -151,7 +154,7 @@ impl Screens {
             blit: None,
             targets: Default::default(),
             whole: whole.clone(),
-            building,
+            building: building.clone(),
             canvas: canvas.clone(),
             look: look.clone(),
             asked: asked.clone(),
@@ -159,6 +162,9 @@ impl Screens {
             timed_out: false,
             in_flight: None,
             encoded: None,
+            fitted: None,
+            landing: None,
+            short: short.clone(),
             definition: Default::default(),
         };
         let (awaits, told, working, asked_last, counted, timed, since) = (awaited.clone(), watcher.clone(), viewing.clone(), asking.clone(), frames.clone(), waits.clone(), asked_at.clone());
@@ -180,11 +186,17 @@ impl Screens {
                 painter.timed_out = false;
                 // A frame's decode is wanted while its photo is the one asked, the photo the hand moved to opening next.
                 let watched = crate::asked::Watched::by(&asked_last.of(job.photo));
-                let painted = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| painter.paint(&job))).unwrap_or_else(|p| {
+                let painted = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    let painted = painter.paint(&job)?;
+                    if matches!(painted, Painted::Laid(..)) {
+                        painter.ready(&job)?;
+                    }
+                    Ok(painted)
+                })).unwrap_or_else(|p| {
                     // What the frame held half built goes with it; the canvas and the view stay whole, so the next frame paints.
                     painter.blit = None;
                     painter.targets = Default::default();
-                    painter.encoded = None;
+                    (painter.encoded, painter.fitted, painter.landing) = (None, None, None);
                     painter.canvas.clear_poison();
                     painter.look.clear_poison();
                     Err(format!("The screen's frame panicked: {}", said(p.as_ref())))
@@ -251,6 +263,7 @@ impl Screens {
             asked,
             last,
             whole,
+            building,
             ahead,
             awaited,
             watcher,
@@ -323,7 +336,7 @@ impl Screens {
         let before = look.compares().then(|| kept.unwrap_or_else(|| Arc::new(reference(look.without.as_deref(), &job.settings))));
         let (without, split) = (look.without.clone(), look.split());
         let (viewport, stage, canvas, mat) = (look.viewport, look.stage, look.canvas, look.mat);
-        self.ask(Job { viewport, stage, canvas, mat, coarse, edit: false, edited: None, before, without, blend: look.compare as f32, split, ..job });
+        self.ask(Job { viewport, stage, canvas, mat, coarse, edit: false, edited: None, before, without, blend: look.compare as f32, split, to: look.to, ..job });
     }
 
     pub(super) fn look(&self) -> Look {
@@ -339,7 +352,7 @@ impl Screens {
 
 /// The full resolution a view reads past its preview, built one at a time so a repaint never starts a second decode of
 /// 0.4 to 1.4 GB; the last job is then asked again sharp, never the job that began the build.
-fn build_wholes(building: &Latest<Job>, whole: &Whole, engine: &Shared, asked: &Latest<Job>, canvas: &Mutex<Option<Canvas>>, last: &Mutex<Option<Job>>) {
+fn build_wholes(building: &Latest<Job>, whole: &Whole, engine: &Shared, asked: &Latest<Job>, (canvas, last): (&Mutex<Option<Canvas>>, &Mutex<Option<Job>>), short: &AtomicBool) {
     // A photo left, or a screen gone, wants no full resolution.
     let wanted =
         |path: &str| canvas.lock().unwrap_or_else(PoisonError::into_inner).is_some() && last.lock().is_ok_and(|l| l.as_ref().is_some_and(|j| *j.path == *path));
@@ -349,23 +362,25 @@ fn build_wholes(building: &Latest<Job>, whole: &Whole, engine: &Shared, asked: &
         };
         let reading = Reading::of(&job.settings);
         let held = whole.lock().is_ok_and(|w| w.as_ref().is_some_and(|(p, r, _)| **p == *job.path && *r == reading));
-        if held || !wanted(&job.path) {
+        if !wanted(&job.path) {
             continue;
         }
-        // LibRaw's half size, the opening's own decode read back from the disk: the phone never demosaics a whole frame.
-        let Ok(decoded) = render::decode_for(Path::new(&*job.path), reading.clone(), oni_decode::HALF) else {
-            continue;
-        };
-        let Ok(full) = engine.full(decoded) else {
-            continue;
-        };
-        // Checked under the lock `release` takes, so a photo left while this one built is never kept.
-        match whole.lock() {
-            Ok(mut w) if wanted(&job.path) => *w = Some((job.path.to_string(), reading, full)),
-            _ => continue,
+        if !held {
+            // LibRaw's half size, the opening's own decode read back from the disk: the phone never demosaics a whole frame.
+            let Ok(decoded) = render::decode_for(Path::new(&*job.path), reading.clone(), oni_decode::HALF) else {
+                continue;
+            };
+            let Ok(full) = engine.full(decoded) else {
+                continue;
+            };
+            // Checked under the lock `release` takes, so a photo left while this one built is never kept.
+            match whole.lock() {
+                Ok(mut w) if wanted(&job.path) => *w = Some((job.path.to_string(), reading, full)),
+                _ => continue,
+            }
         }
-        // A finger still down asks again sharp when it lifts.
-        let sharp = last.lock().ok().and_then(|l| l.clone()).filter(|j| !j.coarse);
+        // Built ahead of any need, it changes no pixel shown. A finger still down asks again sharp when it lifts.
+        let sharp = last.lock().ok().and_then(|l| l.clone()).filter(|j| !j.coarse && short.load(Ordering::Acquire));
         if let Some(job) = sharp.filter(|_| !asked.waiting()) {
             asked.put(job);
         }
