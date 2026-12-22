@@ -607,5 +607,12 @@
     "title": "The measuring window found on every format",
     "status": "done",
     "detail": "The window's reading took an opaque holder and a frame filling the scan for granted: it now leaves a bare lamp out, reads a strip of film running on past the scan, and tells a frame from its neighbours by the clear line between them and the formats cameras make; drawn scans of nine formats held what is no picture in 66 % of cases, 1 % now."
+  },
+  {
+    "id": 6314,
+    "type": "test",
+    "title": "Two checks of the settings hold on Windows",
+    "status": "done",
+    "detail": "A raw 38 is ENOSYS on Unix alone, and two writes in a row may bear one date on Windows, which the kept print goes by: the first is asked on Unix, the second dates its writes apart."
   }
 ]
