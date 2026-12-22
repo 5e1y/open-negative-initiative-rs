@@ -38,7 +38,7 @@ type Claim = (Space, String);
 impl Catalogue {
     /// The catalogue of `files` and `svgs`: a file of the person's stands in for the shipped one of its key; one clashing,
     /// dropping a key its shipped file defined or naming what no file defines is refused, with why.
-    pub fn build(files: Vec<Loaded>, svgs: Vec<(String, Origin, Arc<[u8]>)>) -> (Catalogue, Vec<Refusal>) {
+    pub fn build(files: Vec<Loaded>, svgs: Vec<(String, Origin, Canister)>) -> (Catalogue, Vec<Refusal>) {
         let mut refused = Vec::new();
         let own = |l: &Loaded| l.origin != Origin::Shipped;
         let replaced: Vec<(Describes, String)> = files.iter().filter(|l| own(l)).map(|l| (describes(&l.file), l.file.key().to_owned())).collect();
@@ -64,10 +64,7 @@ impl Catalogue {
         let mut canisters: HashMap<String, Canister> = HashMap::new();
         let mut svgs = svgs;
         svgs.sort_by_key(|(_, origin, _)| *origin != Origin::Shipped);
-        for (name, _, bytes) in svgs {
-            let hash = super::hash(&bytes);
-            canisters.insert(name, Canister { bytes, hash });
-        }
+        canisters.extend(svgs.into_iter().map(|(name, _, canister)| (name, canister)));
         loop {
             match assemble(&taken) {
                 Ok(mut c) => {

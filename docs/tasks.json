@@ -593,5 +593,29 @@
       "crates/oni-library/tests/swift_checks.rs",
       "README.md"
     ]
+  },
+  {
+    "id": 6312,
+    "type": "perf",
+    "title": "The binary carries its stocks and spectra compressed, and a launch reads them once",
+    "status": "done",
+    "detail": "The stocks' JSON and SVG and the two spectra tables, 25 MB, are deflated as they are built in (`oni-packed`), the spectra laid as differences first: 6 MB, each file back to the byte. A canister is inflated as it is drawn. A launch with no stock file of the person's read the shipped ones twice and built the catalogue twice; it reads them once, a share on each core. A half float is moved to a double by its bits.",
+    "files": [
+      "crates/oni-packed/src/lib.rs",
+      "crates/oni-settings/src/stocks.rs",
+      "crates/oni-pipeline/src/stocks.rs"
+    ]
+  },
+  {
+    "id": 6313,
+    "type": "perf",
+    "title": "The phone's engine is optimised across crates and keeps the kernels it compiled",
+    "status": "done",
+    "detail": "A `phone` profile (fat LTO, one unit) builds the Android library, wgpu carries no OpenGL and LibRaw's C++ runtime is linked in: 46 MB down to 24 on x86-64, stripped. No Android driver keeps compiled shaders, so every launch compiled them all again: the Vulkan pipeline cache is kept in the caches folder, its sum checked, and the strip's engine shares the editor's kernels instead of compiling its own. A roll's headers and sidecars are read across the cores as it opens.",
+    "files": [
+      "crates/oni-graph/src/graph/kernels.rs",
+      "crates/oni-engine/src/across.rs",
+      "crates/oni-libraw/build.rs"
+    ]
   }
 ]

@@ -15,6 +15,7 @@ license = "GPL-3.0-or-later"
 oni-colour = { path = "crates/oni-colour" }
 oni-decode = { path = "crates/oni-decode" }
 oni-fixtures = { path = "crates/oni-fixtures" }
+oni-packed = { path = "crates/oni-packed" }
 oni-render = { path = "crates/oni-render" }
 oni-settings = { path = "crates/oni-settings" }
 bytemuck = { version = "1.25.2", features = ["derive"] }
@@ -22,7 +23,8 @@ lcms2 = "6"
 pollster = "1.0.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-wgpu = "30.0.2"
+# The systems' own backends alone (`oni-graph`'s `OWN`): OpenGL's would be megabytes of code no render reaches.
+wgpu = { version = "30.0.2", default-features = false, features = ["std", "parking_lot", "wgsl", "metal", "dx12", "vulkan"] }
 zip = { version = "9", default-features = false, features = ["deflate"] }
 # 0.23.48 deprecates ring for aws-lc-rs, a C library every build would compile; ring leaves rustls for its
 # own crate in 0.24.
@@ -59,6 +61,17 @@ chunks_exact_to_as_chunks = "allow"
 
 [profile.release]
 debug = 1
+
+# The build scripts compress what the binary carries with these, which cargo would build unoptimised: seconds, not minutes.
+[profile.release.package]
+flate2.opt-level = 3
+zlib-rs.opt-level = 3
+
+# The phone's library: smaller and faster code for a build three times longer, so the desktop's stays `release`.
+[profile.phone]
+inherits = "release"
+lto = "fat"
+codegen-units = 1
 
 # Iteration: incremental, the workspace lightly optimised so the scalar references stay quick,
 # every dependency fully; `--release` stays the shipped build.

@@ -4,8 +4,8 @@ use super::*;
 use crate::{DyeSet, PaperStock, VirtualStock};
 use std::cmp::Ordering;
 
-fn shipped_json() -> impl Iterator<Item = (&'static str, &'static [u8])> {
-    shipped_files().iter().copied().filter(|(n, _)| n.ends_with(".json"))
+fn shipped_json() -> impl Iterator<Item = (&'static str, Vec<u8>)> {
+    shipped_files().iter().filter(|p| p.name.ends_with(".json")).map(|p| (p.name, p.unpacked()))
 }
 
 /// A file as the catalogue writes it.
@@ -35,8 +35,7 @@ fn with_own(extra: Vec<Loaded>) -> (Catalogue, Vec<Refusal>) {
 
 /// The shipped file `name` with `edit` laid on its JSON.
 fn edited(name: &str, edit: impl FnOnce(&mut serde_json::Value)) -> String {
-    let bytes = shipped_files().iter().find(|(n, _)| *n == name).map(|(_, b)| *b).expect("shipped");
-    let mut v = value(bytes);
+    let mut v = value(&shipped_file(name).expect("shipped"));
     edit(&mut v);
     serde_json::to_string(&v).unwrap()
 }
@@ -46,17 +45,17 @@ fn edited(name: &str, edit: impl FnOnce(&mut serde_json::Value)) -> String {
 fn every_shipped_file_reads_and_round_trips() {
     let mut count = 0;
     for (name, bytes) in shipped_json() {
-        let file = file::read(bytes).unwrap_or_else(|e| panic!("{name}: {e}"));
-        assert_eq!(value(to_json(&file).as_bytes()), value(bytes), "{name} round-trips");
+        let file = file::read(&bytes).unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert_eq!(value(to_json(&file).as_bytes()), value(&bytes), "{name} round-trips");
         assert_eq!(format!("{}.json", file.key()), name, "a file is named by its key");
         count += 1;
     }
     assert_eq!(count, 179, "165 film stocks and 14 papers");
     // Twin: a field dropped on the way is seen.
-    let file = file::read(shipped_json().next().unwrap().1).unwrap();
+    let file = file::read(&shipped_json().next().unwrap().1).unwrap();
     let mut lost = value(to_json(&file).as_bytes());
     lost.as_object_mut().unwrap().remove("brand");
-    assert_ne!(lost, value(shipped_json().next().unwrap().1));
+    assert_ne!(lost, value(&shipped_json().next().unwrap().1));
 }
 
 /// A file missing a field, holding one unknown, of a later format or keyed with a space is refused with why; the
@@ -163,12 +162,12 @@ fn names_sort_as_a_person_reads_them() {
 /// A file read, by whatever name: a stock's and a paper's both.
 #[test]
 fn a_file_says_what_it_describes() {
-    let film = shipped_json().find(|(n, _)| *n == "kodak-portra800.json").unwrap().1;
-    let paper = shipped_json().find(|(n, _)| *n == "fujifilm-frontier-sp-3000.json").unwrap().1;
-    assert!(matches!(file::read(film), Ok(File::Film(f)) if f.developments.len() == 2));
-    assert!(matches!(file::read(paper), Ok(File::Paper(p)) if p.profile.is_none()));
+    let film = shipped_file("kodak-portra800.json").unwrap();
+    let paper = shipped_file("fujifilm-frontier-sp-3000.json").unwrap();
+    assert!(matches!(file::read(&film), Ok(File::Film(f)) if f.developments.len() == 2));
+    assert!(matches!(file::read(&paper), Ok(File::Paper(p)) if p.profile.is_none()));
     // Twin: a paper with no look, or one holding a field no paper holds, is refused.
-    let lookless = String::from_utf8_lossy(paper).replacen("\"look\":", "\"seen\":", 1);
+    let lookless = String::from_utf8_lossy(&paper).replacen("\"look\":", "\"seen\":", 1);
     assert!(file::read(lookless.as_bytes()).is_err());
 }
 
@@ -188,4 +187,23 @@ fn every_shipped_film_is_offered_and_a_photo_on_one_stays() {
     }
     let gone = PipelineSettings { virtual_film: Some(crate::VirtualFilm { stock: VirtualStock::of("kodak-gold-900"), exposure: 0.0 }), ..on("kodak-portra-400") };
     assert_eq!(gone.clone().on_offered_film(), gone);
+}
+
+/// What the binary carries is the folder's own files, whole, each under its bytes' hash.
+#[test]
+fn every_shipped_file_comes_back_as_its_folder_holds_it() {
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("stocks");
+    let (mut whole, mut carried) = (0, 0);
+    for p in shipped_files() {
+        let bytes = std::fs::read(folder.join(p.name)).unwrap();
+        assert!(p.unpacked() == bytes && p.hash == hash(&bytes), "{}", p.name);
+        (whole, carried) = (whole + bytes.len(), carried + p.bytes.len());
+    }
+    assert!(carried * 3 < whole, "{carried} bytes carried for {whole}");
+    let canister = |c: Canister| (c.svg(), c.hash);
+    let gold = shipped_files().iter().find(|p| p.name == "kodak-gold200.svg").unwrap();
+    assert_eq!(canister(Canister::shipped(gold)), canister(Canister::own(gold.unpacked())));
+    // Twin: another canister is another hash.
+    let other = shipped_files().iter().find(|p| p.name == "kodak-gold400.svg").unwrap();
+    assert_ne!(canister(Canister::shipped(gold)).1, other.hash);
 }

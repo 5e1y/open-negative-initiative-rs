@@ -1,0 +1,16 @@
+[package]
+name = "oni-packed"
+description = "The files built into the binary, compressed as it is built and read back to the byte"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The one backend the workspace inflates with, so a build script compresses as fast as the app reads.
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
+
+[lib]
+doctest = false

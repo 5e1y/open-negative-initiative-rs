@@ -9,6 +9,7 @@ pub mod profile;
 pub mod status;
 
 use bake::M3;
+use oni_packed::Packed;
 use oni_render::{VirtualNegative, cpu};
 use oni_settings::axis::{density_axis, graduation};
 use crate::baked::Baked;
@@ -39,11 +40,12 @@ fn f32s(m: &M3) -> [[f32; 3]; 3] {
     m.map(|r| r.map(|v| v as f32))
 }
 
-/// The spectra a colour negative's exposure reads, Otsu 2018's wide spectra of real objects (owner's call): a photo's
-/// vivid colours stay as vivid as the objects that make them.
-const NEGATIVE_SPECTRA: &[u8] = include_bytes!("../resources/film/irradiance_xy_otsu2018.npy");
-/// The spectra a slide's and a black and white film's exposure read, spektrafilm's, shipped unchanged.
-const SHEET_SPECTRA: &[u8] = include_bytes!("../resources/film/irradiance_xy_tc.npy");
+/// A colour negative reads Otsu 2018's wide spectra of real objects (owner's call), so a photo's vivid colours stay as
+/// vivid as what makes them; a slide and a black and white film read spektrafilm's, unchanged.
+mod spectra {
+    include!(concat!(env!("OUT_DIR"), "/spectra.rs"));
+}
+use spectra::{NEGATIVE_SPECTRA, SHEET_SPECTRA};
 
 /// The light a data sheet's stock is balanced for, as a spectrum: its scene's white and its layers' reference.
 pub fn reference_light(stock: VirtualStock) -> &'static [f64; cie::WAVELENGTHS] {
@@ -68,7 +70,7 @@ struct Layers {
     after: Vec<[f64; 3]>,
     couplers: M3,
     /// The spectra table its exposure reads.
-    spectra: &'static [u8],
+    spectra: &'static Packed,
     /// The pedestal its negative is written less: a colour negative read as its sheet, exactly; none on a slide or silver.
     veil: f32,
 }
@@ -79,7 +81,7 @@ fn colour(profile: Profile, couplers: M3, reversal: bool, curves: Option<&[[f64;
     let sensitivity = bake::sensitivity(&profile);
     if reversal {
         let (before, after) = bake::curves_falling(&profile.log_exposure, &profile.density_curves, &couplers);
-        return Ok(Layers { sensitivity, log_exposure: profile.log_exposure, before, after, couplers, spectra: SHEET_SPECTRA, veil: 0.0 });
+        return Ok(Layers { sensitivity, log_exposure: profile.log_exposure, before, after, couplers, spectra: &SHEET_SPECTRA, veil: 0.0 });
     }
     let curves = curves.unwrap_or(&profile.sheet_density_curves);
     if curves.len() != profile.log_exposure.len() || !curves.iter().flatten().all(|v| v.is_finite()) {
@@ -90,7 +92,7 @@ fn colour(profile: Profile, couplers: M3, reversal: bool, curves: Option<&[[f64;
     let base = status::read(&profile.base_density);
     let after = inhibited.iter().map(|d| std::array::from_fn(|c| d[c] + base[c])).collect();
     let veil = density_axis::pedestal(CEILING);
-    Ok(Layers { sensitivity, log_exposure, before, after, couplers, spectra: NEGATIVE_SPECTRA, veil })
+    Ok(Layers { sensitivity, log_exposure, before, after, couplers, spectra: &NEGATIVE_SPECTRA, veil })
 }
 
 /// A black and white negative: its one layer on the three channels, no coupler; its file's curve where it gives one.
@@ -106,7 +108,7 @@ fn silver(profile: Silver, curves: Option<&[[f64; 3]]>) -> Result<Layers, String
         before: curve.clone(),
         after: curve,
         couplers: [[0.0; 3]; 3],
-        spectra: SHEET_SPECTRA,
+        spectra: &SHEET_SPECTRA,
         veil: 0.0,
     })
 }
@@ -140,7 +142,7 @@ fn stock_of(layers: Layers, entry: &VirtualEntry) -> Stock {
 
 /// The kernel and table of a film's `layers` lit at `balance`, through the spectra its kind reads.
 fn baked(layers: &Layers, balance: Balance) -> (VirtualNegative, Vec<[f32; 4]>) {
-    let spectra = Spectra::read(layers.spectra).expect("the shipped spectra read");
+    let spectra = Spectra::packed(layers.spectra).expect("the shipped spectra read");
     let white = light_of(balance).expect("a data sheet's film names its light, checked as its file is taken");
     let light = bake::light_table(&spectra, &layers.sensitivity);
     let light = bake::balanced(light, spectra.nodes, &bake::to_film(white), f64::from(GREY));

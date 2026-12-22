@@ -13,7 +13,11 @@ serde.workspace = true
 serde_json = { workspace = true, features = ["float_roundtrip", "raw_value"] }
 uuid = { version = "1", features = ["v4"] }
 libm = "0.2"
+oni-packed.workspace = true
 oni-hack = { version = "0.1", path = "../oni-hack" }
+
+[build-dependencies]
+oni-packed.workspace = true
 
 [dev-dependencies]
 oni-fixtures.workspace = true

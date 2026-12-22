@@ -3,6 +3,7 @@
 use crate::dyes::DyeSet;
 use crate::paper::PaperStock;
 use crate::virtual_film::{Balance, FilmEffects, StockReference, VirtualStock};
+use oni_packed::Packed;
 use std::sync::Arc;
 
 /// The four kinds of key a sidecar stores, each its own space: one key may name a roll's stock and a virtual film.
@@ -78,6 +79,30 @@ pub struct PaperEntry {
 /// A canister's SVG and its bytes' hash, which a drawn image is kept under.
 #[derive(Debug, Clone)]
 pub struct Canister {
-    pub bytes: Arc<[u8]>,
+    svg: Svg,
     pub hash: u64,
+}
+
+/// A shipped SVG stays compressed: a screen draws a few of the canisters, once each.
+#[derive(Debug, Clone)]
+enum Svg {
+    Shipped(&'static Packed),
+    Own(Arc<[u8]>),
+}
+
+impl Canister {
+    pub fn shipped(file: &'static Packed) -> Canister {
+        Canister { svg: Svg::Shipped(file), hash: file.hash }
+    }
+
+    pub fn own(bytes: Vec<u8>) -> Canister {
+        Canister { hash: super::hash(&bytes), svg: Svg::Own(bytes.into()) }
+    }
+
+    pub fn svg(&self) -> Arc<[u8]> {
+        match &self.svg {
+            Svg::Shipped(file) => file.unpacked().into(),
+            Svg::Own(bytes) => bytes.clone(),
+        }
+    }
 }

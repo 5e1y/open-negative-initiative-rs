@@ -12,6 +12,8 @@ pub use catalogue::*;
 pub use entries::*;
 
 use crate::film::{FilmStockKind, FilmType};
+pub use oni_packed::hash;
+use oni_packed::Packed;
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
@@ -20,9 +22,14 @@ mod shipped {
     include!(concat!(env!("OUT_DIR"), "/shipped_stocks.rs"));
 }
 
-/// The files built into the binary, by name: every stock's and paper's JSON and every canister's SVG.
-pub fn shipped_files() -> &'static [(&'static str, &'static [u8])] {
+/// The files built into the binary, by name and compressed: every stock's and paper's JSON and every canister's SVG.
+pub fn shipped_files() -> &'static [Packed] {
     &shipped::SHIPPED
+}
+
+/// The shipped file `name` as its folder holds it.
+pub fn shipped_file(name: &str) -> Option<Vec<u8>> {
+    shipped_files().iter().find(|p| p.name == name).map(Packed::unpacked)
 }
 
 /// Where a file was read.
@@ -54,11 +61,6 @@ pub(crate) fn mixed(a: u64, b: u64) -> u64 {
     (a ^ b.rotate_left(29)).wrapping_mul(0x0100_0000_01b3)
 }
 
-/// FNV-1a over `bytes`: a file's identity across reads, never a secret.
-pub fn hash(bytes: &[u8]) -> u64 {
-    bytes.iter().fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3))
-}
-
 /// `text` kept for the app's life, one copy whatever reads it: a key or a name a file or a sidecar holds.
 pub fn intern(text: &str) -> &'static str {
     static HELD: OnceLock<Mutex<HashSet<&'static str>>> = OnceLock::new();
@@ -71,39 +73,43 @@ pub fn intern(text: &str) -> &'static str {
     kept
 }
 
-/// The shipped files read and their canisters; a shipped file that does not read is left out, which its check catches.
-pub fn shipped() -> (Vec<Loaded>, Vec<(String, Origin, Arc<[u8]>)>) {
-    let mut files = Vec::new();
-    let mut canisters = Vec::new();
-    for (name, bytes) in shipped_files() {
-        if name.ends_with(".svg") {
-            canisters.push((name.to_string(), Origin::Shipped, Arc::from(*bytes)));
-        } else if let Ok(file) = file::read(bytes) {
-            files.push(Loaded { name: name.to_string(), origin: Origin::Shipped, file, hash: hash(bytes) });
-        }
-    }
+/// The shipped files read and their canisters, each canister left compressed until it is drawn; a shipped file that does
+/// not read is left out, which its check catches.
+pub fn shipped() -> (Vec<Loaded>, Vec<(String, Origin, Canister)>) {
+    let (svgs, stocks): (Vec<&Packed>, Vec<&Packed>) = shipped_files().iter().partition(|p| p.name.ends_with(".svg"));
+    let read = |p: &&'static Packed| Some(Loaded { name: p.name.to_string(), origin: Origin::Shipped, file: file::read(&p.unpacked()).ok()?, hash: p.hash });
+    let canisters = svgs.into_iter().map(|p| (p.name.to_string(), Origin::Shipped, Canister::shipped(p))).collect();
+    // Five megabytes of JSON that every launch waits on: a share of the files on each core.
+    let share = stocks.len().div_ceil(std::thread::available_parallelism().map_or(1, |n| n.get())).max(1);
+    let files = std::thread::scope(|scope| {
+        let parts: Vec<_> = stocks.chunks(share).map(|of| scope.spawn(move || of.iter().filter_map(read).collect::<Vec<_>>())).collect();
+        parts.into_iter().flat_map(|p| p.join().expect("a shipped file reads or is left out")).collect()
+    });
     (files, canisters)
 }
 
-fn slot() -> &'static RwLock<Arc<Catalogue>> {
-    static CURRENT: OnceLock<RwLock<Arc<Catalogue>>> = OnceLock::new();
-    CURRENT.get_or_init(|| {
-        // A shipped file refused is left out, which the shipped catalogue's check catches.
-        let (files, canisters) = shipped();
-        RwLock::new(Arc::new(Catalogue::build(files, canisters).0))
-    })
-}
+/// The catalogue in use, none until one is asked or installed: the shipped files' takes megabytes of JSON to read.
+static CURRENT: RwLock<Option<Arc<Catalogue>>> = RwLock::new(None);
 
 /// The catalogue in use: the shipped files' until the app reads the person's.
 pub fn current() -> Arc<Catalogue> {
-    slot().read().unwrap_or_else(|e| e.into_inner()).clone()
+    if let Some(catalogue) = CURRENT.read().unwrap_or_else(|e| e.into_inner()).as_ref() {
+        return catalogue.clone();
+    }
+    let mut current = CURRENT.write().unwrap_or_else(|e| e.into_inner());
+    // A shipped file refused is left out, which the shipped catalogue's check catches.
+    let read = || {
+        let (files, canisters) = shipped();
+        Arc::new(Catalogue::build(files, canisters).0)
+    };
+    current.get_or_insert_with(read).clone()
 }
 
 /// The SVG of `stock`'s canister: its own, its line's, else its type's generic; for a key no file defines (or none),
 /// the generic of `film`, else the colour negative's.
 pub fn canister_svg(stock: Option<&str>, film: Option<FilmType>) -> Option<Arc<[u8]>> {
     let catalogue = current();
-    let svg = |kind: &FilmStockKind| kind.canister.and_then(|name| catalogue.canister(name)).map(|c| c.bytes.clone());
+    let svg = |kind: &FilmStockKind| kind.canister.and_then(|name| catalogue.canister(name)).map(Canister::svg);
     let generic = |kind: FilmType| catalogue.film(kind.generic()).and_then(svg);
     match stock.and_then(|key| catalogue.film(key)) {
         Some(kind) => svg(kind).or_else(|| generic(kind.kind)),
@@ -114,7 +120,7 @@ pub fn canister_svg(stock: Option<&str>, film: Option<FilmType>) -> Option<Arc<[
 /// `catalogue` in use from now on, for every stock and paper read.
 pub fn install(catalogue: Catalogue) -> Arc<Catalogue> {
     let catalogue = Arc::new(catalogue);
-    *slot().write().unwrap_or_else(|e| e.into_inner()) = catalogue.clone();
+    *CURRENT.write().unwrap_or_else(|e| e.into_inner()) = Some(catalogue.clone());
     catalogue
 }
 
