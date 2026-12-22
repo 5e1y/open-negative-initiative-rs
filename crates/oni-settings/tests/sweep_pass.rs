@@ -126,6 +126,9 @@ fn another_files_sidecar_is_never_converted_with_this_files_facts() {
     stored["originalPrint"] = sidecar::identity::of(&photo).unwrap().into();
     // The frame deleted, another body's namesake copied in: the sidecar is now another file's.
     std::fs::write(&photo, shot("2026:10:25 09:00:00", 5)).unwrap();
+    // Dated apart: Windows may date two writes in a row alike, and a kept print goes by the date.
+    let later = std::time::SystemTime::now() + std::time::Duration::from_secs(60);
+    std::fs::File::options().write(true).open(&photo).unwrap().set_modified(later).unwrap();
     let old = serde_json::to_vec_pretty(&stored).unwrap();
     std::fs::write(url_for(&photo), &old).unwrap();
     let facts = Facts { mosaic: Mosaic::Known(true), matrix: &|| Ok(Some(MATRIX)), scan: &|_| Err(Refusal::ScanUnknown), exif: &|| None };

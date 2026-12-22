@@ -28,6 +28,6 @@ mod tests {
     #[test]
     fn a_read_that_panics_is_told_as_its_own() {
         let told = std::panic::catch_unwind(|| each(&[1, 2], |i| assert!(*i < 2, "the second"))).unwrap_err();
-        assert!(told.downcast_ref::<String>().is_some_and(|w| w.contains("the second")));
+        assert_eq!(told.downcast_ref::<&str>(), Some(&"the second"));
     }
 }
