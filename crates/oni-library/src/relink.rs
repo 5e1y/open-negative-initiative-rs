@@ -130,8 +130,10 @@ mod tests {
         std::fs::write(new.join("A.tif"), &a).unwrap();
         std::fs::write(new.join("Sub/B.tif"), &b).unwrap();
         let (old, new) = (old.to_string_lossy().into_owned(), new.to_string_lossy().into_owned());
+        // Each print from a file of its own: Windows may date two writes in a row alike, and a kept print goes by the date.
+        let prints = std::cell::Cell::new(0);
         let print = |data: &[u8]| {
-            let at = scratch.path().join("print.tif");
+            let at = scratch.path().join(format!("print-{}.tif", prints.replace(prints.get() + 1)));
             std::fs::write(&at, data).unwrap();
             fingerprint(&at).unwrap()
         };
