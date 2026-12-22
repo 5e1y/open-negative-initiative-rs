@@ -71,7 +71,7 @@ pub fn measure_until(
 }
 
 /// A colour negative roll laid with no frame read, on its stock's sheet or the generic film: every writable frame on the
-/// camera's matrix, its black waiting on the base's pick and its white that film's span above; none while neither is.
+/// camera's matrix, its black waiting on the base's pick and its white that film's span above; `asked`'s window not read.
 pub fn generic(asked: Asked) -> Ended {
     let Asked { frames: paths, film, window, mask, stock, open, .. } = asked;
     let unwritten = Ended { written: None, blank: Vec::new(), stopped: false };
@@ -84,7 +84,9 @@ pub fn generic(asked: Asked) -> Ended {
                 Some((p, live)) if p == path => (live.clone(), true),
                 _ => sidecar::read(Path::new(path), mosaic(path)).map(|l| (l.settings, l.writable)).ok()?,
             };
-            let start = measuring_start(&before, film, window, mask.as_ref(), stops(path), stock.as_deref());
+            let mut start = measuring_start(&before, film, window, mask.as_ref(), stops(path), stock.as_deref());
+            // No window was drawn for it: one written here would have its later readings take the holder for its lights.
+            start.geometry.measure_window = before.geometry.measure_window;
             writable.then(|| (path.clone(), before, oni_core::balance::written(&reference, &start)))
         })
         .collect();

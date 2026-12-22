@@ -379,6 +379,46 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
+    /// A photo shot with its holder in the frame has its whites on its own lights, as the same photo without it has: the
+    /// holder, opaque, is no light of the film.
+    #[test]
+    fn a_holder_round_the_photo_never_stands_for_its_lights() {
+        let Some((root, core)) = roll("loose-holder", 0, None) else { return crate::skipped("SKIPPED the holder: no device") };
+        let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
+        let scans = root.join("dcim");
+        std::fs::create_dir_all(&scans).unwrap();
+        let whites = |name: &str, holder: u32| {
+            let file = scans.join(name);
+            image::RgbImage::from_fn(300, 200, |x, y| {
+                if x < holder || y < holder || x >= 300 - holder || y >= 200 - holder {
+                    return image::Rgb([0, 0, 0]);
+                }
+                match x < 60 {
+                    true => image::Rgb([214, 140, 96]),
+                    false => image::Rgb([(200 - (x + y) / 3) as u8, (60 + x / 3) as u8, (40 + y / 2) as u8]),
+                }
+            })
+            .save(&file)
+            .unwrap();
+            core.open_photos(path(&root.join(name).join("Photos")), vec![path(&file)]).expect("a loose negative");
+            core.ask_photo(0);
+            core.open_photo(0).expect("opened");
+            core.pick_base(0.15, 0.5).expect("a pick");
+            let s = core.lock().settings().clone();
+            (path(&file), s.levels.windows().map(|w| w.white), s)
+        };
+        let (_, bare, _) = whites("B.png", 0);
+        let (held, framed, s) = whites("H.png", 9);
+        assert!((0..3).all(|c| (bare[c] - framed[c]).abs() < 0.02), "{framed:?} with the holder, {bare:?} without");
+        // Twin: read to the frame's edges, the holder stands for its lights on every channel.
+        let mut whole = crate::roll::start(&s);
+        whole.geometry.measure_window = Some(s.geometry.crop);
+        let read = oni_engine::measuring::measurer().unwrap().tails(&held, &whole).expect("the whole frame");
+        let Some(oni_settings::frame::Lights::At(own)) = s.roll_reference.and_then(|r| r.lights) else { panic!("no light read") };
+        assert!((0..3).all(|c| read[c] > own[c] + 0.1), "{read:?} for {own:?}");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     /// Photos standing alone read together: the open one and the one chosen take the same spans over their own blacks, each
     /// on a reference of its own, the other's sidecar written; one whose base is not answered is not offered.
     #[test]

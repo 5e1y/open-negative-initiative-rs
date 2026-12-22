@@ -11,6 +11,7 @@ use oni_i18n::tr;
 use oni_params::{Eyes, Opening};
 use oni_settings::cg::Point;
 use oni_settings::frame::{FlatField, Lights, RollReference};
+use oni_settings::geometry::proposal;
 use oni_settings::{ConversionMode, PipelineSettings};
 use std::path::{Path, PathBuf};
 
@@ -252,8 +253,9 @@ fn answered(s: &PipelineSettings) -> Option<&RollReference> {
 }
 
 /// The settings the roll was measured from, which a pick reads on, on the decode the photo's levels apply to.
-fn start(s: &PipelineSettings) -> PipelineSettings {
-    let window = s.geometry.measure_window.unwrap_or(s.geometry.crop);
+pub(crate) fn start(s: &PipelineSettings) -> PipelineSettings {
+    // Clear of the frame's edges where no window was drawn: the holder, opaque, would read as the photo's lights.
+    let window = s.geometry.measure_window.unwrap_or_else(|| proposal(s.geometry.crop, false));
     let mut start = oni_measure::roll::start(s, s.mode, window, None, s.capture_stops);
     start.camera_channels = s.camera_channels;
     start.inverted_source = false;

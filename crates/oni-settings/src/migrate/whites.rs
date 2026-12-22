@@ -1,5 +1,5 @@
-//! Format 97 keeps a reference's film spans, the lights read and which its whites stand on; an older one kept its whites
-//! alone, the choice read off them, the picture unmoved but on the picked black alone, a way gone, which takes its film's.
+//! Format 97 keeps a reference's film spans, the lights read and which its whites stand on: an older one's choice is read off
+//! its whites, a photo on the picked black alone takes its film's, and a measuring window nobody drew goes.
 
 use super::chain::WHITES_VERSION;
 use crate::axis::graduation;
@@ -28,6 +28,9 @@ pub fn caught_up(version: i64, mut settings: PipelineSettings, raw: Option<&Valu
         return settings;
     }
     let Some(stored) = settings.roll_reference.take() else { return settings };
+    if stored.generic && settings.geometry.measure_window_in_crop().is_none() {
+        settings.geometry.measure_window = None;
+    }
     let silver = settings.mode == ConversionMode::Monochrome;
     let stood: Stood = raw.and_then(|r| r.get("rollReference")).and_then(|r| Stood::deserialize(r).ok()).unwrap_or_default();
     // Each profile the roll kept, the one it stands on first.
@@ -82,6 +85,7 @@ fn off_plain(settings: &mut PipelineSettings, stands: RollReference, others: &[R
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::cg::Rect;
     use serde_json::json;
 
     const PICKED: [f32; 3] = [0.2, 0.25, 0.3];
@@ -139,6 +143,21 @@ mod tests {
         // Twin: the same reference not said to be plain is no film's, so its equal spans read as its own lights.
         let (s, raw) = stored(&generic([mean; 3]), false);
         assert_eq!(caught_up(WHITES_VERSION - 1, s, Some(&raw)).roll_reference.unwrap().whites, Whites::Extremes);
+    }
+
+    #[test]
+    fn a_window_nobody_drew_goes_and_a_drawn_one_stays() {
+        let window = |r: &RollReference, window: Rect| {
+            let (mut s, raw) = stored(r, false);
+            s.geometry.measure_window = Some(window);
+            caught_up(WHITES_VERSION - 1, s, Some(&raw)).geometry.measure_window
+        };
+        let laid = generic([0.3; 3]);
+        let drawn = Rect { x: 0.2, y: 0.2, width: 0.6, height: 0.6 };
+        assert_eq!(window(&laid, Rect::UNIT), None);
+        // Twins: a window drawn, and a measured roll's over the whole scan, were chosen.
+        assert_eq!(window(&laid, drawn), Some(drawn));
+        assert_eq!(window(&RollReference { generic: false, ..laid }, Rect::UNIT), Some(Rect::UNIT));
     }
 
     #[test]

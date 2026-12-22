@@ -512,5 +512,19 @@
       "crates/oni-mobile-ffi/src/prepare.rs",
       "crates/oni-mobile-ffi/src/loose.rs"
     ]
+  },
+  {
+    "id": 6299,
+    "type": "fix",
+    "title": "A photo's own lights are read clear of the holder round it",
+    "status": "done",
+    "detail": "A photo laid with no frame read was written with a measuring window over its whole scan, so the opaque holder counted as its lights: every channel's white at the axis' end, a near-black picture, Film and Extremes alike, and Auto read through the same window. No window is written for a frame nobody measured, its lights are read a tenth inside its frame's edges, and format 97 takes the window off the photos already laid so.",
+    "files": [
+      "crates/oni-engine/src/prepare/roll_measure.rs",
+      "crates/oni-settings/src/migrate/whites.rs",
+      "crates/oni-mobile-ffi/src/roll.rs",
+      "crates/oni-mobile-ffi/src/loose.rs",
+      "docs/decisions/rolls-and-files.md"
+    ]
   }
 ]

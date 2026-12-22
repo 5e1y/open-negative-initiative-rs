@@ -21,6 +21,9 @@ Read before touching Prepare the Roll, a roll's or a single photo's reference, t
 - **A reference's whites are a function of what was read, never of the whites already laid** (`oni_measure::span::placed`): its black,
   its film's spans (`film`), the lights read (`lights`) and the choice. A width read back off a window a pick had already moved would
   narrow it at each change, until no pick could bring the photo back.
+- **A photo's own lights are read clear of its holder** (2026-12-22): a photo laid with no frame read keeps no measuring window,
+  so its lights and its Auto are read inside its frame's edges (`geometry::proposal`, a tenth in on each side). A window over the whole scan
+  counted the holder, opaque, as the photo's lights: every white at the axis' end, a black picture, both conversions alike.
 - **One measure serves both ways**: `measure_roll` reads a prepared roll's lights and leaves its base, its decode and its photos' edits;
   `set_whites` then turns the roll either way, reading nothing. The hand's own moves (black, stretch, gains) are kept as moves off the
   reference, whatever becomes of it (`oni_core::balance::carried`), and a pick on one photo carries nothing of it to the others.
