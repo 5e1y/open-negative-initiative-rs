@@ -600,5 +600,12 @@
     "title": "Phone: a Mac's hidden twins no longer listed as photos",
     "status": "done",
     "detail": "photos_in took every file of a photo's extension, the ._ twins a Mac lays on a card included, which open on nothing; a hidden file is left out, as the desktop's watcher does."
+  },
+  {
+    "id": 6313,
+    "type": "feature",
+    "title": "The measuring window found on every format",
+    "status": "done",
+    "detail": "The window's reading took an opaque holder and a frame filling the scan for granted: it now leaves a bare lamp out, reads a strip of film running on past the scan, and tells a frame from its neighbours by the clear line between them and the formats cameras make; drawn scans of nine formats held what is no picture in 66 % of cases, 1 % now."
   }
 ]
