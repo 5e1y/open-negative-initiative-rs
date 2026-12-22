@@ -7,7 +7,12 @@ pub enum Glyph {
     Balance,
     Temperature,
     Tint,
-    Filter,
+    Cyan,
+    Magenta,
+    Yellow,
+    Red,
+    Green,
+    Blue,
     Saturation,
     Exposure,
     Contrast,
@@ -18,13 +23,16 @@ pub enum Glyph {
     Shoulder,
     Paper,
     Compression,
-    Lift,
+    BlackLift,
+    WhiteLift,
     Vignette,
     Chrome,
     Canister,
     Aperture,
     Grain,
+    GrainSize,
     Halation,
+    HalationSize,
     Bloom,
     Light,
     Lens,
@@ -45,8 +53,12 @@ pub(crate) fn glyph_of(id: &str) -> Glyph {
         "colour.auto-balance" => Balance,
         "colour.temperature" | "flat.temperature" | "filtration.temperature" => Temperature,
         "colour.tint" | "flat.tint" | "filtration.tint" => Tint,
-        "colour.cyan" | "colour.magenta" | "colour.yellow" | "filtration.red" | "filtration.green" | "filtration.blue" | "proof.red"
-        | "proof.green" | "proof.blue" | "stretch.red" | "stretch.green" | "stretch.blue" => Filter,
+        "colour.cyan" => Cyan,
+        "colour.magenta" => Magenta,
+        "colour.yellow" => Yellow,
+        "filtration.red" | "proof.red" | "stretch.red" => Red,
+        "filtration.green" | "proof.green" | "stretch.green" => Green,
+        "filtration.blue" | "proof.blue" | "stretch.blue" => Blue,
         "colour.saturation" => Saturation,
         "lighting.exposure" => Exposure,
         "lighting.contrast" => Contrast,
@@ -57,13 +69,16 @@ pub(crate) fn glyph_of(id: &str) -> Glyph {
         "lighting.shoulder" => Shoulder,
         "tone.paper" => Paper,
         "tone.compression" => Compression,
-        "tone.black-lift" | "tone.white-lift" => Lift,
+        "tone.black-lift" => BlackLift,
+        "tone.white-lift" => WhiteLift,
         "effects.vignette" | "lens.vignetting" => Vignette,
         "effects.chrome" => Chrome,
         "film.stock" => Canister,
         "film.exposure" => Aperture,
-        "film.grain" | "film.grain-size" => Grain,
-        "film.halation" | "film.halation-size" => Halation,
+        "film.grain" => Grain,
+        "film.grain-size" => GrainSize,
+        "film.halation" => Halation,
+        "film.halation-size" => HalationSize,
         "film.bloom" => Bloom,
         "flat.amount" => Light,
         "lens.distortion" | "lens.red" | "lens.blue" => Lens,
@@ -148,6 +163,22 @@ mod tests {
         // Twin: the stock is not drawn as any other kind.
         assert_ne!(glyph("film.stock".into()), Glyph::Grain);
     }
+
+    /// The parameters of one block that `of` draws alike, side by side in the phone's row.
+    fn alike(of: fn(&str) -> Glyph) -> Vec<(&'static str, &'static str)> {
+        let all = oni_params::all();
+        let pairs = all.iter().enumerate().flat_map(|(i, a)| all[..i].iter().map(move |b| (b, a)));
+        pairs.filter(|(a, b)| a.block == b.block && of(a.id) != Glyph::None && of(a.id) == of(b.id)).map(|(a, b)| (a.id, b.id)).collect()
+    }
+
+    #[test]
+    fn no_block_draws_two_parameters_alike_but_the_lens() {
+        let twins: Vec<_> = alike(glyph_of).into_iter().filter(|(a, _)| glyph_of(a) != Glyph::Lens).collect();
+        assert!(twins.is_empty(), "drawn alike: {twins:?}");
+        // Twin: a table drawing every parameter alike is caught.
+        assert!(alike(|_| Glyph::Cyan).len() > 20);
+    }
+
     #[test]
     fn every_block_the_phone_lays_has_a_block_glyph() {
         let laid = oni_params::all().iter().filter(|p| {
