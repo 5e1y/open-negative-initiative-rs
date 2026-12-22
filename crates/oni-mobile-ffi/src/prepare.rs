@@ -119,7 +119,7 @@ impl Core {
             .lock()
             .unwrap_or_else(|e| e.into_inner()) = None;
         self.counter.begin(frames.len());
-        let area = |w: &Window| Rect { x: w.x, y: 1.0 - w.y - w.height, width: w.width, height: w.height };
+        let area = crate::window::area;
         let whole = Rect { x: 0.0, y: 0.0, width: 1.0, height: 1.0 };
         let (measured, stock, asked) = match asking {
             Asking::Afresh { film, stock, window } => (window.is_some(), Some(stock.clone()), roll_measure::Asked {

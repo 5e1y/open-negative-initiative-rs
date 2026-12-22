@@ -7,6 +7,7 @@ pub mod passes;
 pub mod roll_measure;
 pub mod slides;
 pub mod trace;
+pub mod window_found;
 
 pub use model::*;
 

@@ -17,6 +17,7 @@ mod prepare;
 mod roll;
 mod screen;
 mod weight;
+mod window;
 
 pub use canister::canister;
 pub use exports::{ExportRecord, FrameMark, Mark};

@@ -526,5 +526,19 @@
       "crates/oni-mobile-ffi/src/loose.rs",
       "docs/decisions/rolls-and-files.md"
     ]
+  },
+  {
+    "id": 6300,
+    "type": "feature",
+    "title": "The measuring window is found on the scan",
+    "status": "done",
+    "detail": "On the phone, a photo of a film opens with its measuring window laid on its picture, found on the file's own preview past the holder, the perforations and the bare film; a roll's is proposed from its photos before the measure. Moved in the editor, it reads the photo's lights and its standing automatic keys again, in one undo step.",
+    "files": [
+      "crates/oni-engine/src/prepare/window_found.rs",
+      "crates/oni-mobile-ffi/src/window.rs",
+      "crates/oni-mobile-ffi/src/roll.rs",
+      "crates/oni-core/src/store/opening.rs",
+      "docs/decisions/rolls-and-files.md"
+    ]
   }
 ]

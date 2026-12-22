@@ -88,7 +88,7 @@ pub struct Brand {
 }
 
 /// A rectangle in fractions of the picture shown, its origin at the top left.
-#[derive(Clone, Copy, uniffi::Record)]
+#[derive(Clone, Copy, Debug, PartialEq, uniffi::Record)]
 pub struct Window {
     pub x: f64,
     pub y: f64,
@@ -160,6 +160,9 @@ pub struct Photo {
     /// Whether its frames read through the camera's colour matrix, offered on a colour negative's RAW; none elsewhere.
     #[uniffi(default = None)]
     pub matrix: Option<bool>,
+    /// The window its lights and its automatic keys are read in, on the photo as shown; none on a photo no film holds.
+    #[uniffi(default = None)]
+    pub window: Option<Window>,
 }
 
 /// The engine's own reader, an automation's eyes.
@@ -237,7 +240,7 @@ fn stock_of(s: &PipelineSettings) -> Option<String> {
 }
 
 /// The roll a base is picked for, while the photo is a measured negative.
-fn reference(s: &PipelineSettings) -> Option<&RollReference> {
+pub(crate) fn reference(s: &PipelineSettings) -> Option<&RollReference> {
     let negative = matches!(s.mode, ConversionMode::Negative | ConversionMode::Monochrome);
     s.roll_reference.as_ref().filter(|_| negative && s.sheet.is_none())
 }
@@ -293,7 +296,7 @@ impl State {
 
     /// The reference a photo standing alone has its whites placed on, given the photo's own lights as its framing holds
     /// them; those read with other photos of its film are kept, and a roll's are its measure's.
-    fn lit(&self, r: RollReference, s: &PipelineSettings) -> Done<RollReference> {
+    pub(crate) fn lit(&self, r: RollReference, s: &PipelineSettings) -> Done<RollReference> {
         if !self.stands_alone() || matches!(r.lights, Some(Lights::Over(_))) {
             return Ok(r);
         }
@@ -347,6 +350,7 @@ impl State {
                 _ => filmed(s).map(|_| if s.mode == ConversionMode::Monochrome { Film::Monochrome } else { Film::Colour }),
             },
             matrix: filmed(s).filter(|_| s.mode == ConversionMode::Negative && s.decoded_from_mosaic).map(|_| !s.camera_channels),
+            window: crate::window::shown(s),
         })
     }
 
@@ -598,6 +602,9 @@ impl Core {
         let unread = st.store.open(&path).err().map(|e| e.to_string());
         st.open = Some(index as usize);
         let opened = st.settings().clone();
+        if let Some(window) = crate::window::missing(&path, &opened) {
+            st.store.lay_found_window(&path, window);
+        }
         for a in oni_params::automations() {
             let s = st.settings().clone();
             let mut opening = a.opening(&Reader, &path, &s);

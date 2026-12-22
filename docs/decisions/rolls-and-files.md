@@ -21,9 +21,17 @@ Read before touching Prepare the Roll, a roll's or a single photo's reference, t
 - **A reference's whites are a function of what was read, never of the whites already laid** (`oni_measure::span::placed`): its black,
   its film's spans (`film`), the lights read (`lights`) and the choice. A width read back off a window a pick had already moved would
   narrow it at each change, until no pick could bring the photo back.
-- **A photo's own lights are read clear of its holder** (2026-12-22): a photo laid with no frame read keeps no measuring window,
-  so its lights and its Auto are read inside its frame's edges (`geometry::proposal`, a tenth in on each side). A window over the whole scan
-  counted the holder, opaque, as the photo's lights: every white at the axis' end, a black picture, both conversions alike.
+- **The measuring window is found on the scan** (owner's call, 2026-12-22, the phone, `prepare::window_found`): read off the file's
+  own preview at 640 pixels (some 20 ms), from each side inward past the opaque holder, then the bare film, the lightest colour three sides
+  share (perforations, lighter, lie on two), to where a fifth of the side's lines turn denser on one line; the window stands a hundredth
+  inside. A side as clear as the film, a night photo's, stops past its perforations. With no film's edge to find, a scan cropped to its
+  picture, it stays a tenth in (`geometry::proposal`). It is laid as a photo of a film opens with none (`Core::open_photo`), no undo step, and a window
+  drawn by hand is never moved. A roll's is the one nine in ten of its photos hold (`Core::found_window`), proposed before its measure.
+  Over 75 real scans no window held the holder; four or five cut up to a tenth into the picture on one side, which moves no light much.
+- **A photo's own lights are read clear of its holder** (2026-12-22): a window over the whole scan counted the holder, opaque, as the
+  photo's lights: every white at the axis' end, a black picture, both conversions alike. None is written but a drawn or a found one.
+- **A window moved on the open photo** (`Core::set_window`) reads again what was read through the last one, in one undo step: a single
+  photo's lights and whites, and each automatic key that stands. A roll's lights are its measure's and stay.
 - **One measure serves both ways**: `measure_roll` reads a prepared roll's lights and leaves its base, its decode and its photos' edits;
   `set_whites` then turns the roll either way, reading nothing. The hand's own moves (black, stretch, gains) are kept as moves off the
   reference, whatever becomes of it (`oni_core::balance::carried`), and a pick on one photo carries nothing of it to the others.

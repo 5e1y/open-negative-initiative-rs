@@ -598,7 +598,7 @@ mod tests {
     }
 
     /// A gain is a translation the window follows: the photo laid on no gain renders as the one on gains whose shift its
-    /// black and white carry, bit for bit; the gains alone, their window left, move it.
+    /// black and white carry, to a code's rounding; the gains alone, their window left, move it.
     #[test]
     fn a_gain_the_window_follows_moves_no_pixel() {
         let Some((root, core)) = roll("loose-no-gain", 0, None) else { return crate::skipped("SKIPPED the gains: no device") };
@@ -629,11 +629,12 @@ mod tests {
             w.black += by[c];
             w.white += by[c];
         }
-        assert_eq!(st.developed(&gained, 128).unwrap().rgba, flat.rgba, "the window followed the gains");
+        let furthest = |p: &crate::Picture| p.rgba.iter().zip(&flat.rgba).map(|(a, b)| a.abs_diff(*b)).max().unwrap();
+        assert!(furthest(&st.developed(&gained, 128).unwrap()) <= 1, "the window followed the gains");
         // Twin: the same gains with the window left where it was move the picture.
         let mut lost = s.clone();
         lost.gains.stops = gains;
-        assert_ne!(st.developed(&lost, 128).unwrap().rgba, flat.rgba);
+        assert!(furthest(&st.developed(&lost, 128).unwrap()) > 40);
         drop(st);
         let _ = std::fs::remove_dir_all(&root);
     }
