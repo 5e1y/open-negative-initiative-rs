@@ -85,13 +85,13 @@ pub(super) fn compile(device: &wgpu::Device, name: &str, source: String, layout:
 
 /// Writes what the driver compiled since the file was last written: called once the kernels are ready, off the hand's path.
 pub fn keep_kernels() -> std::io::Result<()> {
-    let Some((kept, file)) = KEPT.get().and_then(|k| Some((k, k.file.as_deref()?))) else { return Ok(()) };
+    let Some((kept, cache_file)) = KEPT.get().and_then(|k| Some((k, k.file.as_deref()?))) else { return Ok(()) };
     let mut written = kept.written.lock().unwrap_or_else(|e| e.into_inner());
     let Some(data) = kept.cache.get_data().filter(|d| sum(d) != *written) else { return Ok(()) };
     if data.len() > MOST {
-        return if file.exists() { std::fs::remove_file(file) } else { Ok(()) };
+        return if cache_file.exists() { std::fs::remove_file(cache_file) } else { Ok(()) };
     }
-    write(file, &data)?;
+    write(cache_file, &data)?;
     *written = sum(&data);
     Ok(())
 }
