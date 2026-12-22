@@ -1,8 +1,9 @@
 name: CI
-# Windows only: the macOS checks run on the owner's Mac. A run tests the packages its diff touches and those built
-# on them or reading their files (scripts/ci-select.py), spread over shards of 15 minutes at most.
+# Windows only, for canvas and what is about to join it: a branch at work checks itself with scripts/touched. A run tests the
+# packages its diff touches and those built on them or reading their files (scripts/ci-select.py), in shards of 15 minutes at most.
 on:
   push:
+    branches: [canvas]
     paths:
       - "**"
       - "!docs/**"
@@ -11,6 +12,7 @@ on:
       - "scripts/ci-select.py"
       - "!**.md"
   pull_request:
+    branches: [canvas]
   workflow_dispatch:
     inputs:
       all:
