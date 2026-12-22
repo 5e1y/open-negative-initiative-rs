@@ -37,17 +37,9 @@ impl Packer {
             label: Some("pack"),
             entries: &[dispatch::uniform_entry(0), dispatch::texture_entry(1), storage],
         });
-        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("pack"), source: wgpu::ShaderSource::Wgsl(SHADER.into()) });
         let pipeline_layout =
             device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("pack"), bind_group_layouts: &[Some(&layout)], immediate_size: 0 });
-        let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-            label: Some("pack"),
-            layout: Some(&pipeline_layout),
-            module: &module,
-            entry_point: Some("main"),
-            compilation_options: Default::default(),
-            cache: None,
-        });
+        let pipeline = kernels::compile(device, "pack", SHADER.into(), &pipeline_layout);
         Packer { layout, pipeline }
     }
 }

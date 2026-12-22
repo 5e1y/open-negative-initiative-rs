@@ -21,6 +21,8 @@ pub use device::{Gpu, gpu, ran};
 mod readback;
 mod rendering;
 mod dispatch;
+mod kernels;
+pub use kernels::{keep_kernels, keep_kernels_in, kernels_of};
 mod half;
 pub use half::HalfBuild;
 mod batch;
@@ -169,9 +171,9 @@ pub struct Graph {
     device: wgpu::Device,
     queue: wgpu::Queue,
     layouts: HashMap<usize, Layout>,
-    pipelines: HashMap<(usize, usize, usize), wgpu::ComputePipeline>,
-    /// The same, for a dispatch of many instances.
-    instanced: (HashMap<usize, Layout>, HashMap<(usize, usize, usize), wgpu::ComputePipeline>),
+    /// The layouts of a dispatch of many instances.
+    instanced: HashMap<usize, Layout>,
+    kernels: kernels::Kernels,
     pool: Pool,
     max_side: u32,
     max_buffer: u64,

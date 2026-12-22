@@ -9,6 +9,6 @@ pub mod stages;
 mod texture;
 pub use texture::{IDLE_RENDERS, Precision, STEP};
 
-pub use graph::{Batch, Cache, Error, Gpu, Graph, HalfBuild, Image, Laid, Source, Stats, TEXTURE_SIDE, Uploader, gpu, ran};
+pub use graph::{Batch, Cache, Error, Gpu, Graph, HalfBuild, Image, Laid, Source, Stats, TEXTURE_SIDE, Uploader, gpu, keep_kernels, keep_kernels_in, kernels_of, ran};
 pub use rect::Rect;
 pub use stage::Stage;

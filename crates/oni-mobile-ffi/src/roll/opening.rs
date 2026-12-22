@@ -168,7 +168,7 @@ impl Core {
             false => oni_settings::sidecar::keep_beside(photos.iter().map(Path::new)),
         }
         st.store.set_archive_paths(photos.clone());
-        let prepared: Vec<bool> = photos.iter().map(|p| oni_engine::prepare::prepared(p)).collect();
+        let prepared: Vec<bool> = oni_engine::across::each(&photos, |p| oni_engine::prepare::prepared(p));
         let names = photos.iter().map(|p| name_of(p)).collect();
         *self.paths.lock().unwrap_or_else(|e| e.into_inner()) = photos.clone();
         (st.folder, st.photos, st.open, st.flat) = (Some(folder.clone()), photos, None, None);

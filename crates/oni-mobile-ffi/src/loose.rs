@@ -96,7 +96,7 @@ impl Core {
                 return Err(failed(why));
             }
         }
-        roll.prepared = photos.iter().map(|p| oni_engine::prepare::prepared(p)).collect();
+        roll.prepared = oni_engine::across::each(&photos, |p| oni_engine::prepare::prepared(p));
         roll.name = tr("Single photos").to_string();
         Ok(roll)
     }

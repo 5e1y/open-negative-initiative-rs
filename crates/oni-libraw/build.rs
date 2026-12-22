@@ -93,13 +93,18 @@ fn main() {
     // LibRaw's demosaic and its passes over the frame run on every core where the toolchain carries OpenMP; their
     // tiles and rows are each written once, so the pixels are the same as on one core.
     let os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
+    let mut runtime = Vec::new();
     if os == "android" || os == "linux" {
         lib.flag("-fopenmp");
         if os == "android" {
-            // The NDK's libomp, linked in whole: a phone ships no OpenMP runtime.
+            // The NDK's libomp and C++ runtime, linked in: a phone ships neither, and LibRaw alone calls them.
             let arch = std::env::var("CARGO_CFG_TARGET_ARCH").unwrap_or_default();
-            println!("cargo:rustc-link-search=native={}", ndk_omp(&arch).display());
+            let host = ndk_host();
+            println!("cargo:rustc-link-search=native={}", ndk_omp(&host, &arch).display());
+            println!("cargo:rustc-link-search=native={}", host.join(format!("sysroot/usr/lib/{arch}-linux-android")).display());
             println!("cargo:rustc-link-lib=static=omp");
+            runtime.extend(["c++_static", "c++abi"]);
+            lib.cpp_link_stdlib(None);
         } else {
             println!("cargo:rustc-link-lib=gomp");
         }
@@ -109,6 +114,8 @@ fn main() {
     }
     lib.file("csrc/stream.cpp").file("csrc/matrix.cpp");
     lib.compile("raw");
+    // After LibRaw, whose calls the linker finds in what follows it.
+    runtime.iter().for_each(|l| println!("cargo:rustc-link-lib=static={l}"));
     cc::Build::new().file("csrc/pinned.c").include(root).define("LIBRAW_NODLL", None).compile("oni_pinned");
     println!("cargo:rerun-if-changed=csrc/pinned.c");
     println!("cargo:rerun-if-changed=csrc/stream.cpp");
@@ -116,11 +123,15 @@ fn main() {
     println!("cargo:rerun-if-changed=LIBRAW_VERSION");
 }
 
-/// The folder of the NDK's `libomp.a` for `arch`, beside the compiler the build was handed.
-fn ndk_omp(arch: &str) -> std::path::PathBuf {
+/// The NDK's toolchain for this machine, the compiler the build was handed in it.
+fn ndk_host() -> std::path::PathBuf {
     let ndk = std::env::var("ANDROID_NDK_HOME").or_else(|_| std::env::var("ANDROID_NDK_ROOT")).expect("an Android build names its NDK");
     let prebuilt = std::path::Path::new(&ndk).join("toolchains/llvm/prebuilt");
-    let host = std::fs::read_dir(&prebuilt).expect("the NDK's toolchain").flatten().next().expect("a host toolchain").path();
+    std::fs::read_dir(&prebuilt).expect("the NDK's toolchain").flatten().next().expect("a host toolchain").path()
+}
+
+/// The folder of the NDK's `libomp.a` for `arch`.
+fn ndk_omp(host: &std::path::Path, arch: &str) -> std::path::PathBuf {
     let clang = std::fs::read_dir(host.join("lib/clang")).expect("the NDK's clang").flatten().next().expect("a clang version").path();
     clang.join("lib/linux").join(arch)
 }

@@ -195,27 +195,12 @@ impl Graph {
     }
 
     pub(super) fn pipeline(&mut self, stage: &dyn Stage, arity: usize) -> wgpu::ComputePipeline {
-        // A shader is a static text: its address and length name it without reading it each dispatch.
-        let key = (stage.shader().as_ptr() as usize, stage.shader().len(), arity);
-        if let Some(p) = self.pipelines.get(&key) {
-            return p.clone();
+        let key = (stage.shader().as_ptr() as usize, stage.shader().len(), arity, false);
+        if let Some(p) = self.kernels.get(key) {
+            return p;
         }
         let source = format!("{PRELUDE}\n{}\n{}", aux_prelude(arity), stage.shader());
-        let module = self.device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some(stage.name()),
-            source: wgpu::ShaderSource::Wgsl(source.into()),
-        });
         let layout = self.layout(arity).pipeline.clone();
-        let layout = &layout;
-        let pipeline = self.device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-            label: Some(stage.name()),
-            layout: Some(layout),
-            module: &module,
-            entry_point: Some("main"),
-            compilation_options: Default::default(),
-            cache: None,
-        });
-        self.pipelines.insert(key, pipeline.clone());
-        pipeline
+        self.kernels.compiled(key, || kernels::compile(&self.device, stage.name(), source, &layout))
     }
 }

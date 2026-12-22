@@ -66,7 +66,7 @@ fn dispatches(instances: &[Instance]) -> Vec<(Vec<usize>, (u32, u32))> {
 impl Graph {
     fn instanced_layout(&mut self, arity: usize) -> &Layout {
         let device = &self.device;
-        self.instanced.0.entry(arity).or_insert_with(|| {
+        self.instanced.entry(arity).or_insert_with(|| {
             let mut entries = vec![
                 table_entry(0),
                 dispatch::texture_entry(1),
@@ -89,25 +89,12 @@ impl Graph {
     }
 
     fn instanced_pipeline(&mut self, stage: &dyn Stage, arity: usize) -> wgpu::ComputePipeline {
-        let key = (stage.shader().as_ptr() as usize, stage.shader().len(), arity);
-        if let Some(p) = self.instanced.1.get(&key) {
-            return p.clone();
+        let key = (stage.shader().as_ptr() as usize, stage.shader().len(), arity, true);
+        if let Some(p) = self.kernels.get(key) {
+            return p;
         }
-        let module = self.device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some(stage.name()),
-            source: wgpu::ShaderSource::Wgsl(instanced_source(stage.shader(), arity).into()),
-        });
         let layout = self.instanced_layout(arity).pipeline.clone();
-        let pipeline = self.device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-            label: Some(stage.name()),
-            layout: Some(&layout),
-            module: &module,
-            entry_point: Some("main"),
-            compilation_options: Default::default(),
-            cache: None,
-        });
-        self.instanced.1.insert(key, pipeline.clone());
-        pipeline
+        self.kernels.compiled(key, || kernels::compile(&self.device, stage.name(), instanced_source(stage.shader(), arity), &layout))
     }
 
     /// Every instance of one kind of stage into `output`, in as few dispatches as their sizes and the

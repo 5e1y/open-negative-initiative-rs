@@ -1,6 +1,7 @@
 //! Where a negative's picture lies on its scan, read off its preview: inside the holder, the perforations and the film's
 //! bare edge, so a photo is measured on its picture alone.
 
+use crate::across::each;
 use crate::display::Screen;
 use oni_settings::cg::Rect;
 use oni_settings::frame::Geometry;
@@ -47,16 +48,6 @@ pub fn window_over(photos: &[(String, Geometry)]) -> Option<Rect> {
     let (left, low) = (deepest(|r| r.x), deepest(|r| r.y));
     let (right, high) = (deepest(|r| 1.0 - r.x - r.width), deepest(|r| 1.0 - r.y - r.height));
     Some(Rect { x: left, y: low, width: 1.0 - left - right, height: 1.0 - low - high })
-}
-
-/// `read` on every photo across the cores, in order: a preview takes some twenty milliseconds, a roll holds forty.
-fn each<P: Sync, T: Send>(photos: &[P], read: impl Fn(&P) -> T + Sync) -> Vec<T> {
-    let share = photos.len().div_ceil(std::thread::available_parallelism().map_or(1, |n| n.get())).max(1);
-    let read = &read;
-    std::thread::scope(|scope| {
-        let parts: Vec<_> = photos.chunks(share).map(|of| scope.spawn(move || of.iter().map(read).collect::<Vec<_>>())).collect();
-        parts.into_iter().flat_map(|p| p.join().expect("a share of the previews")).collect()
-    })
 }
 
 fn read(path: &Path, geometry: &Geometry) -> Option<Rect> {
