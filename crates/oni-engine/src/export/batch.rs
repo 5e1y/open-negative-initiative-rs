@@ -1,8 +1,8 @@
 //! A batch written as a pipeline: two frames decoding, one on the GPU, one encoded and written, each
 //! handed on in order, so a 24 Mpx batch runs at the decode's pace and holds two frames past its `DECODERS`.
 
-use super::{Target, file_beside, full_decode, render_full_beside};
-use crate::render::{Reading, Shared};
+use super::{Target, file_beside, render_full_beside};
+use crate::render::{Decoded, Reading, Shared, decode_full_heard};
 use oni_export::file::Ledger;
 use oni_export::{ExifMetadata, Failure, Landing, Settings};
 use std::collections::BTreeMap;
@@ -36,7 +36,10 @@ pub enum End<E> {
 /// Where a frame stands on its way to its file; a stage is reached once the one before it is done.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Stage {
+    /// Its file read and unpacked.
     Decoding,
+    /// Its mosaic turned into a picture: skipped by a decode kept on disk and a file with no mosaic.
+    Demosaicing,
     /// Laid on the GPU, developed at full size and read back.
     Rendering,
     /// Resized, converted and compressed into the file's bytes.
@@ -204,6 +207,11 @@ impl<T> Sender<T> {
     }
 }
 
+/// Frame `i` decoded whole, its demosaic told to `reached`.
+fn decoded(i: usize, target: &Target, reached: &(dyn Fn(usize, Stage) + Sync)) -> Result<Decoded, Failure> {
+    decode_full_heard(&target.path, Reading::of(&target.settings), &|| reached(i, Stage::Demosaicing)).map_err(|_| Failure::Decode)
+}
+
 /// `writeExport`'s files: each frame decoded whole, rendered unproofed, written and its line kept in
 /// its sidecar; `landed(i)` once frame i is on disk.
 pub fn write_batch(
@@ -238,7 +246,7 @@ pub fn write_batch_heard(
         let held = ledger.lock().map_err(|_| Failure::Render)?;
         oni_export::lands(&job.target.path, &job.destination, &held, replacing)?;
         drop(held);
-        full_decode(&job.target.path, Reading::of(&job.target.settings))
+        decoded(i, &job.target, reached)
     };
     let render = |i: usize, decoded| {
         reached(i, Stage::Rendering);
@@ -260,7 +268,7 @@ pub fn write_batch_heard(
 
 /// A frame on its way to the GPU: decoded, or already laid there by whoever read it ahead.
 pub enum Scan {
-    Decoded(crate::render::Decoded),
+    Decoded(Decoded),
     Laid(oni_graph::Source, [u32; 2]),
 }
 
@@ -287,7 +295,7 @@ pub fn write_batch_streamed(
         drop(held);
         match laid(&job.target) {
             Some((source, seed)) => Ok(Scan::Laid(source, seed)),
-            None => full_decode(&job.target.path, Reading::of(&job.target.settings)).map(Scan::Decoded),
+            None => decoded(i, &job.target, reached).map(Scan::Decoded),
         }
     };
     let render = |i: usize, scan: Scan| {

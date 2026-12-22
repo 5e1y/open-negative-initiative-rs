@@ -677,5 +677,19 @@
     "title": "The phone's engine loads again: libandroid is linked by name",
     "status": "done",
     "detail": "wgpu's GLES backend, dropped in #6312, was what linked libandroid, which holds ANativeWindow_fromSurface; the published library named no such library and no phone could load it (1051). The library is now named beside its calls, and the phone's link fails on any name left unfound."
+  },
+  {
+    "id": 6320,
+    "type": "feature",
+    "title": "An export tells its demosaic apart, and keeps its names in any order",
+    "status": "done",
+    "detail": "Export stages had reading and demosaicing as one, the longest of a photo: the phone, which says each step in words, could not name what lasts. decode_full_heard tells the demosaic as it begins, and only where the file has a mosaic to demosaic; Stage::Demosaicing carries it to the phone. Files are named in the roll's order whatever the order they are exported in, so two photos of one stem keep their names when the phone writes the roll from its last photo.",
+    "files": [
+      "crates/oni-decode/src/lib.rs",
+      "crates/oni-engine/src/export/batch.rs",
+      "crates/oni-engine/src/render/decode.rs",
+      "crates/oni-mobile-ffi/src/counter.rs",
+      "crates/oni-mobile-ffi/src/export.rs"
+    ]
   }
 ]
