@@ -472,5 +472,16 @@
     "title": "The working notes hold what every session needs; decisions, history and the task log are set apart",
     "status": "done",
     "detail": "CLAUDE.md keeps the hard rules, what breaks without knowing it, the commands and the roadmap; the design decisions move whole to docs/decisions by subject, the build notes to docs/build.md, each with a line saying when to read it. The port's inventory, the Slint specification, the two maps and closed research go to docs/archive, left out of searches by .ignore. docs/tasks.json keeps what is open and the newest 50, the finished entries in docs/archive/tasks-done.json, and scripts/task adds, shows, finds, closes and archives an entry without opening either. scripts/test runs one crate with a short answer, and scripts/check -p checks that crate alone, where it built every one. Statements false today are corrected against the code."
+  },
+  {
+    "id": 6310,
+    "type": "chore",
+    "title": "The comment rules are checked, searches leave the archive out",
+    "status": "done",
+    "detail": "254 comment blocks of the crates run over the two lines rule 6 allows, since nothing looked. scripts/comments reads the lines a change adds since the main branch and names each block over two lines, each date and each ticket number, at most thirty; older blocks stay silent. Tried on a repository of its own with a long block, a dated one, a ticket and an old block left alone. CLAUDE.md says to run it before a commit, and to search with rg, which reads .ignore and leaves docs/archive out, since the sessions searched with grep, which reads it whole. The rendered image keeps its small margin in the first paragraph.",
+    "files": [
+      "scripts/comments",
+      "CLAUDE.md"
+    ]
   }
 ]

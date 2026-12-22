@@ -4,8 +4,8 @@ ONI converts and edits film negatives. This workspace holds its engine, its desk
 today, Windows to come) and the engine of its Android app (`oni-mobile-ffi`, exported to Kotlin with UniFFI; the app is
 `5e1y/open-negative-initiative-mobile`, checked out beside this repository). `README.md` says what each crate holds.
 
-**The conversion is ONI's own.** The rendered image moves only on purpose, the change named in its task, proven by the
-checks and judged by the owner's eye on the reference roll. Everything else may change: flows, UX and UI answer to the
+**The conversion is ONI's own.** The rendered image must not move, a small margin aside, but on purpose: the change named in
+its task, proven by the checks and judged by the owner's eye on the reference roll. Everything else may change: flows, UX and UI answer to the
 benches (`docs/ux-bench.md`, `docs/ui-bench.md`), the sidecar format too, as long as an update migrates what a person
 already has on its own, so no one loses an edit. The Swift app is dead (owner's call, 2026-11-12) and gets no work: no
 rule, constant, flow or behaviour is kept because Swift had it, and no check compares with it.
@@ -26,8 +26,8 @@ touches before writing it; a new decision goes there, and here only when someone
 | A screen of the studio, its faces and greys, Wrapped, the welcome | `docs/decisions/interface.md` |
 | A profile, a dependency, the CI, a build that refuses to run | `docs/build.md` |
 
-`docs/README.md` lists the rest. **`docs/archive/` is history**: no rule there binds, no change updates it, and searches
-leave it out.
+`docs/README.md` lists the rest. **`docs/archive/` is history**: no rule there binds, no change updates it. Search with
+`rg`, which leaves it out (`.ignore`); `grep -r` reads its megabytes whole.
 
 ## Hard rules
 
@@ -58,6 +58,8 @@ leave it out.
 English; two lines at most per comment block; person-agnostic; say what and why, the why being a goal
 or a constraint, never history, dates, tickets or rejected alternatives; delete a comment that restates
 the code; a costly trap keeps its constraint and its number in two lines.
+
+`scripts/comments` checks the length, the dates and the ticket numbers on the lines a change adds: run it before a commit.
 
 ## Checks
 
