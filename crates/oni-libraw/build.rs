@@ -101,9 +101,15 @@ fn main() {
             let arch = std::env::var("CARGO_CFG_TARGET_ARCH").unwrap_or_default();
             let host = ndk_host();
             println!("cargo:rustc-link-search=native={}", ndk_omp(&host, &arch).display());
-            println!("cargo:rustc-link-search=native={}", host.join(format!("sysroot/usr/lib/{arch}-linux-android")).display());
             println!("cargo:rustc-link-lib=static=omp");
             runtime.extend(["c++_static", "c++abi"]);
+            // Copied apart: their own folder also holds a static libc, which the linker would take over the phone's.
+            let (from, out) = (host.join(format!("sysroot/usr/lib/{arch}-linux-android")), std::path::PathBuf::from(std::env::var("OUT_DIR").unwrap()));
+            for lib in &runtime {
+                let name = format!("lib{lib}.a");
+                std::fs::copy(from.join(&name), out.join(&name)).unwrap_or_else(|e| panic!("the NDK's {name}: {e}"));
+            }
+            println!("cargo:rustc-link-search=native={}", out.display());
             lib.cpp_link_stdlib(None);
         } else {
             println!("cargo:rustc-link-lib=gomp");

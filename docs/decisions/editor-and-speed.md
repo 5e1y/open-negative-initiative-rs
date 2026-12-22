@@ -23,6 +23,9 @@ Read before touching what is decoded when, what the canvas shows while it waits,
   compile (6 to 8 s on an M2 Max). A bench and the flows hold no picture.
 - **`wgpu` with WGSL** runs on Metal (macOS), DirectX 12 (Windows) and Vulkan (Android). Kernels read with
   `textureLoad` or storage buffers and interpolate themselves: `rgba32float` filtering is optional.
+- **The kernels a device compiled are kept from one launch to the next** where Vulkan is the backend (`oni_graph::keep_kernels_in`, the
+  phone's `caches/Kernels`): an Android driver keeps none by itself. The file names its driver and carries a checksum; one of another
+  driver, cut short or altered is dropped and written again. The engines of one device share one map of them, so none is compiled twice.
 - **wgpu-core is vendored** (`vendor/wgpu-core`, 30.0.2, `[patch.crates-io]`) for upstream's fix gfx-rs/wgpu#9958, on trunk for wgpu 31 and
   in no wgpu 30 release (30.0.2 included) (`ONI:` comment in `src/device/resource.rs`): a poll's wait that ran out while another thread emptied the queue
   panicked on an assert, killing the render thread when the canvas waited on the GPU in slices as others submitted; and for a surface's

@@ -167,4 +167,17 @@ mod tests {
         // Twin: a mantissa read off by one bit is another number.
         assert_ne!(half(0x3c01), 1.0);
     }
+
+    #[test]
+    fn the_spectra_the_binary_carries_are_their_files_to_the_bit() {
+        use super::super::{NEGATIVE_SPECTRA, SHEET_SPECTRA};
+        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("resources/film");
+        let whole = |p: &Packed| oni_packed::table::unwoven(&p.unpacked()).expect("a table");
+        for table in [&NEGATIVE_SPECTRA, &SHEET_SPECTRA] {
+            assert!(whole(table) == std::fs::read(folder.join(table.name)).unwrap(), "{}", table.name);
+            assert_eq!(Spectra::packed(table).unwrap().nodes, 192);
+        }
+        // Twin: one film's spectra are not the other's.
+        assert!(whole(&NEGATIVE_SPECTRA) != whole(&SHEET_SPECTRA));
+    }
 }
