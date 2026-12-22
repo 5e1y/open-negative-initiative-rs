@@ -1,16 +1,18 @@
 //! The pictogram an effect's tile draws on the phone, chosen here from the parameter's id so the phone names none.
 
-/// One pictogram per kind of parameter, a channel's red and cyan filters sharing theirs; `None` for a parameter not
-/// drawn yet, which the phone draws from its kind.
+/// One pictogram per kind of parameter; `None` for a parameter not drawn yet, which the phone draws from its kind.
 #[derive(uniffi::Enum, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Glyph {
     None,
     Balance,
     Temperature,
     Tint,
-    FilterRed,
-    FilterGreen,
-    FilterBlue,
+    Cyan,
+    Magenta,
+    Yellow,
+    Red,
+    Green,
+    Blue,
     Saturation,
     Exposure,
     Contrast,
@@ -51,9 +53,12 @@ pub(crate) fn glyph_of(id: &str) -> Glyph {
         "colour.auto-balance" => Balance,
         "colour.temperature" | "flat.temperature" | "filtration.temperature" => Temperature,
         "colour.tint" | "flat.tint" | "filtration.tint" => Tint,
-        "colour.cyan" | "filtration.red" | "proof.red" | "stretch.red" => FilterRed,
-        "colour.magenta" | "filtration.green" | "proof.green" | "stretch.green" => FilterGreen,
-        "colour.yellow" | "filtration.blue" | "proof.blue" | "stretch.blue" => FilterBlue,
+        "colour.cyan" => Cyan,
+        "colour.magenta" => Magenta,
+        "colour.yellow" => Yellow,
+        "filtration.red" | "proof.red" | "stretch.red" => Red,
+        "filtration.green" | "proof.green" | "stretch.green" => Green,
+        "filtration.blue" | "proof.blue" | "stretch.blue" => Blue,
         "colour.saturation" => Saturation,
         "lighting.exposure" => Exposure,
         "lighting.contrast" => Contrast,
@@ -170,8 +175,8 @@ mod tests {
     fn no_block_draws_two_parameters_alike_but_the_lens() {
         let twins: Vec<_> = alike(glyph_of).into_iter().filter(|(a, _)| glyph_of(a) != Glyph::Lens).collect();
         assert!(twins.is_empty(), "drawn alike: {twins:?}");
-        // Twin: a table drawing every parameter as one filter is caught.
-        assert!(alike(|_| Glyph::FilterRed).len() > 20);
+        // Twin: a table drawing every parameter alike is caught.
+        assert!(alike(|_| Glyph::Cyan).len() > 20);
     }
 
     #[test]
