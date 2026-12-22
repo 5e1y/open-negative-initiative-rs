@@ -1,6 +1,7 @@
-//! The open photo's look copied and laid on other frames of the roll, one step the store takes back whole.
+//! What a gesture lays on many frames of the roll, the open photo's look or their own rest, one step the store takes back whole.
 
 use crate::{Core, Done, failed};
+use oni_core::store::EditorStore;
 use oni_settings::PipelineSettings;
 use oni_settings::settings::look_settings;
 
@@ -30,18 +31,31 @@ impl Core {
     /// flat-field, as one step; how many photos it changed.
     pub fn paste_settings(&self, settings: CopiedSettings, indices: Option<Vec<u32>>) -> Done<u32> {
         let donor = oni_settings::migrate::document(settings.sealed.as_bytes()).map_err(|e| failed(e.to_string()))?.document.settings;
-        let refused = {
+        self.laid(indices, |store, targets| store.paste_look(targets, look_of(&donor)))
+    }
+
+    /// Every frame of the roll back to what its Prepare laid, as `reset` takes the open photo's, as one step; how many
+    /// photos it changed.
+    pub fn reset_roll(&self) -> Done<u32> {
+        self.laid(None, |store, targets| store.reset_frames(targets))
+    }
+}
+
+impl Core {
+    /// `lay` on the photos at `indices`, else on the whole roll, written at once and drawn; how many it changed.
+    fn laid(&self, indices: Option<Vec<u32>>, lay: impl FnOnce(&mut EditorStore, &[String]) -> usize) -> Done<u32> {
+        let done = {
             let mut st = self.lock();
             let targets: Vec<String> = match indices {
                 Some(indices) => indices.iter().filter_map(|i| st.photos.get(*i as usize).cloned()).collect(),
                 None => st.photos.clone(),
             };
-            let count = st.store.paste_look(&targets, look_of(&donor));
+            let count = lay(&mut st.store, &targets);
             let flushed = st.store.flush();
             st.store.failure.take().or(flushed).map_or(Ok(count as u32), |why| Err(failed(why)))
         };
         self.draw();
-        refused
+        done
     }
 }
 
@@ -89,6 +103,31 @@ mod tests {
         assert_eq!((look_of(&at(1)), look_of(&at(2))), before);
         assert_eq!(look_of(core.lock().settings()), look_of(&open));
         assert_eq!(core.paste_settings(copied, None).expect("a paste on the roll"), 2, "the open photo already holds it");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_reset_takes_every_frame_of_the_roll_to_its_rest_and_one_undo_takes_it_back() {
+        let Some((root, core)) = roll("reset-roll", 3, None) else { return crate::skipped("SKIPPED the roll's reset: no device") };
+        let at = |i: usize| kept(&root.join("roll").join(format!("P{i}.png")).to_string_lossy());
+        opened(&core, &root);
+        core.reset_roll().expect("the roll at rest");
+        let rest = [look_of(&at(0)), look_of(&at(1)), look_of(&at(2))];
+        core.set_slider("lighting.exposure".into(), 0.8).expect("a slider");
+        core.flush();
+        let copied = core.copy_settings().expect("a copy");
+        core.paste_settings(copied, None).expect("a paste on the roll");
+        let edited = [look_of(&at(0)), look_of(&at(1)), look_of(&at(2))];
+        // Twin: every frame stands off its rest, so a reset that left one behind fails below.
+        assert!(edited.iter().zip(&rest).all(|(e, r)| e != r));
+        assert_eq!(core.reset_roll().expect("a reset"), 3);
+        assert_eq!([look_of(&at(0)), look_of(&at(1)), look_of(&at(2))], rest);
+        // The open photo's file is written behind the undo, the others' with it.
+        core.undo();
+        core.flush();
+        assert_eq!([look_of(&at(0)), look_of(&at(1)), look_of(&at(2))], edited);
+        assert_eq!(core.reset_roll().expect("a reset again"), 3);
+        assert_eq!(core.reset_roll().expect("nothing left to reset"), 0);
         let _ = std::fs::remove_dir_all(&root);
     }
 }
