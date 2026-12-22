@@ -86,9 +86,10 @@ impl Graph {
             }
         }
         let pipeline = self.pipeline(stage, aux.len());
+        let layout = self.layout(aux.len()).group.clone();
         let group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some(stage.name()),
-            layout: &self.layouts[&aux.len()].group,
+            layout: &layout,
             entries: &entries,
         });
         pass.set_pipeline(&pipeline);

@@ -21,6 +21,22 @@ fn a_launch() {
     oni_graph::keep_kernels().expect("the kernels are kept");
 }
 
+/// A graph beside another renders through the kernels that one compiled, which it never compiled itself.
+#[test]
+fn a_graph_beside_renders_through_the_first_ones_kernels() {
+    let Ok(mut first) = Graph::new() else { return eprintln!("SKIPPED: no adapter") };
+    let mut beside = first.beside();
+    let render = |g: &mut Graph, red: f32| {
+        let source = g.upload(8, 8, &[[0.25, 0.5, 0.75, 1.0]; 64]).expect("upload");
+        let image = Image::new(&source).then(Gain([red, 1.0, 1.0, 1.0])).then(BoxBlur3);
+        g.render(&image, image.extent(), None).expect("a render")
+    };
+    let (one, compiled) = (render(&mut first, 2.0), first.stats().pipelines);
+    assert_eq!((render(&mut beside, 2.0), beside.stats().pipelines), (one.clone(), compiled));
+    // Twin: another gain renders other pixels.
+    assert!(render(&mut beside, 3.0) != one);
+}
+
 fn launched(folder: &Path) -> Option<(PathBuf, Vec<u8>, std::time::SystemTime)> {
     let ended = Command::new(std::env::current_exe().unwrap()).args(["--exact", "a_launch"]).env(FOLDER, folder).status().unwrap();
     assert!(ended.success(), "a launch ends well");
