@@ -63,11 +63,12 @@ fn folded(s: &PipelineSettings, kept: Option<bool>) -> bool {
     !awaited(s) && kept.unwrap_or_else(|| reference(s).is_some_and(|r| r.base.is_some()))
 }
 
-/// The settings the roll was measured from, which a pick reads on so the base belongs to the decode its frames are
-/// read on.
+/// The settings the roll was measured from, which a pick reads on, on the decode the photo's levels apply to: a roll laid
+/// through its camera's matrix has its base read there too.
 fn start(s: &PipelineSettings) -> PipelineSettings {
     let window = s.geometry.measure_window.unwrap_or(s.geometry.crop);
     let mut start = oni_measure::roll::start(s, s.mode, window, None, s.capture_stops);
+    start.camera_channels = s.camera_channels;
     start.inverted_source = false;
     start.rgb_passes = s.rgb_passes.clone();
     start
@@ -242,6 +243,14 @@ mod tests {
     fn the_base_is_read_on_the_roll_measure_never_on_the_photo_own_levels() {
         let read = start(&on(ConversionMode::Negative, reference(true)));
         assert!(read.geometry.measure_window.is_some() && !read.inverted_source);
+    }
+
+    #[test]
+    fn the_base_is_read_on_the_decode_the_roll_stands_on() {
+        let raw = on(ConversionMode::Negative, reference(true));
+        assert!(raw.camera_channels && start(&raw).camera_channels);
+        // Twin: a roll laid through the camera's matrix, whose base read on the RAW's channels would be another film's.
+        assert!(!start(&PipelineSettings { camera_channels: false, ..raw }).camera_channels);
     }
 
     #[test]

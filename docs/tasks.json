@@ -552,5 +552,15 @@
       "crates/oni-mobile-ffi/src/roll.rs",
       "docs/decisions/rolls-and-files.md"
     ]
+  },
+  {
+    "id": 6302,
+    "type": "fix",
+    "title": "The studio reads a film base on the decode the roll stands on",
+    "status": "done",
+    "detail": "A roll laid through its camera's matrix, as the phone lays a colour roll no frame of which is read, had its base picked in the studio read on the RAW's own channels, another black than its photos'. The studio's pick now carries the photo's decode, as the phone's does.",
+    "files": [
+      "crates/oni-studio/src/editor/film_base/mod.rs"
+    ]
   }
 ]
