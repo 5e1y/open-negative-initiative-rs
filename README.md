@@ -1,8 +1,8 @@
 # Open Negative Initiative: the working repository
 
 This is where [Open Negative Initiative](https://open-negative-initiative.com) is written: a film
-negative converter and editor, native on macOS and Windows, in Rust. Every release since 1.4.0 is built
-from this code. What you see here is its day-to-day state, work in progress included.
+negative converter and editor, in Rust. The desktop app runs on macOS from this code today, its Windows build
+to come; the Android app draws the same engine. Every release since 1.4.0 is built from this code. What you see here is its day-to-day state, work in progress included.
 
 **This repository is for reading, building and changing the code.** Everything else has its own place:
 
@@ -19,8 +19,8 @@ from this code. What you see here is its day-to-day state, work in progress incl
 
 | | |
 |---|---|
-| Language | Rust, edition 2024, on the stable toolchain; a Cargo workspace of 23 crates |
-| Render | `wgpu` 30 and WGSL kernels, on Metal (macOS) and DirectX 12 (Windows) |
+| Language | Rust, edition 2024, on the stable toolchain; a Cargo workspace |
+| Render | `wgpu` 30 and WGSL kernels, on Metal (macOS), DirectX 12 (Windows) and Vulkan (Android) |
 | Pixels | `rgba32float` between every stage; a decode and its reductions in `rgba16float` |
 | RAW decoding | LibRaw 0.23 (master 4ebe3c74), vendored in `crates/oni-libraw/libraw` and built by `build.rs`, every automatic knob pinned in `csrc/pinned.c` |
 | Colour | Little CMS (`lcms2`) for ICC profiles |
@@ -56,10 +56,11 @@ scan ─▶ oni-decode ─▶ oni-pipeline ─▶ oni-graph + oni-render ─▶ 
 | **The app** | |
 | `oni-engine` | Everything the app does without a toolkit: render thread, export, updates, reports, welcome, Wrapped, migration |
 | `oni-params` | Every parameter of the editor declared once: its control, stage, rest and automations |
-| `oni-studio` | The app and its `oni` binary on GPUI: window, bar, panel, canvas, gallery, and its design system (`ds.rs`, `theme.rs`) |
+| `oni-studio` | The app and its `oni` binary on GPUI, macOS alone for now: window, bar, panel, canvas, gallery, and its design system (`src/ds`) |
 | `oni-i18n` | The gettext catalogues the app reads |
 | `oni-tldb` | The Lens DB: a person's Kit of bodies and lenses, its partner API and sign-in |
-| **The phone link** | |
+| **The phone** | |
+| `oni-mobile-ffi` | The engine as the Android app calls it, exported to Kotlin with UniFFI |
 | **The tooling** | |
 | `oni-fixtures` | Where the checks find their reference files, and when they skip |
 | `oni-hack` | The `cargo-hakari` workspace-hack: one feature set for every command |
@@ -97,11 +98,12 @@ On a Mac where the Xcode licence is not accepted, the `/usr/bin` shims refuse to
 ## Checks
 
 ```bash
-scripts/check                # one build, then every test binary at once
-scripts/check -p oni-render  # one crate
+scripts/test render geometry  # one crate's tests, here those whose name holds "geometry": failures and a count
+scripts/check                 # the whole workspace: one build, then every test binary at once
+scripts/check -p oni-render   # the same for one crate
 ```
 
-It prints the failures whole, then each check it skipped and why, and exits non-zero on any failure.
+`scripts/check` prints the failures whole, then each check it skipped and why, and exits non-zero on any failure.
 
 The checks that need real files read them from these folders, kept out of the repository, and print a
 `SKIPPED` line when one is absent. So do the GPU checks where no adapter is found.
@@ -117,7 +119,7 @@ GitHub Actions runs Windows only, on every push (`ci.yml`); the macOS checks run
 
 ## How the code is written
 
-- **Nothing decides on its own.** The automatic keys run on a click and write only what they show.
+- **Nothing is hidden from the person.** The app may act on its own, and writes only what it shows.
 - **Floating point end to end.** The render graph accepts no other texture format.
 - **LibRaw demosaics, always.** Changing one of its pinned knobs moves every render.
 - **Every GPU kernel has a scalar CPU reference** beside it in `oni-render/src/kernel/<name>.rs`, and a
@@ -125,13 +127,13 @@ GitHub Actions runs Windows only, on every push (`ci.yml`); the macOS checks run
 - **Every numeric test carries a twin**, a deliberately wrong variant asserted to fail: a check that
   cannot see the bug is worse than none.
 - **Measure before theorising**, on real files.
-- **Sidecars keep their JSON format and field names**, and every format change carries its migration:
-  they are the user's work.
+- **Every change of the sidecars' format carries its migration**: they are the user's work, and an older file is read
+  for ever.
 - **Originals are never rewritten.** Sidecars and the index may be, as a roll can be prepared again.
-- **Every screen comes from the design system** (`crates/oni-studio/src/ds.rs`, `theme.rs`): a change of look is one edit.
+- **Every screen comes from the design system** (`crates/oni-studio/src/ds`): a change of look is one edit.
 - **Every text the app shows is translated.** Rust writes `tr("…")`, `marked("…")` for a label shown later; `scripts/i18n`
   adds new texts to the catalogues, and a check fails while one lacks a translation.
-- **Every change is logged in `docs/tasks.json`** before its commit, which cites it as `(#id)`.
+- **Every change is logged in `docs/tasks.json`** before its commit, which cites it as `(#id)`: `scripts/task add`.
 - **Comments are in English**, two lines at most, and say what and why: the why is a goal or a constraint.
 - **Nothing private enters this repository**: no address, no machine or account detail.
 

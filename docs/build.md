@@ -5,7 +5,7 @@ Read before changing a profile, a dependency, a build script or the CI, or when 
 ## Checks
 
 `scripts/check` runs every check: one build (8 min from nothing, seconds when incremental), then every test binary at
-once, the longest on the last run first: every binary under 30 s but the studio's flows (about 80 s) and roll #8's when
+once, the longest on the last run first: every binary under 30 s but the studio's flows (about 80 s beside the others, 47 s alone) and roll #8's when
 `ONI_RAW_DIR` names it (up to 6 minutes). It runs at the end of a work
 stream, at a milestone or before a release (owner's call, 2026-11-25); in between, the app is built and the owner tests
 it live. `--release` is the shipped build and the
@@ -24,7 +24,7 @@ arrives by updating that copy, never from the system.
   the engine (`docs/research/build-speed.md`).
 - **The app is the GPUI studio** (`crates/oni-studio`, its binary `oni`, `scripts/studio [folder]`), macOS alone for now: a launch
   handed no folder shows the one opened last, else asks one; its support and caches folders are the app's own unless `ONI_SUPPORT`
-  and `ONI_CACHES` name others, which every scripted run sets. Its checks are the flows (`cargo test -p oni-studio --test flows`, about 47 s), scripted runs (`ONI_STUDIO_STEPS`) read back through
+  and `ONI_CACHES` name others, which every scripted run sets. Its checks are the flows (`cargo test -p oni-studio --test flows`), scripted runs (`ONI_STUDIO_STEPS`) read back through
   their `state` files and probes; `scripts/studio-latency <folder>` measures a slider's step to its frame at the screen's size.
 - **One feature set for every command**: every crate depends on `oni-hack` (cargo-hakari), so `cargo run`,
   `scripts/check` and a one-crate test never rebuild a dependency for another feature set. After any dependency

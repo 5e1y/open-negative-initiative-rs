@@ -22,7 +22,7 @@ Read before touching how a digital photo is converted: virtual films, their grai
 - **A digital photo's virtual negative is a scan made once** (owner's call, 2026-11-26): its scene shot on its film (shooting
   exposure, halation, bloom, curves, grain) is rendered on the scan's grid before any crop or turn (`Pipeline::scan`) and kept in
   `rgba16float` as a decode is, at the editor's resolution, at full definition only once the view reads past it (100 %, export),
-  made in 4 MP bands (`Graph::materialise_half`); the frame is read off it as a scanned negative's (`Pipeline::on_scan`),
+  made in 1 MP bands (`SCAN_BAND`) (`Graph::materialise_half`); the frame is read off it as a scanned negative's (`Pipeline::on_scan`),
   Lighting included. A film's setting under a hand renders on the preview's scan, sharp once the hand rests. The halation is red
   alone (`HALATION_COLOUR`): the red layer, the deepest, takes the light the base sends back.
 - **A new digital photo is shot on the neutral film** (owner's calls, 2026-11-24 and 30): a film of no character, first in the list

@@ -14,14 +14,14 @@ Read before touching what is decoded when, what the canvas shows while it waits,
   preview, the file's picture as it holds it (a RAW's embedded JPEG, any other file read small, a negative shown as the negative it is),
   framed as the photo is (`geometry::scan_from`), read ahead for the neighbours and for the photo a press selects in the gallery; never on its
   tile, which the canvas never shows, a photo with no preview opening on an empty canvas. ONI's render then dissolves over it
-  (`Motion.dissolve-in`, 240 ms, none under Reduce Motion); the canvas never shows a photo other than the one picked, a render of the photo
+  (`motion::DISSOLVE_IN`, 240 ms, none under Reduce Motion); the canvas never shows a photo other than the one picked, a render of the photo
   left landing late included. From the gallery the tile cross-fades into the preview as its flight starts, in the tile's place, and the
   preview flies and grows into the canvas; leaving the editor, the canvas's picture flies back and the tile cross-fades in over it
-  (`editor::flight`, `Motion.cross-fade`).
+  (`editor::flight`, `motion::CROSS_FADE`).
 - **The version's picture stays 3.4 s at every launch a person makes** (owner's call, 2026-11-27): a launch is the picture's showing, so
   the starter gives way once the kernels are compiled and `starter::HELD` has passed, longer only after an update while the kernels
   compile (6 to 8 s on an M2 Max). A bench and the flows hold no picture.
-- **`wgpu` with WGSL** runs on Metal (macOS) and DirectX 12 (Windows). Kernels read with
+- **`wgpu` with WGSL** runs on Metal (macOS), DirectX 12 (Windows) and Vulkan (Android). Kernels read with
   `textureLoad` or storage buffers and interpolate themselves: `rgba32float` filtering is optional.
 - **wgpu-core is vendored** (`vendor/wgpu-core`, 30.0.2, `[patch.crates-io]`) for upstream's fix gfx-rs/wgpu#9958, on trunk for wgpu 31 and
   in no wgpu 30 release (30.0.2 included) (`ONI:` comment in `src/device/resource.rs`): a poll's wait that ran out while another thread emptied the queue

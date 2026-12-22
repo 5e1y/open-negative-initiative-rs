@@ -131,7 +131,8 @@ and vsync lifted. How: `docs/decisions/editor-and-speed.md`.
 ## Interface rules
 
 - **Every screen is built from the design system** (`crates/oni-studio/src/ds`, its tokens in `ds/theme`): no literal size,
-  colour or radius outside it, so a change of look is one edit. The design system is ONI's own, its tokens kept by hand.
+  colour or radius outside it, so a change of look is one edit. The design system is ONI's own, its tokens kept by hand; its look follows the art
+  direction and the UI bench.
 - **Every length is a whole point** (owner's call, 2026-12-09): no size, radius, gap, stroke or font size with a fraction; a length
   computed from a photo's fit or a scene's scale is rounded where it is laid. The studio lays every length through `theme::px`, which names
   in a debug build's log any other, and every flow fails on it; a photo alone lies on the screen's own pixels.

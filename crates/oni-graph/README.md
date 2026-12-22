@@ -1,7 +1,7 @@
 # oni-graph
 
-The render graph of Open Negative Initiative in Rust: what Core Image's lazy evaluation does for the
-Swift app, on `wgpu` 30 (Metal on macOS, Direct3D 12 on Windows, Vulkan elsewhere).
+The render graph of Open Negative Initiative: lazy evaluation by region on `wgpu` 30 (Metal on macOS,
+Direct3D 12 on Windows, Vulkan elsewhere).
 
 An `Image` is a recipe: a `Source` resident on the GPU followed by a chain of `Stage`s. Nothing runs
 until a region is asked for; then the graph works out, stage by stage from the end, which pixels each
@@ -15,7 +15,7 @@ stage needs, runs only those, and reads the region back as `Vec<[f32; 4]>`.
 - **Pooled sizes.** A stage's texture is taken from the pool with its sides rounded up to `STEP`, so
   stages a few pixels apart in reach share textures; each dispatch clamps reads to the rectangle held.
 - **Coordinates.** Whole pixels, origin top-left, rows running down as the decoded buffers do. A
-  `Rect` is `x, y, w, h`. Extents keep their coordinates through a crop, as Core Image's do.
+  `Rect` is `x, y, w, h`. Extents keep their coordinates through a crop.
 - **A stage** is a WGSL function `fn pixel(p: vec2<i32>) -> vec4<f32>` giving the output at image
   coordinate `p`, plus two rules:
   - `extent(input) -> Rect`: what it produces (a crop intersects, a reduction rescales);
