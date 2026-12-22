@@ -27,17 +27,17 @@ pub fn gpu() -> Result<Gpu, Error> {
 }
 
 /// The system's own backend: Metal on the Mac, DirectX 12 on Windows, where wgpu would try Vulkan and GL first;
-/// elsewhere wgpu's, as a cloud container's software Vulkan.
+/// elsewhere Vulkan, a phone's and a cloud container's software one.
 const OWN: wgpu::Backends = if cfg!(target_os = "macos") {
     wgpu::Backends::METAL
 } else if cfg!(windows) {
     wgpu::Backends::DX12
 } else {
-    wgpu::Backends::all()
+    wgpu::Backends::VULKAN
 };
 
 /// The backend the app runs on; `ONI_WGPU_BACKEND` alone names another, for a try. A person's `WGPU_BACKEND`, set
-/// for another project, put the app on Vulkan or GL, whose offscreen textures came out upside down.
+/// for another project, put the app on Vulkan.
 fn backends(named: Option<wgpu::Backends>, own: wgpu::Backends) -> wgpu::Backends {
     named.unwrap_or(own)
 }
@@ -55,9 +55,10 @@ async fn open_gpu() -> Result<Gpu, Error> {
     let adapter = instance.request_adapter(&options).await.map_err(|e| Error::NoAdapter(e.to_string()))?;
     // The adapter's own limits, as the defaults stop textures at 8 192 px; clearing a texture in place lets a sheet laid
     // every notch reuse the last one's, and a BGRA storage texture is a canvas written in place in an IOSurface.
-    let required_features = adapter.features() & (wgpu::Features::CLEAR_TEXTURE | wgpu::Features::BGRA8UNORM_STORAGE);
+    let required_features = adapter.features() & (wgpu::Features::CLEAR_TEXTURE | wgpu::Features::BGRA8UNORM_STORAGE | wgpu::Features::PIPELINE_CACHE);
     let descriptor = wgpu::DeviceDescriptor { required_limits: adapter.limits(), required_features, ..Default::default() };
     let (device, queue) = adapter.request_device(&descriptor).await.map_err(|e| Error::NoDevice(e.to_string()))?;
+    kernels::open(&device, &adapter);
     Ok(Gpu { instance, adapter, device, queue })
 }
 
@@ -107,8 +108,8 @@ impl Graph {
             device,
             queue,
             layouts: HashMap::new(),
-            pipelines: HashMap::new(),
-            instanced: Default::default(),
+            instanced: HashMap::new(),
+            kernels: Default::default(),
             max_side: max_side.min(limits.max_texture_dimension_2d).max(1),
             max_buffer: limits.max_buffer_size,
             dispatches: 0,
@@ -119,6 +120,12 @@ impl Graph {
             adapter,
             last: None,
         }
+    }
+
+    /// A graph of its own on this one's device, whose kernels either compiles serve both.
+    pub fn beside(&self) -> Self {
+        let beside = Self::from_device(self.device.clone(), self.queue.clone(), self.adapter.clone(), self.max_side);
+        Self { kernels: self.kernels.clone(), ..beside }
     }
 
     /// The device and queue the graph records on, for a kernel beside it on the same GPU.
@@ -144,7 +151,7 @@ impl Graph {
             live_bytes: self.pool.meter.live.load(Ordering::Relaxed),
             peak_bytes: self.pool.meter.peak.load(Ordering::Relaxed),
             idle_textures: self.pool.idle(),
-            pipelines: self.pipelines.len() + self.instanced.1.len(),
+            pipelines: self.kernels.len(),
         }
     }
 

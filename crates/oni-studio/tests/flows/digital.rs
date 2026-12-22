@@ -242,8 +242,7 @@ fn a_notched_slider_s_keys_move_one_notch_and_a_number_typed_lands_on_the_neares
 
 /// Gold 200's file as a stock of the person's own named `name`, lit at `balance`, its reference left out.
 fn mine(name: &str, balance: &str) -> Vec<u8> {
-    let bytes = oni_settings::stocks::shipped_files().iter().find(|(n, _)| *n == "kodak-gold200.json").map(|(_, b)| *b).unwrap();
-    let mut v: serde_json::Value = serde_json::from_slice(bytes).unwrap();
+    let mut v: serde_json::Value = serde_json::from_slice(&oni_settings::stocks::shipped_file("kodak-gold200.json").unwrap()).unwrap();
     v["key"] = "kodak-gold200-mine".into();
     v["name"] = name.into();
     let film = v["film"].as_object_mut().unwrap();

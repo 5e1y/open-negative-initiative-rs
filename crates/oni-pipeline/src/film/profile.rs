@@ -1,6 +1,7 @@
 //! A film profile written from its maker's data sheet and the spectra table its exposure reads, as their files hold them.
 
 use super::cie::WAVELENGTHS;
+use oni_packed::Packed;
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -96,16 +97,13 @@ impl Silver {
     }
 }
 
-/// An IEEE half to a double.
+/// An IEEE half to a double, its bits moved where a double holds them: a table holds three million.
 fn half(bits: u16) -> f64 {
-    let sign = if bits >> 15 == 1 { -1.0 } else { 1.0 };
-    let exponent = i32::from((bits >> 10) & 0x1f);
-    let mantissa = f64::from(bits & 0x3ff);
-    sign * match exponent {
-        0 => mantissa * 2f64.powi(-24),
-        31 if mantissa == 0.0 => f64::INFINITY,
-        31 => f64::NAN,
-        e => (1.0 + mantissa / 1024.0) * 2f64.powi(e - 15),
+    let (sign, exponent, mantissa) = (u64::from(bits >> 15) << 63, u64::from((bits >> 10) & 0x1f), u64::from(bits & 0x3ff));
+    match exponent {
+        0 => f64::from_bits(sign | (mantissa as f64 * f64::from_bits((1023 - 24) << 52)).to_bits()),
+        31 => f64::from_bits(sign | 0x7ff << 52 | mantissa << 42),
+        e => f64::from_bits(sign | (e + 1023 - 15) << 52 | mantissa << 42),
     }
 }
 
@@ -138,6 +136,11 @@ impl Spectra {
         Ok(Spectra { nodes: n, values })
     }
 
+    /// The table as the binary carries it.
+    pub fn packed(file: &Packed) -> Result<Spectra, String> {
+        Spectra::read(&oni_packed::table::unwoven(&file.unpacked()).ok_or("not a table laid as differences")?)
+    }
+
     pub fn at(&self, i: usize, j: usize) -> &[f64] {
         let start = (i * self.nodes + j) * WAVELENGTHS;
         &self.values[start..start + WAVELENGTHS]
@@ -154,7 +157,27 @@ mod tests {
         assert_eq!(half(0xc000), -2.0);
         assert_eq!(half(0x0001), 2f64.powi(-24));
         assert_eq!(half(0x7bff), 65504.0);
+        assert!(half(0x7c00) == f64::INFINITY && half(0xfc00) == f64::NEG_INFINITY && half(0x7e00).is_nan());
+        // Every other half is its sign, its power of two and its thousandths, as IEEE 754 writes them.
+        for bits in (0..=u16::MAX).filter(|b| (b >> 10) & 0x1f != 31) {
+            let (e, m) = (i32::from((bits >> 10) & 0x1f), f64::from(bits & 0x3ff));
+            let size = if e == 0 { m * 2f64.powi(-24) } else { (1.0 + m / 1024.0) * 2f64.powi(e - 15) };
+            assert_eq!(half(bits), if bits >> 15 == 1 { -size } else { size }, "{bits:#x}");
+        }
         // Twin: a mantissa read off by one bit is another number.
         assert_ne!(half(0x3c01), 1.0);
+    }
+
+    #[test]
+    fn the_spectra_the_binary_carries_are_their_files_to_the_bit() {
+        use super::super::{NEGATIVE_SPECTRA, SHEET_SPECTRA};
+        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("resources/film");
+        let whole = |p: &Packed| oni_packed::table::unwoven(&p.unpacked()).expect("a table");
+        for table in [&NEGATIVE_SPECTRA, &SHEET_SPECTRA] {
+            assert!(whole(table) == std::fs::read(folder.join(table.name)).unwrap(), "{}", table.name);
+            assert_eq!(Spectra::packed(table).unwrap().nodes, 192);
+        }
+        // Twin: one film's spectra are not the other's.
+        assert!(whole(&NEGATIVE_SPECTRA) != whole(&SHEET_SPECTRA));
     }
 }

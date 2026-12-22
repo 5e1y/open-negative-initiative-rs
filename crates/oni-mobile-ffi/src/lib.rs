@@ -167,6 +167,8 @@ pub struct Core {
     support: PathBuf,
     counter: Counter,
     screens: screen::Screens,
+    /// The launch's compiling of every kernel, until `warmed` waits on it.
+    warming: Mutex<Option<std::thread::JoinHandle<()>>>,
     /// The open photo's whole decode laid on `apart` while its export is chosen.
     laid: Arc<Mutex<Option<Laid>>>,
     /// Why the last Prepare wrote no roll.
@@ -205,12 +207,19 @@ impl Core {
         let preferences = oni_engine::preferences::Preferences::load(&support);
         preferences.auto_modes().make_current();
         oni_i18n::set(oni_engine::language::resolved(oni_i18n::Language::from_key(&language)));
+        // No Android driver keeps the kernels it compiled: the app does, or every launch compiles them again.
+        oni_graph::keep_kernels_in(caches.join("Kernels"));
         let device = Device::open()?;
         let engine = Engine::shared(&device);
         let apart = engine.apart().map_err(failed)?;
         // Every kernel compiled ahead of the first photo, one variant at a time behind the renders.
         let warm = engine.clone();
-        let _ = std::thread::Builder::new().name("prewarm".into()).spawn(move || warm.prewarm());
+        let warming = std::thread::Builder::new().name("prewarm".into()).spawn(move || {
+            warm.prewarm();
+            if let Err(e) = oni_graph::keep_kernels() {
+                oni_engine::timing::line(&format!("the kernels are not kept: {e}"));
+            }
+        });
         let negatives = Negatives::default();
         let screens = screen::Screens::new(&device, engine.clone(), negatives.clone());
         let store = EditorStore::new(Archive::new(Vec::new(), oni_decode::decodes_via_mosaic));
@@ -225,6 +234,7 @@ impl Core {
             support,
             counter: Counter::default(),
             screens,
+            warming: Mutex::new(warming.ok()),
             laid: Arc::default(),
             prepare_failure: Mutex::default(),
         }))
@@ -293,6 +303,12 @@ impl From<String> for OniError {
 }
 
 impl Core {
+    /// Waits for every kernel to be compiled: a measure's, never the screen's.
+    pub fn warmed(&self) {
+        let warming = self.warming.lock().unwrap_or_else(|e| e.into_inner()).take();
+        let _ = warming.map(std::thread::JoinHandle::join);
+    }
+
     pub(crate) fn lock(&self) -> MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(|e| e.into_inner())
     }

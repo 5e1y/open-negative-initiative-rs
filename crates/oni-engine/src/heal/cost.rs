@@ -139,7 +139,7 @@ impl Gpu {
             module: &module,
             entry_point: Some("main"),
             compilation_options: Default::default(),
-            cache: None,
+            cache: oni_graph::kernels_of(&device),
         });
         Gpu { device, queue, pipeline, layout }
     }

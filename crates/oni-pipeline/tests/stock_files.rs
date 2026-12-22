@@ -6,14 +6,14 @@ use oni_pipeline::film::{self, GREY};
 use oni_pipeline::stocks::Loader;
 use oni_pipeline::{conversion, paper};
 use oni_render::cpu;
-use oni_settings::stocks::{self, shipped_files};
+use oni_settings::stocks::{self, shipped_file};
 use oni_settings::{ConversionMode, PaperStock, PipelineSettings, VirtualStock};
 use serde_json::Value;
 use std::path::Path;
 
 fn shipped(name: &str) -> Value {
-    let bytes = shipped_files().iter().find(|(n, _)| *n == name).map(|(_, b)| *b).expect("shipped");
-    serde_json::from_slice(bytes).unwrap()
+    let bytes = shipped_file(name).expect("shipped");
+    serde_json::from_slice(&bytes).unwrap()
 }
 
 fn write(dir: &Path, name: &str, v: &Value) {
@@ -71,10 +71,7 @@ fn a_persons_stock_and_paper_files_are_read_as_they_are() {
 fn films() {
     let dir = scratch("stock-files-films");
     let mut loader = Loader::new(dir.clone());
-    let first = loader.reload().expect("the first read builds");
-    assert!(first.refused.is_empty());
-    assert_eq!(first.catalogue.films().len(), 167);
-    stocks::install(first.catalogue);
+    assert!(loader.reload().is_none() && stocks::current().films().len() == 167, "a folder holding nothing leaves the shipped files in use");
     assert!(loader.reload().is_none(), "a folder as it was builds nothing");
 
     write(&dir, "mine.json", &mine("Kodak Gold 200 (Mine)"));

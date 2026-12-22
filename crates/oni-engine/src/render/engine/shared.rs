@@ -82,12 +82,11 @@ impl Shared {
     }
 
     /// An engine of its own on this one's device, reading the same masks and patches: a long job renders beside the
-    /// editor, whose renders then wait one submission, never a whole frame.
+    /// editor, whose renders then wait one submission, never a whole frame. A kernel either compiled serves both.
     pub fn apart(&self) -> Result<Shared, String> {
         let (graph, support, caches) = {
             let e = self.lock()?;
-            let (device, queue) = e.device();
-            (Graph::from_device(device, queue, e.adapter().to_owned(), oni_graph::TEXTURE_SIDE), e.support.clone(), e.caches.clone())
+            (e.graph.beside(), e.support.clone(), e.caches.clone())
         };
         let mut engine = Engine::with(graph);
         engine.support = support;

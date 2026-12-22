@@ -29,20 +29,27 @@ fn a_renamed_or_moved_photo_keeps_its_seed_and_another_photo_has_its_own() {
     assert_eq!(identity::seed(&dir.join("absent.NEF")), None, "a file unread has no seed");
 }
 
+/// `bytes` saved over `path` `at` seconds on: Windows may date two writes in a row alike, and a kept print goes by the date.
+fn saved(path: &Path, bytes: &[u8], at: u64) {
+    std::fs::write(path, bytes).unwrap();
+    let date = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000 + at);
+    std::fs::File::options().write(true).open(path).unwrap().set_modified(date).unwrap();
+}
+
 #[test]
 fn a_byte_changed_where_the_print_reads_moves_the_seed() {
     let dir = scratch("seed-byte");
     let (path, bytes) = (dir.join("P1000001.RW2"), photo(3));
-    std::fs::write(&path, &bytes).unwrap();
+    saved(&path, &bytes, 0);
     let seed = identity::seed(&path).unwrap();
     // The block at a half of the file, which the print reads.
     let mut changed = bytes.clone();
     changed[100_005] ^= 0x40;
-    std::fs::write(&path, &changed).unwrap();
+    saved(&path, &changed, 1);
     assert_ne!(identity::seed(&path), Some(seed), "a byte in a read block keeps the seed");
     // A byte none of the three blocks reads is no other photo.
     let mut unread = bytes.clone();
     unread[10] ^= 0x40;
-    std::fs::write(&path, &unread).unwrap();
+    saved(&path, &unread, 2);
     assert_eq!(identity::seed(&path), Some(seed));
 }

@@ -4,11 +4,10 @@
 use crate::film;
 use crate::paper;
 use oni_settings::stocks::file::{self, File, FilmBlock};
-use oni_settings::stocks::{self, Catalogue, Loaded, Origin, Refusal};
+use oni_settings::stocks::{self, Canister, Catalogue, Loaded, Origin, Refusal};
 use oni_settings::film::FilmType;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
 /// What a read of the folder built: the catalogue to put in use, and the refusals not told before.
 pub struct Reloaded {
@@ -26,8 +25,8 @@ pub struct Told {
 /// The folder's reader, which remembers what each file's content read as and what the catalogue in use took.
 pub struct Loader {
     folder: PathBuf,
-    shipped: Vec<Loaded>,
-    shipped_svgs: Vec<(String, Origin, Arc<[u8]>)>,
+    /// The shipped files, read once a file of the person's is to be laid beside them.
+    shipped: Option<(Vec<Loaded>, Vec<(String, Origin, Canister)>)>,
     /// Each content's verdict: what its films derive, or why it is refused.
     checked: HashMap<u64, Result<Vec<oni_settings::virtual_film::StockReference>, String>>,
     /// The bytes each file was last taken with, which stand in while an edit of it is refused.
@@ -39,14 +38,13 @@ pub struct Loader {
 
 impl Loader {
     pub fn new(folder: PathBuf) -> Loader {
-        let (shipped, shipped_svgs) = stocks::shipped();
-        Loader { folder, shipped, shipped_svgs, checked: HashMap::new(), in_use: HashMap::new(), told: HashSet::new(), seen: None }
+        Loader { folder, shipped: None, checked: HashMap::new(), in_use: HashMap::new(), told: HashSet::new(), seen: None }
     }
 
     /// The folder read again whole: every `.json` a stock or a paper, every `.svg` a canister, hidden files left out;
-    /// none where its files and their contents are as last read.
+    /// none where its files and their contents are as last read, or where a first read finds none, the shipped ones in use.
     pub fn reload(&mut self) -> Option<Reloaded> {
-        let mut svgs = self.shipped_svgs.clone();
+        let mut own_svgs = Vec::new();
         let mut candidates: Vec<(PathBuf, Vec<u8>)> = Vec::new();
         let mut entries: Vec<PathBuf> = std::fs::read_dir(&self.folder).map(|d| d.flatten().map(|e| e.path()).collect()).unwrap_or_default();
         entries.sort();
@@ -59,14 +57,17 @@ impl Loader {
             let Ok(bytes) = std::fs::read(&path) else { continue };
             seen = stocks::hash(&[seen.to_le_bytes().as_slice(), name.as_bytes(), &stocks::hash(&bytes).to_le_bytes()].concat());
             if name.ends_with(".svg") {
-                svgs.push((name, Origin::Own(path), Arc::from(bytes)));
+                own_svgs.push((name, Origin::Own(path), Canister::own(bytes)));
             } else {
                 candidates.push((path, bytes));
             }
         }
-        if self.seen.replace(seen) == Some(seen) {
+        let nothing_own = own_svgs.is_empty() && candidates.is_empty();
+        if self.seen.replace(seen).map_or(nothing_own, |last| last == seen) {
             return None;
         }
+        let (shipped, svgs) = self.shipped.get_or_insert_with(stocks::shipped).clone();
+        let svgs: Vec<_> = svgs.into_iter().chain(own_svgs).collect();
         let mut refused = Vec::new();
         let mut own: Vec<(PathBuf, Vec<u8>, Loaded)> = Vec::new();
         for (path, bytes) in candidates {
@@ -80,7 +81,7 @@ impl Loader {
             }
         }
         let catalogue = loop {
-            let files = self.shipped.iter().cloned().chain(own.iter().map(|(_, _, l)| l.clone())).collect();
+            let files = shipped.iter().cloned().chain(own.iter().map(|(_, _, l)| l.clone())).collect();
             let (catalogue, left) = Catalogue::build(files, svgs.clone());
             let mut stood_in = false;
             for r in left {

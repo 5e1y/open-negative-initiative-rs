@@ -24,7 +24,7 @@ impl Core {
     /// its sidecar, no pixel decoded, so the strip lays true-aspect tiles before any lands; none for a file unread.
     pub fn frame_sizes(&self) -> Vec<Option<Extent>> {
         let photos = self.lock().photos.clone();
-        photos.iter().map(|p| frame_size(p)).collect()
+        oni_engine::across::each(&photos, |p| frame_size(p))
     }
 
     /// Photo `index` as Prepare reads it on `film`, through the flat-field, uninverted and whole, `side` on its long side;

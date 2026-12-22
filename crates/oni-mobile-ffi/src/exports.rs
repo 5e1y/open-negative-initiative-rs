@@ -169,7 +169,7 @@ pub(crate) fn now_ms() -> i64 {
 
 /// The settings kept for each of `photos`, the open one's live.
 pub(crate) fn kept_all(photos: &[String], open: Option<(&str, &PipelineSettings)>) -> Vec<PipelineSettings> {
-    photos.iter().map(|p| open.filter(|(o, _)| *o == p).map_or_else(|| kept(p), |(_, s)| s.clone())).collect()
+    oni_engine::across::each(photos, |p| open.filter(|(o, _)| *o == p).map_or_else(|| kept(p), |(_, s)| s.clone()))
 }
 
 #[cfg(test)]

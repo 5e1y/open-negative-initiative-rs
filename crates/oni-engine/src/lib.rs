@@ -1,6 +1,7 @@
 //! The engine of Open Negative Initiative without its interface: the render thread, the view, the export, the
 //! measures, the healing, the thumbnails and the preferences, read by every window that shows ONI.
 
+pub mod across;
 pub mod adobe_dng;
 pub mod anonymity;
 pub mod appearance;

@@ -69,7 +69,7 @@ impl Core {
         std::fs::create_dir_all(&folder).map_err(|e| failed(crate::roll::system(&e)))?;
         let fresh: Vec<String> = added
             .into_iter()
-            .filter(|p| Path::new(p).is_file() && oni_library::library::is_importable(Path::new(p)))
+            .filter(|p| crate::roll::is_photo(Path::new(p)))
             .collect();
         // A file away, its card out, keeps its place on the list and is only left out of the photos opened.
         let mut photos = listed(&folder);
@@ -96,7 +96,7 @@ impl Core {
                 return Err(failed(why));
             }
         }
-        roll.prepared = photos.iter().map(|p| oni_engine::prepare::prepared(p)).collect();
+        roll.prepared = oni_engine::across::each(&photos, |p| oni_engine::prepare::prepared(p));
         roll.name = tr("Single photos").to_string();
         Ok(roll)
     }

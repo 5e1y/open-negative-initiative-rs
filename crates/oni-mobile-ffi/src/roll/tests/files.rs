@@ -99,3 +99,19 @@ fn a_roll_heals_once_its_folder_takes_its_writes_again() {
     assert_eq!(exposure.get(&kept(&path)), exposure.get(core.lock().settings()));
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// A card written on a Mac holds a `._` twin of each photo and sidecar: neither they nor the sidecars are photos.
+#[test]
+fn a_roll_s_sidecars_and_a_mac_s_twins_are_no_photos() {
+    let Some((root, core)) = roll("twins", 2, None) else { return crate::skipped("SKIPPED the twins: no device") };
+    let folder = root.join("roll");
+    for name in ["._P0.png", "._P1.png", "P0.png.json", "._P0.png.json", ".oni-roll.json", ".trashed-1-P2.png"] {
+        std::fs::write(folder.join(name), b"no picture").unwrap();
+    }
+    let open = || core.open_roll(folder.to_string_lossy().into_owned()).expect("the roll").photos.len();
+    assert_eq!(open(), 2);
+    // Twin: a file of a photo's name that holds none is still shown, so it can be said unreadable.
+    std::fs::write(folder.join("P3.png"), b"no picture").unwrap();
+    assert_eq!(open(), 3);
+    let _ = std::fs::remove_dir_all(&root);
+}

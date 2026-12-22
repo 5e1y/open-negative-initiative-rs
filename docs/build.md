@@ -33,6 +33,10 @@ arrives by updating that copy, never from the system.
   relinks in seconds. `--release` stays the shipped build. Debug objects are not kept (`split-debuginfo
   = "off"`), so `target/` holds what is linked and nothing older. Never wait on a build: work on the next package while
   one builds.
+- **The phone's engine is `--profile phone`**: release optimised across every crate in one unit (`lto = "fat"`), stripped, with the C++
+  runtime linked in, so the APK holds one library. It takes minutes to link: the Android build's alone, never the loop's.
+- **`wgpu` is built for Metal, DirectX 12 and Vulkan alone**: its GLES backend and that backend's shader writer, which no machine ONI runs on
+  uses, weighed 2 MB in the phone's library.
 - **One target directory per checkout.** Worktrees sharing a `CARGO_TARGET_DIR` get the same artifact hash
   for workspace crates, so cargo links another worktree's build and calls it fresh. Run the final
   verification in one clean checkout.

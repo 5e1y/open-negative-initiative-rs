@@ -12,6 +12,9 @@ Read before touching a file of `crates/oni-settings/stocks`, a paper, the finish
   names no stock but the defaults (the neutral film, Portra 800, the generic C-41 set)
   and, in a migration, the papers that left (`migrate::papers_redone`); a key no file defines is kept as stored and renders on the
   default until its file is back, a paper's on no paper.
+- **What the binary carries of them is packed** (`oni-packed`): the stock files, their canisters and the virtual films' spectra are deflated by
+  the build script, 25.4 MB held in 6, and come back to the bit, each checked by a test against its file. A canister is unpacked when it is
+  drawn and the spectra when a film is baked; the stock files are read once a launch, on every core.
 - **The Frontier is a paper** (owner's calls, 2026-11-22 to 29): the Fujifilm Frontier SP-3000 prints in the paper list, its look baked from
   its measured table (`frontier.cube`): its greys on Crystal Archive DP II's tone curve, a tenth softer at the grey, between its own black
   and white, its hues turned back by the constant −7° its table measures, a 3 × 3 folded into its primaries that keeps every grey, and a
