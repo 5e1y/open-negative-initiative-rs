@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
 # Every check in one build, then every test binary at once; prints the failures whole, then each check
-# skipped and why, and exits non-zero on any failure. Usage: scripts/check [cargo test args]; `-p <crate>` checks that
-# crate alone (scripts/test is the short way), and nothing named, the whole workspace.
+# skipped and why, and exits non-zero on any failure. Usage: scripts/check [cargo test args].
 set -uo pipefail
 cd "$(dirname "$0")/.."
 started=$(date +%s)
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 
-# Beside `--workspace`, cargo reads `-p` as nothing and builds every crate.
+# Beside `--workspace`, cargo reads `-p` as nothing and builds every crate: a crate named goes alone.
 packages=(--workspace)
 for arg in "$@"; do
     case "$arg" in -p | -p?* | --package | --package=*) packages=() ;; esac

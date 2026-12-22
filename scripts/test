@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# One crate's tests with a short answer: what did not compile or failed, then one line of counts.
-# Usage: scripts/test CRATE [FILTER or cargo test arguments]   scripts/test render geometry   scripts/test oni-core --lib undo
-# CRATE goes with or without its `oni-`. A filter no test answers to is a failure. The whole output stays in the log named.
+# One crate's tests with a short answer: what failed, then one line of counts and the whole output's log.
+# Usage: scripts/test CRATE [FILTER or cargo test arguments], as `scripts/test render geometry`; no test found is a failure.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 if [ $# -eq 0 ] || [ "${1#-}" != "$1" ]; then
-    sed -n '3,4s/^# //p' "$0" >&2
+    sed -n '3s/^# //p' "$0" >&2
     exit 2
 fi
 crate="oni-${1#oni-}"

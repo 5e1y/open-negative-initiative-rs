@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The log of every change, docs/tasks.json, read and written without opening it.
 
-  scripts/task add TYPE TITLE DETAIL [--status todo] [--file PATH]...   append an entry, print its id
+  scripts/task add TYPE TITLE DETAIL [--status todo] [--file PATH]... [--id N]   append an entry, print its id
   scripts/task done ID [OUTCOME]                                       close an open entry
   scripts/task show ID...                                              an entry whole
   scripts/task find WORD...                                            the entries holding every word, newest first
@@ -10,7 +10,8 @@
   scripts/task check                                                   both files parse and no id is taken twice
 
 DETAIL is one sentence or a few; "-" reads it from standard input. TYPE is most often fix, feature, change, refactor,
-perf, test, docs or chore. Finished entries end in docs/archive/tasks-done.json, word for word; an id is never given twice.
+perf, test, docs or chore. --id takes a number kept for you while others log beside you. Finished entries end in
+docs/archive/tasks-done.json, word for word; an id is never given twice.
 """
 import argparse
 import fcntl
@@ -56,7 +57,10 @@ def add(a, live, done):
     detail = sys.stdin.read().strip() if a.detail == "-" else a.detail.strip()
     if not (a.type.strip() and a.title.strip() and detail):
         sys.exit("an entry needs a type, a title and a detail")
-    entry = {"id": max(e["id"] for e in live + done) + 1, "type": a.type, "title": a.title.strip(), "status": a.status, "detail": detail}
+    taken = {e["id"] for e in live + done}
+    if a.id in taken:
+        sys.exit(f"#{a.id} is taken")
+    entry = {"id": a.id or max(taken) + 1, "type": a.type, "title": a.title.strip(), "status": a.status, "detail": detail}
     if a.file:
         entry["files"] = a.file
     write(LIVE, live + [entry])
@@ -125,6 +129,7 @@ def main():
     v.add_argument("detail")
     v.add_argument("--status", default="done")
     v.add_argument("--file", action="append")
+    v.add_argument("--id", type=int)
     v.set_defaults(run=add)
     v = verbs.add_parser("done")
     v.add_argument("id", type=int)
