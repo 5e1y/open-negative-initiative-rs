@@ -648,5 +648,17 @@
       "crates/oni-engine/src/across.rs",
       "crates/oni-libraw/build.rs"
     ]
+  },
+  {
+    "id": 6317,
+    "type": "chore",
+    "title": "A change is checked alone, in seconds",
+    "status": "done",
+    "detail": "scripts/touched runs the unit tests of the crates a change touches and the test files it changes, and compiles the crates above; the Windows CI runs on canvas and its pull requests alone; tests run in a container without root's right to pass a refused folder; a cloud container finds its first build where its setup laid it.",
+    "files": [
+      "scripts/touched",
+      ".github/workflows/ci.yml",
+      "scripts/test"
+    ]
   }
 ]

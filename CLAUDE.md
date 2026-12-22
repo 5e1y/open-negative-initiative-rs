@@ -107,7 +107,8 @@ Each looks like a mistake and is not; the file named in the table above says why
 
 | Command | What it does |
 |---|---|
-| `scripts/test CRATE [FILTER]` | One crate's tests, only failures and one line of counts printed: the loop's command |
+| `scripts/touched [BASE]` | What changed alone, in seconds: the unit tests of the crates touched, the test files changed, the crates above compiled; the loop's command |
+| `scripts/test CRATE [FILTER]` | One crate's tests, only failures and one line of counts printed |
 | `scripts/check` | Every test binary (8 min from nothing); at the end of a work stream, at a milestone or before a release (owner's call, 2026-11-25), never between two steps |
 | `scripts/lint` | Clippy, warnings denied; outside `scripts/check` |
 | `scripts/studio [folder]` | The app as the owner runs it (`--profile app`) |
@@ -115,6 +116,9 @@ Each looks like a mistake and is not; the file named in the table above says why
 | `scripts/i18n` | New texts into the catalogues |
 | `cargo hakari generate && cargo hakari manage-deps` | After any change of a dependency |
 
+- **No change waits on a build** (owner's hard rule, 2026-12-22): seconds, or only the part that changed is built, tested or
+  checked. Never a whole build, a whole suite or a CI run between two steps, nor a turn spent waiting on one; what was left
+  out is said, and run whole at a milestone. A step that goes past a minute is a fault of the tooling, to fix at its source.
 - **The loop stays under a minute.** `--release` is the shipped build and the benches' only.
 - **One target directory per checkout**, or cargo links another worktree's build and calls it fresh.
 - **On a cloud container** everything but the studio builds and tests; the GPU is software (lavapipe, 20 to 50 times

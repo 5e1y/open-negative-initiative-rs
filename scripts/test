@@ -7,10 +7,17 @@ if [ $# -eq 0 ] || [ "${1#-}" != "$1" ]; then
     sed -n '3s/^# //p' "$0" >&2
     exit 2
 fi
+# A cloud container's first build, laid ahead by the phone's `scripts/cloud-setup`.
+[ -e target ] || [ -n "${CARGO_TARGET_DIR:-}" ] || [ ! -d /opt/oni/target ] || ln -s /opt/oni/target target
 crate="oni-${1#oni-}"
 shift
 log="${CARGO_TARGET_DIR:-target}/tmp/test-$crate.log"
 mkdir -p "$(dirname "$log")"
+# A container works as root, whom no folder refuses: its tests run without that right, as a person's do.
+if [ "$(uname)" = Linux ] && [ "$(id -u)" = 0 ] && command -v setpriv >/dev/null; then
+    rights=-dac_override,-dac_read_search
+    export "CARGO_TARGET_$(uname -m | tr a-z A-Z)_UNKNOWN_LINUX_GNU_RUNNER=setpriv --inh-caps=$rights --bounding-set=$rights"
+fi
 began=$(date +%s)
 cargo test -q --no-fail-fast -p "$crate" "$@" >"$log" 2>&1
 code=$?

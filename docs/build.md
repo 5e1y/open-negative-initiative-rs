@@ -18,6 +18,9 @@ arrives by updating that copy, never from the system.
 
 ## The loop
 
+- **`scripts/touched` tests what changed alone**: measured on a container of 4 cores, an edit of the engine is built and its
+  321 tests run in 10 to 20 s, the crates above it compiled in 2 s; an edit of a crate below rebuilds `oni-mobile-ffi` in 2 to 7 s.
+  Only a checkout's first build is long, 6 min from nothing: keep its `target/`, never clean it between two steps.
 - **The loop stays under a minute, build and checks included.** The dev profile is incremental, the
   workspace at opt-level 1 and every dependency at 3.
 - **The engine is its own crate** (`oni-engine`, no toolkit): the window builds on it, so an edit of the window never rebuilds
@@ -49,6 +52,8 @@ arrives by updating that copy, never from the system.
 
 ## The Windows CI
 
+- **It runs on `canvas`, on a pull request into it, and by hand** (owner's call, 2026-12-22): a branch at work, the phone's
+  trunk `claude/mobile-editor` included, starts no run at a push, and checks itself with `scripts/touched`.
 - **The Windows CI holds 15 minutes a job** (owner's call, 2026-12-01): the dev profile, never `--release`; a run tests
   the packages its diff touches since the branch's last run whose builds all ended, those built on them and those reading
   their files (`scripts/ci-select.py`), a push of docs, tools, scripts or Markdown alone running nothing; nextest shards, each

@@ -48,6 +48,8 @@ fn originals(folder: &Path, names: &[String]) -> Vec<Entry> {
 
 /// `entry`'s sidecar written again, cropped.
 fn cropped(entry: &Entry) {
+    // Linux dates a file to its clock's last tick, 4 ms apart: a second write within one would look unmoved.
+    std::thread::sleep(std::time::Duration::from_millis(10));
     let mut settings = oni_settings::PipelineSettings::default();
     settings.geometry.crop = Rect::new(0.1, 0.1, 0.8, 0.8);
     sidecar::write(&settings, Path::new(&entry.path), sidecar::WriteOptions::default()).unwrap();
