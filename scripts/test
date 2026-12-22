@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# One crate's tests with a short answer: what did not compile or failed, then one line of counts.
+# Usage: scripts/test CRATE [FILTER or cargo test arguments]   scripts/test render geometry   scripts/test oni-core --lib undo
+# CRATE goes with or without its `oni-`. A filter no test answers to is a failure. The whole output stays in the log named.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+if [ $# -eq 0 ] || [ "${1#-}" != "$1" ]; then
+    sed -n '3,4s/^# //p' "$0" >&2
+    exit 2
+fi
+crate="oni-${1#oni-}"
+shift
+log="${CARGO_TARGET_DIR:-target}/tmp/test-$crate.log"
+mkdir -p "$(dirname "$log")"
+began=$(date +%s)
+cargo test -q --no-fail-fast -p "$crate" "$@" >"$log" 2>&1
+code=$?
+awk -v code="$code" -v log_at="$log" -v crate="$crate" -v began="$began" '
+    /^test result: / {
+        binaries++
+        for (i = 1; i <= NF; i++) { if ($i ~ /^passed/) passed += $(i - 1); if ($i ~ /^failed/) failed += $(i - 1) }
+        failing = 0
+        next
+    }
+    # The names listed again after the failures say nothing more.
+    /^failures:$/ { failing++; next }
+    failing == 1 { say($0); next }
+    /^error/ && !/^error: (test failed|[0-9]+ targets? failed|could not compile)/ { broken = 1 }
+    broken { say($0); if ($0 == "") broken = 0 }
+    function say(l) { if (++said <= 120) print l; else more++ }
+    END {
+        if (more) print "... " more " more lines"
+        "date +%s" | getline now
+        if (!binaries) print crate ": nothing ran, " (code ? "the build failed" : "no test target") ", " now - began " s, " log_at
+        else print crate ": " passed + 0 " passed, " failed + 0 " failed, " now - began " s, " log_at
+        if (!code && !passed) { print "no test answers to that filter"; exit 1 }
+        exit code
+    }
+' "$log"
