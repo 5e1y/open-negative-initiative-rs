@@ -648,5 +648,15 @@
       "crates/oni-engine/src/across.rs",
       "crates/oni-libraw/build.rs"
     ]
+  },
+  {
+    "id": 6317,
+    "type": "feature",
+    "title": "The phone resets a whole roll in one step",
+    "status": "done",
+    "detail": "`Core::reset_roll` takes every frame of the open roll back to what its Prepare laid (`EditorStore::reset_frames`), one step a single undo takes back, for the menu of a roll held on the phone's Home (owner's request, 2026-12-22). It shares its write and its draw with `paste_settings`. Test with its twin: `paste::a_reset_takes_every_frame_of_the_roll_to_its_rest_and_one_undo_takes_it_back`.",
+    "files": [
+      "crates/oni-mobile-ffi/src/paste.rs"
+    ]
   }
 ]
