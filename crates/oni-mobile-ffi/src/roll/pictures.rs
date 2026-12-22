@@ -108,7 +108,7 @@ impl Core {
     /// still depicts it.
     pub(crate) fn tile(&self, path: &str, key: &str, settings: &PipelineSettings, side: usize) -> Done<Picture> {
         // A tile drawn while a hand moves the photo or a control would share its GPU queue: it waits for a still frame.
-        self.screens.viewing.yielded(TILE_YIELD);
+        self.screens.viewing.stilled(TILE_YIELD);
         let began = std::time::Instant::now();
         // The decode a tile is drawn on kept for the photo's opening, which then reads it back.
         if !oni_engine::thumbnails::stands((&self.support, key), settings) {
@@ -174,7 +174,7 @@ fn glimpse_key(path: &str, s: &PipelineSettings) -> String {
 /// A glimpse's long side, in pixels.
 const GLIMPSE: usize = 384;
 
-/// The longest a tile waits on the viewer's work, so a long pan still lets the strip go on.
+/// The longest a tile waits on the screen's frames, so a long pan still lets the strip go on.
 const TILE_YIELD: std::time::Duration = std::time::Duration::from_millis(500);
 
 /// A picture of `w` by `h` brought to `GLIMPSE` on its long side, its shape kept; a smaller one kept as it is.

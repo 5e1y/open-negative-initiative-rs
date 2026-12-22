@@ -712,5 +712,12 @@
     "title": "The phone's double tap zoom lays pictures and renders none on its way",
     "status": "done",
     "detail": "The view an animation carries (Core::glide) has its landing rendered ahead; the photo whole, kept as last rendered, lies under the zoomed picture, which comes in by its share of the way. Zooming out rendered every frame before, zooming in at each half step of scale. The full resolution is built from the first tap (Core::nears), and its landing asks a render only of a frame that lacked it. Tests: carried.rs."
+  },
+  {
+    "id": 6324,
+    "type": "fix",
+    "title": "A roll's tiles never wait for the photo opening under its grid",
+    "status": "done",
+    "detail": "A tile waited up to half a second on any photo opening; a roll now lays its grid first and opens its first photo under it, so each tile leaving the pocket would have held that wait. It waits for the screen's frames alone (Viewing::stilled)."
   }
 ]

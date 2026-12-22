@@ -187,6 +187,32 @@ mod tests {
         assert!(took(&viewing) >= Duration::from_millis(250), "a frame just painted is a hand still moving");
     }
 
+    /// A tile waits for the frame under the hand, never for the photo a roll opens under its grid; an export waits for both.
+    #[test]
+    fn a_tile_waits_for_a_frame_and_never_for_an_opening() {
+        let viewing = Viewing::default();
+        let most = Duration::from_millis(200);
+        let took = |wait: &dyn Fn()| {
+            let began = Instant::now();
+            wait();
+            began.elapsed()
+        };
+        let opening = viewing.opening();
+        assert!(took(&|| viewing.stilled(most)) < most / 2);
+        // Twin: waiting on all the viewer's work, each tile of the grid would hold its bound until that photo is open.
+        assert!(took(&|| viewing.yielded(most)) >= most);
+        viewing.moved(|| ());
+        std::thread::scope(|s| {
+            s.spawn(|| {
+                std::thread::sleep(most / 4);
+                viewing.painted(|| false);
+            });
+            let waited = took(&|| viewing.stilled(4 * most));
+            assert!(waited >= most / 5 && waited < 2 * most, "freed as the frame lands, a photo still opening: {waited:?}");
+        });
+        drop(opening);
+    }
+
     #[test]
     fn the_photos_read_ahead_are_those_the_cache_holds_together() {
         let dir = std::env::temp_dir().join(format!("oni-within-{}", std::process::id()));

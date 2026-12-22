@@ -84,9 +84,7 @@ impl Viewing {
         let mut busy = self.busy.lock().unwrap_or_else(PoisonError::into_inner);
         if !waiting() {
             busy.frame = false;
-            if busy.opening == 0 {
-                self.idle.notify_all();
-            }
+            self.idle.notify_all();
         }
     }
 
@@ -94,6 +92,13 @@ impl Viewing {
     pub fn yielded(&self, most: Duration) {
         let busy = self.busy.lock().unwrap_or_else(PoisonError::into_inner);
         let _ = self.idle.wait_timeout_while(busy, most, |b| b.works());
+    }
+
+    /// Waits while a frame is asked or painting, `most` at the longest; a photo opening is no frame, so the grid laid over
+    /// it fills at once.
+    pub fn stilled(&self, most: Duration) {
+        let busy = self.busy.lock().unwrap_or_else(PoisonError::into_inner);
+        let _ = self.idle.wait_timeout_while(busy, most, |b| b.frame);
     }
 
     /// Waits until the hand has rested, however long it moves: what is made ready ahead never slows the frame under it.
