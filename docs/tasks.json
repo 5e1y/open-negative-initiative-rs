@@ -595,7 +595,38 @@
     ]
   },
   {
+    "id": 6305,
+    "type": "feat",
+    "title": "Each of the phone's settings has a pictogram of its own",
+    "status": "done",
+    "detail": "Cyan, magenta and yellow, red, green and blue, the two lifts, a grain and its size, a halo and its size were drawn alike, so a row of the phone's tools told them apart by their names alone. The engine now names one pictogram for each; a check fails once two settings of a block share theirs, the lens's three aside.",
+    "files": [
+      "crates/oni-mobile-ffi/src/glyph.rs"
+    ]
+  },
+  {
     "id": 6312,
+    "type": "fix",
+    "title": "Phone: a Mac's hidden twins no longer listed as photos",
+    "status": "done",
+    "detail": "photos_in took every file of a photo's extension, the ._ twins a Mac lays on a card included, which open on nothing; a hidden file is left out, as the desktop's watcher does."
+  },
+  {
+    "id": 6313,
+    "type": "feature",
+    "title": "The measuring window found on every format",
+    "status": "done",
+    "detail": "The window's reading took an opaque holder and a frame filling the scan for granted: it now leaves a bare lamp out, reads a strip of film running on past the scan, and tells a frame from its neighbours by the clear line between them and the formats cameras make; drawn scans of nine formats held what is no picture in 66 % of cases, 1 % now."
+  },
+  {
+    "id": 6314,
+    "type": "test",
+    "title": "Three checks hold on Windows",
+    "status": "done",
+    "detail": "A raw 38 is ENOSYS on Unix alone, and two writes in a row may bear one date on Windows, which the kept print goes by: the first is asked on Unix, the grain seed's dates its writes apart, and the moved folder's reads each print from a file of its own."
+  },
+  {
+    "id": 6315,
     "type": "perf",
     "title": "The binary carries its stocks and spectra compressed, and a launch reads them once",
     "status": "done",
@@ -607,7 +638,7 @@
     ]
   },
   {
-    "id": 6313,
+    "id": 6316,
     "type": "perf",
     "title": "The phone's engine is optimised across crates and keeps the kernels it compiled",
     "status": "done",
@@ -616,16 +647,6 @@
       "crates/oni-graph/src/graph/kernels.rs",
       "crates/oni-engine/src/across.rs",
       "crates/oni-libraw/build.rs"
-    ]
-  },
-  {
-    "id": 6305,
-    "type": "feat",
-    "title": "Each of the phone's settings has a pictogram of its own",
-    "status": "done",
-    "detail": "Cyan, magenta and yellow, red, green and blue, the two lifts, a grain and its size, a halo and its size were drawn alike, so a row of the phone's tools told them apart by their names alone. The engine now names one pictogram for each; a check fails once two settings of a block share theirs, the lens's three aside.",
-    "files": [
-      "crates/oni-mobile-ffi/src/glyph.rs"
     ]
   }
 ]

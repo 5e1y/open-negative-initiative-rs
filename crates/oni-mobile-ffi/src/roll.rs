@@ -19,6 +19,7 @@ mod base;
 mod kinds;
 mod opening;
 mod pictures;
+pub(crate) use opening::is_photo;
 #[cfg(test)]
 pub(crate) mod tests;
 

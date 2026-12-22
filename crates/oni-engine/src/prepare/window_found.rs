@@ -8,10 +8,18 @@ use oni_settings::frame::Geometry;
 use oni_settings::geometry::proposal;
 use std::path::Path;
 
+mod frames;
+#[cfg(test)]
+mod tests;
+use frames::{one_frame, squared};
+
 /// The side the preview is read at: a rebate a hundredth of the scan wide holds six pixels.
 const SIDE: usize = 640;
 /// The share of the film's light under which a pixel lets none through, the holder's.
 const OPAQUE: f32 = 0.06;
+/// The light under which a pixel says nothing of the film's, and the one past which it is the bare lamp's.
+const BLACK: f32 = 0.004;
+const LAMP: f32 = 0.7;
 /// The density over the bare film past which a pixel is the picture's, past the lamp's own fall-off.
 const DENSE: f32 = 0.06;
 /// How far two densities of the bare film may part, the lamp's fall-off across the scan and the film's grain in it.
@@ -28,6 +36,10 @@ const SHARE: f32 = 0.2;
 const LEAN: f32 = 0.016;
 /// How far inside the edges found the window stands, a share of the picture.
 const INSET: f64 = 0.01;
+/// How far inside the holder it stands where no film's edge says where the picture starts.
+const UNSURE: f64 = 0.06;
+/// The share of a side just past the holder that is bare film where the film runs on under the two others.
+const MOST: f32 = 0.12;
 /// The share of a roll's photos whose picture holds the roll's window, one misread leaving it whole.
 const HELD: f32 = 0.9;
 
@@ -106,18 +118,40 @@ fn rank(mut values: Vec<f32>, p: f32) -> f32 {
     *values.select_nth_unstable_by(at, f32::total_cmp).1
 }
 
-/// The window inside the picture a negative's scan holds, `lights` its linear pixels in rows, top first; none where no
-/// bare film shows round it, as on a scan cropped to its picture.
+/// The window inside the picture a negative's scan holds, `lights` its linear pixels in rows, top first; clear of the
+/// holder alone where no bare film shows round the picture; none on a scan cropped to it, which shows neither.
 fn picture(lights: &[[f32; 3]], w: usize, h: usize) -> Option<Rect> {
     if w.min(h) < 64 {
         return None;
     }
-    let film = rank(lights.iter().map(|p| p[0]).collect(), 0.6);
+    let lit = lights.iter().map(|p| p[0]).filter(|v| *v > BLACK).collect::<Vec<_>>();
+    let film = if lit.is_empty() { return None } else { rank(lit, 0.6) };
+    // The holder lets no light through; where the film lies on a bare lamp, the lamp's white stands round it.
+    let around = |p: &[f32; 3]| p[0] < film * OPAQUE || p.iter().all(|v| *v > LAMP);
     let holder = SIDES.map(|side| {
         let (lines, deep) = side.size(w, h);
-        let middle = lines * 15 / 100..lines * 85 / 100;
-        rank(middle.map(|l| (0..deep).take_while(|&d| lights[side.at(l, d, w, h)][0] < film * OPAQUE).count() as f32).collect(), HELD) as usize
+        let depth = |l: usize| (0..deep).take_while(|&d| around(&lights[side.at(l, d, w, h)])).count();
+        // The lines that cross the film, its ends left out: the film may be a strip, or lie off the middle.
+        let open: Vec<usize> = (0..lines).map(depth).filter(|d| d * 5 < deep * 4).collect();
+        let middle = open.len() / 6..open.len() - open.len() / 6;
+        if middle.is_empty() { 0 } else { rank(open[middle].iter().map(|d| *d as f32).collect(), HELD) as usize }
     });
+    framed(lights, (w, h), holder).or_else(|| {
+        let open = (w.saturating_sub(holder[0] + holder[1]), h.saturating_sub(holder[2] + holder[3]));
+        let held = holder.iter().any(|d| *d > RUN) && open.0 * 10 > w * 3 && open.1 * 10 > h * 3;
+        held.then(|| inside(squared(holder, holder.map(|d| d > RUN), (w, h)), (w, h), UNSURE))
+    })
+}
+
+/// The rectangle `edge` leaves of a scan, left, right, top and bottom in pixels, `inset` of its size farther in.
+fn inside(edge: [usize; 4], (w, h): (usize, usize), inset: f64) -> Rect {
+    let (x, y) = (edge[0] as f64 / w as f64, edge[3] as f64 / h as f64);
+    let (width, height) = (1.0 - x - edge[1] as f64 / w as f64, 1.0 - y - edge[2] as f64 / h as f64);
+    Rect { x: x + inset * width, y: y + inset * height, width: width * (1.0 - 2.0 * inset), height: height * (1.0 - 2.0 * inset) }
+}
+
+/// The picture inside the bare film that stands past the `holder`; none where no bare film shows.
+fn framed(lights: &[[f32; 3]], (w, h): (usize, usize), holder: [usize; 4]) -> Option<Rect> {
     let band = ((w.max(h) as f32 * BAND) as usize).max(RUN);
     let held = |s: Side| holder[s as usize];
     if held(Side::Left) + held(Side::Right) + 4 * band > w || held(Side::Top) + held(Side::Bottom) + 4 * band > h {
@@ -136,14 +170,17 @@ fn picture(lights: &[[f32; 3]], w: usize, h: usize) -> Option<Rect> {
     if lighter * 20 > across.len() * down.len() {
         return None;
     }
-    let edge = SIDES.map(|side| held(side) + past(side, &density, (w, h), held(side), lines(side), band) + 1);
-    let (x, y) = (edge[0] as f64 / w as f64, edge[3] as f64 / h as f64);
-    let (width, height) = (1.0 - x - edge[1] as f64 / w as f64, 1.0 - y - edge[2] as f64 / h as f64);
-    (width > 0.3 && height > 0.3).then(|| Rect { x: x + INSET * width, y: y + INSET * height, width: width * (1.0 - 2.0 * INSET), height: height * (1.0 - 2.0 * INSET) })
+    let starts = SIDES.map(|side| past(side, &density, (w, h), held(side), lines(side), band));
+    let edge = SIDES.map(|side| held(side) + starts[side as usize].0 + 1);
+    // Where nothing stands round the film nor marks the picture's start, the film runs on past the scan.
+    let ends = SIDES.map(|side| held(side) > RUN || starts[side as usize].1);
+    let edge = one_frame(edge, ends, &density, (w, h));
+    let found = inside(edge, (w, h), INSET);
+    (found.width > 0.3 && found.height > 0.3).then_some(found)
 }
 
-/// The bare film's light in `ring`, each side's pixels just past the holder: the lightest that three sides share, the
-/// perforations, lighter, being on two alone; none where none is shared.
+/// The bare film's light in `ring`, each side's pixels just past the holder: the lightest that three sides share, or two
+/// facing ones hold for the most part, the film running on under the others; the perforations are neither.
 fn bare_film(ring: &[Vec<[f32; 3]>; 4]) -> Option<[f32; 3]> {
     let logs = ring.each_ref().map(|side| side.iter().map(|p| p.map(|v| v.max(1e-4).log10())).collect::<Vec<_>>());
     let all: Vec<[f32; 3]> = logs.iter().flatten().copied().collect();
@@ -154,14 +191,19 @@ fn bare_film(ring: &[Vec<[f32; 3]>; 4]) -> Option<[f32; 3]> {
         let level = rank(all.iter().map(|p| p[2]).collect(), share);
         let at: Vec<_> = all.iter().filter(|p| (p[2] - level).abs() < SAME / 2.0).collect();
         let light = [0, 1, 2].map(|c| rank(at.iter().map(|p| p[c]).collect(), 0.5));
-        let held = |side: &Vec<[f32; 3]>| side.iter().filter(|p| (0..3).all(|c| (p[c] - light[c]).abs() < SAME)).count() * 12 >= side.len().max(1);
-        (logs.iter().filter(|s| held(s)).count() >= 3).then(|| light.map(|l| 10f32.powf(l)))
+        let holds = logs.each_ref().map(|side| side.iter().filter(|p| (0..3).all(|c| (p[c] - light[c]).abs() < SAME)).count() as f32 / side.len().max(1) as f32);
+        let facing = |a: Side, b: Side| holds[a as usize].min(holds[b as usize]) > MOST;
+        let shared = holds.iter().filter(|s| **s * 12.0 >= 1.0).count() >= 3;
+        let light = light.map(|l| 10f32.powf(l));
+        // The perforations show the bare lamp, on two facing sides too.
+        let film = light.iter().any(|v| *v < LAMP);
+        (shared || film && (facing(Side::Left, Side::Right) || facing(Side::Top, Side::Bottom))).then_some(light)
     })
 }
 
 /// How far past the holder `side`'s picture starts: where most of its lines turn dense on one line, else past its
-/// perforations, the picture there as clear as the film.
-fn past(side: Side, density: &[[f32; 3]], (w, h): (usize, usize), holder: usize, lines: std::ops::Range<usize>, band: usize) -> usize {
+/// perforations, the picture there as clear as the film; and whether bare film stands before it.
+fn past(side: Side, density: &[[f32; 3]], (w, h): (usize, usize), holder: usize, lines: std::ops::Range<usize>, band: usize) -> (usize, bool) {
     let reach = (REACH * (side.size(w, h).1 - holder) as f32) as usize + band / 2;
     // Each line with its two neighbours, so the film's grain is no edge.
     let at = |l: usize, d: usize, c: usize| (l.max(lines.start + 1) - 1..=(l + 1).min(lines.end - 1)).map(|k| density[side.at(k, holder + d, w, h)][c]).sum::<f32>() / 3.0;
@@ -184,87 +226,9 @@ fn past(side: Side, density: &[[f32; 3]], (w, h): (usize, usize), holder: usize,
     let on = |from: usize| turns.iter().filter(move |t| (from..from + lean).contains(*t));
     let (from, count) = (0..reach).map(|o| (o, on(o).count())).fold((0, 0), |best, o| if o.1 > best.1 { o } else { best });
     if count as f32 >= SHARE * lines.len() as f32 {
-        rank(on(from).map(|t| *t as f32).collect(), HELD) as usize
+        let start = rank(on(from).map(|t| *t as f32).collect(), HELD) as usize;
+        (start, start > perforated)
     } else {
-        perforated.max(4)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// A scan `w` by `h`: the opaque holder `held` pixels in, the bare film `rebate` more, perforated along its length,
-    /// then `scene` of each pixel's place in the picture.
-    fn scan(w: usize, h: usize, held: usize, rebate: usize, scene: impl Fn(f32, f32) -> [f32; 3]) -> Vec<[f32; 3]> {
-        const FILM: [f32; 3] = [0.6, 0.26, 0.18];
-        let inside = |v: usize, all: usize, by: usize| v >= by && v < all - by;
-        (0..w * h)
-            .map(|i| {
-                let (x, y) = (i % w, i / w);
-                if !(inside(x, w, held) && inside(y, h, held)) {
-                    return [0.001; 3];
-                }
-                if !(inside(x, w, held + rebate) && inside(y, h, held + rebate)) {
-                    let punched = !inside(y, h, held + rebate / 2) && x % 40 < 14;
-                    return if punched { [1.0; 3] } else { FILM };
-                }
-                let all = held + rebate;
-                let d = scene((x - all) as f32 / (w - 2 * all) as f32, (y - all) as f32 / (h - 2 * all) as f32);
-                [0, 1, 2].map(|c| FILM[c] * 10f32.powf(-d[c]))
-            })
-            .collect()
-    }
-
-    fn edges(r: Rect) -> [f64; 4] {
-        [r.x, r.y, 1.0 - r.x - r.width, 1.0 - r.y - r.height]
-    }
-
-    #[test]
-    fn the_window_stands_just_inside_the_picture_clear_of_the_holder_and_the_film_s_edge() {
-        let (w, h) = (640, 430);
-        let bright = scan(w, h, 12, 16, |x, y| [0.3 + 0.8 * x, 0.3 + 0.8 * y, 0.5 + 0.5 * x * y]);
-        let found = edges(picture(&bright, w, h).expect("a film's edges"));
-        for (got, all) in found.into_iter().zip([w, h, w, h]) {
-            let edge = 28.0 / all as f64;
-            assert!(got > edge && got < edge + 0.025, "{found:?} for {edge}");
-        }
-        // Twin: the holder and the bare film alone out of the way, the window stands on them.
-        let nothing = scan(w, h, 0, 0, |x, y| [0.3 + 0.8 * x, 0.3 + 0.8 * y, 0.5 + 0.5 * x * y]);
-        assert!(picture(&nothing, w, h).is_none_or(|r| edges(r)[0] < 28.0 / w as f64), "a scan cropped to its picture has no edge to find");
-    }
-
-    /// A night photo's edges are as clear as the bare film: the window clears the holder and the perforations, and a lit
-    /// room inside the picture is no edge of it.
-    #[test]
-    fn a_night_photo_s_window_clears_the_holder_and_a_lit_room_in_it_is_no_edge() {
-        let (w, h) = (640, 430);
-        let lit = |from: f32| scan(w, h, 12, 16, move |x, y| if (from..1.0 - from).contains(&x) && (from..1.0 - from).contains(&y) { [1.0; 3] } else { [0.0; 3] });
-        let found = edges(picture(&lit(0.25), w, h).expect("a film's edges"));
-        assert!(found.iter().zip([w, h, w, h]).all(|(got, all)| *got > 13.0 / all as f64 && *got < 0.08), "{found:?}");
-        // Twin: the same room up to the picture's edge is its edge.
-        let edge = edges(picture(&lit(0.0), w, h).unwrap());
-        assert!(edge.iter().zip(&found).all(|(a, b)| a >= b) && edge[0] > 28.0 / w as f64, "{edge:?}");
-    }
-
-    /// Real scans where `ONI_RAW_DIR` names a folder of negatives: no window holds a pixel of the holder.
-    #[test]
-    fn no_real_scan_s_window_holds_its_holder() {
-        let Some(dir) = std::env::var_os("ONI_RAW_DIR") else { return eprintln!("SKIPPED: no ONI_RAW_DIR") };
-        let paths: Vec<String> = std::fs::read_dir(dir).unwrap().filter_map(Result::ok).map(|e| e.path().to_string_lossy().into_owned()).filter(|p| !p.ends_with(".json")).collect();
-        let dark = |p: &String, r: Rect| {
-            let (rgba, w, h) = crate::preview::preview(Path::new(p), SIDE, Screen::Srgb, &Geometry::default())?;
-            let inside = |v: usize, all: usize, from: f64, size: f64| (from..from + size).contains(&((v as f64 + 0.5) / all as f64));
-            let seen: Vec<bool> = (0..w * h).filter(|i| inside(i % w, w, r.x, r.width) && inside(h - 1 - i / w, h, r.y, r.height)).map(|i| rgba[i * 4..i * 4 + 3].iter().all(|c| *c < 12)).collect();
-            Some(seen.iter().filter(|d| **d).count() as f64 / seen.len() as f64)
-        };
-        let read: Vec<_> = each(&paths, |p| super::read(Path::new(p), &Geometry::default()).and_then(|r| Some((r, dark(p, r)?, dark(p, Rect::UNIT)?)))).into_iter().flatten().collect();
-        assert!(read.len() * 10 >= paths.len() * 9, "{} of {} scans", read.len(), paths.len());
-        assert!(read.iter().all(|(r, held, _)| *held < 0.01 && r.width > 0.75 && r.height > 0.75), "{read:?}");
-        // Twin: the whole scan holds it.
-        assert!(read.iter().filter(|(_, _, whole)| *whole > 0.02).count() * 2 > read.len());
-        let photos: Vec<_> = paths.into_iter().map(|p| (p, Geometry::default())).collect();
-        let roll = window_over(&photos).expect("the roll's window");
-        assert!(roll.width > 0.75 && roll.height > 0.75, "{roll:?}");
+        (perforated.max(4), false)
     }
 }

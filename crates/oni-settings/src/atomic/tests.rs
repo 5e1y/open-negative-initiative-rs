@@ -276,6 +276,8 @@ fn a_target_another_writer_moves_meanwhile_is_kept_whole() {
 
 #[test]
 fn a_disk_that_keeps_no_lock_is_written_unlocked_and_a_held_lock_still_refuses() {
+    // The number is Unix's: Windows gives 38 to the end of a file.
+    #[cfg(unix)]
     assert!(lockless(&io::Error::from_raw_os_error(38)), "ENOSYS, Android's shared storage");
     assert!(lockless(&io::Error::from(io::ErrorKind::Unsupported)));
     // Twin: a lock another writer holds is no lockless disk.
