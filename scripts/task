@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""The log of every change, docs/tasks.json, read and written without opening it.
+
+  scripts/task add TYPE TITLE DETAIL [--status todo] [--file PATH]...   append an entry, print its id
+  scripts/task done ID [OUTCOME]                                       close an open entry
+  scripts/task show ID...                                              an entry whole
+  scripts/task find WORD...                                            the entries holding every word, newest first
+  scripts/task open                                                    what is not done
+  scripts/task archive                                                 move finished entries past the newest 50 away
+  scripts/task check                                                   both files parse and no id is taken twice
+
+DETAIL is one sentence or a few; "-" reads it from standard input. TYPE is most often fix, feature, change, refactor,
+perf, test, docs or chore. Finished entries end in docs/archive/tasks-done.json, word for word; an id is never given twice.
+"""
+import argparse
+import fcntl
+import json
+import os
+import pathlib
+import sys
+
+ROOT = pathlib.Path(os.environ.get("ONI_TASKS_ROOT") or pathlib.Path(__file__).resolve().parent.parent / "docs")
+LIVE = ROOT / "tasks.json"
+DONE = ROOT / "archive" / "tasks-done.json"
+RECENT = 50
+SHOWN = 20
+
+
+def read(path):
+    entries = json.loads(path.read_text(encoding="utf-8"))
+    for e in entries:
+        if type(e.get("id")) is not int:
+            sys.exit(f"{path}: an entry holds no whole number as its id: {json.dumps(e, ensure_ascii=False)[:120]}")
+    return entries
+
+
+def write(path, entries):
+    """Laid beside the file then put in its place, so an interrupted write loses nothing."""
+    beside = path.with_name(path.name + ".new")
+    beside.write_text(json.dumps(entries, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    os.replace(beside, path)
+
+
+def line(e):
+    return f"#{e['id']} {e['status']}: {e['title']}"
+
+
+def twice(entries):
+    seen, again = set(), set()
+    for e in entries:
+        (again if e["id"] in seen else seen).add(e["id"])
+    return sorted(again)
+
+
+def add(a, live, done):
+    detail = sys.stdin.read().strip() if a.detail == "-" else a.detail.strip()
+    if not (a.type.strip() and a.title.strip() and detail):
+        sys.exit("an entry needs a type, a title and a detail")
+    entry = {"id": max(e["id"] for e in live + done) + 1, "type": a.type, "title": a.title.strip(), "status": a.status, "detail": detail}
+    if a.file:
+        entry["files"] = a.file
+    write(LIVE, live + [entry])
+    print(entry["id"])
+
+
+def close(a, live, done):
+    entry = next((e for e in live if e["id"] == a.id), None)
+    if entry is None:
+        sys.exit(f"#{a.id} is not in {LIVE}")
+    entry["status"] = "done"
+    if a.outcome:
+        entry["outcome"] = a.outcome
+    write(LIVE, live)
+    print(line(entry))
+
+
+def show(a, live, done):
+    held = {e["id"]: e for e in done + live}
+    for i in a.id:
+        print(json.dumps(held[i], indent=2, ensure_ascii=False) if i in held else f"#{i} is in neither file")
+    if any(i not in held for i in a.id):
+        sys.exit(1)
+
+
+def find(a, live, done):
+    words = [w.lower() for w in a.word]
+    hits = [e for e in done + live if all(w in json.dumps(e, ensure_ascii=False).lower() for w in words)]
+    for e in sorted(hits, key=lambda e: -e["id"])[:SHOWN]:
+        print(line(e))
+    if len(hits) > SHOWN:
+        print(f"{len(hits) - SHOWN} older ones not shown: add a word")
+
+
+def opened(a, live, done):
+    for e in live:
+        if e["status"] != "done":
+            print(line(e))
+
+
+def archive(a, live, done):
+    recent = sorted(e["id"] for e in live)[-RECENT:]
+    gone = [e for e in live if e["status"] == "done" and e["id"] not in recent]
+    left = {e["id"] for e in gone}
+    if gone:
+        # The archive first: stopped between the two, an entry lies in both and `check` says so.
+        DONE.parent.mkdir(exist_ok=True)
+        write(DONE, done + gone)
+        write(LIVE, [e for e in live if e["id"] not in left])
+    print(f"{len(gone)} archived, {len(live) - len(gone)} kept")
+
+
+def check(a, live, done):
+    again = twice(live + done)
+    if again:
+        sys.exit("taken twice: " + ", ".join(f"#{i}" for i in again))
+    print(f"{len(live)} entries, {len(done)} archived, next id {max(e['id'] for e in live + done) + 1}")
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter, usage=argparse.SUPPRESS)
+    verbs = p.add_subparsers(dest="verb", required=True)
+    v = verbs.add_parser("add")
+    v.add_argument("type")
+    v.add_argument("title")
+    v.add_argument("detail")
+    v.add_argument("--status", default="done")
+    v.add_argument("--file", action="append")
+    v.set_defaults(run=add)
+    v = verbs.add_parser("done")
+    v.add_argument("id", type=int)
+    v.add_argument("outcome", nargs="?")
+    v.set_defaults(run=close)
+    v = verbs.add_parser("show")
+    v.add_argument("id", type=int, nargs="+")
+    v.set_defaults(run=show)
+    v = verbs.add_parser("find")
+    v.add_argument("word", nargs="+")
+    v.set_defaults(run=find)
+    for name, run in (("open", opened), ("archive", archive), ("check", check)):
+        verbs.add_parser(name).set_defaults(run=run)
+    a = p.parse_args()
+    # Two agents in one checkout take their turn, so neither loses the other's entry nor takes its id.
+    fcntl.flock(os.open(ROOT, os.O_RDONLY), fcntl.LOCK_EX)
+    a.run(a, read(LIVE), read(DONE) if DONE.exists() else [])
+
+
+if __name__ == "__main__":
+    main()
