@@ -691,5 +691,12 @@
       "crates/oni-mobile-ffi/src/counter.rs",
       "crates/oni-mobile-ffi/src/export.rs"
     ]
+  },
+  {
+    "id": 6325,
+    "type": "fix",
+    "title": "The phone no longer crashes at launch: OpenMP's runtime stays standing under LibRaw",
+    "status": "done",
+    "detail": "Linked in whole, as on Android, LLVM's libomp dismantles itself when the last thread that called it ends (__kmp_internal_end_thread) and frees the lock LibRaw's omp critical still points at: the next file read crashed in __kmp_acquire_queuing_lock. A thread of ours, asleep, is counted among its callers before the first handle is made (csrc/openmp.cpp). Reproduced and closed against a static libomp 18; the test checks the thread outlives every reader. The cores' threads are no longer made again at each file either."
   }
 ]

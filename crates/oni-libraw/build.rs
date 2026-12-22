@@ -118,7 +118,7 @@ fn main() {
     for s in SOURCES {
         lib.file(root.join(s));
     }
-    lib.file("csrc/stream.cpp").file("csrc/matrix.cpp");
+    lib.file("csrc/stream.cpp").file("csrc/matrix.cpp").file("csrc/openmp.cpp");
     lib.compile("raw");
     // After LibRaw, whose calls the linker finds in what follows it.
     runtime.iter().for_each(|l| println!("cargo:rustc-link-lib=static={l}"));
@@ -126,6 +126,7 @@ fn main() {
     println!("cargo:rerun-if-changed=csrc/pinned.c");
     println!("cargo:rerun-if-changed=csrc/stream.cpp");
     println!("cargo:rerun-if-changed=csrc/matrix.cpp");
+    println!("cargo:rerun-if-changed=csrc/openmp.cpp");
     println!("cargo:rerun-if-changed=LIBRAW_VERSION");
 }
 

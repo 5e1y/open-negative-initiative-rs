@@ -5,6 +5,8 @@
 // From stream.cpp: a file reached through a handle the caller opened.
 int oni_stream_attach(libraw_data_t *lr, void *stream);
 void oni_stream_free(void *stream);
+// From openmp.cpp: the runtime LibRaw's cores run on, never dismantled under it.
+int oni_openmp_kept(void);
 
 // A file by its name, or through `stream` when there is one; `stream` stays the caller's to free.
 static int oni_attach(libraw_data_t *lr, const char *path, void *stream)
@@ -15,6 +17,7 @@ static int oni_attach(libraw_data_t *lr, const char *path, void *stream)
 // Every handle starts here, its raw options pinned: no Samsung, Canon or Panasonic switch left to LibRaw's defaults.
 static libraw_data_t *oni_init(void)
 {
+    if (!oni_openmp_kept()) return NULL;
     libraw_data_t *lr = libraw_init(0);
     if (lr) lr->rawparams.options = LIBRAW_RAWOPTIONS_CONVERTFLOAT_TO_INT;
     return lr;
