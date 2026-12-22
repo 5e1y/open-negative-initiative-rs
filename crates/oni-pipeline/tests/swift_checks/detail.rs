@@ -144,8 +144,7 @@ fn detailed(g: &mut Graph, source: &oni_graph::Source, k: Option<oni_render::Det
     let image = oni_graph::Image::new(source);
     let extent = image.extent();
     let Some(k) = k else { return g.render(&image, extent, None).unwrap() };
-    let rows = image.clone().then(oni_pipeline::stages::DetailRows(k));
-    g.render(&image.then_reading(oni_pipeline::stages::DetailColumns(k), &[rows]), extent, None).unwrap()
+    g.render(&oni_pipeline::stages::detailed(image, k, Vec::new()), extent, None).unwrap()
 }
 
 /// The first frame of the reference roll, decoded whole, or `None` after a skip line.

@@ -52,9 +52,9 @@ pub const BLEND_WITH_MASK: &str = include_str!("wgsl/blend_with_mask.wgsl");
 pub const TEXTURE_MATH: &str = include_str!("wgsl/texture_math.wgsl");
 /// `texture_px(s, narrow, coeff)`.
 pub const TEXTURE: &str = include_str!("wgsl/texture.wgsl");
-/// `detail_rows_px(x, y)`, reading `detail_source(x, y)`; needs `DETAIL_TAPS`.
+/// `detail_rows_px(x, y)`, reading `detail_source(x, y)`.
 pub const DETAIL_ROWS: &str = include_str!("wgsl/detail_rows.wgsl");
-/// `detail_columns_px(s, x, y)`, reading `detail_row(x, y)`; needs `DETAIL_TAPS`.
+/// `detail_columns_px(s, x, y)`, reading `detail_row(x, y)`.
 pub const DETAIL_COLUMNS: &str = include_str!("wgsl/detail_columns.wgsl");
 /// `neutral_negative_px(s)`.
 pub const NEUTRAL_NEGATIVE: &str = include_str!("wgsl/neutral_negative.wgsl");

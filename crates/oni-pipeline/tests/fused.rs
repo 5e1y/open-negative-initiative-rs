@@ -108,3 +108,21 @@ fn kernels_in_one_pass_are_the_kernels_one_after_the_other() {
     swapped.swap(0, 3);
     judge("seven kernels in one pass", &fused, &whole(&mut g, &one_by_one(kernels())), &whole(&mut g, &one_by_one(swapped)));
 }
+
+/// The kernels past Detail, run in its columns' own pass, against Detail then each kernel in a pass of its own; the
+/// twin leaves the last kernel out.
+#[test]
+fn kernels_in_the_columns_pass_are_detail_then_the_kernels() {
+    let Some(mut g) = graph("kernels_in_the_columns_pass_are_detail_then_the_kernels") else { return };
+    let (w, h) = (61u32, 43u32);
+    let pixels = noise(w, h, 29, 0.0, 1.3);
+    let source = g.upload(w, h, &pixels).unwrap();
+    let k = oni_render::Detail::dosed(Some((1.7, 0.6)), Some((0.9, 1.4, 0.5))).expect("both halves act");
+    let sauce = finishing::saturation(&finishing::sauce(1.2)).expect("a bent curve");
+    let after = || vec![stages::saturation(&sauce), stages::luma_only(), stages::output_clip()];
+    let own_passes = |kernels: Vec<_>| kernels.into_iter().fold(stages::detailed(Image::new(&source), k, Vec::new()), |image, kernel| stages::laid(image, vec![kernel]));
+    let apart = whole(&mut g, &own_passes(after()));
+    let short = whole(&mut g, &own_passes(after().into_iter().take(1).collect()));
+    let one = whole(&mut g, &stages::detailed(Image::new(&source), k, after()));
+    judge("detail with the kernels past it", &one, &apart, &short);
+}

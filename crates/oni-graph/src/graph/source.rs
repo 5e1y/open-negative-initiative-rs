@@ -1,5 +1,6 @@
 //! Sources: pixels uploaded once in tiles of at most `TEXTURE_SIDE`, then read by every chain.
 
+use ::half::slice::HalfFloatSliceExt;
 use super::*;
 
 impl Source {
@@ -83,6 +84,21 @@ impl Uploader {
     }
 }
 
+/// The values a thread is worth starting for: under them one turns them all in a millisecond.
+const HALVED_ALONE: usize = 1 << 20;
+
+/// `floats` in half floats, `into` their room kept from one band to the next: a photo's 24 million, on every core.
+fn halved(floats: &[f32], into: &mut Vec<::half::f16>) {
+    into.resize(floats.len(), ::half::f16::ZERO);
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get()).min(floats.len().div_ceil(HALVED_ALONE)).max(1);
+    let share = floats.len().div_ceil(threads).max(1);
+    std::thread::scope(|scope| {
+        for (from, to) in floats.chunks(share).zip(into.chunks_mut(share)) {
+            scope.spawn(move || to.convert_from_f32_slice(from));
+        }
+    });
+}
+
 /// `pixels` written over `extent` in tiles of at most `max_side`, each a texture `make` gives; in half
 /// floats when asked and one tile holds them, as only like formats copy across tiles.
 fn laid(
@@ -102,7 +118,7 @@ fn laid(
     let precision = if extent.w <= max_side && extent.h <= max_side { asked } else { Precision::Full };
     let bytes: &[u8] = bytemuck::cast_slice(pixels);
     let row = extent.w as u64 * BYTES_PER_PIXEL;
-    let mut halves: Vec<u16> = Vec::new();
+    let mut halves: Vec<::half::f16> = Vec::new();
     let mut tiles = Vec::new();
     for ty in (0..extent.h).step_by(max_side as usize) {
         for tx in (0..extent.w).step_by(max_side as usize) {
@@ -118,10 +134,9 @@ fn laid(
                 if precision == Precision::Half {
                     // One tile: the band's rows are whole and contiguous.
                     let floats: &[f32] = bytemuck::cast_slice(&bytes[start as usize..end as usize]);
-                    halves.clear();
-                    halves.extend(floats.iter().map(|&v| ::half::f16::from_f32(v).to_bits()));
+                    halved(floats, &mut halves);
                     let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w * 8), rows_per_image: None };
-                    queue.write_texture(at, bytemuck::cast_slice(&halves), layout, size);
+                    queue.write_texture(at, bytemuck::cast_slice(halves.reinterpret_cast()), layout, size);
                     continue;
                 }
                 let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row as u32), rows_per_image: None };
@@ -185,5 +200,22 @@ impl Graph {
         }
         readback.unmap();
         Ok(out)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A band turned on every core is each value rounded alone, past a thread's own share and at its edges.
+    #[test]
+    fn a_band_in_half_floats_is_each_value_rounded_alone() {
+        let floats: Vec<f32> = (0..HALVED_ALONE * 2 + 13).map(|i| (i as f32 * 0.618).sin() * 1.7 + 1e-6 * i as f32).collect();
+        let mut band = vec![::half::f16::ONE; 5];
+        halved(&floats, &mut band);
+        assert_eq!(band.len(), floats.len());
+        assert!(band.iter().zip(&floats).all(|(h, &v)| h.to_bits() == ::half::f16::from_f32(v).to_bits()));
+        // Twin: a value read one place over is another.
+        assert!(band.iter().zip(&floats[1..]).any(|(h, &v)| h.to_bits() != ::half::f16::from_f32(v).to_bits()));
     }
 }

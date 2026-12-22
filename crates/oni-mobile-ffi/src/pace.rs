@@ -6,42 +6,36 @@ use std::collections::VecDeque;
 use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
-/// The definition a hand's renders hold: brought down while they land late, up again once they land early, the sharp
-/// render following the lift whatever it stood at.
+/// The definition a hand's renders hold: every pixel the screen shows, half of them only on a GPU that proves too slow to
+/// follow the hand, so the photo stays the one being judged.
+#[derive(Default)]
 pub(crate) struct Definition {
-    /// The pixels a hand's render holds at most.
-    pub pixels: f64,
-    late: u32,
-    early: u32,
+    halved: bool,
+    /// The renders in a row that said the other definition fits better.
+    run: u32,
 }
 
-/// A render landing past this misses a frame of a 120 Hz screen.
-const LATE: Duration = Duration::from_millis(8);
-/// A render landing under this would still land in time with twice its pixels.
-const EARLY: Duration = Duration::from_millis(3);
-/// The late renders in a row that bring the definition down: the first one after a change makes every stage anew.
-const LATE_RUN: u32 = 2;
-/// The early ones in a row that bring it up again, so it never swings under one gesture.
-const EARLY_RUN: u32 = 60;
-/// The least a hand's render holds, about a third of a phone's stage each way.
-const LEAST: f64 = 3.0e5;
+/// A render of every pixel past this leaves the hand under 60 images a second.
+const LATE: Duration = Duration::from_millis(15);
+/// The late ones in a row that halve it: the first after a change makes every stage anew.
+const LATE_RUN: u32 = 4;
+/// Half the pixels under this would all land in time.
+const EARLY: Duration = Duration::from_millis(6);
+/// The early ones in a row that bring every pixel back, so it never swings under one gesture.
+const EARLY_RUN: u32 = 20;
 
 impl Definition {
-    pub fn new() -> Definition {
-        Definition { pixels: oni_engine::render::GESTURE_PIXELS, late: 0, early: 0 }
+    /// The share of its pixels the next hand's render holds.
+    pub fn share(&self) -> f64 {
+        if self.halved { 0.5 } else { 1.0 }
     }
 
-    /// A hand's render of `held` pixels landed in `took`.
-    pub fn landed(&mut self, held: f64, took: Duration) {
-        self.late = if took > LATE { self.late + 1 } else { 0 };
-        self.early = if took < EARLY { self.early + 1 } else { 0 };
-        if self.late >= LATE_RUN {
-            // From what the render held, not the ceiling: a stage smaller than it gains nothing until it is under.
-            self.pixels = (held.min(self.pixels) / 2.0).max(LEAST);
-            self.late = 0;
-        } else if self.early >= EARLY_RUN {
-            self.pixels = (self.pixels * 2.0).min(oni_engine::render::GESTURE_PIXELS);
-            self.early = 0;
+    /// A hand's render ran in `took` on the GPU, the screen's own wait left out.
+    pub fn ran(&mut self, took: Duration) {
+        let (other, enough) = if self.halved { (took < EARLY, EARLY_RUN) } else { (took > LATE, LATE_RUN) };
+        self.run = if other { self.run + 1 } else { 0 };
+        if self.run >= enough {
+            (self.halved, self.run) = (!self.halved, 0);
         }
     }
 }
@@ -55,11 +49,13 @@ pub enum Wait {
     Edit,
     /// A tile drawn, its photo's decode included.
     Tile,
-    /// A photo of the roll read ahead of its opening.
+    /// A photo of the roll decoded ahead of its opening.
     Ahead,
+    /// A photo's file read whole from where the roll lies, a memory card most often, before its decode.
+    File,
 }
 
-const WAITS: [Wait; 4] = [Wait::Open, Wait::Edit, Wait::Tile, Wait::Ahead];
+const WAITS: [Wait; 5] = [Wait::Open, Wait::Edit, Wait::Tile, Wait::Ahead, Wait::File];
 
 /// A wait's last times, in milliseconds: how many, the middle one, and the one nineteen in twenty stay under.
 #[derive(uniffi::Record, Clone, Debug, PartialEq)]
@@ -110,20 +106,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn late_renders_bring_the_definition_down_and_early_ones_up_again() {
-        let mut d = Definition::new();
-        let full = d.pixels;
-        let (late, early, fine) = (Duration::from_millis(20), Duration::from_millis(1), Duration::from_millis(5));
-        d.landed(1.6e6, late);
-        assert_eq!(d.pixels, full, "one late render, a stage made anew, changes nothing");
-        d.landed(1.6e6, late);
-        assert_eq!(d.pixels, 0.8e6, "halved from what the render held");
-        (0..200).for_each(|_| d.landed(0.8e6, fine));
-        assert_eq!(d.pixels, 0.8e6, "twin: renders landing in time leave it");
-        (0..20).for_each(|_| d.landed(d.pixels, late));
-        assert_eq!(d.pixels, LEAST);
-        (0..EARLY_RUN * 10).for_each(|_| d.landed(d.pixels, early));
-        assert_eq!(d.pixels, full, "never past a gesture's own ceiling");
+    fn only_renders_too_slow_for_the_hand_halve_its_definition_and_never_past_half() {
+        let mut d = Definition::default();
+        let (late, fine, early) = (Duration::from_millis(30), Duration::from_millis(12), Duration::from_millis(3));
+        (0..500).for_each(|i| d.ran(if i % LATE_RUN == 0 { fine } else { late }));
+        assert_eq!(d.share(), 1.0, "a few late renders, stages made anew, change nothing");
+        (0..500).for_each(|_| d.ran(fine));
+        assert_eq!(d.share(), 1.0, "a render over a 120 Hz frame still holds every pixel");
+        (0..500).for_each(|_| d.ran(late));
+        assert_eq!(d.share(), 0.5, "twin: late ones in a row halve it, once");
+        (0..500).for_each(|_| d.ran(fine));
+        assert_eq!(d.share(), 0.5, "all of them would land late");
+        (0..EARLY_RUN).for_each(|_| d.ran(early));
+        assert_eq!(d.share(), 1.0);
     }
 
     #[test]

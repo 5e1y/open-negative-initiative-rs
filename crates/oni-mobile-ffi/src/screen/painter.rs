@@ -99,8 +99,6 @@ pub(super) struct Painter {
     pub(super) encoded: Option<Encoded>,
     /// The definition a hand's renders hold on this phone.
     pub(super) definition: crate::pace::Definition,
-    /// The pixels the last frame rendered under a hand and the time until it was handed to the screen; none for any other.
-    pub(super) rendered: Option<(f64, Duration)>,
 }
 
 impl Painter {
@@ -150,14 +148,15 @@ impl Painter {
         // A hand that keeps the scale renders sharp, so its region is the one its lift lays without a render.
         let held_scale = self.encoded.as_ref().is_some_and(|e| e.job.viewport.scale == job.viewport.scale);
         self.encoded = None;
-        let began = Instant::now();
         let negative = self.negatives.of(&self.engine, &job.path, reading.clone())?;
         let framing = Framing { full: negative.shown(&job.settings), stage: job.stage, mat: job.mat };
         let drawn = framing.drawn(&job.viewport, job.canvas);
         let view = render::View { viewport: framing.engine(&job.viewport, drawn), size: drawn.size, full: whole.clone(), coarse: (job.coarse && !held_scale) || job.edit, edit: job.edit };
+        let began;
         let (after, before, placed) = {
             let mut engine = self.engine.lock()?;
-            engine.gesture_pixels = self.definition.pixels;
+            began = Instant::now();
+            engine.hand_share = self.definition.share();
             let (after, placed) = engine.resident(&negative, &job.settings, Some(&view))?;
             let before = engine.before(&negative, job.before.as_deref(), Some(&view))?;
             (after, before, placed)
@@ -167,7 +166,6 @@ impl Painter {
             Some(before) if job.blend >= 1.0 && job.split.is_none() => (before, None),
             before => (after, before.filter(|_| job.blend > 0.0 || job.split.is_some())),
         };
-        let held = f64::from(photo.extent().w) * f64::from(photo.extent().h);
         let photo = self.encoded(0, &photo)?;
         let over = over.map(|o| self.encoded(1, &o)).transpose()?;
         let (at, size) = (drawn.at, drawn.size);
@@ -177,7 +175,11 @@ impl Painter {
             let image = (x + job.stage.at.0, y + job.stage.at.1, w, h);
             self.encoded = Some(Encoded { job: job.clone(), whole: whole.is_some(), over: over.is_some(), laid, full: p.full, image });
         }
-        self.rendered = (view.coarse || view.edit).then(|| (held, began.elapsed()));
+        // Timed before the screen is asked for an image, which it may hold a whole refresh whatever the render took.
+        if let Some(index) = self.in_flight.take_if(|_| view.coarse || view.edit) {
+            let _ = oni_graph::ran(&self.device, &index);
+            self.definition.ran(began.elapsed());
+        }
         let pictures = Pictures { photo: &photo, over: over.as_ref().map(|o| (o, job.blend)), split: job.split };
         let Some(first) = self.present(pictures, laid)? else {
             return Ok(Painted::Unseen);
@@ -213,7 +215,7 @@ impl Painter {
             _ => display::Gpu::target(&self.device, e.w, e.h),
         };
         let picture = source.view().ok_or("a resident render is one texture")?;
-        self.display.run(&self.device, &self.queue, picture, &Params::new(Screen::Srgb, e.w, e.h, 0), &texture);
+        self.in_flight = Some(self.display.run(&self.device, &self.queue, picture, &Params::new(Screen::Srgb, e.w, e.h, 0), &texture));
         self.targets[slot] = Some(((e.w, e.h), texture.clone(), source.id()));
         Ok(texture)
     }

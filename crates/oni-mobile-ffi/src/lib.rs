@@ -121,13 +121,14 @@ type Decoding = Arc<OnceLock<Result<Arc<Negative>, String>>>;
 /// The bytes the decodes kept on disk take at most: a roll of 38 at 24 MP, which the system clears when it runs short.
 pub(crate) const DECODES_KEPT: u64 = 1_400_000_000;
 
-/// About 50 MB each at the editor's size.
-const KEPT: usize = 3;
+/// The open photo, the four around it laid ahead and the one just left: about 21 MB each at the editor's size.
+const KEPT: usize = 6;
 
 impl Negatives {
     /// `path` as `reading` reads it, decoded once; a caller asking while another decodes it waits for that decode.
     pub fn of(&self, engine: &Shared, path: &str, reading: Reading) -> Result<Arc<Negative>, String> {
         // The list is held only to find or lay the photo's slot, so a clear or another photo never waits on a decode.
+        let mut mine = false;
         let slot = {
             let mut open = self.0.lock().unwrap_or_else(|e| e.into_inner());
             let at = open.iter().position(|(p, r, _)| p == path && *r == reading);
@@ -142,6 +143,7 @@ impl Negatives {
         };
         let made = slot
             .get_or_init(|| {
+                mine = true;
                 let decoded = render::decode(Path::new(path), reading.clone()).map_err(|e| e.to_string())?;
                 engine.prepare(decoded).map(Arc::new).map_err(|e| e.to_string())
             })
@@ -149,6 +151,10 @@ impl Negatives {
         // A refused decode is not kept: the next ask reads the file again.
         if made.is_err() {
             self.0.lock().unwrap_or_else(|e| e.into_inner()).retain(|(.., s)| !Arc::ptr_eq(s, &slot));
+            // Another thread's, called off with the work it was for, is not this caller's answer.
+            if !mine {
+                return self.of(engine, path, reading);
+            }
         }
         made
     }

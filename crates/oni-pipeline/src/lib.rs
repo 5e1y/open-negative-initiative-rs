@@ -27,7 +27,7 @@ use oni_settings::frame::FlatFieldMask;
 use oni_settings::id::Id;
 use oni_settings::tone::Print;
 use oni_settings::PipelineSettings;
-use stages::{Before, DetailColumns, DetailRows, OnGround};
+use stages::{Before, OnGround};
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 
@@ -212,21 +212,23 @@ impl Pipeline {
         let run: Vec<_> = (s.vignette.stops != 0.0).then(|| stages::vignette(extent, s.vignette.stops, hunt)).into_iter().collect();
         let vignetted = stages::laid(graded, run);
         // One two-pass stage when Texture rests between them, else denoise and sharpening on either side.
-        let joint = s.texture.amount == 0.0;
-        let cleaned = if sheet { vignetted } else { detail(vignetted, finishing::detail(Some(&s.chroma), joint.then_some(&s.sharpen), scale)) };
-        let textured = texture(cleaned, s, reference);
-        let sharpened = if sheet || joint { textured } else { detail(textured, finishing::detail(None, Some(&s.sharpen), scale)) };
-        // The sauce, the monochrome luma and the output clip in one pass.
+        let (ahead, last) = match (sheet, s.texture.amount == 0.0) {
+            (true, _) => (None, None),
+            (_, true) => (None, finishing::detail(Some(&s.chroma), Some(&s.sharpen), scale)),
+            _ => (finishing::detail(Some(&s.chroma), None, scale), finishing::detail(None, Some(&s.sharpen), scale)),
+        };
+        let textured = texture(detail(vignetted, ahead, Vec::new()), s, reference);
+        // The sauce, the monochrome luma and the output clip in the last detail's own pass.
         let mut run: Vec<_> = saturation(&finishing::sauce(s.secret_sauce.min(finishing::SAUCE_TOP))).into_iter().collect();
         // A black and white film keeps its luminance alone.
         if mono {
             run.push(stages::luma_only());
         }
         if measuring {
-            return Ok(stages::laid(sharpened, run));
+            return Ok(detail(textured, last, run));
         }
         run.push(stages::output_ended(&paper::ends(s)));
-        let clipped = stages::laid(sharpened, run);
+        let clipped = detail(textured, last, run);
         Ok(if sheet { clipped.then(OnGround) } else { clipped })
     }
 }
@@ -235,11 +237,12 @@ fn saturation(curve: &SaturationCurve) -> Option<stages::PerPixel> {
     finishing::saturation(curve).map(|k| stages::saturation(&k))
 }
 
-/// The rows pass, then the columns reading it beside the source.
-fn detail(image: Image, k: Option<oni_render::Detail>) -> Image {
-    let Some(k) = k else { return image };
-    let rows = image.clone().then(DetailRows(k));
-    image.then_reading(DetailColumns(k), &[rows])
+/// Detail where it acts, then `after` on each pixel.
+fn detail(image: Image, k: Option<oni_render::Detail>, after: Vec<stages::PerPixel>) -> Image {
+    match k {
+        Some(k) => stages::detailed(image, k, after),
+        None => stages::laid(image, after),
+    }
 }
 
 /// Three blurs and three kernels on the luma, each kernel but the last read

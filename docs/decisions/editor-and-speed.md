@@ -13,12 +13,19 @@ Read before touching what is decoded when, what the canvas shows while it waits,
 - **On the phone, nothing the hand asks waits on a computation** (owner's call, 2026-12-22: 0 ms felt, on heavy files too). The whole roll is
   made ready from its opening, the photo the hand stands on first, then its neighbours walking away (`screen::ahead`): decoded into the disk
   cache, 1.4 GB at most (38 photos at 24 MP), its automatic balance and white point read, and a 960 px stand-in kept beside its tile
-  (`Core::stand_in`), which the settings' own signature tells current. Each step waits behind the viewer's work, half a second at most.
-- **A gesture's frames hold what the phone renders in 8 ms** (`pace::Definition`): two late renders in a row halve their pixels, sixty early
-  ones double them, between 0.3 and 4 million; the frame that settles is always whole, so no phone's speed moves a settled pixel. A paste or a
-  reset of the roll draws the open photo before it writes the files.
-- **The phone says its own times** (`Core::waited`): the median and the 95th percentile of an opening, an edit, a tile and a photo read
-  ahead. A speed is claimed on those, read on a phone, never on the cloud container's software GPU.
+  (`Core::stand_in`), which the settings' own signature tells current. The four photos around the open one are laid on the GPU as well, so a
+  move to one only renders it. The next file is read from its card while one decodes. Each step waits until the hand has rested 300 ms,
+  however long it moves: a decode beside a gesture made its frames late.
+- **A photo stays sharp under a gesture** (owner's call, 2026-12-22, who refused the blur of a definition brought down to a third): a hand's
+  frames hold every pixel the screen shows, half of them at most on a GPU that would leave it under 60 images a second
+  (`pace::Definition`: four renders over 15 ms in a row, back once twenty of the halved ones take under 6). A render is timed on the GPU
+  alone, before the screen is asked for an image: that wait lasts up to a refresh whatever the render took, and counted as slowness it
+  brought every phone to its floor. The frame that settles is always whole. A paste or a reset of the roll draws the open photo before it
+  writes the files.
+- **Detail's taps are weighed once a render**, in its uniform, and the kernels past it (the sauce, a black and white's luma, the output clip)
+  run in its columns' own pass: a notch writes the frame one time less and computes no `erf` a pixel.
+- **The phone says its own times** (`Core::waited`): the median and the 95th percentile of an opening, an edit, a tile, a photo decoded
+  ahead and a file read from its card. A speed is claimed on those, read on a phone, never on the cloud container's software GPU.
 - **No empty frame between two photos, and never another photo** (owner's calls, 2026-11-29, 30 and 2026-12-13): an opening stands on its
   preview, the file's picture as it holds it (a RAW's embedded JPEG, any other file read small, a negative shown as the negative it is),
   framed as the photo is (`geometry::scan_from`), read ahead for the neighbours and for the photo a press selects in the gallery; never on its

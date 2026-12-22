@@ -684,5 +684,12 @@
     "title": "On the phone, what the hand asks waits on no computation",
     "status": "done",
     "detail": "The whole roll is read ahead from its opening (decodes, automatic readings, a sharp stand-in for each photo), a gesture's frames hold what the phone renders in 8 ms, a paste or a reset draws the open photo before it writes the files, and the engine says how long the person truly waited. The settled render is unchanged."
+  },
+  {
+    "id": 6321,
+    "type": "feature",
+    "title": "The photo stays sharp under a hand, and its neighbours stand on the GPU",
+    "status": "done",
+    "detail": "A hand's frames hold every pixel the screen shows, half at most on a GPU too slow for 60 a second, timed without the screen's own wait. The read ahead rests while a hand moves, lays the four photos around the open one on the GPU and reads the next file from its card while one decodes. Detail weighs its taps once a render and the kernels past it run in its columns' pass; the settled render is unchanged."
   }
 ]

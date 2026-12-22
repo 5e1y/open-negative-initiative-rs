@@ -177,6 +177,11 @@ pub fn keep(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral) -> R
     demosaiced(path, exposure_gain, side, neutral, Route::PLATFORM, Some(&key), |_| ()).map(drop)
 }
 
+/// Whether `keep`'s decode is on disk already, dated as used; none of its pixels is read.
+pub fn is_kept(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral) -> bool {
+    keys(path, exposure_gain, side, neutral).0.is_some_and(|key| cache::holds(&key))
+}
+
 /// LibRaw's decode of `path`, kept under `key` when one is given, its window handed to `then` while LibRaw holds it.
 fn demosaiced<T>(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, route: Route, key: Option<&str>, then: impl FnOnce(&Window) -> T) -> Result<(T, usize), DecodeError> {
     // The flag outlives the session: `watch` is held to the end of this function.

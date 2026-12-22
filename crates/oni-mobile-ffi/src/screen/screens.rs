@@ -1,6 +1,6 @@
 //! The screen's threads and the slots its frames are asked through, the latest view replacing one not yet taken.
 
-use super::ahead::{Ahead, read_ahead};
+use super::ahead::{Ahead, Reader};
 use super::*;
 
 /// The screen: the window's canvas, the view the finger lays, and the render thread's slot.
@@ -41,32 +41,70 @@ pub(crate) struct Screens {
 /// each stage a frame reaches, so the photo the hand looks at renders first.
 #[derive(Default)]
 pub(crate) struct Viewing {
-    busy: Mutex<(u32, bool)>,
+    busy: Mutex<Busy>,
     idle: Condvar,
 }
+
+#[derive(Default)]
+struct Busy {
+    opening: u32,
+    /// A frame asked or painting.
+    frame: bool,
+    /// When the last frame was asked.
+    asked: Option<Instant>,
+}
+
+impl Busy {
+    fn works(&self) -> bool {
+        self.opening > 0 || self.frame
+    }
+}
+
+/// How long after its last frame a hand counts at rest: longer than between two frames of a slow drag.
+const REST: Duration = Duration::from_millis(300);
 
 impl Viewing {
     /// A photo opening, its work counted until the guard drops.
     pub fn opening(&self) -> Opening<'_> {
-        self.busy.lock().unwrap_or_else(PoisonError::into_inner).0 += 1;
+        self.busy.lock().unwrap_or_else(PoisonError::into_inner).opening += 1;
         Opening(self)
+    }
+
+    /// A frame asked by `ask`, run under the lock.
+    pub(super) fn moved(&self, ask: impl FnOnce()) {
+        let mut busy = self.busy.lock().unwrap_or_else(PoisonError::into_inner);
+        ask();
+        (busy.frame, busy.asked) = (true, Some(Instant::now()));
     }
 
     /// A frame painted: the viewer's work ends unless another frame is `waiting`, read under the lock `ask` takes.
     pub(super) fn painted(&self, waiting: impl FnOnce() -> bool) {
         let mut busy = self.busy.lock().unwrap_or_else(PoisonError::into_inner);
         if !waiting() {
-            busy.1 = false;
-            if busy.0 == 0 {
+            busy.frame = false;
+            if busy.opening == 0 {
                 self.idle.notify_all();
             }
         }
     }
 
     /// Waits while the viewer works, `most` at the longest, so an export never starves.
-    pub fn yielded(&self, most: std::time::Duration) {
+    pub fn yielded(&self, most: Duration) {
         let busy = self.busy.lock().unwrap_or_else(PoisonError::into_inner);
-        let _ = self.idle.wait_timeout_while(busy, most, |b| b.0 > 0 || b.1);
+        let _ = self.idle.wait_timeout_while(busy, most, |b| b.works());
+    }
+
+    /// Waits until the hand has rested, however long it moves: what is made ready ahead never slows the frame under it.
+    pub(super) fn rested(&self) {
+        let mut busy = self.busy.lock().unwrap_or_else(PoisonError::into_inner);
+        loop {
+            let left = busy.asked.map_or(Duration::ZERO, |at| REST.saturating_sub(at.elapsed()));
+            busy = match (busy.works(), left.is_zero()) {
+                (true, _) => self.idle.wait(busy).unwrap_or_else(PoisonError::into_inner),
+                (false, false) => self.idle.wait_timeout(busy, left).unwrap_or_else(PoisonError::into_inner).0,
+                (false, true) => return,
+            };
+        }
     }
 }
 
@@ -76,8 +114,8 @@ pub(crate) struct Opening<'a>(&'a Viewing);
 impl Drop for Opening<'_> {
     fn drop(&mut self) {
         let mut busy = self.0.busy.lock().unwrap_or_else(PoisonError::into_inner);
-        busy.0 = busy.0.saturating_sub(1);
-        if busy.0 == 0 && !busy.1 {
+        busy.opening = busy.opening.saturating_sub(1);
+        if !busy.works() {
             self.0.idle.notify_all();
         }
     }
@@ -101,8 +139,8 @@ impl Screens {
         });
         let _ = std::thread::Builder::new().name("ahead".into()).spawn({
             let ahead = ahead.clone();
-            let (viewing, waits) = (viewing.clone(), waits.clone());
-            move || read_ahead(&ahead, &viewing, &waits, &stand_ins)
+            let reader = Reader { viewing: viewing.clone(), waits: waits.clone(), stand_ins, engine: engine.clone(), negatives: negatives.clone() };
+            move || reader.read_ahead(&ahead)
         });
         let mut painter = Painter {
             device: gpu.device.clone(),
@@ -121,8 +159,7 @@ impl Screens {
             timed_out: false,
             in_flight: None,
             encoded: None,
-            definition: crate::pace::Definition::new(),
-            rendered: None,
+            definition: Default::default(),
         };
         let (awaits, told, working, asked_last, counted, timed, since) = (awaited.clone(), watcher.clone(), viewing.clone(), asking.clone(), frames.clone(), waits.clone(), asked_at.clone());
         // A wgpu error is told to the person, whose phone shows no log: a frame it voided stays black, its clear too.
@@ -141,7 +178,6 @@ impl Screens {
                 };
                 // A panic ends its frame, not the screen: this thread is the only one that paints.
                 painter.timed_out = false;
-                painter.rendered = None;
                 // A frame's decode is wanted while its photo is the one asked, the photo the hand moved to opening next.
                 let watched = crate::asked::Watched::by(&asked_last.of(job.photo));
                 let painted = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| painter.paint(&job))).unwrap_or_else(|p| {
@@ -154,14 +190,10 @@ impl Screens {
                     Err(format!("The screen's frame panicked: {}", said(p.as_ref())))
                 });
                 drop(watched);
-                let handed = Instant::now();
                 // The next job is taken once this frame ran, so notches asked meanwhile give way to the newest, never
                 // queued behind it on the GPU, and a frame counts painted once it truly is.
                 if let Some(index) = painter.in_flight.take() {
                     let _ = oni_graph::ran(&painter.device, &index);
-                }
-                if let Some((pixels, took)) = painter.rendered {
-                    painter.definition.landed(pixels, took + handed.elapsed());
                 }
                 if let (Some(at), Ok(Painted::Laid(..))) = (job.edited, &painted) {
                     timed.took(crate::pace::Wait::Edit, at.elapsed());
@@ -269,9 +301,7 @@ impl Screens {
             *last = Some(job.clone());
         }
         // Asked under the viewer's lock, so the painter never reads the queue empty between this job and its mark.
-        let mut busy = self.viewing.busy.lock().unwrap_or_else(PoisonError::into_inner);
-        self.asked.put(job);
-        busy.1 = true;
+        self.viewing.moved(|| self.asked.put(job));
     }
 
     /// Where the photo now lies told to the watcher, once each time it moves.

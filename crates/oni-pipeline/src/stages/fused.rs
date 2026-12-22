@@ -35,7 +35,7 @@ pub fn laid(image: Image, kernels: Vec<PerPixel>) -> Image {
     let mut out = image;
     let mut run: Vec<PerPixel> = Vec::new();
     for k in kernels {
-        if k.kernel.alone.is_some() {
+        if k.reads_alone() {
             run.push(k);
             continue;
         }
@@ -53,26 +53,44 @@ fn flush(image: Image, mut run: Vec<PerPixel>) -> Image {
 }
 
 fn fused(run: &[PerPixel]) -> Fused {
-    let key = run.iter().map(|k| k.name).collect::<Vec<_>>().join("+");
+    let of = |k: &PerPixel| k.kernel.alone.expect("only kernels reading their input alone are fused");
+    let parts: Vec<Part> = run.iter().map(|k| (k.name, of(k))).collect();
+    composed(&parts, "", run.iter().flat_map(|k| k.params.clone()).collect())
+}
+
+/// Detail's columns, reading the rows as its first auxiliary image, then `after` in the same pass.
+pub(super) fn columns(params: Vec<u8>, after: &[PerPixel]) -> Fused {
+    const COLUMNS: Part = ("detail-columns", (wgsl::DETAIL_COLUMNS, "detail_columns_px(v, p.x, p.y)"));
+    const ROW: &str = "\nfn detail_row(x: i32, y: i32) -> vec4<f32> { return load1(vec2<i32>(x, y)); }\n";
+    let of = |k: &PerPixel| k.kernel.alone.expect("only kernels reading their input alone are fused");
+    let parts: Vec<Part> = std::iter::once(COLUMNS).chain(after.iter().map(|k| (k.name, of(k)))).collect();
+    composed(&parts, ROW, params.into_iter().chain(after.iter().flat_map(|k| k.params.clone())).collect())
+}
+
+/// A kernel's name, its body and its call on `v`.
+type Part = (&'static str, (&'static str, &'static str));
+
+/// `parts` in one pass, `readers` the functions they read an auxiliary image through.
+fn composed(parts: &[Part], readers: &str, params: Vec<u8>) -> Fused {
+    let key = parts.iter().map(|(name, _)| *name).collect::<Vec<_>>().join("+");
     let (name, shader) = {
         let mut held = COMPOSED.lock().unwrap_or_else(|e| e.into_inner());
         *held.get_or_insert_with(HashMap::new).entry(key.clone()).or_insert_with(|| {
-            let shader = compose(run);
+            let shader = compose(parts, readers);
             // wgpu 30 on DirectX 12 hands DXC the label as its source's path, where a ':' reads as a drive and
             // the source is never found: a pass's name holds no colon.
             (Box::leak(format!("fused {key}").into_boxed_str()), Box::leak(shader.into_boxed_str()))
         })
     };
-    Fused { name, shader, params: run.iter().flat_map(|k| k.params.clone()).collect() }
+    Fused { name, shader, params }
 }
 
 /// Each kernel's body with its names suffixed by its place and its `P` a member of one uniform.
-fn compose(run: &[PerPixel]) -> String {
-    let mut out = String::from(wgsl::PRELUDE);
+fn compose(parts: &[Part], readers: &str) -> String {
+    let mut out = format!("{}{readers}", wgsl::PRELUDE);
     let mut members = Vec::new();
     let mut calls = Vec::new();
-    for (i, k) in run.iter().enumerate() {
-        let (part, call) = k.kernel.alone.expect("only kernels reading their input alone are fused");
+    for (i, (_, (part, call))) in parts.iter().enumerate() {
         let names = defined(part);
         out.push('\n');
         out.push_str(&renamed(part, &names, i));

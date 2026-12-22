@@ -1,31 +1,34 @@
 // `detailColumns`: the columns, then chroma denoise, luma untouched so the grain stays, and an unsharp
 // mask in stops held by `halo` inside the extremes of a disk. Rows are read clamped vertically.
 
+// The toe under the sharpening's stops: a bare logarithm dives past -16 near black.
+const SHARPEN_TOE: f32 = 0.01;
+
 struct Params {
     head: vec4<u32>,
     sigma_reach: vec4<f32>,
     disk_force_amount_halo: vec4<f32>,
+    // The taps at each distance, the chroma's then the luma's: one table a render, not two erf a tap of each pixel.
+    weights: array<vec4<f32>, 32>,
 }
 
 // The rows pass is read through `detail_row(x, y)` in the source's columns, clamped vertically.
 fn detail_columns_px(s: vec4<f32>, x: i32, y: i32) -> vec4<f32> {
-    let sigma = P.sigma_reach.xy;
     let reach = P.sigma_reach.zw;
     let disk = P.disk_force_amount_halo.x;
     let force = P.disk_force_amount_halo.y;
     let amount = P.disk_force_amount_halo.z;
     let halo = P.disk_force_amount_halo.w;
-    var chroma_taps = taps(sigma.x, reach.x);
-    var luma_taps = taps(sigma.y, reach.y);
     let here = detail_row(x, y);
-    var chroma = tap_centre(chroma_taps) * here.rg;
-    var luma = tap_centre(luma_taps) * here.b;
+    var chroma = P.weights[0].x * here.rg;
+    var luma = P.weights[0].y * here.b;
     let k = i32(max(reach.x, reach.y));
     for (var d = 1; d <= k; d++) {
         let a = detail_row(x, y + d);
         let b = detail_row(x, y - d);
-        if (f32(d) <= reach.x) { chroma += tap_next(&chroma_taps, d) * (a.rg + b.rg); }
-        if (f32(d) <= reach.y) { luma += tap_next(&luma_taps, d) * (a.b + b.b); }
+        let w = P.weights[d].xy;
+        if (f32(d) <= reach.x) { chroma += w.x * (a.rg + b.rg); }
+        if (f32(d) <= reach.y) { luma += w.y * (a.b + b.b); }
     }
     var rgb = s.rgb;
     if (force > 0.0) {

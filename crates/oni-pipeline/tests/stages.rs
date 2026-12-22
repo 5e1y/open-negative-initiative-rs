@@ -5,7 +5,7 @@ mod common;
 
 use common::{V4, error, graph, judge, mapped, noise, whole};
 use oni_graph::{Graph, Image, Rect, Source, Stage};
-use oni_pipeline::stages::{self, Blur, DetailColumns, DetailRows, Oriented, Patched, Resample, Stroke};
+use oni_pipeline::stages::{self, Blur, Oriented, Patched, Resample, Stroke};
 use oni_pipeline::{Pipeline, Request, conversion, finishing, geometry};
 use oni_render::cpu::{self, Grid};
 use oni_render::{Detail, ExposureAdjust, FlatField, Gaussian, Orient, Texture, Vignette};
@@ -180,8 +180,7 @@ fn detail_matches_its_reference_whole_and_on_a_region() {
     ];
     for (name, k) in cases {
         let image = Image::new(&input);
-        let rows = image.clone().then(DetailRows(k));
-        let image = image.then_reading(DetailColumns(k), &[rows]);
+        let image = stages::detailed(image, k, Vec::new());
         let out = whole(&mut g, &image);
         let reference = cpu::detail(&picture, &k).pixels;
         let twin = cpu::detail(&picture, &Detail { force: k.force * 0.9, amount: k.amount * 1.05, ..k }).pixels;

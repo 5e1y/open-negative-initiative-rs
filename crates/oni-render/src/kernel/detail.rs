@@ -17,6 +17,9 @@ pub struct Detail {
 /// A radius at or under it leaves its half of the stage out.
 pub const BLUR_FLOOR: f64 = 0.1614;
 
+/// The distances the kernel's table holds, its centre's included: past 8.8 pixels of deviation, over the widest dose.
+const TAPS: usize = 32;
+
 /// The taps each side a blur of deviation `sigma` reads, out to 3.5 deviations.
 pub(crate) fn detail_reach(sigma: f64) -> i32 {
     (3.5 * sigma).ceil() as i32
@@ -36,8 +39,8 @@ impl Detail {
         Some(Self {
             sigma: [chroma.map_or(0.0, |c| c.0 as f32), sharpen.map_or(0.0, |s| s.0 as f32)],
             reach: [
-                chroma.map_or(0, |c| detail_reach(c.0)) as f32,
-                sharpen.map_or(0, |s| detail_reach(s.0)) as f32,
+                chroma.map_or(0, |c| detail_reach(c.0).min(TAPS as i32 - 1)) as f32,
+                sharpen.map_or(0, |s| detail_reach(s.0).min(TAPS as i32 - 1)) as f32,
             ],
             disk: disk as f32,
             force: chroma.map_or(0.0, |c| c.1),
@@ -52,7 +55,14 @@ impl Detail {
     }
 
     pub fn rows(&self) -> Vec<V4> {
-        vec![v22(self.sigma, self.reach), [self.disk, self.force, self.amount, self.halo]]
+        let weights: [Vec<f32>; 2] = std::array::from_fn(|half| {
+            let mut taps = Taps::new(self.sigma[half], self.reach[half]);
+            std::iter::once(taps.centre()).chain((1..=self.reach[half] as i32).map(|d| taps.next(d))).collect()
+        });
+        let of = |half: usize, d: usize| weights[half].get(d).copied().unwrap_or(0.0);
+        let mut rows = vec![v22(self.sigma, self.reach), [self.disk, self.force, self.amount, self.halo]];
+        rows.extend((0..TAPS).map(|d| [of(0, d), of(1, d), 0.0, 0.0]));
+        rows
     }
 }
 

@@ -25,7 +25,7 @@ use shared::Gated;
 mod originals;
 mod edge;
 use edge::rebuilt_edge;
-pub use view::{AHEAD, GESTURE_PIXELS};
+pub use view::AHEAD;
 use view::FULL_SCANS;
 
 /// A frame's preview, resident on the GPU, and the full frame it was reduced from.
@@ -106,8 +106,8 @@ pub struct Engine {
     read: [Option<inputs::Read>; 2],
     /// The canvas render's stage results the next notch starts from.
     cache: oni_graph::Cache,
-    /// The pixels a hand's render holds at most, which a slow GPU brings under `GESTURE_PIXELS` to keep up with it.
-    pub gesture_pixels: f64,
+    /// The share of its pixels a hand's render holds: all of them, less on a GPU that would not keep up with the hand.
+    pub hand_share: f64,
 }
 
 /// The bytes a reader's graph keeps idle: its reads are not on the hand's path.
@@ -141,7 +141,7 @@ impl Engine {
             measures: None,
             read: [None, None],
             cache: oni_graph::Cache::frontier(),
-            gesture_pixels: GESTURE_PIXELS,
+            hand_share: 1.0,
         }
     }
 

@@ -107,8 +107,8 @@ impl Gpu {
         })
     }
 
-    /// Encodes `source`, an rgba32float texture the size of `target`, into `target`.
-    pub fn run(&self, device: &wgpu::Device, queue: &wgpu::Queue, source: &wgpu::TextureView, k: &Params, target: &wgpu::Texture) {
+    /// Encodes `source`, an rgba32float texture the size of `target`, into `target`; the submission that does.
+    pub fn run(&self, device: &wgpu::Device, queue: &wgpu::Queue, source: &wgpu::TextureView, k: &Params, target: &wgpu::Texture) -> wgpu::SubmissionIndex {
         use wgpu::util::DeviceExt;
         let block = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("display params"),
@@ -132,7 +132,7 @@ impl Gpu {
             pass.set_bind_group(0, &group, &[]);
             pass.dispatch_workgroups(k.width.div_ceil(8), k.height.div_ceil(8), 1);
         }
-        queue.submit([encoder.finish()]);
+        queue.submit([encoder.finish()])
     }
 
     /// Counts `picture`, `width` by `height`, unless the last count is still being read; says whether it did. `read`

@@ -85,6 +85,11 @@ pub fn keep(path: &Path, reading: &Reading) {
     }
 }
 
+/// Whether opening the RAW at `path` decodes nothing: its decode is kept, or it is none and is read as it is.
+pub fn is_kept(path: &Path, reading: &Reading) -> bool {
+    oni_decode::route(path) != oni_decode::Branch::Mosaic || oni_decode::is_kept(path, 1.0, opening_side(), neutral(reading))
+}
+
 /// `decode` for a copy no longer than `side`: a RAW is read at half size when its sensor is twice as
 /// long, which skips the demosaic; the measuring copies and the roll's previews never need more.
 pub fn decode_for(path: &Path, reading: Reading, side: usize) -> Result<Decoded, String> {
@@ -171,10 +176,10 @@ pub fn shrunk(l: &Linear, side: f64) -> Linear {
         let (a, b) = (i * of / n, ((i + 1) * of / n).max(i * of / n + 1));
         a..b.min(of)
     };
-    let mut pixels = Vec::with_capacity(w * h);
-    for row in 0..h {
+    let mut pixels = vec![[0.0f32; 4]; w * h];
+    let line = |row: usize, out: &mut [[f32; 4]]| {
         let rows = span(row, h, l.height);
-        for col in 0..w {
+        for (col, out) in out.iter_mut().enumerate() {
             let cols = span(col, w, l.width);
             let mut sum = [0.0f64; 4];
             for y in rows.clone() {
@@ -186,9 +191,16 @@ pub fn shrunk(l: &Linear, side: f64) -> Linear {
                 }
             }
             let n = (rows.len() * cols.len()).max(1) as f64;
-            pixels.push(sum.map(|v| (v / n) as f32));
+            *out = sum.map(|v| (v / n) as f32);
         }
-    }
+    };
+    let band = h.div_ceil(std::thread::available_parallelism().map_or(1, |n| n.get()));
+    std::thread::scope(|scope| {
+        for (i, rows) in pixels.chunks_mut(band * w).enumerate() {
+            let line = &line;
+            scope.spawn(move || rows.chunks_mut(w).enumerate().for_each(|(r, out)| line(i * band + r, out)));
+        }
+    });
     Linear { width: w, height: h, pixels }
 }
 
