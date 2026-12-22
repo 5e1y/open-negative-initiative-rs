@@ -593,5 +593,12 @@
       "crates/oni-library/tests/swift_checks.rs",
       "README.md"
     ]
+  },
+  {
+    "id": 6312,
+    "type": "fix",
+    "title": "Phone: a Mac's hidden twins no longer listed as photos",
+    "status": "done",
+    "detail": "photos_in took every file of a photo's extension, the ._ twins a Mac lays on a card included, which open on nothing; a hidden file is left out, as the desktop's watcher does."
   }
 ]

@@ -28,6 +28,7 @@ Read before touching Prepare the Roll, a roll's or a single photo's reference, t
   picture, it stays a tenth in (`geometry::proposal`). It is laid as a photo of a film opens with none (`Core::open_photo`), no undo step, and a window
   drawn by hand is never moved. A roll's is the one nine in ten of its photos hold (`Core::found_window`), proposed before its measure.
   Over 75 real scans no window held the holder; four or five cut up to a tenth into the picture on one side, which moves no light much.
+- **A hidden file is no photo** (`roll::is_photo`): a Mac lays a `._` twin of each file on a card, of a photo's name and holding none.
 - **A photo's own lights are read clear of its holder** (2026-12-22): a window over the whole scan counted the holder, opaque, as the
   photo's lights: every white at the axis' end, a black picture, both conversions alike. None is written but a drawn or a found one.
 - **A window moved on the open photo** (`Core::set_window`) reads again what was read through the last one, in one undo step: a single

@@ -2,13 +2,20 @@
 
 use super::*;
 
+/// Whether the file at `path` is a photo by its name. A hidden file is none: a Mac lays a `._` twin of each file on a
+/// card, a photo's extension on it and no picture in it.
+pub(crate) fn is_photo(path: &Path) -> bool {
+    let hidden = path.file_name().is_some_and(|n| n.to_string_lossy().starts_with('.'));
+    !hidden && path.is_file() && oni_library::library::is_importable(path)
+}
+
 /// The photos of `folder` the engine reads, each RAW paired with its JPEG, in name order.
 fn photos_in(folder: &Path) -> Done<Vec<String>> {
     let entries = std::fs::read_dir(folder).map_err(|e| failed(e.to_string()))?;
     let mut photos: Vec<String> = entries
         .filter_map(Result::ok)
         .map(|e| e.path())
-        .filter(|p| p.is_file() && oni_library::library::is_importable(p))
+        .filter(|p| is_photo(p))
         .map(|p| p.to_string_lossy().into_owned())
         .collect();
     photos.sort();
