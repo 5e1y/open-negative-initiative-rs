@@ -44,7 +44,9 @@ impl Drop for Window {
     }
 }
 
+// Named here: no crate the engine depends on links the library that holds them.
 #[cfg(target_os = "android")]
+#[link(name = "android")]
 unsafe extern "C" {
     fn ANativeWindow_fromSurface(env: *mut c_void, surface: *mut c_void) -> *mut c_void;
     fn ANativeWindow_release(window: *mut c_void);
