@@ -617,5 +617,15 @@
       "crates/oni-engine/src/across.rs",
       "crates/oni-libraw/build.rs"
     ]
+  },
+  {
+    "id": 6305,
+    "type": "feat",
+    "title": "Each of the phone's settings has a pictogram of its own",
+    "status": "done",
+    "detail": "Cyan, magenta and yellow, red, green and blue, the two lifts, a grain and its size, a halo and its size were drawn alike, so a row of the phone's tools told them apart by their names alone. The engine now names one pictogram for each; a check fails once two settings of a block share theirs, the lens's three aside.",
+    "files": [
+      "crates/oni-mobile-ffi/src/glyph.rs"
+    ]
   }
 ]
