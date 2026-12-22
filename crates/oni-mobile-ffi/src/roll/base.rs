@@ -1,0 +1,186 @@
+//! A film's bare base and its lights: picked, probed, skipped, read together, and the decode they are read on.
+
+use super::*;
+
+/// The reference of a colour photo standing alone once its base is answered, which other photos' lights may be laid on.
+pub(super) fn answered(s: &PipelineSettings) -> Option<&RollReference> {
+    filmed(s).filter(|r| !r.awaiting_base && s.mode == ConversionMode::Negative)
+}
+
+/// The settings the roll was measured from, which a pick reads on, on the decode the photo's levels apply to.
+pub(crate) fn start(s: &PipelineSettings) -> PipelineSettings {
+    // Clear of the frame's edges where no window was drawn: the holder, opaque, would read as the photo's lights.
+    let window = s.geometry.measure_window.unwrap_or_else(|| proposal(s.geometry.crop, false));
+    let mut start = oni_measure::roll::start(s, s.mode, window, None, s.capture_stops);
+    start.camera_channels = s.camera_channels;
+    start.inverted_source = false;
+    start.rgb_passes = s.rgb_passes.clone();
+    start
+}
+
+/// The disc a base pick reads, in pixels of the measuring copy.
+fn base_radius() -> f64 {
+    oni_measure::pipette::radius(oni_measure::roll::BASE_RADIUS)
+}
+
+/// The bare film's light the window fractions `read` stand for on `start`, each channel's density undone through the
+/// graduation and the pedestal, encoded on the sRGB curve as Prepare's frames show the negative.
+pub(super) fn swatch(read: [f32; 3], start: &PipelineSettings) -> Vec<u8> {
+    use oni_settings::axis::{density_axis, graduation};
+    let pedestal = density_axis::pedestal(start.density_ceiling);
+    read.iter().map(|f| crate::srgb_code(10f32.powf(-graduation::value(*f, start.mode)) - pedestal)).collect()
+}
+
+impl State {
+    /// The reference a photo standing alone has its whites placed on, given the photo's own lights as its framing holds
+    /// them; those read with other photos of its film are kept, and a roll's are its measure's.
+    pub(crate) fn lit(&self, r: RollReference, s: &PipelineSettings) -> Done<RollReference> {
+        if !self.stands_alone() || matches!(r.lights, Some(Lights::Over(_))) {
+            return Ok(r);
+        }
+        let measurer = oni_engine::measuring::measurer().ok_or_else(|| failed(tr("The reader is not ready.")))?;
+        // A photo with nothing to place its lights on keeps its film's spans as they are.
+        Ok(RollReference { lights: measurer.tails(&self.path()?, &start(s)).map(Lights::At), ..r })
+    }
+
+    /// The bare film read at `x`, `y`, fractions of the photo shown from its top left, as a pick reads it: the disc,
+    /// the roll it would rebase and the photo's settings.
+    fn base_at(&mut self, x: f64, y: f64) -> Done<(oni_measure::pipette::Reading, RollReference, PipelineSettings)> {
+        let (path, s) = (self.path()?, self.settings().clone());
+        let scan = self.negative()?.full();
+        let at = s.placing(scan).on_scan(Point::new(x, y));
+        let measurer = oni_engine::measuring::measurer().ok_or_else(|| failed(tr("The reader is not ready.")))?;
+        let r = reference(&s).ok_or_else(|| failed(tr("This photo has no roll to pick a base for.")))?.clone();
+        let read = measurer
+            .base_reading(&path, &start(&s), at, base_radius())
+            .ok_or_else(|| failed(tr("Nothing could be read there: click inside the photo, on bare film.")))?;
+        Ok((read, r, s))
+    }
+}
+
+#[uniffi::export]
+impl Core {
+    /// The bare film read at `x`, `y`, fractions of the photo shown from its top left, and the roll rebased on it.
+    pub fn pick_base(&self, x: f64, y: f64) -> Done<Photo> {
+        let mut st = self.lock();
+        let (read, r, s) = st.base_at(x, y)?;
+        let rebased = oni_measure::roll::rebased(&st.lit(r, &s)?, read.fractions, s.mode);
+        self.laid_on_roll(&mut st, |st| st.lay_roll(&rebased, oni_i18n::marked("Pick the Film Base")))?;
+        let photo = st.photo();
+        drop(st);
+        self.draw();
+        photo
+    }
+
+    /// What a pick at `x`, `y` would read, fractions of the photo shown from its top left, laid nowhere: the bare film's
+    /// colour, whether the disc holds film unevenly (grain, dust or the image), and its radius; none where nothing reads.
+    pub fn probe_base(&self, x: f64, y: f64) -> Option<BaseProbe> {
+        let mut st = self.lock();
+        let (read, _, s) = st.base_at(x, y).ok()?;
+        let negative = st.negative().ok()?;
+        let (full, shown) = (negative.full(), negative.shown(&s));
+        // The disc's radius is in pixels of the measuring copy, its long side the scan's at most `MEASURE_SIDE`.
+        let copy = oni_measure::reader::MEASURE_SIDE.min(full.0.max(full.1));
+        let radius = base_radius() / copy * full.0.max(full.1) / shown.0.max(1.0);
+        Some(BaseProbe { swatch: swatch(read.fractions, &start(&s)), uneven: read.spread > oni_measure::roll::BASE_UNEVEN, radius })
+    }
+
+    /// Skip: the roll goes on with the blacks it stands on, those its frames read or, none read, its film's own.
+    pub fn skip_base(&self) -> Done<Photo> {
+        let mut st = self.lock();
+        let r = reference(st.settings()).filter(|r| r.awaiting_base).map(|r| RollReference { awaiting_base: false, ..r.clone() });
+        if let Some(r) = r {
+            self.laid_on_roll(&mut st, |st| st.lay_roll(&r, oni_i18n::marked("Skip the Film Base")))?;
+        }
+        let photo = st.photo();
+        drop(st);
+        self.draw();
+        photo
+    }
+
+    /// The open photo's whites, and its whole roll's, on its film's proportions or on their own lights, the base, the hand's
+    /// moves and the lights read all kept. Refused where the lights asked for were never read (`measure_roll`).
+    pub fn set_whites(&self, whites: Whites) -> Done<Photo> {
+        let mut st = self.lock();
+        let s = st.settings().clone();
+        let r = filmed(&s).ok_or_else(|| failed(tr("This photo has no film to place its whites on.")))?.clone();
+        let lit = if r.lights.is_none() { st.lit(r.clone(), &s)? } else { r.clone() };
+        if lit.lights.is_none() && whites == Whites::Extremes {
+            return Err(failed(if st.stands_alone() { tr("Nothing could be read on this photo.") } else { tr("This roll was never measured.") }));
+        }
+        let to = oni_measure::span::placed(RollReference { whites: whites.into(), ..lit });
+        if to != r {
+            self.laid_on_roll(&mut st, |st| st.lay_carried(r.id, &to, None, oni_i18n::marked("Conversion")))?;
+        }
+        let photo = st.photo();
+        drop(st);
+        self.draw();
+        photo
+    }
+
+    /// The photos of the pile whose base is answered, which `read_together` may take along: each on a reference of its own.
+    pub fn readable_together(&self) -> Vec<bool> {
+        let st = self.lock();
+        let open = st.open;
+        let alone = st.stands_alone();
+        let settings = |i: usize, p: &String| if Some(i) == open { st.settings().clone() } else { kept(p) };
+        st.photos.iter().enumerate().map(|(i, p)| alone && answered(&settings(i, p)).is_some()).collect()
+    }
+
+    /// The open single photo and the photos `with` read together, as the roll they were taken on: each one's lights read,
+    /// how far most of them reach over their bare film laid over each photo's own black, on a reference of its own.
+    pub fn read_together(&self, with: Vec<u32>) -> Done<Photo> {
+        let mut st = self.lock();
+        let open = st.open.ok_or_else(|| failed(tr("No photo is open.")))?;
+        if !st.stands_alone() {
+            return Err(failed(tr("This photo stands on its roll: measure the roll instead.")));
+        }
+        let mut indices: Vec<usize> = with.into_iter().map(|i| i as usize).chain([open]).collect();
+        indices.sort_unstable();
+        indices.dedup();
+        let measurer = oni_engine::measuring::measurer().ok_or_else(|| failed(tr("The reader is not ready.")))?;
+        let mut ones: Vec<(usize, String, RollReference, [f32; 3])> = Vec::new();
+        for i in indices {
+            let Some(path) = st.photos.get(i).cloned() else { continue };
+            let s = if i == open { st.settings().clone() } else { kept(&path) };
+            let Some(r) = answered(&s).cloned() else { continue };
+            if let Some(lights) = measurer.tails(&path, &start(&s)) {
+                ones.push((i, path, r, lights));
+            }
+        }
+        if !ones.iter().any(|o| o.0 == open) {
+            return Err(failed(tr("Nothing could be read on this photo.")));
+        }
+        let (blacks, lights): (Vec<_>, Vec<_>) = ones.iter().map(|o| (o.2.black, o.3)).unzip();
+        let reach = oni_measure::span::roll_reach(&blacks, &lights).ok_or_else(|| failed(tr("Nothing could be read on this photo.")))?;
+        for (i, path, r, _) in ones {
+            let to = oni_measure::span::placed(RollReference { lights: Some(Lights::Over(reach)), ..r });
+            if i == open {
+                self.laid_on_roll(&mut st, |st| st.lay_carried(to.id, &to, None, oni_i18n::marked("Photos Read Together")))?;
+            } else {
+                let file = Path::new(&path);
+                oni_settings::sidecar::update(file, oni_decode::decodes_via_mosaic(file), |loaded| oni_core::balance::carried(&to, loaded)).map_err(|e| failed(e.to_string()))?;
+            }
+        }
+        let photo = st.photo();
+        drop(st);
+        self.draw();
+        photo
+    }
+
+    /// The roll read through the camera's colour matrix or on the RAW's own channels, every frame of it: its base and its
+    /// lights read otherwise there, so its first turn asks the base again, and turned back it finds what it left.
+    pub fn set_camera_matrix(&self, on: bool) -> Done<Photo> {
+        let mut st = self.lock();
+        let s = st.settings().clone();
+        let r = filmed(&s).filter(|_| s.mode == ConversionMode::Negative).ok_or_else(|| failed(tr("This photo has no camera matrix to choose.")))?;
+        let to = oni_measure::roll::on_decode(r, !on);
+        if to != *r {
+            self.laid_on_roll(&mut st, |st| st.lay_carried(r.id, &to, None, oni_i18n::marked("Camera Matrix")))?;
+        }
+        let photo = st.photo();
+        drop(st);
+        self.draw();
+        photo
+    }
+}

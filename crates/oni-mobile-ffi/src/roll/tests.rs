@@ -1,0 +1,284 @@
+use super::*;
+
+use crate::exports::Mark;
+use std::sync::atomic::Ordering;
+use std::sync::Arc;
+
+mod files;
+mod looks;
+
+/// A roll folder of `photos` PNGs, `broken` among them written as no picture, and an engine on its own folders.
+pub(crate) fn roll(name: &str, photos: usize, broken: Option<usize>) -> Option<(PathBuf, Arc<Core>)> {
+    let root = std::env::temp_dir().join(format!("oni-roll-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let folder = root.join("roll");
+    std::fs::create_dir_all(&folder).unwrap();
+    for i in 0..photos {
+        let file = folder.join(format!("P{i}.png"));
+        match broken == Some(i) {
+            true => std::fs::write(&file, b"no picture").unwrap(),
+            false => image::RgbImage::from_fn(64, 48, |x, y| image::Rgb([(x * 3) as u8, (y * 5) as u8, 90])).save(&file).unwrap(),
+        }
+    }
+    let at = |n: &str| root.join(n).to_string_lossy().into_owned();
+    let core = Core::new(at("support"), at("caches"), "en".into()).ok()?;
+    core.open_roll(folder.to_string_lossy().into_owned()).ok()?;
+    Some((root, core))
+}
+
+const WINDOW: Window = Window { x: 0.1, y: 0.1, width: 0.8, height: 0.8 };
+
+/// Three negatives in the folder of a roll, opened, none prepared; none where nothing reads.
+fn negatives(name: &str) -> Option<(PathBuf, Arc<Core>)> {
+    let (root, core) = roll(name, 0, None)?;
+    let folder = root.join("roll");
+    for i in 0..3u32 {
+        let frame = image::RgbImage::from_fn(300, 200, |x, y| image::Rgb([(200 - (x + y + 30 * i) / 4) as u8, (140 - (x + 2 * y) / 8) as u8, (100 - y / 4) as u8]));
+        frame.save(folder.join(format!("N{i}.png"))).unwrap();
+    }
+    core.open_roll(folder.to_string_lossy().into_owned()).ok()?;
+    Some((root, core))
+}
+
+/// The same roll prepared on the default colour stock, none opened.
+pub(crate) fn prepared(name: &str) -> Option<(PathBuf, Arc<Core>)> {
+    let (root, core) = negatives(name)?;
+    core.prepare(Film::Colour, core.default_stock(Film::Colour)?, WINDOW).ok()?;
+    Some((root, core))
+}
+
+/// Each photo's windows as its sidecar holds them.
+fn windows(core: &Core) -> Vec<[oni_settings::levels::Levels; 3]> {
+    core.lock().store.flush();
+    (0..3).map(|i| kept(&core.path_of(i).expect("a photo")).levels.windows()).collect()
+}
+
+/// One measure serves both choices of whites: a roll prepared stands on its lights, turned to its film's proportions they
+/// fit its longest channel on every photo, and turned back every window is where it was, no frame read again.
+#[test]
+fn a_roll_measured_once_turns_between_its_film_and_its_lights() {
+    let Some((root, core)) = prepared("whites") else { return crate::skipped("SKIPPED the roll's whites: no device or nothing read") };
+    core.ask_photo(1);
+    let photo = core.open_photo(1).expect("a prepared photo");
+    assert_eq!((photo.whites, photo.measured), (Some(Whites::Extremes), true));
+    let ends = windows(&core);
+    let on = core.set_whites(Whites::Film).expect("the film's");
+    assert_eq!(on.whites, Some(Whites::Film));
+    let r = core.lock().settings().roll_reference.clone().expect("a roll");
+    let (film, own) = (r.film.expect("its film"), [0, 1, 2].map(|c| r.white[c] - r.black[c]));
+    assert!((0..3).all(|c| (own[c] / own[1] - film[c] / film[1]).abs() < 1e-3 || r.white[c] >= 1.0), "{own:?} of {film:?}");
+    let fitted = windows(&core);
+    // Twin: every photo of the roll moved, so windows found again are laid and not left.
+    assert!((0..3).all(|i| fitted[i] != ends[i]), "{fitted:?}");
+    core.set_whites(Whites::Extremes).expect("the lights");
+    for (back, first) in windows(&core).iter().flatten().zip(ends.iter().flatten()) {
+        assert!((back.black - first.black).abs() < 1e-5 && (back.white - first.white).abs() < 1e-5, "{back:?} for {first:?}");
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A roll laid on its film with no frame read refuses its lights until it is measured, and the measure leaves it its base,
+/// its film, its decode and the edits of its photos.
+#[test]
+fn a_roll_measured_for_its_lights_keeps_its_base_and_its_photos_edits() {
+    let Some((root, core)) = negatives("lights") else { return crate::skipped("SKIPPED the roll's lights: no device") };
+    assert!(core.measure_roll(WINDOW, Whites::Film).is_err(), "a roll never prepared has nothing to stand on");
+    core.prepare_generic("kodak-gold200".into()).expect("a roll on its film");
+    core.ask_photo(1);
+    let laid = core.open_photo(1).expect("a prepared photo");
+    assert_eq!((laid.whites, laid.measured), (Some(Whites::Film), false));
+    core.pick_base(0.05, 0.05).expect("a pick");
+    core.set_slider("lighting.contrast".into(), 0.3).expect("an edit");
+    assert!(core.set_whites(Whites::Extremes).is_err(), "no light was read");
+    let before = core.lock().settings().clone();
+    let Ok(3) = core.measure_roll(WINDOW, Whites::Extremes) else { return crate::skipped("SKIPPED the roll's lights: nothing reads") };
+    let photo = core.open_photo(1).expect("the photo again");
+    assert_eq!((photo.whites, photo.measured, photo.awaiting_base), (Some(Whites::Extremes), true, false));
+    let after = core.lock().settings().clone();
+    let (was, now) = (before.roll_reference.clone().unwrap(), after.roll_reference.clone().unwrap());
+    assert_eq!((now.id, now.base, now.film, now.generic, now.stock), (was.id, was.base, was.film, was.generic, was.stock));
+    assert_eq!((after.print.contrast, after.camera_channels), (before.print.contrast, before.camera_channels));
+    // Twin: the lights read moved the whites the film alone placed.
+    assert_ne!(after.levels.windows().map(|w| w.white), before.levels.windows().map(|w| w.white));
+    core.set_whites(Whites::Film).expect("either choice, once measured");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A pick on one photo carries to the others no gain a hand moved there: each lays the film picked as its own gains read it.
+#[test]
+fn a_pick_carries_no_gain_of_its_photo_to_the_rest_of_the_roll() {
+    let Some((root, core)) = prepared("pick-gain") else { return crate::skipped("SKIPPED the pick's gain: no device or nothing read") };
+    core.ask_photo(1);
+    core.open_photo(1).expect("a prepared photo");
+    core.pick_base(0.05, 0.05).expect("a pick");
+    let rest = windows(&core);
+    core.set_slider("filtration.red".into(), 0.4).expect("a gain moved by hand");
+    core.pick_base(0.05, 0.05).expect("the same film picked again");
+    let again = windows(&core);
+    for i in [0, 2] {
+        assert!((again[i][0].black - rest[i][0].black).abs() < 1e-4, "photo {i}: {:?} for {:?}", again[i][0], rest[i][0]);
+    }
+    // Twin: the photo picked on, its gain moved, reads the same film elsewhere.
+    assert!((again[1][0].black - rest[1][0].black).abs() > 1e-2);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_prepared_roll_names_its_stock_and_the_photos_awaiting_their_base() {
+    let Some((root, core)) = prepared("stock") else {
+        return crate::skipped("SKIPPED the stock: no device or nothing read");
+    };
+    let stock = core.default_stock(Film::Colour).expect("a stock");
+    let roll = core.open_roll(root.join("roll").to_string_lossy().into_owned()).expect("the roll");
+    let named = oni_settings::film::stocks().iter().find(|k| k.id == stock).map(stock_name);
+    assert_eq!(roll.stock.as_deref(), Some(stock.as_str()));
+    assert!(roll.stock_name.is_some());
+    assert_eq!(roll.stock_name, named);
+    assert_eq!(core.awaiting(), vec![0, 1, 2], "a negative roll waits on its film base");
+    core.open_photo(1).expect("a prepared photo");
+    core.skip_base().expect("the roll goes on");
+    // Twin: the base skipped is the roll's, so no photo waits any more.
+    assert!(core.awaiting().is_empty());
+    assert_eq!(core.prepare_failure(), None, "a roll written is no failure");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_roll_never_prepared_has_no_stock_and_awaits_nothing() {
+    let Some((root, core)) = roll("unprepared", 2, None) else {
+        return crate::skipped("SKIPPED the roll: no device");
+    };
+    let roll = core.open_roll(root.join("roll").to_string_lossy().into_owned()).expect("the roll");
+    assert_eq!((roll.stock, roll.stock_name), (None, None));
+    assert!(core.awaiting().is_empty());
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_prepare_that_measured_nothing_says_so_in_kind() {
+    let Some((root, core)) = roll("unmeasured", 1, Some(0)) else {
+        return crate::skipped("SKIPPED the prepare: no device");
+    };
+    let stock = core.default_stock(Film::Colour).expect("a stock");
+    let window = Window { x: 0.1, y: 0.1, width: 0.8, height: 0.8 };
+    assert!(core.prepare(Film::Colour, stock.clone(), window).is_err());
+    let failure = core.prepare_failure().expect("a failure");
+    assert_eq!(failure.kind, crate::prepare::PrepareFault::Unmeasured, "{}", failure.reason);
+    // Twin: a roll that reads is written, and the failure goes with the next Prepare.
+    image::RgbImage::from_fn(300, 200, |x, y| image::Rgb([(200 - (x + y) / 4) as u8, (140 - (x + 2 * y) / 8) as u8, (100 - y / 4) as u8]))
+        .save(root.join("roll").join("P1.png"))
+        .unwrap();
+    core.open_roll(root.join("roll").to_string_lossy().into_owned()).expect("the roll");
+    if core.prepare(Film::Colour, stock, window).is_ok() {
+        assert_eq!(core.prepare_failure(), None);
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_prepare_waits_for_an_export_s_end() {
+    let Some((root, core)) = roll("exporting", 1, None) else { return crate::skipped("SKIPPED the refusal: no device") };
+    let stock = core.default_stock(Film::Colour).expect("a stock");
+    let window = Window { x: 0.1, y: 0.1, width: 0.8, height: 0.8 };
+    {
+        let _running = crate::export::Exporting::on(&core.counter);
+        let refused = core.prepare(Film::Colour, stock.clone(), window).err().map(|e| e.to_string());
+        assert!(refused.is_some_and(|r| r.contains(tr("An export is running."))));
+    }
+    // Twin: the export ended, the Prepare runs, whatever it then reads.
+    let ran = core.prepare(Film::Colour, stock, window).err().map(|e| e.to_string());
+    assert!(!ran.is_some_and(|r| r.contains(tr("An export is running."))));
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_photo_its_prepare_left_out_joins_its_roll_its_own_look_kept() {
+    let Some((root, core)) = prepared("measure") else { return crate::skipped("SKIPPED the measure: no device or nothing read") };
+    let folder = root.join("roll");
+    let late = folder.join("N3.png");
+    image::RgbImage::from_fn(300, 200, |x, y| image::Rgb([(190 - (x + y) / 4) as u8, (130 - (x + 2 * y) / 8) as u8, (95 - y / 4) as u8])).save(&late).unwrap();
+    let exposure = oni_params::get("lighting.exposure").and_then(oni_params::Param::slider).unwrap().knob;
+    oni_settings::sidecar::update(&late, false, |s| exposure.set(s, 0.7)).expect("its own look");
+    core.open_roll(folder.to_string_lossy().into_owned()).expect("the roll");
+    assert!(core.open_photo(3).is_err(), "never measured, it opens nothing");
+    let mark = core.lock().store.history().undo_mark();
+    let photo = core.measure_photo(3).expect("a photo joined");
+    assert_eq!(photo.index, 3);
+    let (joined, first) = (kept(&late.to_string_lossy()), kept(&folder.join("N0.png").to_string_lossy()));
+    assert!(oni_engine::prepare::prepared(&late.to_string_lossy()));
+    assert_eq!(joined.roll_reference.as_ref().map(|r| r.id), first.roll_reference.as_ref().map(|r| r.id));
+    assert_eq!(exposure.get(&joined), 0.7, "its own look");
+    assert_eq!(core.lock().store.history().undo_mark(), mark, "written outside the undo");
+    // Twin: a photo past the roll, the flat-field and a roll never prepared are refused.
+    assert!(core.measure_photo(9).is_err());
+    let flat = core.lock().photos[3].clone();
+    core.set_flat(Some(flat)).expect("a flat-field");
+    assert!(core.measure_photo(3).is_err());
+    let Some((bare, untouched)) = roll("measure-none", 2, None) else { return };
+    assert!(untouched.measure_photo(0).is_err());
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&bare);
+}
+
+/// Photo 0 of the roll opened as the editor holds it, whether or not a Prepare wrote it.
+pub(crate) fn opened(core: &Core, root: &Path) -> String {
+    let path = root.join("roll").join("P0.png").to_string_lossy().into_owned();
+    let mut st = core.lock();
+    st.store.open(&path).unwrap();
+    st.open = Some(0);
+    path
+}
+
+/// A probe reads the bare film a pick would, its colour as the negative shows it, even on the film and uneven across
+/// the image's edge, and lays nothing.
+#[test]
+fn a_probe_reads_the_bare_film_a_pick_lays_and_lays_nothing() {
+    let Some((root, core)) = roll("probe", 0, None) else { return crate::skipped("SKIPPED the probe: no device") };
+    let folder = root.join("roll");
+    // An orange mask's bare film down the left fifth, the frame's image beside it.
+    let film = [214u8, 140, 96];
+    for i in 0..3u32 {
+        let frame = image::RgbImage::from_fn(300, 200, |x, y| match x < 60 {
+            true => image::Rgb(film),
+            false => image::Rgb([(180 - (x + y + 30 * i) / 4) as u8, (120 - (x + 2 * y) / 8) as u8, (90 - y / 4) as u8]),
+        });
+        frame.save(folder.join(format!("N{i}.png"))).unwrap();
+    }
+    core.open_roll(folder.to_string_lossy().into_owned()).expect("the roll");
+    let stock = core.default_stock(Film::Colour).expect("a stock");
+    let window = Window { x: 0.25, y: 0.1, width: 0.7, height: 0.8 };
+    let Ok(count) = core.prepare(Film::Colour, stock, window) else { return crate::skipped("SKIPPED the probe: the roll reads nothing") };
+    assert_eq!(count, 3);
+    let photo = core.open_photo(0).expect("a prepared photo");
+    assert!(photo.awaiting_base);
+    let mark = core.lock().store.history().undo_mark();
+    let probe = core.probe_base(0.1, 0.5).expect("bare film read");
+    assert!(!probe.uneven);
+    assert!(probe.swatch.iter().zip(film).all(|(s, f)| s.abs_diff(f) <= 3), "{:?} for {film:?}", probe.swatch);
+    assert!(probe.radius > 0.0 && probe.radius < 0.05, "{}", probe.radius);
+    assert_eq!(core.lock().store.history().undo_mark(), mark, "a probe records no step");
+    assert!(core.photo().expect("the photo").awaiting_base, "a probe lays no base");
+    // Twin: across the edge between film and image the disc reads uneven.
+    assert!(core.probe_base(0.2, 0.5).expect("a read").uneven);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A colour roll prepared with no window stands on its stock's sheet or the generic film, its base asked, one pick
+/// answering for every photo.
+#[test]
+fn a_roll_prepared_with_no_window_stands_on_its_film_and_one_pick_answers_for_it() {
+    let Some((root, core)) = negatives("on-film") else { return crate::skipped("SKIPPED the roll on its film: no device") };
+    let sheet = |core: &Core| core.lock().settings().roll_reference.as_ref().is_some_and(|r| r.sheet && r.generic);
+    assert_eq!(core.prepare_generic("kodak-portra400".into()).expect("a generic roll"), 3);
+    core.open_photo(1).expect("a prepared photo");
+    // Twin: a stock whose file keeps no sheet for rolls stands on the generic film.
+    assert!(!sheet(&core));
+    assert_eq!(core.prepare_generic("kodak-gold200".into()).expect("a roll on its sheet"), 3);
+    core.ask_photo(1);
+    let photo = core.open_photo(1).expect("a prepared photo");
+    assert!(photo.awaiting_base && sheet(&core) && photo.stock.as_deref() == Some("kodak-gold200"));
+    assert!(!core.pick_base(0.05, 0.05).expect("a pick").awaiting_base);
+    core.ask_photo(2);
+    assert!(!core.open_photo(2).expect("another photo").awaiting_base, "the whole roll answered");
+    let _ = std::fs::remove_dir_all(&root);
+}

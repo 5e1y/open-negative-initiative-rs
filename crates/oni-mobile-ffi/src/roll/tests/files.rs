@@ -1,0 +1,101 @@
+//! The roll's files: what a folder that refuses, or a photo that cannot be read, leaves behind.
+
+use super::*;
+
+#[test]
+fn the_open_roll_s_folder_says_when_it_refuses_a_sidecar() {
+    let Some((root, core)) = roll("refusal", 1, None) else {
+        return crate::skipped("SKIPPED the refusal: no device");
+    };
+    assert_eq!(core.refusal(), None, "a folder that takes a sidecar");
+    // A file where the folder stood refuses every write, root or not.
+    let folder = root.join("roll");
+    std::fs::remove_dir_all(&folder).unwrap();
+    std::fs::write(&folder, b"in the way").unwrap();
+    assert!(core.refusal().is_some());
+    let _ = std::fs::remove_dir_all(&root);
+    // Twin: no roll open, nothing is probed.
+    let Some((root, core)) = roll("refusal-none", 0, None) else {
+        return;
+    };
+    core.lock().folder = None;
+    assert_eq!(core.refusal(), None);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn an_exports_folder_refused_is_an_export_that_wrote_nothing() {
+    let Some((root, core)) = roll("refused", 1, None) else { return crate::skipped("SKIPPED the export: no device") };
+    // A file where the folder should be refuses it, as a read-only roll would, root or not.
+    std::fs::write(root.join("roll").join("exports"), b"in the way").unwrap();
+    let exported = core.export(vec![0], true, None).expect("an export that says its failure");
+    let failure = exported.failure.expect("a failure");
+    assert_eq!((failure.photo, failure.writing), (None, true));
+    assert!(exported.files.is_empty() && exported.photos.is_empty() && !exported.stopped);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_photo_that_cannot_be_read_ends_the_export_its_files_before_kept() {
+    let Some((root, core)) = roll("unread", 3, Some(1)) else { return crate::skipped("SKIPPED the export: no device") };
+    let exported = core.export(vec![0, 1, 2], true, None).expect("an export that says its failure");
+    let failure = exported.failure.clone().expect("a failure");
+    assert_eq!((failure.photo, failure.writing), (Some(1), false), "{}", failure.reason);
+    assert_eq!(exported.files.len(), exported.photos.len());
+    assert_eq!(exported.photos.first(), Some(&0), "the first photo's file kept");
+    assert!(Path::new(&exported.files[0]).exists());
+    for (file, photo) in exported.files.iter().zip(&exported.photos) {
+        assert!(file.contains(&format!("P{photo}")), "{file} is photo {photo}'s");
+    }
+    // Twin: the broken photo has no file.
+    assert!(!exported.photos.contains(&1));
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn an_export_runs_on_the_settings_it_read_first_the_roll_free_meanwhile() {
+    let Some((root, core)) = prepared("snapshot") else { return crate::skipped("SKIPPED the snapshot: no device or nothing read") };
+    let (tx, rx) = std::sync::mpsc::channel();
+    let exporting = core.clone();
+    std::thread::spawn(move || {
+        let _ = tx.send(exporting.export(vec![0, 1, 2], true, None));
+    });
+    let since = std::time::Instant::now();
+    while !core.counter.running.load(Ordering::Relaxed) {
+        assert!(since.elapsed().as_secs() < 30, "the export began");
+        std::thread::yield_now();
+    }
+    // The roll held throughout and the last frame's sidecar rewritten under its feet.
+    let held = core.lock();
+    let last = root.join("roll").join("N2.png");
+    let exposure = oni_params::get("lighting.exposure").and_then(oni_params::Param::slider).unwrap().knob;
+    oni_settings::sidecar::update(&last, false, |s| exposure.set(s, exposure.get(s) + 1.0)).expect("a rewrite");
+    let exported = rx.recv_timeout(std::time::Duration::from_secs(60)).expect("no frame waits on the roll").expect("an export");
+    drop(held);
+    assert_eq!(exported.files.len(), 3);
+    let marks: Vec<Mark> = core.frames().iter().map(|m| m.export).collect();
+    assert_eq!(marks, vec![Mark::Current, Mark::Current, Mark::Stale], "the last frame written as it stood first");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_roll_heals_once_its_folder_takes_its_writes_again() {
+    let Some((root, core)) = roll("heal", 1, None) else { return crate::skipped("SKIPPED the heal: no device") };
+    let path = opened(&core, &root);
+    // A folder where the probe and the sidecar go refuses both, root or not.
+    let (probe, sidecar) = (root.join("roll").join(".oni-write-check.json"), oni_settings::sidecar::url_for(Path::new(&path)));
+    std::fs::create_dir_all(&probe).unwrap();
+    std::fs::create_dir_all(&sidecar).unwrap();
+    core.set_slider("lighting.exposure".into(), 0.8).expect("a slider");
+    core.flush();
+    assert!(core.heal().is_some(), "the folder still refuses");
+    assert!(sidecar.is_dir(), "nothing written");
+    std::fs::remove_dir_all(&probe).unwrap();
+    std::fs::remove_dir_all(&sidecar).unwrap();
+    assert_eq!(core.heal(), None);
+    let exposure = oni_params::get("lighting.exposure").and_then(oni_params::Param::slider).unwrap().knob;
+    // Twin: the edit the folder refused is the one written.
+    assert_ne!(exposure.get(&kept(&path)), exposure.get(&PipelineSettings::default()));
+    assert_eq!(exposure.get(&kept(&path)), exposure.get(core.lock().settings()));
+    let _ = std::fs::remove_dir_all(&root);
+}

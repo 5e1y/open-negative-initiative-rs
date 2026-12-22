@@ -18,6 +18,7 @@ mod plan;
 mod cache;
 mod device;
 pub use device::{Gpu, gpu, ran};
+mod readback;
 mod rendering;
 mod dispatch;
 mod half;

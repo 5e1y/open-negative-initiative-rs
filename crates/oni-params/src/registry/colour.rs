@@ -111,7 +111,14 @@ fn colour() -> Vec<Param> {
             .axis(Axis::Warmth)
             .rest(Rest::Centred)
             .shown(plain),
-        slider("colour.tint", oni_i18n::marked("Tint"), COLOUR, Stage::Negative, negative("magenta's odds against green's, × 2^±EV/2"), Slider::on(Knob::Tint, Print::TINT_RANGE, Readout::SignedDecimal))
+        slider(
+            "colour.tint",
+            oni_i18n::marked("Tint"),
+            COLOUR,
+            Stage::Negative,
+            negative("magenta's odds against green's, × 2^±EV/2"),
+            Slider::on(Knob::Tint, Print::TINT_RANGE, Readout::SignedDecimal),
+        )
             .axis(Axis::Tint)
             .rest(Rest::Centred)
             .shown(plain)

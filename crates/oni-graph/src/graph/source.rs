@@ -143,7 +143,7 @@ impl Graph {
         for (i, s) in sources.iter().enumerate() {
             for (rect, texture) in &s.0.tiles {
                 parts.push((i, *rect, texture, size));
-                size += rendering::padded_row(rect.w) * rect.h as u64;
+                size += readback::padded_row(rect.w) * rect.h as u64;
             }
         }
         let mut out: Vec<Vec<[f32; 4]>> = sources.iter().map(|s| vec![[0.0; 4]; s.extent().area() as usize]).collect();
@@ -162,18 +162,18 @@ impl Graph {
                 wgpu::TexelCopyTextureInfo { texture: texture.texture(), mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
                 wgpu::TexelCopyBufferInfo {
                     buffer: &readback,
-                    layout: wgpu::TexelCopyBufferLayout { offset: *offset, bytes_per_row: Some(rendering::padded_row(rect.w) as u32), rows_per_image: None },
+                    layout: wgpu::TexelCopyBufferLayout { offset: *offset, bytes_per_row: Some(readback::padded_row(rect.w) as u32), rows_per_image: None },
                 },
                 wgpu::Extent3d { width: rect.w, height: rect.h, depth_or_array_layers: 1 },
             );
         }
         let index = self.submit(encoder);
         let slice = readback.slice(..);
-        rendering::mapped(&self.device, &index, &slice)?;
+        readback::mapped(&self.device, &index, &slice)?;
         {
             let mapped = slice.get_mapped_range().map_err(|e| Error::Lost(e.to_string()))?;
             for (i, rect, _, offset) in &parts {
-                let (extent, row) = (sources[*i].extent(), rendering::padded_row(rect.w) as usize);
+                let (extent, row) = (sources[*i].extent(), readback::padded_row(rect.w) as usize);
                 let width = rect.w as usize * BYTES_PER_PIXEL as usize;
                 for y in 0..rect.h as usize {
                     let first = ((rect.y - extent.y) as usize + y) * extent.w as usize + (rect.x - extent.x) as usize;

@@ -1,0 +1,183 @@
+//! A roll opened from its folder, and its photos one after the other.
+
+use super::*;
+
+/// The photos of `folder` the engine reads, each RAW paired with its JPEG, in name order.
+fn photos_in(folder: &Path) -> Done<Vec<String>> {
+    let entries = std::fs::read_dir(folder).map_err(|e| failed(e.to_string()))?;
+    let mut photos: Vec<String> = entries
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .filter(|p| p.is_file() && oni_library::library::is_importable(p))
+        .map(|p| p.to_string_lossy().into_owned())
+        .collect();
+    photos.sort();
+    oni_engine::adobe_dng::superseded(&mut photos);
+    oni_library::folders::paired(&mut photos, |p| oni_settings::sidecar::url_for(Path::new(p)).exists());
+    Ok(photos)
+}
+
+#[uniffi::export]
+impl Core {
+    /// Opens the roll in `folder`, the one roll the phone holds; the photo open before is written and closed.
+    pub fn open_roll(&self, folder: String) -> Done<Roll> {
+        let folder = PathBuf::from(folder);
+        if crate::loose::is_loose(&folder) {
+            return self.open_photos(folder.to_string_lossy().into_owned(), Vec::new());
+        }
+        let photos = photos_in(&folder)?;
+        self.opened_as_roll(folder, photos, false)
+    }
+
+    /// Why no sidecar can be written in the open roll's folder now, the system's own words; none when one can, or no
+    /// roll is open.
+    pub fn refusal(&self) -> Option<String> {
+        let folder = self.lock().folder.clone()?;
+        refusal(&folder)
+    }
+
+    /// The open roll's writes its folder refused, tried again once it takes one: none when every one landed, else the
+    /// first refusal; while the folder still refuses, the system's words, nothing written.
+    pub fn heal(&self) -> Option<String> {
+        let mut st = self.lock();
+        let folder = st.folder.clone()?;
+        if let Some(words) = refusal(&folder) {
+            return Some(words);
+        }
+        // The refusal said before is the one tried again, its words now its outcome's.
+        st.store.failure = None;
+        let retried = st.store.retry_unsaved(None);
+        let flushed = st.store.flush();
+        retried.or(flushed).or_else(|| st.store.failure.take())
+    }
+
+    /// Opens photo `index` of the roll, the photo asked last (asked now when none is), laying what the automatic modes
+    /// read on it as it opens; another photo asked before or while it reads calls it off, nothing laid.
+    pub fn open_photo(&self, index: u32) -> Done<Photo> {
+        // An export yields to a photo opening, from the hand's tap to its first frame asked.
+        let _opening = self.screens.viewing.opening();
+        let asked = self.screens.asking.open(index);
+        if asked.abandoned() {
+            return Err(failed(tr("Another photo was asked.")));
+        }
+        let mut st = self.lock();
+        // A refused open leaves the open photo asked, its frames painting on.
+        let refused = |st: &State, why: String| {
+            self.screens.asking.back(index, st.open.map(|o| o as u32));
+            Err(failed(why))
+        };
+        let Some(path) = st.photos.get(index as usize).cloned() else { return refused(&st, "No such photo.".into()) };
+        // A photo its roll has not measured opens nothing, as the studio's gallery keeps it.
+        if !oni_engine::prepare::prepared(&path) {
+            return refused(&st, "This photo is not prepared yet: prepare the roll first.".into());
+        }
+        st.store.flush();
+        // A sidecar that cannot be read is said and the frame opens on its rest, as the studio's does.
+        let unread = st.store.open(&path).err().map(|e| e.to_string());
+        st.open = Some(index as usize);
+        let opened = st.settings().clone();
+        if let Some(window) = crate::window::missing(&path, &opened) {
+            st.store.lay_found_window(&path, window);
+        }
+        for a in oni_params::automations() {
+            let s = st.settings().clone();
+            let mut opening = a.opening(&Reader, &path, &s);
+            if opening == Opening::Reads {
+                // Read outside the lock and under the ask, so a photo asked since opens without waiting for this read.
+                drop(st);
+                let read = {
+                    let _watched = crate::asked::Watched::by(&asked);
+                    a.read(&Reader, &path, &s)
+                };
+                st = self.lock();
+                if asked.abandoned() {
+                    return Err(failed(tr("Another photo was asked.")));
+                }
+                // A step that closed the photo meanwhile (a Prepare) leaves it unopened, said so.
+                if st.open != Some(index as usize) {
+                    return refused(&st, tr("The roll changed while this photo opened.").into());
+                }
+                if read.is_none() {
+                    continue;
+                }
+                opening = a.opening(&Reader, &path, st.settings());
+            }
+            if let Opening::Lays(next) = opening {
+                st.store.lay_read_balance(&path, &next);
+            }
+        }
+        // What the automatic modes laid on a photo no hand moved is still the roll's look, no edit.
+        if *st.settings() != opened {
+            let after = st.settings().clone();
+            self.followed(&st, &[(path.clone(), opened)], |_| Some(after.clone()));
+        }
+        let i = index as usize;
+        let around = [i + 1, i.wrapping_sub(1), i + 2, i.wrapping_sub(2)];
+        let neighbours = around.iter().filter_map(|n| st.photos.get(*n).cloned()).collect();
+        let photo = st.photo();
+        // The size its header reads, so the view is laid before its first frame; a roll awaiting its base opens fitted.
+        let s = st.settings();
+        let full = oni_decode::full_size(Path::new(&path)).map(|(w, h)| oni_engine::render::shown((w as f64, h as f64), s));
+        let (turn, keep) = (crate::screen::Turn::of(s), !reference(s).is_some_and(|r| r.awaiting_base));
+        drop(st);
+        self.opened(index, neighbours, full, turn, keep);
+        if let Some(why) = unread {
+            self.screens.refuse(why);
+        }
+        photo
+    }
+
+    /// Photo `index`, which its roll's Prepare left out, joined to the roll and opened: the roll's preparation and settings
+    /// laid on it from the open photo, else the roll's first prepared one, its own look kept, written outside the undo.
+    pub fn measure_photo(&self, index: u32) -> Done<Photo> {
+        let (path, donor) = {
+            let mut st = self.lock();
+            let path = st.photos.get(index as usize).cloned().ok_or_else(|| failed(tr("This photo is no longer in the roll.")))?;
+            if self.flat_field(&st) == Some(index as usize) {
+                return Err(failed(tr("The light source photo is not measured with its roll.")));
+            }
+            st.store.flush();
+            let open = st.path().ok().filter(|p| oni_engine::prepare::prepared(p)).map(|_| st.settings().clone());
+            let first = || st.photos.iter().find(|p| oni_engine::prepare::prepared(p)).map(|p| kept(p));
+            let donor = open.or_else(first).ok_or_else(|| failed(tr("No photo of this roll is prepared yet: prepare the roll first.")))?;
+            (path, donor)
+        };
+        // Measured, the photo is the one asked.
+        self.ask_photo(index);
+        if !oni_engine::prepare::prepared(&path) {
+            let file = Path::new(&path);
+            let joined = |loaded: &PipelineSettings| oni_core::store::joining(&donor, &path, loaded).unwrap_or_else(|| loaded.clone());
+            oni_settings::sidecar::update(file, oni_decode::decodes_via_mosaic(file), joined).map_err(|e| failed(e.to_string()))?;
+        }
+        self.open_photo(index)
+    }
+}
+
+impl Core {
+    /// `photos` opened as the one roll the phone holds, kept in `folder`, their sidecars there where `apart`, else beside
+    /// each; the photo open before is written and closed, its writes landed where its own view keeps them.
+    pub(crate) fn opened_as_roll(&self, folder: PathBuf, photos: Vec<String>, apart: bool) -> Done<Roll> {
+        let mut st = self.lock();
+        st.store.flush();
+        st.store.close();
+        // A photo in a roll and among the single photos has a sidecar in each: none may land in the other's.
+        let left: Vec<&Path> = st.photos.iter().map(Path::new).collect();
+        oni_settings::sidecar::pending::settle(&left);
+        match apart {
+            true => oni_settings::sidecar::keep_apart(&folder, photos.iter().map(PathBuf::from)),
+            false => oni_settings::sidecar::keep_beside(photos.iter().map(Path::new)),
+        }
+        st.store.set_archive_paths(photos.clone());
+        let prepared: Vec<bool> = photos.iter().map(|p| oni_engine::prepare::prepared(p)).collect();
+        let names = photos.iter().map(|p| name_of(p)).collect();
+        *self.paths.lock().unwrap_or_else(|e| e.into_inner()) = photos.clone();
+        (st.folder, st.photos, st.open, st.flat) = (Some(folder.clone()), photos, None, None);
+        st.negatives.clear();
+        self.screens.release();
+        self.unlooked();
+        let film = st.photos.iter().zip(&prepared).find(|(_, ready)| **ready).and_then(|(p, _)| Film::of(kept(p).mode));
+        let stock = film.and(oni_library::folders::roll(&folder.to_string_lossy()).and_then(|f| f.stock));
+        let stock_name = stock.as_deref().and_then(stock_named);
+        Ok(Roll { name: name_of(&folder.to_string_lossy()), photos: names, prepared, refusal: refusal(&folder), film, stock, stock_name })
+    }
+}

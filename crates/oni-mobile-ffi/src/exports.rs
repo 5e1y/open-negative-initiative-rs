@@ -63,11 +63,10 @@ pub struct ExportRecord {
     pub exported: u32,
 }
 
-fn fnv(bytes: impl IntoIterator<Item = u8>, from: u64) -> u64 {
-    bytes.into_iter().fold(from, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3))
+/// FNV-1a on 64 bits: the same bytes give the same name in every build.
+pub(crate) fn fnv(bytes: impl IntoIterator<Item = u8>) -> u64 {
+    bytes.into_iter().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3))
 }
-
-const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
 
 /// What an export renders of `s` in `jpeg`'s format (none: the look alone, as Prepare wrote it), on the sRGB screen:
 /// FNV-1a over the settings' JSON, its keys in order, the format, the space and `RENDER_GENERATION`.
@@ -79,7 +78,7 @@ pub(crate) fn fingerprint(s: &PipelineSettings, jpeg: Option<bool>) -> u64 {
         None => "",
     };
     let tail = format!("|{format}|srgb|{RENDER_GENERATION}");
-    fnv(json.bytes().chain(tail.bytes()), FNV_OFFSET)
+    fnv(json.bytes().chain(tail.bytes()))
 }
 
 /// A file's length and change time in nanoseconds, none where it is gone.
@@ -92,7 +91,7 @@ fn stamp(file: &Path) -> Option<(u64, u64)> {
 impl Record {
     /// The record of the roll in `folder`, kept in `support`: one file a roll, named by its folder's path.
     fn path(support: &Path, folder: &Path) -> PathBuf {
-        let key = fnv(folder.to_string_lossy().bytes(), FNV_OFFSET);
+        let key = fnv(folder.to_string_lossy().bytes());
         support.join("exports").join(format!("{key:016x}.json"))
     }
 

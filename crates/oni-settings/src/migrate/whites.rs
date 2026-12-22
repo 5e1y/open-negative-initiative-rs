@@ -119,7 +119,7 @@ mod tests {
             let read = caught_up(WHITES_VERSION - 1, s.clone(), Some(&raw));
             let on = read.roll_reference.clone().unwrap();
             assert_eq!((on.whites, on.lights, on.film), (whites, lights, Some(film)));
-            assert_eq!((read.levels, on.white), (s.levels.clone(), r.white), "the picture as it was");
+            assert_eq!((read.levels, on.white), (s.levels, r.white), "the picture as it was");
             // Twin: a photo of this format stays as stored.
             assert_eq!(caught_up(WHITES_VERSION, s.clone(), Some(&raw)), s);
         }
