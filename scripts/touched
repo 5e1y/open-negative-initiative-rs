@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""The checks of what changed alone: the loop's command. Usage: scripts/touched [BASE]
+
+A change is every line differing from BASE (else HEAD; `main` for the whole branch), work not committed included. Each crate
+touched runs its unit tests and the test files that changed; every crate built on it is compiled, not tested. What it leaves
+out is said on the last line: `scripts/test CRATE` runs one crate whole, `scripts/check` everything.
+"""
+import importlib.util
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TRUNK = "origin/claude/mobile-editor"
+
+
+def select():
+    """The Windows CI's own reading of the workspace, so both agree on what a change touches."""
+    spec = importlib.util.spec_from_file_location("ci_select", ROOT / "scripts/ci-select.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def run(*args):
+    """One crate's tests, said as `scripts/test` says them."""
+    return subprocess.run(["scripts/test", *args]).returncode
+
+
+def compiles(crates):
+    began = time.time()
+    done = subprocess.run(["cargo", "check", "-q", "--message-format=short", *(a for c in sorted(crates) for a in ("-p", c))], capture_output=True, text=True)
+    print("".join(l + "\n" for l in done.stderr.splitlines() if ": error" in l or l.startswith("error")), end="")
+    print(f"{len(crates)} crates built on them: {'they do not compile' if done.returncode else 'compiled'}, {time.time() - began:.0f} s")
+    return done.returncode
+
+
+def main():
+    os.chdir(ROOT)
+    sys.dont_write_bytecode = True
+    ci = select()
+    base = sys.argv[1] if len(sys.argv) > 1 else "HEAD"
+    if base in ("-h", "--help"):
+        sys.exit(__doc__)
+    if base == "main":
+        base = ci.git("merge-base", TRUNK, "HEAD").strip()
+    files = ci.git("diff", "--name-only", base).splitlines() + ci.git("ls-files", "--others", "--exclude-standard").splitlines()
+    dirs, deps, _ = ci.workspace()
+    # The studio is built on macOS alone.
+    built = {n for n in dirs.values() if sys.platform == "darwin" or n not in ci.MAC_ONLY}
+    touched, tests, whole = set(), set(), False
+    for f in files:
+        folder = next((d for d in dirs if f.startswith(d + "/")), None)
+        if folder and not ci.NO_CODE.search(f):
+            touched.add(dirs[folder])
+            inside = f[len(folder) + 1:].split("/")
+            if inside[0] == "tests" and len(inside) == 2 and f.endswith(".rs") and (ROOT / f).exists():
+                tests.add((dirs[folder], inside[1][:-3]))
+        elif not folder and not ci.NO_CODE.search(f) and not f.startswith("scripts/"):
+            whole = True
+    touched &= built
+    if not touched and not whole:
+        print("touched: no crate changed")
+        return
+    above, grew = set(touched), True
+    while grew:
+        more = {p for p, d in deps.items() if d & above} - above
+        above |= more
+        grew = bool(more)
+    code = 0
+    for crate in sorted(touched):
+        code |= run(crate, "--lib")
+    for crate, test in sorted(tests):
+        if crate in built:
+            code |= run(crate, "--test", test)
+    rest = built if whole else (above - touched) & built
+    if rest:
+        code |= compiles(rest)
+    print("left out: the other test files of these crates and the tests of those built on them")
+    sys.exit(1 if code else 0)
+
+
+if __name__ == "__main__":
+    main()
