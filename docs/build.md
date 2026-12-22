@@ -11,6 +11,9 @@ stream, at a milestone or before a release (owner's call, 2026-11-25); in betwee
 it live. `--release` is the shipped build and the
 benches' only. LibRaw is vendored in `crates/oni-libraw/libraw` (master 4ebe3c74, 0.23's snapshot) and built by `build.rs`, so a new camera
 arrives by updating that copy, never from the system.
+On Android LLVM's `libomp` is linked in whole, and such a copy dismantles itself when the last thread that called it ends, freeing the locks
+of LibRaw's `omp critical`: the phone crashed at launch on its second file. `csrc/openmp.cpp` keeps one sleeping thread among its callers;
+never remove it, nor make a LibRaw handle outside `oni_init`.
 
 - **`scripts/lint`** runs clippy on every target with warnings denied (`[workspace.lints.clippy]`); it is outside `scripts/check`. A lint is
   allowed once at workspace level with its reason, never per site, and no fix may rewrite arithmetic in the render, pipeline, colour or
