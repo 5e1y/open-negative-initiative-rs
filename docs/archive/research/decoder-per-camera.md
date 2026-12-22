@@ -20,7 +20,7 @@ Measured on 2026-10-20 (#180) on every RAW this Mac holds, read only. Nothing in
   - **Blacks.** Pro face: 3.4 % of pixels black in Swift against 6.1 % in Rust.
   - **Chroma.** Once the cast is cancelled, chroma is equal at 8 px (×1.00). What reads as saturation is
     the cast left over, plus LibRaw's pixel-scale colour noise, which Apple's colour NR removes
-    (`libraw-knobs.md`).
+    (`docs/research/libraw-knobs.md`).
 
 ## 1. Inventory (mounted disks: the internal one only; the external T7 is unplugged)
 
@@ -132,7 +132,7 @@ the same eye would need about +0.04 and −0.29, close to nothing in red and thr
   - At 8 px the two decodes agree in chroma once the cast is cancelled: ×1.00 on the Z f, ×0.94–0.99 on the
     S1R.
   - The extra saturation is the cast left over (warm colours ×1.11 to ×1.37), plus pixel-scale colour
-    noise. These block renders average that noise out, and `libraw-knobs.md` measures it: Apple's colour NR
+    noise. These block renders average that noise out, and `docs/research/libraw-knobs.md` measures it: Apple's colour NR
     removes 75 % of it.
   - Every arm runs the same pipeline with the same sidecar, so none of it is the pipeline's.
 

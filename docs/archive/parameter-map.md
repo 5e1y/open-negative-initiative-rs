@@ -128,7 +128,7 @@ These fields reach no render stage:
 | `geometry.ratio`, `geometry.portrait`, `geometry.measureWindow` | used by the crop tool and the measures |
 | `paperCorrection` | read by proof and export only |
 
-`docs/pipeline-map.md` no longer matches this chain.
+`docs/archive/pipeline-map.md` no longer matches this chain.
 
 ## 2. Parameters by location
 
@@ -656,7 +656,7 @@ A schema must express rules for ranges, rests, notches, readouts, visibility and
 - `offers_paper` (`crates/oni-app/src/app/stock_picker.rs`) is `paper().is_some() || shows_inversion()`, which is always true. So the `paper-offered` condition that guards Tone and Secret Sauce never hides anything.
 - Settings' Colour Filtration help and the `Knob::Filtration` doc speak of CC ("a stop thirty CC"), while every filter reads in EV with a ±4 stop range. `CC_PER_STOP` is defined and unused.
 - CLAUDE.md says the full scan is made in 4 MP bands; the code makes it in 1 MP bands (`SCAN_BAND`).
-- `docs/pipeline-map.md` is out of date.
+- `docs/archive/pipeline-map.md` is out of date.
 - The `density` preset row's comment speaks of "A digital photo's own windows".
 
 ### A10. Reset coverage is uneven

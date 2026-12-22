@@ -137,17 +137,15 @@ GitHub Actions runs Windows only, on every push (`ci.yml`); the macOS checks run
 
 ## Where to read more
 
-- [`CLAUDE.md`](CLAUDE.md): the working notes, for people and agents alike. The hard rules, the
-  decisions that look like mistakes and are not, the build, the performance targets and the roadmap.
-- [`docs/tasks.json`](docs/tasks.json): every change, by the id its commit cites.
-- [`docs/parity/`](docs/parity/README.md): the inventory of every function and hidden rule of the Swift
-  app this port started from, each with its status and the test that proves it.
-- [`docs/ui-spec.md`](docs/ui-spec.md): every Swift interface item and the construct of the first Rust interface, history.
-- [`docs/research/`](docs/research/README.md): the research behind the decoder, the Frontier look and the
-  performance work, in French.
+- [`CLAUDE.md`](CLAUDE.md): the working notes, for people and agents alike. The hard rules, what looks like a mistake
+  and is not, how to build and test, and the roadmap.
+- [`docs/`](docs/README.md): what each document is and when to read it: the design decisions by subject, the build, the
+  UX and UI benches, the research, and the history set apart in `docs/archive/`.
+- `docs/tasks.json`: what is open and what was done lately; `scripts/task show <id>` prints the change a commit cites,
+  however old.
 
-The Swift app stops at 1.3.1 and is the reference these notes cite. Its source is attached to its
-releases, up to [v1.3.1](https://github.com/5e1y/open-negative-initiative-releases/releases/tag/v1.3.1).
+ONI was first a Swift app, which stops at 1.3.1. Its source is attached to its releases, up to
+[v1.3.1](https://github.com/5e1y/open-negative-initiative-releases/releases/tag/v1.3.1).
 
 ## Releases and keys
 

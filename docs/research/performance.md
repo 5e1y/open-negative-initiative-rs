@@ -1,5 +1,8 @@
 # Optimiser le portage Rust d'ONI à outrance
 
+> Slint left the app on 2026-12-10: what follows on Slint and on the Swift app is history. The render, thread, memory and
+> measuring parts stand, and section 18 measures the GPUI studio.
+
 Recherche du 2026-10-17 pour le portage `open-negative-initiative-rs` (wgpu 30 + WGSL, LibRaw, Slint, rusqlite ; macOS et Windows). Jugé comme l'app Swift : 99e centile, pire trou, images au-delà de 8,3 ms. Les points sur Slint ont été vérifiés dans son code source (master 1.19, la dernière version publiée est la 1.18.1), parce que sa documentation ne dit presque rien des performances. Les lignes marquées **[déduit]** sont un calcul ou une inférence, pas un chiffre publié.
 
 ## La réponse courte

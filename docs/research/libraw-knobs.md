@@ -66,7 +66,7 @@ highlight modes 2 and up, and the colour conversion.
 | `exp_correc`, `exp_shift`, `exp_preser` | linear gain before the demosaic, 0.25 to 8, clipped in 16 bits | gain 1 in the app (2 in the linearity test only) | no; the baseline lives in Rust's float matrix |
 | `half_size` | one pixel per 2×2 block, no demosaic | on when the long side ≥ 2 × requested | the preview's texture differs from Apple's `scaleFactor` |
 | `use_camera_wb`, `use_auto_wb`, `user_mul` | the multipliers | 0, 0, Rust's 5000 K Planckian | matches `neutralTemperature` |
-| `use_camera_matrix`, `output_color` | the profile LibRaw would apply | 0, 0 (camera space) | no; Rust converts with the Adobe matrix (`decoder-apple-vs-libraw.md`) |
+| `use_camera_matrix`, `output_color` | the profile LibRaw would apply | 0, 0 (camera space) | no; Rust converts with the Adobe matrix (`docs/archive/research/decoder-apple-vs-libraw.md`) |
 | `output_bps`, `gamm`, `no_auto_bright`, `bright`, `auto_bright_thr` | output depth and curve | 16, linear, on, 1, unused | matches Apple's boost and contrast at 0 |
 | `user_black`, `user_cblack`, `user_sat` | override the file's black and white levels | file's (−1) | matches `shadowBias` 0 |
 | **`adjust_maximum_thr`** | **lowers the white level to the frame's own maximum when that exceeds 75 % of it** | **0 (default 0.75)** | **a per-frame decision Apple does not make** |
@@ -163,7 +163,7 @@ decode. LibRaw's time is `dcraw_process` alone, single-threaded, on a 24 MP fram
 | decoder version 8 | the vendored LibRaw, never the system's | equivalent |
 | boost, contrast, local tone map, EDR, gamut mapping at 0 | linear gamma, `no_auto_bright` | equivalent |
 | highlight recovery off | `highlight` 1 | equivalent |
-| 5000 K / tint 0 | `user_mul` from Rust's 5000 K Planckian | equivalent; matrices differ (`decoder-apple-vs-libraw.md`) |
+| 5000 K / tint 0 | `user_mul` from Rust's 5000 K Planckian | equivalent; matrices differ (`docs/archive/research/decoder-apple-vs-libraw.md`) |
 | `shadowBias` 0 | the file's black (`user_black` −1) | equivalent |
 | baseline exposure | Rust's matrix: BaselineExposure, else 0.48 | equivalent (Fuji aside) |
 | **colour NR 1** | **none in LibRaw**: FBDD −20 %, median ×3 −12 %; an ONI chroma stage at decode would match | **missing; the main texture gap** |
@@ -205,7 +205,7 @@ Each one keeps LibRaw as the only demosaicer and decides nothing on its own: the
    - **The gap:** about 2 times Apple at pixel scale, within 3 % from 2 px.
    - **The fallback, should it show:** the Details sharpen at rest, which runs on a crisper base in
      Rust. Its rest is a Swift value, so this is the owner's call, not a constant to change silently.
-6. **Record the lens gap in `docs/parity/`.**
+6. **Record the lens gap in `docs/archive/parity/`.**
    - **The gap:** frames with `lensCorrected` cannot get Apple's lens profile from LibRaw.
    - **The choices:** a lens library (lensfun, LGPL, outside LibRaw) or a Mac-only path through Apple.
      Both are larger decisions.

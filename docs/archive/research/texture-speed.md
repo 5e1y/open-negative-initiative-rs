@@ -55,7 +55,7 @@ The `Gaussian` uniform carries the reach's weights (`Taps::centre`/`next`, as th
 computes them), up to reach 32 in `array<vec4<f32>, 9>`; the shader stops computing `detail_erf`. It
 also serves the detail rows and columns (chroma denoise, sharpen). Gain: 34 erf (each an `exp` and a
 polynomial) a pixel on the preview, 84 at 24 MP. Error: GPU and CPU erf differ by an ulp at most; the GPU then
-matches the CPU reference closer than today. Item 4 of `docs/research/optimisation-plan.md`.
+matches the CPU reference closer than today. Item 4 of `docs/archive/research/optimisation-plan.md`.
 
 ### A. Texture folded into the last blur (exact)
 A stage `BlurThenTexture(gain)`: the columns blur of C₁, then `texture_px(load1(p), load2(p), ā b̄)`,
@@ -81,7 +81,7 @@ coefficients): (32 + 2·reach) × 32 × channels × 4 B, 11 KB at reach 6, 17 KB
 KB Metal and DirectX 12 give (the graph already requests `adapter.limits()`). Above a reach of 24 the
 two-pass path stays. The tap order and the `f32` storage are the two-pass path's, so the arithmetic is
 the same; only the shader compiler's FMA contraction can move the last ulp.
-`performance.md` notes workgroup memory alone does not help a separable blur under a reach of ~9; the
+`docs/research/performance.md` notes workgroup memory alone does not help a separable blur under a reach of ~9; the
 gain here is not tap reuse but the intermediate frame and the dispatch it removes.
 Estimate with A: 1.83 ms on the bandwidth model, up to 2.6 ms if the apron fetches dominate; 24 MP
 export from ~33 ms (bandwidth model, likely 40–60 ms with 35 taps) to about half.
