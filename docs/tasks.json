@@ -494,5 +494,23 @@
       "docs/README.md",
       "README.md"
     ]
+  },
+  {
+    "id": 6298,
+    "type": "change",
+    "title": "A negative is converted on its film or on its extremes, one choice on a roll as on a photo alone",
+    "status": "done",
+    "detail": "The four colour profiles and the two window widths become one choice (Whites): Film or Extremes. The picked black alone is gone, its photos moved to their film with their pick (format 97). A reference's whites are now worked out from its black, its film's spans and the lights read, never from the whites already laid: each pick used to read its widths off windows the last one had already clamped, which narrowed a photo until only a reset brought it back. One measure serves both ways and keeps a prepared roll's base, decode and edits (measure_roll); each decode keeps its own pick; a pick on one photo no longer carries that photo's gains to the others. Single photos have a list and tiles of their own (loose_photos, forget_photos, loose_tile), a photo whose file is away staying listed.",
+    "files": [
+      "crates/oni-settings/src/frame.rs",
+      "crates/oni-settings/src/migrate/whites.rs",
+      "crates/oni-measure/src/span.rs",
+      "crates/oni-measure/src/roll.rs",
+      "crates/oni-core/src/balance.rs",
+      "crates/oni-core/src/store/several.rs",
+      "crates/oni-mobile-ffi/src/roll.rs",
+      "crates/oni-mobile-ffi/src/prepare.rs",
+      "crates/oni-mobile-ffi/src/loose.rs"
+    ]
   }
 ]

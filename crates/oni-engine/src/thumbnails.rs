@@ -107,7 +107,7 @@ pub fn decoded(data: &[u8], screen: Screen) -> Option<(Vec<u8>, usize, usize)> {
 }
 
 mod drawing;
-pub use drawing::{Drawn, Rgba, Sizing, developed, drawn, framed, pictured, print};
+pub use drawing::{Drawn, Rgba, Sizing, developed, drawn, drawn_on, framed, pictured, print};
 mod screen;
 pub(crate) use screen::{ToScreen, to_screen};
 pub use screen::from_screen;

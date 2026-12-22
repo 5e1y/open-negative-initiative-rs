@@ -34,34 +34,35 @@ impl EditorStore {
         self.lay_on(targets, move |_, s| rested(s), |n| trn("Reset {n} photo", "Reset {n} photos", n as u64))
     }
 
-    /// The bare film picked or passed on a roll: every frame measured with it laid on its `reference`, then `then` on
-    /// each, what the roll's automatic modes read on it, one step named `label`.
+    /// The bare film picked or passed on the open frame: every frame measured with its roll laid on `reference`, then
+    /// `then` on each, what the roll's automatic modes read on it, one step named `label`.
     pub fn lay_base(
         &mut self,
         reference: &oni_settings::frame::RollReference,
         label: &str,
         then: impl Fn(&str, PipelineSettings) -> PipelineSettings + Send + Sync + 'static,
     ) -> usize {
-        self.lay_reference(reference.id, reference, balance::rebased, label, then)
+        let on = self.path().map(str::to_string);
+        self.lay_reference(reference.id, reference, move |p| if on.as_deref() == Some(p) { balance::rebased } else { balance::carried }, label, then)
     }
 
-    /// The colour negative roll `from` on its other profile, `reference`, as `lay_base` lays a pick.
-    pub fn lay_profile(
+    /// The roll `from` carried onto `reference`, its whites, its film or its decode chosen otherwise, one step named `label`.
+    pub fn lay_carried(
         &mut self,
         from: oni_settings::Id,
         reference: &oni_settings::frame::RollReference,
         label: &str,
         then: impl Fn(&str, PipelineSettings) -> PipelineSettings + Send + Sync + 'static,
     ) -> usize {
-        self.lay_reference(from, reference, balance::profiled, label, then)
+        self.lay_reference(from, reference, |_| balance::carried, label, then)
     }
 
-    /// Every frame measured with roll `from` laid on `reference` by `lay`, then `then`, one step named `label`.
+    /// Every frame measured with roll `from` laid on `reference` as `lay` says of each, then `then`, one step named `label`.
     fn lay_reference(
         &mut self,
         from: oni_settings::Id,
         reference: &oni_settings::frame::RollReference,
-        lay: fn(&oni_settings::frame::RollReference, &PipelineSettings) -> PipelineSettings,
+        lay: impl Fn(&str) -> fn(&oni_settings::frame::RollReference, &PipelineSettings) -> PipelineSettings + Send + Sync + 'static,
         label: &str,
         then: impl Fn(&str, PipelineSettings) -> PipelineSettings + Send + Sync + 'static,
     ) -> usize {
@@ -69,7 +70,7 @@ impl EditorStore {
         let (reference, label) = (reference.clone(), label.to_string());
         let based = move |p: &str, s: &PipelineSettings| {
             let on_roll = s.roll_reference.as_ref().is_some_and(|r| r.id == from);
-            if on_roll { then(p, lay(&reference, s)) } else { s.clone() }
+            if on_roll { then(p, lay(p)(&reference, s)) } else { s.clone() }
         };
         self.lay_on(&members, based, move |_| label.clone())
     }
@@ -269,7 +270,7 @@ mod tests {
     use oni_settings::frame::RollReference;
 
     fn on_roll(id: Id) -> PipelineSettings {
-        let reference = RollReference { id, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false, camera_channels: false, generic: false, sheet: false, plain: false, stock: None, kept: None };
+        let reference = RollReference { id, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], ..Default::default() };
         PipelineSettings { roll_reference: Some(reference), ..PipelineSettings::rest(ConversionMode::Negative, false) }
     }
 

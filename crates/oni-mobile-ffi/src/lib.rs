@@ -23,7 +23,7 @@ pub use exports::{ExportRecord, FrameMark, Mark};
 pub use panel::{Block, Control, Entry, Key};
 pub use export::{ExportFailure, Exported};
 pub use prepare::{PrepareFailure, PrepareFault};
-pub use roll::{BaseProbe, Brand, Extent, Film, Photo, Roll, SpanMethod, Stock, Window};
+pub use roll::{BaseProbe, Brand, Extent, Film, Photo, Roll, Stock, Whites, Window};
 pub use hand::{Detent, Felt};
 pub use orient::Orientation;
 pub use paste::CopiedSettings;

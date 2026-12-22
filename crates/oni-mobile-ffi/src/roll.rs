@@ -10,7 +10,7 @@ use oni_engine::render;
 use oni_i18n::tr;
 use oni_params::{Eyes, Opening};
 use oni_settings::cg::Point;
-use oni_settings::frame::{FlatField, Profile, RollReference};
+use oni_settings::frame::{FlatField, Lights, RollReference};
 use oni_settings::{ConversionMode, PipelineSettings};
 use std::path::{Path, PathBuf};
 
@@ -102,36 +102,27 @@ pub struct Extent {
     pub height: f64,
 }
 
-/// The curves a colour negative's reference lays under its black.
+/// Where a negative's whites stand: on its film's proportions, reaching the lights read, or each channel's on its own.
 #[derive(uniffi::Enum, Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ColourProfile {
-    Generic,
-    Measured,
-    Plain,
+pub enum Whites {
+    Film,
+    Extremes,
 }
 
-impl From<ColourProfile> for Profile {
-    fn from(p: ColourProfile) -> Profile {
-        match p {
-            ColourProfile::Generic => Profile::Generic,
-            ColourProfile::Measured => Profile::Measured,
-            ColourProfile::Plain => Profile::Plain,
+impl From<Whites> for oni_settings::frame::Whites {
+    fn from(w: Whites) -> Self {
+        match w {
+            Whites::Film => Self::Film,
+            Whites::Extremes => Self::Extremes,
         }
     }
 }
 
-/// How a photo's window width is read from the photo alone.
-#[derive(uniffi::Enum, Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SpanMethod {
-    Extremes,
-    Preset,
-}
-
-impl From<SpanMethod> for oni_measure::span::Method {
-    fn from(m: SpanMethod) -> Self {
-        match m {
-            SpanMethod::Extremes => Self::Extremes,
-            SpanMethod::Preset => Self::Preset,
+impl From<oni_settings::frame::Whites> for Whites {
+    fn from(w: oni_settings::frame::Whites) -> Self {
+        match w {
+            oni_settings::frame::Whites::Film => Self::Film,
+            oni_settings::frame::Whites::Extremes => Self::Extremes,
         }
     }
 }
@@ -150,20 +141,12 @@ pub struct Photo {
     /// Whether its roll has a film base to pick (a negative roll), asked for or already picked or skipped.
     #[uniffi(default = false)]
     pub has_base: bool,
-    /// Whether its roll is a colour negative's, read on a chosen profile: the generic film's or the one measured on it.
-    #[uniffi(default = false)]
-    pub profiled: bool,
-    /// Whether that profile is the generic film's, whether it is the plain one (the picked black alone, no film's
-    /// curve), and whether the roll was measured, its profile laid or kept.
-    #[uniffi(default = false)]
-    pub generic: bool,
-    #[uniffi(default = false)]
-    pub plain: bool,
+    /// Where its whites stand, one choice for a roll as for a photo standing alone; none on a photo with no film.
+    #[uniffi(default = None)]
+    pub whites: Option<Whites>,
+    /// Whether the lights those whites may stand on were read: a roll's, by its measure, a single photo's own.
     #[uniffi(default = false)]
     pub measured: bool,
-    /// Whether its profile laid with no frame read stands on its stock's own sheet rather than the generic film.
-    #[uniffi(default = false)]
-    pub sheet: bool,
     /// The stock its reference was laid for with no frame read and its name, which its Film setting shows; none where
     /// it has no such reference or names none.
     #[uniffi(default = None)]
@@ -173,13 +156,9 @@ pub struct Photo {
     /// The film type its Film setting lists the stocks of: a digital photo's, or that of its reference laid with no frame read.
     #[uniffi(default = None)]
     pub laid_film: Option<Film>,
-    /// Whether its frames read through the camera's colour matrix, offered where its profile is laid with no frame read
-    /// on a RAW; none elsewhere.
+    /// Whether its frames read through the camera's colour matrix, offered on a colour negative's RAW; none elsewhere.
     #[uniffi(default = None)]
     pub matrix: Option<bool>,
-    /// How a photo standing alone has its window width placed, offered once its base is answered; none elsewhere.
-    #[uniffi(default = None)]
-    pub span: Option<SpanMethod>,
 }
 
 /// The engine's own reader, an automation's eyes.
@@ -245,36 +224,15 @@ pub(crate) fn name_of(path: &str) -> String {
     Path::new(path).file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned())
 }
 
-/// The reference a photo stands on laid with no frame read, colour or black and white: the one its Film setting changes.
-pub(crate) fn laid(s: &PipelineSettings) -> Option<&RollReference> {
-    s.roll_reference.as_ref().filter(|r| r.generic && matches!(s.mode, ConversionMode::Negative | ConversionMode::Monochrome))
-}
-
-/// The stock a photo's Film setting names: a digital photo's film's, else its reference laid with no frame read names.
+/// The stock a photo's Film setting names: a digital photo's film's, else the one its reference stands on.
 fn stock_of(s: &PipelineSettings) -> Option<String> {
     match s.mode {
         ConversionMode::Digital => {
             let film = s.film()?.stock;
             oni_settings::film::stocks().iter().find(|k| k.film == Some(film)).map(|k| k.id.to_string())
         }
-        _ => laid(s).and_then(|r| r.stock.clone()),
+        _ => filmed(s).and_then(|r| r.stock.clone()),
     }
-}
-
-/// The spans the film of `r` lays on its channels, whatever width an earlier method left: the stock's sheet or the
-/// generic film's, none on the plain profile, which has no film.
-fn film_spans(r: &RollReference, mode: ConversionMode) -> Option<[f32; 3]> {
-    let (g, _) = (!r.plain).then(|| oni_settings::virtual_film::StockReference::laid_roll(r.stock.as_deref(), mode == ConversionMode::Monochrome)).flatten()?;
-    let g = oni_measure::roll::ungained(g, mode);
-    Some([0, 1, 2].map(|c| g.white[c] - g.black[c]))
-}
-
-/// How `r`'s whites stand: on the film's proportions, or on the photo's own tails, which leave them.
-fn span_method(r: &RollReference, mode: ConversionMode) -> Option<SpanMethod> {
-    let film = film_spans(r, mode)?;
-    let own = [0, 1, 2].map(|c| r.white[c] - r.black[c]);
-    let kept = (0..3).all(|c| (own[c] / own[1] - film[c] / film[1]).abs() < 1e-3);
-    Some(if kept { SpanMethod::Preset } else { SpanMethod::Extremes })
 }
 
 /// The roll a base is picked for, while the photo is a measured negative.
@@ -283,9 +241,14 @@ fn reference(s: &PipelineSettings) -> Option<&RollReference> {
     s.roll_reference.as_ref().filter(|_| negative && s.sheet.is_none())
 }
 
-/// The roll a colour profile is chosen for, while the photo is a colour negative.
-fn profiled(s: &PipelineSettings) -> Option<&RollReference> {
-    reference(s).filter(|_| s.mode == ConversionMode::Negative)
+/// The reference whose whites and film the hand chooses, one that names its film's spans.
+pub(crate) fn filmed(s: &PipelineSettings) -> Option<&RollReference> {
+    reference(s).filter(|r| r.film.is_some())
+}
+
+/// The reference of a colour photo standing alone once its base is answered, which other photos' lights may be laid on.
+fn answered(s: &PipelineSettings) -> Option<&RollReference> {
+    filmed(s).filter(|r| !r.awaiting_base && s.mode == ConversionMode::Negative)
 }
 
 /// The settings the roll was measured from, which a pick reads on, on the decode the photo's levels apply to.
@@ -326,14 +289,15 @@ impl State {
         self.folder.as_ref().is_some_and(|f| crate::loose::is_loose(f))
     }
 
-    /// `reference` with its whites where `method` places them for the open photo: its blacks kept, the photo's own tails
-    /// read on `s`, the spans `preset` the film lays.
-    fn fitted(&mut self, reference: &RollReference, preset: [f32; 3], method: oni_measure::span::Method, s: &PipelineSettings) -> Done<RollReference> {
-        let path = self.path()?;
+    /// The reference a photo standing alone has its whites placed on, given the photo's own lights as its framing holds
+    /// them; those read with other photos of its film are kept, and a roll's are its measure's.
+    fn lit(&self, r: RollReference, s: &PipelineSettings) -> Done<RollReference> {
+        if !self.stands_alone() || matches!(r.lights, Some(Lights::Over(_))) {
+            return Ok(r);
+        }
         let measurer = oni_engine::measuring::measurer().ok_or_else(|| failed(tr("The reader is not ready.")))?;
-        let tails = measurer.tails(&path, &start(s)).ok_or_else(|| failed(tr("Nothing could be read on this photo.")))?;
-        let white = oni_measure::span::whites(method, reference.black, preset, tails);
-        Ok(RollReference { white, ..reference.clone() })
+        // A photo with nothing to place its lights on keeps its film's spans as they are.
+        Ok(RollReference { lights: measurer.tails(&self.path()?, &start(s)).map(Lights::At), ..r })
     }
 
     /// The bare film read at `x`, `y`, fractions of the photo shown from its top left, as a pick reads it: the disc,
@@ -371,52 +335,51 @@ impl State {
             quarter_turns: s.geometry.quarter_turns.rem_euclid(4) as u32,
             mirrored: s.geometry.mirrored,
             has_base: reference(s).is_some(),
-            profiled: profiled(s).is_some(),
-            generic: profiled(s).is_some_and(|r| r.profile() == Profile::Generic),
-            plain: profiled(s).is_some_and(|r| r.profile() == Profile::Plain),
-            measured: profiled(s).is_some_and(|r| r.profiles().any(|p| p.profile() == Profile::Measured)),
-            sheet: profiled(s).is_some_and(|r| r.profiles().any(|p| p.profile() == Profile::Generic && p.sheet)),
+            // A roll never measured stands on its film's spans, whichever it is to stand on once its lights are read.
+            whites: filmed(s).map(|r| if r.lights.is_none() && !self.stands_alone() { Whites::Film } else { r.whites.into() }),
+            measured: filmed(s).is_some_and(|r| r.lights.is_some()),
             stock: stock_of(s),
             stock_name: stock_of(s).as_deref().and_then(stock_named),
-            span: laid(s).filter(|r| !r.awaiting_base && self.stands_alone()).and_then(|r| span_method(r, s.mode)),
             laid_film: match s.mode {
                 ConversionMode::Digital => Some(Film::Digital),
-                _ => laid(s).map(|_| if s.mode == ConversionMode::Monochrome { Film::Monochrome } else { Film::Colour }),
+                _ => filmed(s).map(|_| if s.mode == ConversionMode::Monochrome { Film::Monochrome } else { Film::Colour }),
             },
-            matrix: profiled(s).filter(|r| r.generic && s.decoded_from_mosaic).map(|_| !s.camera_channels),
+            matrix: filmed(s).filter(|_| s.mode == ConversionMode::Negative && s.decoded_from_mosaic).map(|_| !s.camera_channels),
         })
     }
 
-    /// The roll laid on every frame of it, the open photo balanced on the reading made for it, one step.
+    /// The roll laid on `reference` on every frame of it, a base picked or passed on the open photo, one step.
     fn lay_roll(&mut self, reference: &RollReference, step: &str) -> Done<()> {
-        let path = self.path()?;
         let based = oni_core::balance::rebased(reference, self.settings());
-        let outcome = Reader.kept_balance(&path, &based).or_else(|| Reader.balance(&path, &based));
-        let default = Modes::current().balance;
-        let followed = move |p: &str, s: PipelineSettings| {
-            if p == path { oni_core::balance::opened(&s, outcome.as_ref(), default).unwrap_or(s) } else { s }
-        };
+        let followed = self.balanced_on(&based, None)?;
         self.store.lay_base(reference, step, followed);
         self.flushed()
     }
 
-    /// The roll `from` laid on another reference of its own, a colour profile or a stock's, its frames dyed as `stock`
-    /// where one is named, the open photo balanced on the reading made for it, one step named `label`.
-    pub(crate) fn lay_profile(&mut self, from: oni_settings::Id, reference: &RollReference, stock: Option<String>, label: &str) -> Done<()> {
+    /// The roll `from` carried onto another reference of its own, its whites, its film or its decode chosen otherwise, its
+    /// frames dyed as `stock` where one is named, one step named `step`.
+    pub(crate) fn lay_carried(&mut self, from: oni_settings::Id, reference: &RollReference, stock: Option<String>, step: &str) -> Done<()> {
+        let based = oni_core::balance::carried(reference, self.settings());
+        let followed = self.balanced_on(&based, stock)?;
+        self.store.lay_carried(from, reference, step, followed);
+        self.flushed()
+    }
+
+    /// What a step on the roll lays on each frame after it: `stock`'s dyes where one is named, and on the open photo,
+    /// `based` once the step is laid, the balance read for it.
+    fn balanced_on(&self, based: &PipelineSettings, stock: Option<String>) -> Done<impl Fn(&str, PipelineSettings) -> PipelineSettings + Send + Sync + 'static> {
         let path = self.path()?;
         let dyed = move |mut s: PipelineSettings| {
             oni_engine::prepare::dyed(&mut s, stock.as_deref());
             s
         };
-        let based = dyed(oni_core::balance::profiled(reference, self.settings()));
+        let based = dyed(based.clone());
         let outcome = Reader.kept_balance(&path, &based).or_else(|| Reader.balance(&path, &based));
         let default = Modes::current().balance;
-        let followed = move |p: &str, s: PipelineSettings| {
+        Ok(move |p: &str, s: PipelineSettings| {
             let s = dyed(s);
             if p == path { oni_core::balance::opened(&s, outcome.as_ref(), default).unwrap_or(s) } else { s }
-        };
-        self.store.lay_profile(from, reference, label, followed);
-        self.flushed()
+        })
     }
 
     /// A write the disk refused is said, as the bar's commands say it.
@@ -505,24 +468,17 @@ impl Core {
     /// Photo `index` of the strip, as developed once prepared, else as its file holds it: the gallery's tile, kept on
     /// disk and drawn again only once the photo's sidecar no longer depicts it, so a roll reopens on its tiles at once.
     pub fn thumbnail(&self, index: u32, _side: u32) -> Done<Picture> {
-        let path = {
+        let (path, key) = {
             let mut st = self.lock();
             if st.open == Some(index as usize) {
                 st.store.flush();
             }
-            st.photos.get(index as usize).cloned().ok_or_else(|| failed(tr("No such photo.")))?
+            let path = st.photos.get(index as usize).cloned().ok_or_else(|| failed(tr("No such photo.")))?;
+            let key = tile_key(&path, st.folder.as_deref().filter(|_| st.stands_alone()));
+            (path, key)
         };
-        let key = tile_key(&path);
-        // A tile drawn while a hand moves the photo or a control would share its GPU queue: it waits for a still frame.
-        self.screens.viewing.yielded(TILE_YIELD);
-        let (jpeg, tile) = oni_engine::thumbnails::drawn(&self.apart, &self.previews, &path, Screen::Srgb, 0, (&self.support, &key))
-            .map_err(|_| failed(tr("The photo cannot be read.")))?;
-        if let Some(jpeg) = jpeg
-            && let Err(e) = oni_engine::thumbnails::persist(&self.support, &key, &jpeg)
-        {
-            oni_engine::timing::line(&format!("strip: a tile is not kept: {e}"));
-        }
-        Ok(Picture::of(tile))
+        let read = oni_settings::sidecar::read(Path::new(&path), oni_decode::decodes_via_mosaic(Path::new(&path)));
+        self.tile(&path, &key, &read.map_err(|_| failed(tr("The photo cannot be read.")))?.settings, oni_engine::thumbnails::SIDE)
     }
 
     /// Each photo's size as its tile shows it, cut and turned, in full-resolution pixels: read from its file's header and
@@ -588,7 +544,7 @@ impl Core {
         let (path, s) = self.prepared_on(index, film).ok()?;
         let screen = Screen::Srgb;
         let glimpse = oni_engine::thumbnails::load(&self.support, &glimpse_key(&path, &s), screen);
-        glimpse.or_else(|| oni_engine::thumbnails::kept_scan(&self.support, &tile_key(&path), &kept(&path), screen)).map(Picture::of)
+        glimpse.or_else(|| oni_engine::thumbnails::kept_scan(&self.support, &tile_key(&path, None), &kept(&path), screen)).map(Picture::of)
     }
 
     /// Photo `index` as its file holds it, framed as the photo is and no longer than `side`: a RAW's own JPEG turned
@@ -722,20 +678,7 @@ impl Core {
     pub fn pick_base(&self, x: f64, y: f64) -> Done<Photo> {
         let mut st = self.lock();
         let (read, r, s) = st.base_at(x, y)?;
-        // The base is picked at the gains and spans the photo stands on, a hand's included, so a pick never undoes them;
-        // a measured roll's whites are its frames' lights, which no pick moves.
-        let windows = s.levels.windows();
-        let spans = [0, 1, 2].map(|c| (windows[c].white - windows[c].black) / oni_settings::axis::graduation::span());
-        let white = if r.generic { [0, 1, 2].map(|c| r.black[c] + spans[c]) } else { r.white };
-        let held = RollReference { stops: s.gains.stops, white, ..r };
-        let rebased = oni_measure::roll::rebased(&held, read.fractions, s.mode);
-        // The first answer of a photo standing alone fits its whites onto its own tails, its reference's spans kept in proportion.
-        let rebased = if r.awaiting_base && r.generic && st.stands_alone() {
-            let preset = [0, 1, 2].map(|c| rebased.white[c] - rebased.black[c]);
-            st.fitted(&rebased, preset, oni_measure::span::Method::Preset, &s).unwrap_or(rebased)
-        } else {
-            rebased
-        };
+        let rebased = oni_measure::roll::rebased(&st.lit(r, &s)?, read.fractions, s.mode);
         self.laid_on_roll(&mut st, |st| st.lay_roll(&rebased, oni_i18n::marked("Pick the Film Base")))?;
         let photo = st.photo();
         drop(st);
@@ -769,33 +712,19 @@ impl Core {
         photo
     }
 
-    /// The roll on its generic or measured colour profile, every frame of it one step, each profile with its own pick;
-    /// refused where the measured profile is asked of a roll never measured, which Prepare's window measures.
-    pub fn set_colour_profile(&self, profile: ColourProfile) -> Done<Photo> {
-        let mut st = self.lock();
-        let r = profiled(st.settings()).ok_or_else(|| failed(tr("This photo has no colour profile to choose.")))?.clone();
-        let stock = st.folder.as_ref().and_then(|f| oni_library::folders::roll(&f.to_string_lossy())).and_then(|f| f.stock);
-        let to = oni_measure::roll::profiled(&r, profile.into(), stock.as_deref()).ok_or_else(|| failed(tr("This roll was never measured.")))?;
-        if to != r {
-            self.laid_on_roll(&mut st, |st| st.lay_profile(r.id, &to, None, oni_i18n::marked("Colour Profile")))?;
-        }
-        let photo = st.photo();
-        drop(st);
-        self.draw();
-        photo
-    }
-
-    /// The open photo's window width read from the photo alone, its blacks kept: each channel's white on its own tail, or
-    /// its film's spans scaled onto its longest channel; no other photo is read. A roll's frames share one reference, which
-    /// its measure fits instead.
-    pub fn set_span_method(&self, method: SpanMethod) -> Done<Photo> {
+    /// The open photo's whites, and its whole roll's, on its film's proportions or on their own lights, the base, the hand's
+    /// moves and the lights read all kept. Refused where the lights asked for were never read (`measure_roll`).
+    pub fn set_whites(&self, whites: Whites) -> Done<Photo> {
         let mut st = self.lock();
         let s = st.settings().clone();
-        let r = laid(&s).filter(|r| !r.awaiting_base && st.stands_alone()).ok_or_else(|| failed(tr("This photo has no base to fit a width on.")))?.clone();
-        let preset = film_spans(&r, s.mode).unwrap_or_else(|| [0, 1, 2].map(|c| r.white[c] - r.black[c]));
-        let to = st.fitted(&r, preset, method.into(), &s)?;
+        let r = filmed(&s).ok_or_else(|| failed(tr("This photo has no film to place its whites on.")))?.clone();
+        let lit = if r.lights.is_none() { st.lit(r.clone(), &s)? } else { r.clone() };
+        if lit.lights.is_none() && whites == Whites::Extremes {
+            return Err(failed(if st.stands_alone() { tr("Nothing could be read on this photo.") } else { tr("This roll was never measured.") }));
+        }
+        let to = oni_measure::span::placed(RollReference { whites: whites.into(), ..lit });
         if to != r {
-            self.laid_on_roll(&mut st, |st| st.lay_roll(&to, oni_i18n::marked("Window Width")))?;
+            self.laid_on_roll(&mut st, |st| st.lay_carried(r.id, &to, None, oni_i18n::marked("Conversion")))?;
         }
         let photo = st.photo();
         drop(st);
@@ -803,28 +732,22 @@ impl Core {
         photo
     }
 
-    /// The photos of the pile whose base is answered, which `improve_widths` may take along: each on a reference of its own.
-    pub fn widths_ready(&self) -> Vec<bool> {
+    /// The photos of the pile whose base is answered, which `read_together` may take along: each on a reference of its own.
+    pub fn readable_together(&self) -> Vec<bool> {
         let st = self.lock();
         let open = st.open;
-        st.photos
-            .iter()
-            .enumerate()
-            .map(|(i, p)| {
-                let s = if Some(i) == open { st.settings().clone() } else { kept(p) };
-                st.stands_alone() && laid(&s).is_some_and(|r| !r.awaiting_base && s.mode == ConversionMode::Negative)
-            })
-            .collect()
+        let alone = st.stands_alone();
+        let settings = |i: usize, p: &String| if Some(i) == open { st.settings().clone() } else { kept(p) };
+        st.photos.iter().enumerate().map(|(i, p)| alone && answered(&settings(i, p)).is_some()).collect()
     }
 
-    /// The open single photo's window width and those of the photos `with`, read together: each one's own tails read, the
-    /// roll's spans placed from them the way `method` places a photo's, each photo standing that far over its own black
-    /// on a reference of its own, none made a roll.
-    pub fn improve_widths(&self, with: Vec<u32>, method: SpanMethod) -> Done<Photo> {
+    /// The open single photo and the photos `with` read together, as the roll they were taken on: each one's lights read,
+    /// how far most of them reach over their bare film laid over each photo's own black, on a reference of its own.
+    pub fn read_together(&self, with: Vec<u32>) -> Done<Photo> {
         let mut st = self.lock();
         let open = st.open.ok_or_else(|| failed(tr("No photo is open.")))?;
         if !st.stands_alone() {
-            return Err(failed(tr("This photo has no base to fit a width on.")));
+            return Err(failed(tr("This photo stands on its roll: measure the roll instead.")));
         }
         let mut indices: Vec<usize> = with.into_iter().map(|i| i as usize).chain([open]).collect();
         indices.sort_unstable();
@@ -834,24 +757,23 @@ impl Core {
         for i in indices {
             let Some(path) = st.photos.get(i).cloned() else { continue };
             let s = if i == open { st.settings().clone() } else { kept(&path) };
-            let Some(r) = laid(&s).filter(|r| !r.awaiting_base && s.mode == ConversionMode::Negative).cloned() else { continue };
-            if let Some(tails) = measurer.tails(&path, &start(&s)) {
-                ones.push((i, path, r, tails));
+            let Some(r) = answered(&s).cloned() else { continue };
+            if let Some(lights) = measurer.tails(&path, &start(&s)) {
+                ones.push((i, path, r, lights));
             }
         }
-        let here = ones.iter().find(|o| o.0 == open).ok_or_else(|| failed(tr("Nothing could be read on this photo.")))?;
-        let s = st.settings().clone();
-        let preset = film_spans(&here.2, s.mode).unwrap_or_else(|| [0, 1, 2].map(|c| here.2.white[c] - here.2.black[c]));
-        let blacks: Vec<[f32; 3]> = ones.iter().map(|o| o.2.black).collect();
-        let tails: Vec<[f32; 3]> = ones.iter().map(|o| o.3).collect();
-        let spans = oni_measure::span::roll_spans(method.into(), &blacks, preset, &tails).ok_or_else(|| failed(tr("Nothing could be read on this photo.")))?;
+        if !ones.iter().any(|o| o.0 == open) {
+            return Err(failed(tr("Nothing could be read on this photo.")));
+        }
+        let (blacks, lights): (Vec<_>, Vec<_>) = ones.iter().map(|o| (o.2.black, o.3)).unzip();
+        let reach = oni_measure::span::roll_reach(&blacks, &lights).ok_or_else(|| failed(tr("Nothing could be read on this photo.")))?;
         for (i, path, r, _) in ones {
-            let to = RollReference { white: oni_measure::span::over(r.black, spans), ..r };
+            let to = oni_measure::span::placed(RollReference { lights: Some(Lights::Over(reach)), ..r });
             if i == open {
-                self.laid_on_roll(&mut st, |st| st.lay_roll(&to, oni_i18n::marked("Window Width")))?;
+                self.laid_on_roll(&mut st, |st| st.lay_carried(to.id, &to, None, oni_i18n::marked("Photos Read Together")))?;
             } else {
                 let file = Path::new(&path);
-                oni_settings::sidecar::update(file, oni_decode::decodes_via_mosaic(file), |loaded| oni_core::balance::rebased(&to, loaded)).map_err(|e| failed(e.to_string()))?;
+                oni_settings::sidecar::update(file, oni_decode::decodes_via_mosaic(file), |loaded| oni_core::balance::carried(&to, loaded)).map_err(|e| failed(e.to_string()))?;
             }
         }
         let photo = st.photo();
@@ -860,14 +782,15 @@ impl Core {
         photo
     }
 
-    /// The roll's profile read through the camera's colour matrix or on the RAW's own channels, every frame of it; its
-    /// base waits on a pick again, as the bare film reads otherwise on the other decode.
+    /// The roll read through the camera's colour matrix or on the RAW's own channels, every frame of it: its base and its
+    /// lights read otherwise there, so its first turn asks the base again, and turned back it finds what it left.
     pub fn set_camera_matrix(&self, on: bool) -> Done<Photo> {
         let mut st = self.lock();
-        let r = profiled(st.settings()).filter(|r| r.generic).ok_or_else(|| failed(tr("This photo has no camera matrix to choose.")))?.clone();
-        let to = RollReference { camera_channels: !on, awaiting_base: true, ..r.clone() };
-        if to != r {
-            self.laid_on_roll(&mut st, |st| st.lay_profile(r.id, &to, None, oni_i18n::marked("Camera Matrix")))?;
+        let s = st.settings().clone();
+        let r = filmed(&s).filter(|_| s.mode == ConversionMode::Negative).ok_or_else(|| failed(tr("This photo has no camera matrix to choose.")))?;
+        let to = oni_measure::roll::on_decode(r, !on);
+        if to != *r {
+            self.laid_on_roll(&mut st, |st| st.lay_carried(r.id, &to, None, oni_i18n::marked("Camera Matrix")))?;
         }
         let photo = st.photo();
         drop(st);
@@ -936,9 +859,24 @@ impl Core {
         Some((folder, photos, settings))
     }
 
+    /// The tile of `path` as `settings` develop it, `side` on its long side, read back from the file `key` names while that
+    /// still depicts it.
+    pub(crate) fn tile(&self, path: &str, key: &str, settings: &PipelineSettings, side: usize) -> Done<Picture> {
+        // A tile drawn while a hand moves the photo or a control would share its GPU queue: it waits for a still frame.
+        self.screens.viewing.yielded(TILE_YIELD);
+        let (jpeg, tile) = oni_engine::thumbnails::drawn_on(&self.apart, &self.previews, path, (settings, side), Screen::Srgb, 0, (&self.support, key))
+            .map_err(|_| failed(tr("The photo cannot be read.")))?;
+        if let Some(jpeg) = jpeg
+            && let Err(e) = oni_engine::thumbnails::persist(&self.support, key, &jpeg)
+        {
+            oni_engine::timing::line(&format!("strip: a tile is not kept: {e}"));
+        }
+        Ok(Picture::of(tile))
+    }
+
     /// `photos`, each from the settings given, moved by an automatic step to what `after` reads: an untouched one
     /// takes its new look as Prepare's, so the step reads as no edit.
-    fn followed(&self, st: &State, photos: &[(String, PipelineSettings)], after: impl Fn(&str) -> Option<PipelineSettings>) {
+    pub(crate) fn followed(&self, st: &State, photos: &[(String, PipelineSettings)], after: impl Fn(&str) -> Option<PipelineSettings>) {
         let Some(folder) = st.folder.clone() else { return };
         let mut record = Record::load(&self.support, &folder);
         let moved = photos.iter().filter(|(p, before)| after(p).is_some_and(|a| record.followed(p, before, &a))).count();
@@ -963,9 +901,11 @@ impl Core {
     }
 }
 
-/// The phone keeps no library and no fingerprint: a strip tile is named by its photo's path.
-fn tile_key(path: &str) -> String {
-    format!("phone-{:016x}", fnv(path.bytes()))
+/// The phone keeps no library and no fingerprint: a tile is named by its photo's path, and by the folder keeping the
+/// single photos where it stands among them, since a photo of a roll too is converted otherwise there.
+pub(crate) fn tile_key(path: &str, apart: Option<&Path>) -> String {
+    let kept = apart.map(|a| a.as_os_str().as_encoded_bytes()).unwrap_or_default();
+    format!("phone-{:016x}", fnv(path.bytes().chain(kept.iter().copied())))
 }
 
 fn fnv(bytes: impl IntoIterator<Item = u8>) -> u64 {
@@ -1090,13 +1030,10 @@ pub(crate) mod tests {
         Some((root, core))
     }
 
-    /// A roll of three negatives prepared on the default colour stock, none opened; none where nothing reads.
-    pub(crate) fn prepared(name: &str) -> Option<(PathBuf, Arc<Core>)> {
-        prepared_by(name, SpanMethod::Extremes)
-    }
+    const WINDOW: Window = Window { x: 0.1, y: 0.1, width: 0.8, height: 0.8 };
 
-    /// The same roll measured with its whites placed the way `span` places them.
-    fn prepared_by(name: &str, span: SpanMethod) -> Option<(PathBuf, Arc<Core>)> {
+    /// Three negatives in the folder of a roll, opened, none prepared; none where nothing reads.
+    fn negatives(name: &str) -> Option<(PathBuf, Arc<Core>)> {
         let (root, core) = roll(name, 0, None)?;
         let folder = root.join("roll");
         for i in 0..3u32 {
@@ -1104,29 +1041,90 @@ pub(crate) mod tests {
             frame.save(folder.join(format!("N{i}.png"))).unwrap();
         }
         core.open_roll(folder.to_string_lossy().into_owned()).ok()?;
-        let stock = core.default_stock(Film::Colour)?;
-        core.prepare(Film::Colour, stock, Window { x: 0.1, y: 0.1, width: 0.8, height: 0.8 }, span).ok()?;
         Some((root, core))
     }
 
-    /// A roll measured by the film's proportions stands on them fitted to its longest channel, never past the axis; measured
-    /// by its extremes it keeps the ends its frames read.
+    /// The same roll prepared on the default colour stock, none opened.
+    pub(crate) fn prepared(name: &str) -> Option<(PathBuf, Arc<Core>)> {
+        let (root, core) = negatives(name)?;
+        core.prepare(Film::Colour, core.default_stock(Film::Colour)?, WINDOW).ok()?;
+        Some((root, core))
+    }
+
+    /// Each photo's windows as its sidecar holds them.
+    fn windows(core: &Core) -> Vec<[oni_settings::levels::Levels; 3]> {
+        core.lock().store.flush();
+        (0..3).map(|i| kept(&core.path_of(i).expect("a photo")).levels.windows()).collect()
+    }
+
+    /// One measure serves both choices of whites: a roll prepared stands on its lights, turned to its film's proportions they
+    /// fit its longest channel on every photo, and turned back every window is where it was, no frame read again.
     #[test]
-    fn a_roll_measured_on_the_films_proportions_fits_them_to_its_longest_channel() {
-        let (Some((r1, by_film)), Some((r2, by_ends))) = (prepared_by("span-film", SpanMethod::Preset), prepared_by("span-ends", SpanMethod::Extremes)) else {
-            return crate::skipped("SKIPPED the roll's width: no device or nothing read");
-        };
-        let of = |core: &Core| {
-            let s = kept(&core.path_of(0).expect("a photo"));
-            (s.roll_reference.clone().expect("a measured roll"), s.mode)
-        };
-        let ((film, mode), (ends, _)) = (of(&by_film), of(&by_ends));
-        let preset = film_spans(&film, mode).expect("the film's spans");
-        let own = |r: &RollReference| [0, 1, 2].map(|c| r.white[c] - r.black[c]);
-        let (f, e) = (own(&film), own(&ends));
-        assert!((0..3).all(|c| (f[c] / f[1] - preset[c] / preset[1]).abs() < 1e-3 || film.white[c] >= 1.0), "the film's proportions: {f:?} of {preset:?}");
-        assert!((0..3).any(|c| (e[c] / e[1] - preset[c] / preset[1]).abs() > 1e-3), "twin: the ends read keep their own: {e:?}");
-        let _ = (std::fs::remove_dir_all(r1), std::fs::remove_dir_all(r2));
+    fn a_roll_measured_once_turns_between_its_film_and_its_lights() {
+        let Some((root, core)) = prepared("whites") else { return crate::skipped("SKIPPED the roll's whites: no device or nothing read") };
+        core.ask_photo(1);
+        let photo = core.open_photo(1).expect("a prepared photo");
+        assert_eq!((photo.whites, photo.measured), (Some(Whites::Extremes), true));
+        let ends = windows(&core);
+        let on = core.set_whites(Whites::Film).expect("the film's");
+        assert_eq!(on.whites, Some(Whites::Film));
+        let r = core.lock().settings().roll_reference.clone().expect("a roll");
+        let (film, own) = (r.film.expect("its film"), [0, 1, 2].map(|c| r.white[c] - r.black[c]));
+        assert!((0..3).all(|c| (own[c] / own[1] - film[c] / film[1]).abs() < 1e-3 || r.white[c] >= 1.0), "{own:?} of {film:?}");
+        let fitted = windows(&core);
+        // Twin: every photo of the roll moved, so windows found again are laid and not left.
+        assert!((0..3).all(|i| fitted[i] != ends[i]), "{fitted:?}");
+        core.set_whites(Whites::Extremes).expect("the lights");
+        for (back, first) in windows(&core).iter().flatten().zip(ends.iter().flatten()) {
+            assert!((back.black - first.black).abs() < 1e-5 && (back.white - first.white).abs() < 1e-5, "{back:?} for {first:?}");
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A roll laid on its film with no frame read refuses its lights until it is measured, and the measure leaves it its base,
+    /// its film, its decode and the edits of its photos.
+    #[test]
+    fn a_roll_measured_for_its_lights_keeps_its_base_and_its_photos_edits() {
+        let Some((root, core)) = negatives("lights") else { return crate::skipped("SKIPPED the roll's lights: no device") };
+        assert!(core.measure_roll(WINDOW, Whites::Film).is_err(), "a roll never prepared has nothing to stand on");
+        core.prepare_generic("kodak-gold200".into()).expect("a roll on its film");
+        core.ask_photo(1);
+        let laid = core.open_photo(1).expect("a prepared photo");
+        assert_eq!((laid.whites, laid.measured), (Some(Whites::Film), false));
+        core.pick_base(0.05, 0.05).expect("a pick");
+        core.set_slider("lighting.contrast".into(), 0.3).expect("an edit");
+        assert!(core.set_whites(Whites::Extremes).is_err(), "no light was read");
+        let before = core.lock().settings().clone();
+        let Ok(3) = core.measure_roll(WINDOW, Whites::Extremes) else { return crate::skipped("SKIPPED the roll's lights: nothing reads") };
+        let photo = core.open_photo(1).expect("the photo again");
+        assert_eq!((photo.whites, photo.measured, photo.awaiting_base), (Some(Whites::Extremes), true, false));
+        let after = core.lock().settings().clone();
+        let (was, now) = (before.roll_reference.clone().unwrap(), after.roll_reference.clone().unwrap());
+        assert_eq!((now.id, now.base, now.film, now.generic, now.stock), (was.id, was.base, was.film, was.generic, was.stock));
+        assert_eq!((after.print.contrast, after.camera_channels), (before.print.contrast, before.camera_channels));
+        // Twin: the lights read moved the whites the film alone placed.
+        assert_ne!(after.levels.windows().map(|w| w.white), before.levels.windows().map(|w| w.white));
+        core.set_whites(Whites::Film).expect("either choice, once measured");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A pick on one photo carries to the others no gain a hand moved there: each lays the film picked as its own gains read it.
+    #[test]
+    fn a_pick_carries_no_gain_of_its_photo_to_the_rest_of_the_roll() {
+        let Some((root, core)) = prepared("pick-gain") else { return crate::skipped("SKIPPED the pick's gain: no device or nothing read") };
+        core.ask_photo(1);
+        core.open_photo(1).expect("a prepared photo");
+        core.pick_base(0.05, 0.05).expect("a pick");
+        let rest = windows(&core);
+        core.set_slider("filtration.red".into(), 0.4).expect("a gain moved by hand");
+        core.pick_base(0.05, 0.05).expect("the same film picked again");
+        let again = windows(&core);
+        for i in [0, 2] {
+            assert!((again[i][0].black - rest[i][0].black).abs() < 1e-4, "photo {i}: {:?} for {:?}", again[i][0], rest[i][0]);
+        }
+        // Twin: the photo picked on, its gain moved, reads the same film elsewhere.
+        assert!((again[1][0].black - rest[1][0].black).abs() > 1e-2);
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -1224,7 +1222,7 @@ pub(crate) mod tests {
         };
         let stock = core.default_stock(Film::Colour).expect("a stock");
         let window = Window { x: 0.1, y: 0.1, width: 0.8, height: 0.8 };
-        assert!(core.prepare(Film::Colour, stock.clone(), window, crate::roll::SpanMethod::Extremes).is_err());
+        assert!(core.prepare(Film::Colour, stock.clone(), window).is_err());
         let failure = core.prepare_failure().expect("a failure");
         assert_eq!(failure.kind, crate::prepare::PrepareFault::Unmeasured, "{}", failure.reason);
         // Twin: a roll that reads is written, and the failure goes with the next Prepare.
@@ -1232,7 +1230,7 @@ pub(crate) mod tests {
             .save(root.join("roll").join("P1.png"))
             .unwrap();
         core.open_roll(root.join("roll").to_string_lossy().into_owned()).expect("the roll");
-        if core.prepare(Film::Colour, stock, window, crate::roll::SpanMethod::Extremes).is_ok() {
+        if core.prepare(Film::Colour, stock, window).is_ok() {
             assert_eq!(core.prepare_failure(), None);
         }
         let _ = std::fs::remove_dir_all(&root);
@@ -1321,11 +1319,11 @@ pub(crate) mod tests {
         let window = Window { x: 0.1, y: 0.1, width: 0.8, height: 0.8 };
         {
             let _running = crate::export::Exporting::on(&core.counter);
-            let refused = core.prepare(Film::Colour, stock.clone(), window, crate::roll::SpanMethod::Extremes).err().map(|e| e.to_string());
+            let refused = core.prepare(Film::Colour, stock.clone(), window).err().map(|e| e.to_string());
             assert!(refused.is_some_and(|r| r.contains(tr("An export is running."))));
         }
         // Twin: the export ended, the Prepare runs, whatever it then reads.
-        let ran = core.prepare(Film::Colour, stock, window, crate::roll::SpanMethod::Extremes).err().map(|e| e.to_string());
+        let ran = core.prepare(Film::Colour, stock, window).err().map(|e| e.to_string());
         assert!(!ran.is_some_and(|r| r.contains(tr("An export is running."))));
         let _ = std::fs::remove_dir_all(&root);
     }
@@ -1460,7 +1458,7 @@ pub(crate) mod tests {
         core.open_roll(folder.to_string_lossy().into_owned()).expect("the roll");
         let stock = core.default_stock(Film::Colour).expect("a stock");
         let window = Window { x: 0.25, y: 0.1, width: 0.7, height: 0.8 };
-        let Ok(count) = core.prepare(Film::Colour, stock, window, crate::roll::SpanMethod::Extremes) else { return crate::skipped("SKIPPED the probe: the roll reads nothing") };
+        let Ok(count) = core.prepare(Film::Colour, stock, window) else { return crate::skipped("SKIPPED the probe: the roll reads nothing") };
         assert_eq!(count, 3);
         let photo = core.open_photo(0).expect("a prepared photo");
         assert!(photo.awaiting_base);
@@ -1476,48 +1474,23 @@ pub(crate) mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
-    /// A colour roll prepared with no window stands on its stock's sheet or the generic film, its base asked; measured, it
-    /// keeps that profile and its pick, and each profile switched to finds its own.
+    /// A colour roll prepared with no window stands on its stock's sheet or the generic film, its base asked, one pick
+    /// answering for every photo.
     #[test]
-    fn a_generic_roll_measured_keeps_its_profile_and_each_finds_its_own_pick() {
-        let Some((root, core)) = roll("profile", 0, None) else { return crate::skipped("SKIPPED the profiles: no device") };
-        let folder = root.join("roll");
-        let film = [214u8, 140, 96];
-        for i in 0..3u32 {
-            let frame = image::RgbImage::from_fn(300, 200, |x, y| match x < 60 {
-                true => image::Rgb(film),
-                false => image::Rgb([(180 - (x + y + 30 * i) / 4) as u8, (120 - (x + 2 * y) / 8) as u8, (90 - y / 4) as u8]),
-            });
-            frame.save(folder.join(format!("N{i}.png"))).unwrap();
-        }
-        core.open_roll(folder.to_string_lossy().into_owned()).expect("the roll");
+    fn a_roll_prepared_with_no_window_stands_on_its_film_and_one_pick_answers_for_it() {
+        let Some((root, core)) = negatives("on-film") else { return crate::skipped("SKIPPED the roll on its film: no device") };
+        let sheet = |core: &Core| core.lock().settings().roll_reference.as_ref().is_some_and(|r| r.sheet && r.generic);
         assert_eq!(core.prepare_generic("kodak-portra400".into()).expect("a generic roll"), 3);
+        core.open_photo(1).expect("a prepared photo");
         // Twin: a stock whose file keeps no sheet for rolls stands on the generic film.
-        assert!(!core.open_photo(1).expect("a prepared photo").sheet);
-        let stock = "kodak-gold200".to_string();
-        assert_eq!(core.prepare_generic(stock.clone()).expect("a roll on its sheet"), 3);
+        assert!(!sheet(&core));
+        assert_eq!(core.prepare_generic("kodak-gold200".into()).expect("a roll on its sheet"), 3);
         core.ask_photo(1);
         let photo = core.open_photo(1).expect("a prepared photo");
-        assert!(photo.awaiting_base && photo.profiled && photo.generic && photo.sheet && !photo.measured);
-        // Twin: a roll never measured has no measured profile to switch to.
-        assert!(core.set_colour_profile(ColourProfile::Measured).is_err());
-        let picked = core.pick_base(0.1, 0.5).expect("a pick");
-        assert!(!picked.awaiting_base && picked.generic);
-        let Ok(_) = core.prepare(Film::Colour, stock, Window { x: 0.25, y: 0.1, width: 0.7, height: 0.8 }, crate::roll::SpanMethod::Extremes) else {
-            return crate::skipped("SKIPPED the profiles: the roll reads nothing");
-        };
-        let measured = core.open_photo(1).expect("a measured photo");
-        assert!(measured.awaiting_base && !measured.generic && measured.measured);
-        assert!(measured.sheet, "the sheet's profile kept");
-        let back = core.set_colour_profile(ColourProfile::Generic).expect("the generic profile");
-        assert!(back.generic && back.sheet && !back.awaiting_base, "the generic profile keeps its pick");
+        assert!(photo.awaiting_base && sheet(&core) && photo.stock.as_deref() == Some("kodak-gold200"));
+        assert!(!core.pick_base(0.05, 0.05).expect("a pick").awaiting_base);
         core.ask_photo(2);
-        let other = core.open_photo(2).expect("another frame");
-        assert!(other.generic && !other.awaiting_base, "the whole roll switched");
-        core.ask_photo(1);
-        core.open_photo(1).expect("the photo again");
-        let again = core.set_colour_profile(ColourProfile::Measured).expect("the measured profile");
-        assert!(!again.generic && again.awaiting_base, "the measured profile asks its own pick");
+        assert!(!core.open_photo(2).expect("another photo").awaiting_base, "the whole roll answered");
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -1533,7 +1506,7 @@ pub(crate) mod tests {
         }
         core.open_roll(folder.to_string_lossy().into_owned()).expect("the roll");
         let stock = core.default_stock(Film::Colour).expect("a stock");
-        let Ok(_) = core.prepare(Film::Colour, stock, Window { x: 0.1, y: 0.1, width: 0.8, height: 0.8 }, crate::roll::SpanMethod::Extremes) else {
+        let Ok(_) = core.prepare(Film::Colour, stock, Window { x: 0.1, y: 0.1, width: 0.8, height: 0.8 }) else {
             return crate::skipped("SKIPPED the marks: the roll reads nothing");
         };
         let untouched = |marks: &[FrameMark]| marks.iter().all(|f| !f.edited && f.export == Mark::None);

@@ -101,19 +101,9 @@ pub fn median(counts: &[f32]) -> Option<f32> {
     quantile(counts, 0.5)
 }
 
-/// Stops of stage-4 gain worth the whole measured window: its density span times stops per decade.
-pub(crate) fn stops_per_unit_e() -> f32 {
-    graduation::span() * 10.0f32.log2()
-}
-
-/// What a gain does to the measurement: a translation of the density axis, the pedestal sitting
-/// upstream of the gain. The only place the mode's sign appears.
+/// What a gain does to the measurement (`graduation::shift`).
 pub fn shift(stops: f32, mode: ConversionMode) -> f32 {
-    (if mode.inverts_gain_sense() { -stops } else { stops }) / stops_per_unit_e()
-}
-
-pub fn stops_for_shift(shift: f32, mode: ConversionMode) -> f32 {
-    (if mode.inverts_gain_sense() { -shift } else { shift }) * stops_per_unit_e()
+    graduation::shift(stops, mode)
 }
 
 /// Each channel's window at rest on `mode`'s axis under `ceiling`, as a balance lays it.

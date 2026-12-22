@@ -2,7 +2,7 @@ use super::*;
 use oni_settings::Id;
 
 fn reference() -> RollReference {
-    RollReference { id: Id::new(), stops: [0.2, 0.0, -0.3], black: [0.1, 0.12, 0.15], white: [0.8, 0.82, 0.9], base: None, median: None, awaiting_base: false, camera_channels: false, generic: false, sheet: false, plain: false, stock: None, kept: None }
+    RollReference { id: Id::new(), stops: [0.2, 0.0, -0.3], black: [0.1, 0.12, 0.15], white: [0.8, 0.82, 0.9], ..Default::default() }
 }
 
 #[test]
@@ -129,10 +129,10 @@ fn a_reset_lays_its_choice_on_the_reading_as_a_press_does() {
     }
 }
 
-/// A generic roll is read through the camera's matrix and a measured one on the RAW's channels; a frame switched keeps the
-/// hand's gains as moves off its roll's.
+/// A generic roll is read through the camera's matrix and a measured one on the RAW's channels; a frame carried from one to
+/// the other keeps the hand's gains as moves off its roll's.
 #[test]
-fn a_generic_roll_reads_through_the_matrix_and_a_switch_keeps_the_hand_s_gains() {
+fn a_generic_roll_reads_through_the_matrix_and_a_frame_carried_keeps_the_hand_s_gains() {
     let mut raw = PipelineSettings::rest(ConversionMode::Negative, true);
     assert!(raw.camera_channels);
     let generic = RollReference { generic: true, stops: [0.0, 0.0, 0.1], ..reference() };
@@ -141,22 +141,63 @@ fn a_generic_roll_reads_through_the_matrix_and_a_switch_keeps_the_hand_s_gains()
     assert!(written(&reference(), &raw).camera_channels);
     raw = written(&reference(), &raw);
     raw.gains.stops[0] += 0.25;
-    let switched = profiled(&generic, &raw);
+    let switched = carried(&generic, &raw);
     assert!(!switched.camera_channels && switched.roll_reference.as_ref() == Some(&generic));
     assert!((switched.gains.stops[0] - 0.25).abs() < 1e-6 && (switched.gains.stops[2] - 0.1).abs() < 1e-6, "{:?}", switched.gains.stops);
-    let home = profiled(&reference(), &switched);
+    let home = carried(&reference(), &switched);
     assert!(home.camera_channels && home.gains.stops == raw.gains.stops);
 }
 
-/// A generic roll laid on the camera's own channels reads every frame of it there, whichever profile lays it; the same
-/// roll left on the matrix reads through it.
+/// A generic roll laid on the camera's own channels reads every frame of it there, whichever step lays it; the same roll
+/// left on the matrix reads through it.
 #[test]
 fn a_generic_roll_reads_the_decode_its_reference_names() {
     let raw = PipelineSettings::rest(ConversionMode::Negative, true);
     let on_matrix = RollReference { generic: true, ..reference() };
     let in_channels = RollReference { camera_channels: true, ..on_matrix.clone() };
-    for lay in [written, profiled] {
+    for lay in [written, carried] {
         assert!(lay(&in_channels, &raw).camera_channels);
         assert!(!lay(&on_matrix, &raw).camera_channels, "twin: the matrix's");
     }
+}
+
+/// The hand's black, stretch and gain on a frame are moves off its roll: carried onto another reference and back they are
+/// where the hand left them, however many times.
+#[test]
+fn a_frame_carried_and_back_stands_where_the_hand_left_it() {
+    let (one, other) = (reference(), RollReference { black: [0.3, 0.2, 0.25], white: [0.55, 0.6, 0.5], ..reference() });
+    let mut hand = written(&one, &PipelineSettings::rest(ConversionMode::Negative, true));
+    hand.levels.green.black += 0.07;
+    hand.levels.red.set_white(hand.levels.red.black + 0.6 * (hand.levels.red.white - hand.levels.red.black));
+    hand.gains.stops[2] += 0.4;
+    let mut turned = hand.clone();
+    for _ in 0..40 {
+        turned = carried(&one, &carried(&other, &turned));
+    }
+    for (a, b) in turned.levels.windows().iter().zip(hand.levels.windows()) {
+        assert!((a.black - b.black).abs() < 1e-3 && (a.white - b.white).abs() < 1e-3, "{a:?} for {b:?}");
+    }
+    let there = carried(&other, &hand).levels;
+    let share = |w: &oni_settings::levels::Levels, c: usize, r: &RollReference| (w.white - w.black) / ((r.white[c] - r.black[c]) * graduation::span());
+    assert!((share(&there.red, 0, &other) - 0.6).abs() < 1e-4, "red's stretch is a share of its new span");
+    // Twin: a frame laid anew takes the roll's windows, the hand's gone.
+    assert!((share(&written(&other, &hand).levels.red, 0, &other) - 1.0).abs() < 1e-4);
+}
+
+/// A base picked on a frame lays its black at the gains the hand holds there; the same pick carried to another frame of the
+/// roll moves its black as the roll's moved, by no gain of the first.
+#[test]
+fn a_pick_reads_the_gains_of_the_frame_it_was_made_on_alone() {
+    let mode = ConversionMode::Negative;
+    let rest = written(&reference(), &PipelineSettings::rest(mode, true));
+    let mut gained = rest.clone();
+    gained.gains.stops[0] += 0.5;
+    let picked = RollReference { base: Some([0.2, 0.25, 0.3]), black: [0.2, 0.25, 0.3], ..reference() };
+    let black = |s: &PipelineSettings| s.levels.red.black;
+    let on = rebased(&picked, &gained);
+    let want = graduation::value(0.2 + graduation::shift(0.5, mode), mode);
+    assert!((black(&on) - want).abs() < 1e-5 && on.gains.stops == gained.gains.stops, "{} for {want}", black(&on));
+    assert_eq!(black(&carried(&picked, &rest)), graduation::value(0.2, mode), "the roll's other frame, at rest");
+    // Twin: the first frame's gain laid on the other would move its black off the film.
+    assert!((want - graduation::value(0.2, mode)).abs() > 0.05);
 }

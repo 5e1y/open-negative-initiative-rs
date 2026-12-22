@@ -81,25 +81,57 @@ pub fn written(reference: &RollReference, settings: &PipelineSettings) -> Pipeli
     out
 }
 
-/// A frame of the roll on its reference picked again: each channel's ends where the roll's now lie, every other move of
-/// the hand kept.
-pub fn rebased(reference: &RollReference, settings: &PipelineSettings) -> PipelineSettings {
+/// How far a window may stand off its reference and be on it, in density: a stored value's rounding.
+const ON_REFERENCE: f32 = 1e-5;
+
+/// The hand's moves on a frame's windows off the reference it stands on: how far each black lies from the reference's, in
+/// density, and each width as a share of the reference's; none on a frame of no roll.
+fn hand(settings: &PipelineSettings) -> ([f32; 3], [f32; 3]) {
+    let Some(was) = &settings.roll_reference else { return ([0.0; 3], [1.0; 3]) };
+    let windows = settings.levels.windows();
+    let ends = |c: usize| (graduation::value(was.black[c], settings.mode), graduation::value(was.white[c], settings.mode));
+    let moved = [0, 1, 2].map(|c| windows[c].black - ends(c).0).map(|m| if m.abs() < ON_REFERENCE { 0.0 } else { m });
+    let width = [0, 1, 2].map(|c| {
+        let (black, white) = ends(c);
+        let (now, laid) = (windows[c].white - windows[c].black, white - black);
+        if (now - laid).abs() < ON_REFERENCE || laid <= ON_REFERENCE { 1.0 } else { now / laid }
+    });
+    (moved, width)
+}
+
+/// `settings` on `reference`, each black `moved` off its own, in density, and each window `width` times its span.
+fn standing(reference: &RollReference, settings: &PipelineSettings, moved: [f32; 3], width: [f32; 3]) -> PipelineSettings {
     let mut out = settings.clone();
     for (c, levels) in [&mut out.levels.red, &mut out.levels.green, &mut out.levels.blue].into_iter().enumerate() {
-        levels.black = graduation::value(reference.black[c], settings.mode);
-        levels.white = graduation::value(reference.white[c], settings.mode);
+        let (black, white) = (graduation::value(reference.black[c], settings.mode), graduation::value(reference.white[c], settings.mode));
+        levels.black = black + moved[c];
+        levels.white = if width[c] == 1.0 { white + moved[c] } else { levels.black + (white - black) * width[c] };
     }
     out.roll_reference = Some(reference.clone());
     out
 }
 
-/// A frame of the roll on its other colour profile: its ends and gains on `reference`, the hand's gains kept as moves off
-/// the roll's, on the profile's decode, the generic's the one its reference names.
-pub fn profiled(reference: &RollReference, settings: &PipelineSettings) -> PipelineSettings {
-    let mut out = rebased(reference, settings);
+/// The frame a base was picked on, on its roll's reference: the film picked is its black at the gains the hand holds, each
+/// channel's stretch kept. With no base picked the frame is `carried`.
+pub fn rebased(reference: &RollReference, settings: &PipelineSettings) -> PipelineSettings {
+    if reference.base.is_none() {
+        return carried(reference, settings);
+    }
+    let moved = [0, 1, 2].map(|c| graduation::shift(settings.gains.stops[c] - reference.stops[c], settings.mode) * graduation::span());
+    standing(reference, settings, moved, hand(settings).1)
+}
+
+/// A frame of the roll carried onto another reference of it, a base picked elsewhere, its whites placed otherwise or its
+/// other decode: the hand's gains, blacks and stretches kept as moves off the roll's.
+pub fn carried(reference: &RollReference, settings: &PipelineSettings) -> PipelineSettings {
+    let (moved, width) = hand(settings);
+    let mut out = standing(reference, settings, moved, width);
     let was = settings.roll_reference.as_ref().map_or(reference.stops, |r| r.stops);
     out.gains.stops = [0, 1, 2].map(|c| settings.gains.stops[c] - was[c] + reference.stops[c]);
-    out.camera_channels = if reference.generic { reference.camera_channels } else { PipelineSettings::rest(settings.mode, settings.decoded_from_mosaic).camera_channels };
+    // The decode moves with the reference, never under a frame whose own was turned by hand.
+    if settings.roll_reference.as_ref().is_none_or(|r| (r.generic, r.camera_channels) != (reference.generic, reference.camera_channels)) {
+        out.camera_channels = if reference.generic { reference.camera_channels } else { PipelineSettings::rest(settings.mode, settings.decoded_from_mosaic).camera_channels };
+    }
     out
 }
 

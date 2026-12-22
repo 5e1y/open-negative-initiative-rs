@@ -86,6 +86,11 @@ impl StockReference {
         (!found.is_empty()).then(|| StockReference { stops: mean(|r| r.stops), black: mean(|r| r.black), white: mean(|r| r.white) })
     }
 
+    /// Each channel's white over its black, which no gain moves.
+    pub fn spans(&self) -> [f32; 3] {
+        [0, 1, 2].map(|c| self.white[c] - self.black[c])
+    }
+
     /// The reference a roll on `stock` stands on with no frame read, and whether it is that stock's own sheet's: its
     /// sheet's curves read as they are where its file says so and it is of the roll's kind, else the generic negative's, `silver` or colour.
     pub fn laid_roll(stock: Option<&str>, silver: bool) -> Option<(StockReference, bool)> {

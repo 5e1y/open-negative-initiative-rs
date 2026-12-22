@@ -5232,8 +5232,29 @@ settings: PipelineSettings {
                     0.42938092,
                 ],
             ),
+            whites: Extremes,
+            film: Some(
+                [
+                    0.34538358,
+                    0.36402142,
+                    0.39840227,
+                ],
+            ),
+            lights: Some(
+                At(
+                    [
+                        0.6280736,
+                        0.68262994,
+                        0.80303407,
+                    ],
+                ),
+            ),
             awaiting_base: false,
             camera_channels: false,
+            generic: false,
+            sheet: false,
+            stock: None,
+            kept: None,
         },
     ),
     measured_gains: None,

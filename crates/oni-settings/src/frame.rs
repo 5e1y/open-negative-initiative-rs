@@ -299,8 +299,36 @@ impl PassOrder {
     }
 }
 
-/// The per-channel window a whole roll was measured on, kept by every frame measured with it.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+/// Where a negative's whites stand past its blacks.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Whites {
+    /// On its film's spans, their proportions kept, scaled so the longest channel reaches its lights.
+    #[default]
+    Film,
+    /// Each channel's on its own lights.
+    Extremes,
+}
+
+impl Whites {
+    fn is_film(&self) -> bool {
+        *self == Whites::Film
+    }
+}
+
+/// The lights read for a reference, each channel's, as shares of the axis at its stops.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Lights {
+    /// Where they stand on the reference's own frames, whatever black is picked.
+    At([f32; 3]),
+    /// How far over the black they stand on other photos of the film, which a black picked again carries.
+    Over([f32; 3]),
+}
+
+/// The per-channel window a whole roll was measured on, kept by every frame measured with it. `white` is what `whites`
+/// lays from the black, the film and the lights (`oni_measure::span::placed`), never read back to place it again.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct RollReference {
     pub id: Id,
     pub stops: [f32; 3],
@@ -310,6 +338,14 @@ pub struct RollReference {
     pub base: Option<[f32; 3]>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub median: Option<[f32; 3]>,
+    #[serde(skip_serializing_if = "Whites::is_film", default)]
+    pub whites: Whites,
+    /// Its film's spans, each channel's white over its black: its stock's own sheet's or the generic film's.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub film: Option<[f32; 3]>,
+    /// None while no frame was read for them: the film's spans then stand as they are.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub lights: Option<Lights>,
     /// Prepared without its bare film: the editor asks for the base before any other colour setting.
     #[serde(rename = "awaitingBase", skip_serializing_if = "std::ops::Not::not", default)]
     pub awaiting_base: bool,
@@ -317,52 +353,22 @@ pub struct RollReference {
     /// roll's frames read as it says.
     #[serde(rename = "cameraChannels", skip_serializing_if = "std::ops::Not::not", default)]
     pub camera_channels: bool,
-    /// Laid with no frame read: each white a film's span above its black, so a base picked carries it, on the camera's
-    /// colour matrix (`StockReference::laid_roll`).
+    /// Laid on its film's spans before any frame was read, its frames on the decode it names; a measure keeps it so.
     #[serde(skip_serializing_if = "std::ops::Not::not", default)]
     pub generic: bool,
-    /// Laid with no frame read on its stock's own sheet rather than the generic colour negative.
+    /// Its film's spans are its stock's own sheet's rather than the generic film's.
     #[serde(skip_serializing_if = "std::ops::Not::not", default)]
     pub sheet: bool,
-    /// Laid with no curve of any film: every channel the same span from its picked black, the hand's stretch the only
-    /// slope (`Knob::Stretch`).
-    #[serde(skip_serializing_if = "std::ops::Not::not", default)]
-    pub plain: bool,
-    /// The stock it was laid for with no frame read, by its catalogue key: a loose photo's own.
+    /// The stock whose film it stands on, by its catalogue key; none for a roll that named none.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub stock: Option<String>,
-    /// The colour negative's other profiles, generic, plain or measured, as last laid, the latest left first: a switch
-    /// back finds its pick and window.
+    /// The same roll on its other decode, the camera's matrix on or off, as last left: turned back, its pick is found.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub kept: Option<Box<RollReference>>,
 }
 
-/// The curves a colour negative roll's reference lays under its black.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Profile {
-    /// A film's sheet or the generic C-41 films' spans, laid with no frame read.
-    Generic,
-    /// Its frames' own lights, measured.
-    Measured,
-    /// No curve at all, the picked black alone.
-    Plain,
-}
-
 impl RollReference {
     pub const FACTOR_RANGE: (f32, f32) = (0.25, 4.0);
-
-    pub fn profile(&self) -> Profile {
-        match (self.generic, self.plain) {
-            (_, true) => Profile::Plain,
-            (true, false) => Profile::Generic,
-            (false, false) => Profile::Measured,
-        }
-    }
-
-    /// This profile and the others it keeps, the latest left first.
-    pub fn profiles(&self) -> impl Iterator<Item = &RollReference> {
-        std::iter::successors(Some(self), |r| r.kept.as_deref())
-    }
 }
 
 #[cfg(test)]
@@ -373,7 +379,7 @@ mod tests {
     fn a_films_raw_rests_on_its_own_channels_and_a_digital_photos_on_its_matrix() {
         use crate::{ConversionMode, PipelineSettings};
         assert!(PipelineSettings::rest(ConversionMode::Negative, true).camera_channels);
-        let old = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.1; 3], white: [0.9; 3], base: None, median: None, awaiting_base: false, camera_channels: false, generic: false, sheet: false, plain: false, stock: None, kept: None };
+        let old = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.1; 3], white: [0.9; 3], ..Default::default() };
         let read: RollReference = serde_json::from_value(serde_json::to_value(&old).unwrap()).unwrap();
         assert!(!read.camera_channels && serde_json::to_value(&old).unwrap().get("cameraChannels").is_none());
         // A slide's and a monochrome roll's RAW rest on their own channels too, a digital photo's on its matrix; a TIFF has none.

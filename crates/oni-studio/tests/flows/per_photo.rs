@@ -8,7 +8,7 @@ fn awaiting(root: &Root, names: &[&str]) -> Vec<std::path::PathBuf> {
     use oni_settings::{ConversionMode, Id, PipelineSettings, frame::RollReference, sidecar};
     let frames = common::roll(root, names);
     let mut s = PipelineSettings::rest(ConversionMode::Negative, false);
-    let reference = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: true, camera_channels: false, generic: false, sheet: false, plain: false, stock: None, kept: None };
+    let reference = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], awaiting_base: true, ..Default::default() };
     s.roll_reference = Some(reference);
     for f in &frames {
         sidecar::write(&s, f, sidecar::WriteOptions::default()).unwrap();

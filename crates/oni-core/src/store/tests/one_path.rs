@@ -8,7 +8,7 @@ use oni_settings::DyeSet;
 use oni_settings::frame::RollReference;
 
 fn roll(id: Id) -> RollReference {
-    RollReference { id, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], base: None, median: None, awaiting_base: false, camera_channels: false, generic: false, sheet: false, plain: false, stock: None, kept: None }
+    RollReference { id, stops: [0.0; 3], black: [0.0; 3], white: [1.0; 3], ..Default::default() }
 }
 
 fn on(id: Id) -> PipelineSettings {
@@ -265,7 +265,7 @@ fn a_selection_changed_under_the_hand_keeps_the_drag_one_held_step() {
 #[test]
 fn a_base_picked_lays_the_roll_s_reference_on_every_frame_of_its_roll_and_no_other() {
     let (r, other) = (Id::new(), Id::new());
-    let awaiting = |id| PipelineSettings { roll_reference: Some(RollReference { awaiting_base: true, ..roll(id) }), ..PipelineSettings::default() };
+    let awaiting = |id| crate::balance::written(&RollReference { awaiting_base: true, ..roll(id) }, &PipelineSettings::default());
     let laid = vec![("a.tif", awaiting(r)), ("b.tif", awaiting(r)), ("c.tif", awaiting(other))];
     let (mut store, dir, p) = frames("pick-base", laid);
     let picked = RollReference { black: [0.2, 0.25, 0.3], base: Some([0.2, 0.25, 0.3]), ..roll(r) };

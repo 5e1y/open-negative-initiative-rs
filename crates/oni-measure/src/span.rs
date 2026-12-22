@@ -1,46 +1,45 @@
-//! A photo's window width read from the photo alone: each channel's white past the black its base laid, by its own high
-//! tail or by its reference's spans scaled onto the longest channel; no other photo of the roll is read.
+//! Where a negative's whites stand past the black its base laid: each channel on its own lights, or its film's spans
+//! scaled onto the longest channel. A reference keeps what they are placed from, so no pick reads a width it laid.
 
 use crate::auto_levels::MINIMUM_SPAN;
-use oni_settings::axis::graduation;
-use oni_settings::PipelineSettings;
+use oni_settings::frame::{Lights, RollReference, Whites};
 
-/// How a photo's whites are placed past its blacks.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Method {
-    /// Each channel's white on its own high tail.
-    Extremes,
-    /// The reference's spans, their proportions kept, scaled so the longest channel reaches its tail.
-    Preset,
+/// Each channel's white, a share of the axis: on its light, or on `film`'s spans over `black`, scaled together so the
+/// longest channel reaches its light; never nearer its black than `MINIMUM_SPAN` nor past the axis' end.
+pub fn placed_on(whites: Whites, black: [f32; 3], film: [f32; 3], lights: [f32; 3]) -> [f32; 3] {
+    let scale = (0..3).map(|c| (lights[c] - black[c]).max(MINIMUM_SPAN) / film[c].max(MINIMUM_SPAN)).fold(0.0f32, f32::max);
+    [0, 1, 2].map(|c| {
+        let white = match whites {
+            Whites::Extremes => lights[c],
+            Whites::Film => black[c] + film[c] * scale,
+        };
+        white.max(black[c] + MINIMUM_SPAN).min(1.0)
+    })
 }
 
-/// Each channel's white, a share of the axis, for a photo whose high tails stand at `tails` over its `black`, `preset`
-/// being the reference's spans; no white is under its black by `MINIMUM_SPAN` or past the axis' end.
-pub fn whites(method: Method, black: [f32; 3], preset: [f32; 3], tails: [f32; 3]) -> [f32; 3] {
-    let reach = |c: usize| (tails[c] - black[c]).max(MINIMUM_SPAN);
-    let span = |c: usize| match method {
-        Method::Extremes => reach(c),
-        Method::Preset => {
-            let scale = (0..3).map(|k| reach(k) / preset[k].max(MINIMUM_SPAN)).fold(0.0f32, f32::max);
-            preset[c] * scale
-        }
+/// `reference` with its whites placed anew over its black, from its film and the lights read for it alone: whatever was
+/// picked or chosen before leaves no trace. The film's spans stand as they are while no light is read.
+pub fn placed(reference: RollReference) -> RollReference {
+    let black = reference.black;
+    let over = |spans: [f32; 3]| [0, 1, 2].map(|c| black[c] + spans[c]);
+    let lights = match reference.lights {
+        Some(Lights::At(lights)) => Some(lights),
+        Some(Lights::Over(spans)) => Some(over(spans)),
+        None => None,
     };
-    [0, 1, 2].map(|c| (black[c] + span(c)).min(1.0))
+    let white = match (lights, reference.film) {
+        (Some(lights), Some(film)) => placed_on(reference.whites, black, film, lights),
+        (Some(lights), None) => placed_on(Whites::Extremes, black, [1.0; 3], lights),
+        (None, Some(film)) => placed_on(Whites::Extremes, black, film, over(film)),
+        // A reference no format before 97 migrated, whose whites are all it says of itself.
+        (None, None) => placed_on(Whites::Extremes, black, [1.0; 3], reference.white),
+    };
+    RollReference { white, ..reference }
 }
 
-/// `s` with each channel's window white at `whites`, its black kept: the density the shares stand on.
-pub fn laid(s: &PipelineSettings, whites: [f32; 3]) -> PipelineSettings {
-    let mut out = s.clone();
-    let mode = s.mode;
-    for (levels, white) in [&mut out.levels.red, &mut out.levels.green, &mut out.levels.blue].into_iter().zip(whites) {
-        levels.set_white(graduation::value(white, mode));
-    }
-    out
-}
-
-/// The share of a roll's photos, darkest tail first, whose tails give the roll's: a few photos' lights stay past it, as
-/// a roll's own whites stand (`roll::DEPTH`).
-const ROLL_TAIL: f32 = crate::roll::DEPTH[1];
+/// The share of a roll's photos, darkest lights first, whose lights give the roll's: a few photos' stay past it, as a
+/// roll's own whites stand (`roll::DEPTH`).
+const ROLL_LIGHTS: f32 = crate::roll::DEPTH[1];
 
 /// The value at share `p` of `values`, the nearest rank.
 fn rank(mut values: Vec<f32>, p: f32) -> f32 {
@@ -48,20 +47,12 @@ fn rank(mut values: Vec<f32>, p: f32) -> f32 {
     values[((p * (values.len() - 1) as f32).round() as usize).min(values.len() - 1)]
 }
 
-/// The spans a roll's photos take, each channel's, from their `blacks` and the high `tails` each read: the roll's tail
-/// is where `ROLL_TAIL` of them end, its black the median, the way `method` places the whites between them; `None` for
-/// no photo. A photo then stands that far over its own black.
-pub fn roll_spans(method: Method, blacks: &[[f32; 3]], preset: [f32; 3], tails: &[[f32; 3]]) -> Option<[f32; 3]> {
-    if blacks.is_empty() || blacks.len() != tails.len() {
+/// How far over its bare film a roll's light stands, each channel's, from its photos' `blacks` and the `lights` each
+/// read: where `ROLL_LIGHTS` of them end, over their median black; `None` for no photo.
+pub fn roll_reach(blacks: &[[f32; 3]], lights: &[[f32; 3]]) -> Option<[f32; 3]> {
+    if blacks.is_empty() || blacks.len() != lights.len() {
         return None;
     }
-    let black = [0, 1, 2].map(|c| rank(blacks.iter().map(|b| b[c]).collect(), 0.5));
-    let tail = [0, 1, 2].map(|c| rank(tails.iter().map(|t| t[c]).collect(), ROLL_TAIL));
-    let white = whites(method, black, preset, tail);
-    Some([0, 1, 2].map(|c| white[c] - black[c]))
-}
-
-/// A photo's whites on `spans` over its own `black`, none past the axis' end.
-pub fn over(black: [f32; 3], spans: [f32; 3]) -> [f32; 3] {
-    [0, 1, 2].map(|c| (black[c] + spans[c]).min(1.0))
+    let share = |of: &[[f32; 3]], c: usize, p: f32| rank(of.iter().map(|v| v[c]).collect(), p);
+    Some([0, 1, 2].map(|c| (share(lights, c, ROLL_LIGHTS) - share(blacks, c, 0.5)).max(MINIMUM_SPAN)))
 }

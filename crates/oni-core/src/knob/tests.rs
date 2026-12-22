@@ -149,7 +149,7 @@ fn a_stretch_narrows_a_channels_window_from_its_black_and_reads_back() {
     use oni_settings::frame::RollReference;
     use oni_settings::{ConversionMode, Id};
     let mut s = PipelineSettings::rest(ConversionMode::Negative, true);
-    s.roll_reference = Some(RollReference { id: Id::new(), stops: [0.0; 3], black: [0.2; 3], white: [0.5; 3], base: None, median: None, awaiting_base: false, camera_channels: false, generic: true, sheet: false, plain: false, stock: None, kept: None });
+    s.roll_reference = Some(RollReference { id: Id::new(), stops: [0.0; 3], black: [0.2; 3], white: [0.5; 3], generic: true, ..Default::default() });
     let (lo, hi) = (graduation::value(0.2, s.mode), graduation::value(0.5, s.mode));
     s.levels.green.black = lo;
     s.levels.green.white = hi;

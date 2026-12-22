@@ -31,13 +31,18 @@ pub const WRITE_DELAY: Duration = Duration::from_millis(400);
 /// apart has its sidecar in the folder that keeps it, named by its whole path.
 pub fn url_for(original: &Path) -> PathBuf {
     if let Some(dir) = APART.read().unwrap_or_else(|e| e.into_inner()).get(original) {
-        let hash = original.as_os_str().as_encoded_bytes().iter().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3));
-        let name = original.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-        return dir.join(format!("{hash:016x}-{name}.json"));
+        return kept_in(dir, original);
     }
     let mut path = original.as_os_str().to_owned();
     path.push(".json");
     PathBuf::from(path)
+}
+
+/// The sidecar `dir` keeps of `original`, named by its whole path.
+fn kept_in(dir: &Path, original: &Path) -> PathBuf {
+    let hash = original.as_os_str().as_encoded_bytes().iter().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3));
+    let name = original.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    dir.join(format!("{hash:016x}-{name}.json"))
 }
 
 /// Each original kept apart and the folder of the app's own holding its sidecar: photos opened one at a time from
@@ -154,9 +159,24 @@ pub fn read(original: &Path, mosaic: bool) -> Result<Loaded, Error> {
     served(read_stored(original, mosaic), original, posted)
 }
 
+/// `read` of the sidecar `dir` keeps of `original`, wherever that original keeps its own now: the photo of a roll too
+/// reads there what was made of it standing alone.
+pub fn read_apart(dir: &Path, original: &Path, mosaic: bool) -> Result<Loaded, Error> {
+    let at = kept_in(dir, original);
+    if at == url_for(original) {
+        return read(original, mosaic);
+    }
+    let _wait = crate::waits::wait("sidecar::read_apart");
+    parsed(stored_at(&at)?, original, mosaic)
+}
+
 /// `read` of the disk alone: what a field set keeps around the settings a posted write lays later.
 pub(crate) fn read_stored(original: &Path, mosaic: bool) -> Result<Loaded, Error> {
-    let Some(bytes) = stored(original)? else { return Ok(fresh(mosaic, false)) };
+    parsed(stored(original)?, original, mosaic)
+}
+
+fn parsed(stored: Option<Vec<u8>>, original: &Path, mosaic: bool) -> Result<Loaded, Error> {
+    let Some(bytes) = stored else { return Ok(fresh(mosaic, false)) };
     if identity::foreign_bytes(&bytes, original) {
         return Ok(fresh(mosaic, true));
     }
@@ -230,8 +250,12 @@ fn refused(why: Refusal) -> Error {
 
 /// The sidecar's bytes, `None` when absent; a name too long for the file system names none.
 fn stored(original: &Path) -> Result<Option<Vec<u8>>, Error> {
+    stored_at(&url_for(original))
+}
+
+fn stored_at(sidecar: &Path) -> Result<Option<Vec<u8>>, Error> {
     crate::atomic::drive_held();
-    match std::fs::read(url_for(original)) {
+    match std::fs::read(sidecar) {
         Ok(bytes) => Ok(Some(bytes)),
         Err(e) if matches!(e.kind(), io::ErrorKind::NotFound | io::ErrorKind::InvalidFilename) => Ok(None),
         Err(e) => Err(e.into()),

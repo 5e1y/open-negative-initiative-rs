@@ -6,7 +6,7 @@ use oni_measure::auto_levels::shift;
 use oni_measure::roll::{Measured, combined, rebased, summed};
 use oni_pipeline::conversion::{colour_factor, decompression_weights};
 use oni_settings::axis::density_axis;
-use oni_settings::frame::RollReference;
+use oni_settings::frame::{Lights, RollReference, Whites};
 use oni_settings::{ConversionMode, Id, PipelineSettings};
 
 const NEGATIVE: ConversionMode = ConversionMode::Negative;
@@ -107,7 +107,7 @@ fn the_roll_s_median_is_the_middle_frame_s_moved_and_one_frame_without_its_own_g
 
 #[test]
 fn a_frame_on_the_roll_s_window_carries_its_colour_whole_and_a_narrower_one_by_its_span() {
-    let reference = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.19, 0.23, 0.31], white: [0.53, 0.58, 0.67], base: None, median: None, awaiting_base: false, camera_channels: false, generic: false, sheet: false, plain: false, stock: None, kept: None };
+    let reference = RollReference { id: Id::new(), stops: [0.0; 3], black: [0.19, 0.23, 0.31], white: [0.53, 0.58, 0.67], ..Default::default() };
     let base = PipelineSettings { density_ceiling: density_axis::MOSAIC_REST, ..PipelineSettings::default() };
     let on_roll = written(&reference, &base);
     assert_eq!(decompression_weights(&on_roll), (1.0, 0.0), "the windows' colour whole, the film's none");
@@ -167,10 +167,10 @@ fn two_frames_with_a_tinted_black_leave_the_roll_s_black_neutral() {
     assert!(spread([second(0), second(1), second(2)]) > 0.1);
 }
 
-/// A base picked on the generic film carries each white a generic span above its black, no frame having placed it; a
-/// measured roll's white stays where its frames read it.
+/// A base picked on a film no frame was read for carries each white that film's span above its black; a roll read keeps
+/// its whites on its lights.
 #[test]
-fn a_generic_roll_s_white_follows_its_picked_black_and_a_measured_one_s_stays() {
+fn an_unread_roll_s_white_follows_its_picked_black_and_a_read_one_s_stays_on_its_lights() {
     let generic = oni_measure::roll::generic(None, NEGATIVE).expect("the generic set ships");
     let span = [0, 1, 2].map(|c| generic.white[c] - generic.black[c]);
     let picked = [0.2, 0.25, 0.3];
@@ -179,59 +179,55 @@ fn a_generic_roll_s_white_follows_its_picked_black_and_a_measured_one_s_stays() 
         assert!((on.white[c] - on.black[c] - span[c]).abs() < 1e-5, "channel {c}: {on:?}");
     }
     assert!(!on.awaiting_base && on.generic);
-    // Twin: measured, the same reference keeps its white whatever black is picked.
-    let measured = rebased(&RollReference { generic: false, ..generic.clone() }, picked, NEGATIVE);
-    assert_eq!(measured.white, generic.white);
-    assert!((0..3).any(|c| (measured.white[c] - measured.black[c] - span[c]).abs() > 0.01));
+    // Twin: read, the same roll keeps its white whatever black is picked.
+    let read = RollReference { whites: Whites::Extremes, lights: Some(Lights::At(generic.white)), ..generic.clone() };
+    let read = rebased(&read, picked, NEGATIVE);
+    assert_eq!(read.white, generic.white);
+    assert!((0..3).any(|c| (read.white[c] - read.black[c] - span[c]).abs() > 0.01));
 }
 
-/// A roll switched to its other profile keeps the one it left, picks included, and finds it again; a roll never measured
-/// has no measured profile.
+/// A measure gives a roll standing on its film the lights its frames read, moved to its own gains: its id, its base and its
+/// film stay, and either choice of whites is then laid with no frame read again.
 #[test]
-fn a_profile_switched_keeps_the_other_and_finds_it_again() {
-    use oni_measure::roll::profiled;
-    use oni_settings::frame::Profile::{Generic, Measured};
-    let generic = rebased(&oni_measure::roll::generic(None, NEGATIVE).unwrap(), [0.2, 0.25, 0.3], NEGATIVE);
-    assert_eq!(profiled(&generic, Measured, None), None, "never measured");
-    let measured = RollReference {
-        id: Id::new(), stops: [0.2, 0.0, -0.3], black: [0.1, 0.12, 0.15], white: [0.8, 0.82, 0.9], base: None, median: None,
-        awaiting_base: true, camera_channels: false, generic: false, sheet: false, plain: false, stock: None, kept: Some(Box::new(generic.clone())),
-    };
-    let back = profiled(&measured, Generic, None).expect("the generic kept");
-    assert_eq!(RollReference { kept: None, ..back.clone() }, generic, "its pick with it");
-    let again = profiled(&back, Measured, None).expect("the measured kept");
-    assert_eq!(again, RollReference { kept: Some(Box::new(generic.clone())), ..measured.clone() });
-    assert_eq!(profiled(&measured, Measured, None).as_ref(), Some(&measured), "already on it");
-    // Twin: a measured roll with nothing kept gets a fresh generic, its base asked again.
-    let fresh = profiled(&RollReference { kept: None, ..measured.clone() }, Generic, Some("kodak-gold200")).unwrap();
-    assert!(fresh.generic && fresh.sheet && fresh.awaiting_base && fresh.base.is_none() && fresh.kept.is_some());
+fn a_measure_gives_the_roll_its_lights_and_leaves_its_base_and_its_film() {
+    let on = rebased(&oni_measure::roll::generic(Some("kodak-gold200"), NEGATIVE).unwrap(), [0.2, 0.25, 0.3], NEGATIVE);
+    let read = RollReference { id: Id::new(), stops: [0.2, 0.0, -0.3], black: [0.1; 3], white: [0.6, 0.7, 0.8], lights: Some(Lights::At([0.6, 0.7, 0.8])), ..Default::default() };
+    let measured = oni_measure::roll::measured_on(&on, &read, Whites::Extremes, NEGATIVE);
+    assert_eq!((measured.id, measured.base, measured.black, measured.film), (on.id, on.base, on.black, on.film));
+    let want = [0, 1, 2].map(|c| read.white[c] + shift(-read.stops[c], NEGATIVE));
+    assert!((0..3).all(|c| (measured.white[c] - want[c]).abs() < 1e-6), "{:?} for {want:?}", measured.white);
+    // Twin: lights left at the gains they were read at stand elsewhere.
+    assert!((0..3).any(|c| (measured.white[c] - read.white[c]).abs() > 0.01));
+    let on_film = oni_measure::span::placed(RollReference { whites: Whites::Film, ..measured.clone() });
+    let spans = [0, 1, 2].map(|c| on_film.white[c] - on_film.black[c]);
+    let film = on.film.unwrap();
+    assert!((spans[0] / spans[1] - film[0] / film[1]).abs() < 1e-4 || on_film.white.contains(&1.0), "{spans:?} of {film:?}");
+    assert_eq!(oni_measure::span::placed(RollReference { whites: Whites::Extremes, ..on_film }), measured, "and back");
+    // A roll whose base was never answered stands on the blacks its frames read.
+    let waiting = oni_measure::roll::generic(None, NEGATIVE).unwrap();
+    let skipped = oni_measure::roll::measured_on(&waiting, &read, Whites::Film, NEGATIVE);
+    assert!(skipped.awaiting_base && (skipped.black[0] - (0.1 + shift(-0.2, NEGATIVE))).abs() < 1e-6);
 }
 
-/// The plain profile lays the picked black and one span on every channel, no gain; a switch away and back finds each
-/// profile it left with its own pick, three kept at once.
+/// The matrix turned asks the base again on the decode it lays, and turned back finds the pick and the lights it left; the
+/// choice of whites follows the hand.
 #[test]
-fn the_plain_profile_is_the_picked_black_alone_and_the_three_profiles_are_kept_together() {
-    use oni_measure::roll::profiled;
-    use oni_settings::frame::Profile::{Generic, Measured, Plain};
-    let generic = rebased(&oni_measure::roll::generic(Some("kodak-portra800"), NEGATIVE).unwrap(), [0.2, 0.25, 0.3], NEGATIVE);
-    assert!(generic.stops == [0.0; 3], "a roll laid with no frame read carries no gain");
-    let plain = profiled(&generic, Plain, None).unwrap();
-    let span = |r: &RollReference| [0, 1, 2].map(|c| r.white[c] - r.black[c]);
-    assert!(plain.plain && plain.generic && plain.stops == [0.0; 3] && plain.profile() == Plain);
-    assert_eq!(plain.black, [0.2, 0.25, 0.3], "the picked base itself");
-    assert!(span(&plain).iter().all(|s| (*s - span(&plain)[0]).abs() < 1e-6), "one span on every channel");
-    // Twin: the sheet's profile spans differ by channel, so an equal span is the plain's doing.
-    assert!(span(&generic)[0] != span(&generic)[2]);
-    let measured = RollReference { generic: false, sheet: false, kept: None, awaiting_base: false, ..generic.clone() };
-    let on_measured = RollReference { kept: Some(Box::new(generic.clone())), ..measured.clone() };
-    let plain_of_measured = profiled(&on_measured, Plain, None).unwrap();
-    assert_eq!(plain_of_measured.profiles().map(|r| r.profile()).collect::<Vec<_>>(), [Plain, Measured, Generic]);
-    let back = profiled(&plain_of_measured, Generic, None).unwrap();
-    assert_eq!(RollReference { kept: None, ..back.clone() }, generic, "the generic's pick with it");
-    assert_eq!(back.profiles().map(|r| r.profile()).collect::<Vec<_>>(), [Generic, Plain, Measured]);
-    assert_eq!(profiled(&back, Measured, None).unwrap().profiles().count(), 3, "none lost");
-    // Twin: a roll never measured has no measured profile, the plain no help.
-    assert_eq!(profiled(&plain, Measured, None), None);
+fn a_decode_turned_back_finds_the_pick_and_the_lights_it_left() {
+    use oni_measure::roll::on_decode;
+    let on = RollReference { lights: Some(Lights::At([0.6, 0.7, 0.8])), ..rebased(&oni_measure::roll::generic(None, NEGATIVE).unwrap(), [0.2, 0.25, 0.3], NEGATIVE) };
+    let on = oni_measure::span::placed(on);
+    let off = on_decode(&on, true);
+    assert!(off.camera_channels && off.awaiting_base && off.base.is_none() && off.lights.is_none() && off.film == on.film);
+    let picked = rebased(&off, [0.3, 0.2, 0.1], NEGATIVE);
+    let back = on_decode(&picked, false);
+    assert_eq!(RollReference { kept: None, ..back.clone() }, on);
+    let again = on_decode(&back, true);
+    assert_eq!(RollReference { kept: None, ..again }, RollReference { kept: None, ..picked.clone() });
+    assert_eq!(on_decode(&on, false), on, "already there");
+    let chosen = on_decode(&oni_measure::span::placed(RollReference { whites: Whites::Extremes, ..picked }), false);
+    assert_eq!((chosen.whites, chosen.white), (Whites::Extremes, [0.6, 0.7, 0.8]));
+    // Twin: a decode with nothing kept starts from no pick.
+    assert!(on_decode(&RollReference { kept: None, ..chosen }, true).base.is_none());
 }
 
 /// A roll laid on a stock whose file sends it to its sheet carries that sheet's spans; any other stock, or none, the
@@ -259,18 +255,16 @@ fn a_roll_laid_on_a_sheet_s_stock_carries_its_spans_and_another_the_generic_s() 
     assert!((0..3).any(|c| (span(&silver)[c] - span(&generic)[c]).abs() > 0.01), "{:?}", span(&silver));
 }
 
-/// A reference laid with no frame read carries no gain, and the black a pick lays is the pick itself; a gain folded
-/// into the black and white instead would move the unpicked black by its shift, the span staying.
+/// A reference laid with no frame read carries no gain: its film's own is folded into the black, its span staying.
 #[test]
 fn a_reference_laid_with_no_frame_read_folds_its_gains_into_its_black() {
-    use oni_settings::virtual_film::StockReference;
-    let sheet = StockReference { stops: [-1.2, 0.0, 1.1], black: [0.28; 3], white: [0.6, 0.63, 0.66] };
-    let flat = oni_measure::roll::ungained(sheet, NEGATIVE);
-    assert_eq!(flat.stops, [0.0; 3]);
-    let by = sheet.stops.map(|s| oni_measure::auto_levels::shift(s, NEGATIVE));
+    let (film, _) = oni_settings::virtual_film::StockReference::laid_roll(None, false).unwrap();
+    let laid = oni_measure::roll::generic(None, NEGATIVE).unwrap();
+    assert_eq!(laid.stops, [0.0; 3]);
+    let by = film.stops.map(|s| shift(s, NEGATIVE));
     for c in 0..3 {
-        assert!((flat.black[c] + by[c] - sheet.black[c]).abs() < 1e-6 && (flat.white[c] - flat.black[c] - (sheet.white[c] - sheet.black[c])).abs() < 1e-6, "{c}");
+        assert!((laid.black[c] + by[c] - film.black[c]).abs() < 1e-6 && (laid.white[c] - laid.black[c] - film.spans()[c]).abs() < 1e-6, "{c}");
     }
-    // Twin: the gain moved the two ends, so a reference that kept its black would differ from one that folded it.
-    assert!(by.iter().any(|b| b.abs() > 0.05) && (flat.black[0] - sheet.black[0]).abs() > 0.05);
+    // Twin: a black that kept its place would differ from the one the gain is folded into.
+    assert!((0..3).any(|c| (laid.black[c] - film.black[c]).abs() > 0.05), "{by:?}");
 }

@@ -6075,6 +6075,10 @@ msgstr "No hay ningún rollo abierto."
 msgid "No photo is open."
 msgstr "No hay ninguna foto abierta."
 
+#: crates/oni-mobile-ffi/src/loose.rs crates/oni-mobile-ffi/src/roll.rs
+msgid "The photo cannot be read."
+msgstr "La foto no se puede leer."
+
 #: crates/oni-mobile-ffi/src/loose.rs
 msgid "The photos could not be written."
 msgstr "No se pudieron escribir las fotos."
@@ -6118,6 +6122,10 @@ msgid "Available with a flat-field"
 msgstr "Disponible con una foto de la luz sola"
 
 #: crates/oni-mobile-ffi/src/prepare.rs
+msgid "This roll was never prepared."
+msgstr "Este carrete no se ha preparado nunca."
+
+#: crates/oni-mobile-ffi/src/prepare.rs
 msgid "An export is running."
 msgstr "Hay una exportación en curso."
 
@@ -6150,10 +6158,6 @@ msgid "No such photo."
 msgstr "Esa foto no existe."
 
 #: crates/oni-mobile-ffi/src/roll.rs
-msgid "The photo cannot be read."
-msgstr "La foto no se puede leer."
-
-#: crates/oni-mobile-ffi/src/roll.rs
 msgid "Another photo was asked."
 msgstr "Se pidió otra foto."
 
@@ -6174,32 +6178,32 @@ msgid "No photo of this roll is prepared yet: prepare the roll first."
 msgstr "Ninguna foto de este rollo está preparada todavía: prepara primero el rollo."
 
 #: crates/oni-mobile-ffi/src/roll.rs
-msgid "This photo has no colour profile to choose."
-msgstr "Esta foto no tiene un perfil de color que elegir."
-
-#: crates/oni-mobile-ffi/src/roll.rs
-msgid "This roll was never measured."
-msgstr "Este rollo nunca se ha medido."
-
-#: crates/oni-mobile-ffi/src/roll.rs
-msgid "This photo has no camera matrix to choose."
-msgstr "Esta foto no tiene una matriz de la cámara que elegir."
-
-#: crates/oni-mobile-ffi/src/roll.rs
-msgid "This photo has no base to fit a width on."
-msgstr "Esta foto no tiene una base sobre la que ajustar un ancho."
+msgid "This photo has no film to place its whites on."
+msgstr "Esta foto no tiene película sobre la que situar sus blancos."
 
 #: crates/oni-mobile-ffi/src/roll.rs
 msgid "Nothing could be read on this photo."
 msgstr "No se ha podido leer nada en esta foto."
 
 #: crates/oni-mobile-ffi/src/roll.rs
-msgid "Window Width"
-msgstr "Ancho de la ventana"
+msgid "This roll was never measured."
+msgstr "Este rollo nunca se ha medido."
 
 #: crates/oni-mobile-ffi/src/roll.rs
-msgid "Colour Profile"
-msgstr "Perfil de color"
+msgid "This photo stands on its roll: measure the roll instead."
+msgstr "Esta foto forma parte de su carrete: mida mejor el carrete."
+
+#: crates/oni-mobile-ffi/src/roll.rs
+msgid "This photo has no camera matrix to choose."
+msgstr "Esta foto no tiene una matriz de la cámara que elegir."
+
+#: crates/oni-mobile-ffi/src/roll.rs
+msgid "Conversion"
+msgstr "Conversión"
+
+#: crates/oni-mobile-ffi/src/roll.rs
+msgid "Photos Read Together"
+msgstr "Fotos leídas juntas"
 
 #: crates/oni-mobile-ffi/src/screen.rs
 msgid "No window."

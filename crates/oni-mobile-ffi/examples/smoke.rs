@@ -17,7 +17,7 @@ fn main() {
     let p = core.prepare_picture(0, Film::Colour, 800).unwrap();
     println!("prepare picture {}x{} ({:?})", p.width, p.height, t.elapsed());
     let stock = core.default_stock(Film::Colour).unwrap();
-    let n = core.prepare(Film::Colour, stock, Window { x: 0.08, y: 0.08, width: 0.84, height: 0.84 }, oni_mobile_ffi::SpanMethod::Extremes).unwrap();
+    let n = core.prepare(Film::Colour, stock, Window { x: 0.08, y: 0.08, width: 0.84, height: 0.84 }).unwrap();
     println!("prepared {n} ({:?})", t.elapsed());
     let photo = core.open_photo(0).unwrap();
     println!("open {} awaiting base {} ({:?})", photo.name, photo.awaiting_base, t.elapsed());

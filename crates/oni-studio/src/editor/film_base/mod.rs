@@ -206,14 +206,8 @@ mod tests {
             black: [0.36, 0.35, 0.32],
             white: [0.72, 0.75, 0.85],
             base: (!awaiting).then_some([0.36, 0.35, 0.32]),
-            median: None,
             awaiting_base: awaiting,
-            camera_channels: false,
-            generic: false,
-            sheet: false,
-            plain: false,
-            stock: None,
-            kept: None,
+            ..Default::default()
         }
     }
 

@@ -1,14 +1,12 @@
 //! Photos opened one at a time, from the gallery or the files: no roll of their own, their list and their sidecars kept
 //! in a folder of the app's, each read in place, its film read off its preview and laid with no frame read.
 
-use crate::roll::{Film, Photo, Roll, laid};
-use crate::{Core, Done, failed};
+use crate::roll::{Film, Photo, Roll, filmed};
+use crate::{Core, Done, Picture, failed};
 use oni_core::auto::Modes;
 use oni_engine::prepare::{film_read, roll_measure};
 use oni_i18n::tr;
 use oni_settings::cg::Rect;
-use oni_settings::frame::RollReference;
-use oni_settings::virtual_film::StockReference;
 use oni_settings::{ConversionMode, VirtualStock};
 use std::path::{Path, PathBuf};
 
@@ -31,22 +29,51 @@ fn list(folder: &Path, photos: &[String]) -> Done<()> {
     std::fs::write(&beside, bytes).and_then(|()| std::fs::rename(&beside, &at)).map_err(|e| failed(crate::roll::system(&e)))
 }
 
+/// The loose photos kept in `apart`, the latest opened first, read off their list alone; one whose file is gone is left
+/// out, its place on the list kept for the day it is back.
+#[uniffi::export]
+pub fn loose_photos(apart: String) -> Vec<String> {
+    listed(Path::new(&apart)).into_iter().filter(|p| Path::new(p).is_file()).collect()
+}
+
+/// `photos` taken out of the loose photos kept in `apart`, no photo touched; their sidecars stay, so one added again
+/// finds its edits.
+#[uniffi::export]
+pub fn forget_photos(apart: String, photos: Vec<String>) -> Done<()> {
+    let folder = Path::new(&apart);
+    let mut left = listed(folder);
+    left.retain(|p| !photos.contains(p));
+    list(folder, &left)
+}
+
 #[uniffi::export]
 impl Core {
-    /// The loose photos kept in `apart`, `added` leading them as the latest opened, opened as the roll the phone holds:
-    /// each read in place, never copied, its sidecar in `apart`; a photo new to them laid as its preview reads, a
-    /// negative on its film's generic reference, its base asked, a digital photo on the neutral film.
+    /// The tile of the loose photo at `photo`, whatever roll is open, `side` on its long side, drawn and kept as `thumbnail`
+    /// does: on the sidecar `apart` keeps of it, even while a roll holding it too is open.
+    pub fn loose_tile(&self, apart: String, photo: String, side: u32) -> Done<Picture> {
+        let (folder, path) = (Path::new(&apart), Path::new(&photo));
+        self.lock().store.flush();
+        let read = oni_settings::sidecar::read_apart(folder, path, oni_decode::decodes_via_mosaic(path));
+        let settings = read.map_err(|_| failed(tr("The photo cannot be read.")))?.settings;
+        let key = format!("{}-{side}", crate::roll::tile_key(&photo, Some(folder)));
+        self.tile(&photo, &key, &settings, side.max(1) as usize)
+    }
+
+    /// The loose photos listed in `apart`, `added` leading, opened as the phone's roll: each read in place, its sidecar in
+    /// `apart`; a new one is laid as its preview reads, a negative on its generic film, a digital photo on the neutral one.
     pub fn open_photos(&self, apart: String, added: Vec<String>) -> Done<Roll> {
         let folder = PathBuf::from(apart);
         std::fs::create_dir_all(&folder).map_err(|e| failed(crate::roll::system(&e)))?;
-        let mut photos = listed(&folder);
         let fresh: Vec<String> = added
             .into_iter()
             .filter(|p| Path::new(p).is_file() && oni_library::library::is_importable(Path::new(p)))
             .collect();
-        photos.retain(|p| !fresh.contains(p) && Path::new(p).is_file());
+        // A file away, its card out, keeps its place on the list and is only left out of the photos opened.
+        let mut photos = listed(&folder);
+        photos.retain(|p| !fresh.contains(p));
         photos.splice(0..0, fresh);
         list(&folder, &photos)?;
+        photos.retain(|p| Path::new(p).is_file());
         let mut roll = self.opened_as_roll(folder, photos.clone(), true)?;
         let read: Vec<(String, ConversionMode)> = photos
             .iter()
@@ -71,9 +98,8 @@ impl Core {
         Ok(roll)
     }
 
-    /// The open photo's film named `stock`: a digital photo shot on that stock's virtual film; a negative's reference
-    /// laid with no frame read becomes that stock's sheet where its file keeps one for rolls, else the generic film's,
-    /// the base picked kept; every photo sharing it follows.
+    /// The open photo's film named `stock`: a digital photo shot on its virtual film; a negative laid on its sheet where its
+    /// file keeps one for rolls, else on the generic film, its base kept, every photo sharing its reference following.
     pub fn set_stock(&self, stock: String) -> Done<Photo> {
         if self.lock().settings().mode == ConversionMode::Digital {
             self.choose("film.stock".into(), Some(oni_engine::prepare::digital_base(Some(&stock)).key().to_string()))?;
@@ -81,22 +107,10 @@ impl Core {
         }
         let mut st = self.lock();
         let s = st.settings().clone();
-        let r = laid(&s).ok_or_else(|| failed(tr("This photo has no film to choose.")))?.clone();
-        let (g, sheet) = StockReference::laid_roll(Some(&stock), s.mode == ConversionMode::Monochrome)
-            .ok_or_else(|| failed(tr("This photo has no film to choose.")))?;
-        let g = oni_measure::roll::ungained(g, s.mode);
-        // The plain profile has no film's curve to swap: it only names the stock its frames are dyed as.
-        let on = if r.plain { RollReference { stock: Some(stock.clone()), ..r.clone() } } else { RollReference { stops: g.stops, black: g.black, white: g.white, sheet, stock: Some(stock.clone()), ..r.clone() } };
-        // The bare film picked stays where it was read: its reading before the old stops' shift, laid on the new ones.
-        let to = match r.base {
-            Some(base) => {
-                let picked = [0, 1, 2].map(|c| base[c] - oni_measure::auto_levels::shift(r.stops[c], s.mode));
-                oni_measure::roll::rebased(&on, picked, s.mode)
-            }
-            None => on,
-        };
-        if to != r {
-            self.laid_on_roll(&mut st, |st| st.lay_profile(r.id, &to, Some(stock), oni_i18n::marked("Film")))?;
+        let r = filmed(&s).ok_or_else(|| failed(tr("This photo has no film to choose.")))?;
+        let to = oni_measure::roll::filmed(r.clone(), Some(&stock), s.mode).ok_or_else(|| failed(tr("This photo has no film to choose.")))?;
+        if to != *r {
+            self.laid_on_roll(&mut st, |st| st.lay_carried(r.id, &to, Some(stock), oni_i18n::marked("Film")))?;
         }
         let photo = st.photo();
         drop(st);
@@ -115,7 +129,8 @@ fn generic(path: String, film: ConversionMode) -> Vec<oni_core::store::roll::Wri
         stock: None,
         modes: Modes::current(),
         open: None,
-        span: oni_measure::span::Method::Extremes,
+        whites: oni_settings::frame::Whites::Film,
+        on: None,
     };
     roll_measure::generic(asked).written.unwrap_or_default()
 }
@@ -208,11 +223,12 @@ mod tests {
         assert!(photo.awaiting_base && photo.stock.is_none());
         let picked = core.pick_base(0.1, 0.5).expect("a pick");
         assert!(!picked.awaiting_base);
+        let sheet = |core: &crate::Core| core.lock().settings().roll_reference.as_ref().is_some_and(|r| r.sheet);
         let on = core.set_stock("kodak-gold200".into()).expect("a film named");
-        assert!(!on.awaiting_base && on.sheet && on.stock.as_deref() == Some("kodak-gold200"), "the base kept, the sheet laid");
+        assert!(!on.awaiting_base && sheet(&core) && on.stock.as_deref() == Some("kodak-gold200"), "the base kept, the sheet laid");
         // Twin: a stock with no sheet for rolls stays on the generic film.
         let generic = core.set_stock("kodak-portra400".into()).expect("another film");
-        assert!(!generic.sheet && !generic.awaiting_base);
+        assert!(!sheet(&core) && !generic.awaiting_base);
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -232,7 +248,7 @@ mod tests {
         assert_eq!(opened.prepared, [true], "laid on its own film");
         core.ask_photo(0);
         let alone = core.open_photo(0).expect("the photo alone");
-        assert!(alone.generic && !alone.measured && alone.awaiting_base, "nothing of the roll's measure or base");
+        assert!(!alone.measured && alone.awaiting_base, "nothing of the roll's measure or base");
         let laid = crate::roll::kept(&photo);
         core.set_slider("lighting.exposure".into(), 0.8).expect("edited alone");
         // Back on its roll, the edit written as the photo closed: the roll's sidecar is as it was and reads its own.
@@ -284,8 +300,8 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
-    /// The camera's matrix turned off lays the profile's frames on the RAW's own channels and asks the base again, the
-    /// pick keeping the decode; turned on, the matrix is back, and a measured profile has none to choose.
+    /// The camera's matrix turned off lays the photo on the RAW's own channels and asks the base again, the pick keeping the
+    /// decode; turned on, the matrix is back with the pick made on it.
     #[test]
     fn the_camera_matrix_turned_asks_the_base_again_on_the_decode_it_lays() {
         let Some((root, core)) = roll("loose-matrix", 0, None) else { return crate::skipped("SKIPPED the camera matrix: no device") };
@@ -311,20 +327,20 @@ mod tests {
         assert!(!again.awaiting_base && core.lock().settings().camera_channels, "the pick keeps the decode");
         let reference = core.lock().settings().roll_reference.clone().expect("the reference");
         assert!(reference.camera_channels && reference.generic);
-        // The profile switched keeps each decode with its own pick: the plain one derived from it reads there too.
-        let plain = core.set_colour_profile(crate::roll::ColourProfile::Plain).expect("plain");
-        assert!(plain.plain && core.lock().settings().camera_channels);
+        // Turned back, each decode finds its own pick.
         let on = core.set_camera_matrix(true).expect("the matrix on");
-        assert!(on.awaiting_base && !core.lock().settings().camera_channels, "twin: the matrix again");
+        assert!(!on.awaiting_base && !core.lock().settings().camera_channels, "the first pick found again");
+        let off = core.set_camera_matrix(false).expect("the matrix off again");
+        assert!(!off.awaiting_base && core.lock().settings().camera_channels);
         let _ = std::fs::remove_dir_all(&root);
     }
 
-    /// The first pick on a photo standing alone fits its whites onto its own tails, its film's proportions kept; the
-    /// extremes set each on its tail and the preset's way sets them back, whatever width an earlier method left.
+    /// The first pick on a photo standing alone fits its whites onto its own lights, its film's proportions kept; the
+    /// extremes set each on its light, and the film's way sets them back.
     #[test]
-    fn the_first_pick_fits_the_whites_on_the_photos_own_tails() {
-        use crate::roll::SpanMethod;
-        let Some((root, core)) = roll("loose-span", 0, None) else { return crate::skipped("SKIPPED the span method: no device") };
+    fn the_first_pick_fits_the_whites_on_the_photos_own_lights() {
+        use crate::roll::Whites;
+        let Some((root, core)) = roll("loose-span", 0, None) else { return crate::skipped("SKIPPED the whites: no device") };
         let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
         let (scans, apart) = (root.join("dcim"), root.join("support").join("Photos"));
         std::fs::create_dir_all(&scans).unwrap();
@@ -343,21 +359,21 @@ mod tests {
             [0, 1, 2].map(|c| w[c].white - w[c].black)
         };
         let film = oni_settings::virtual_film::StockReference::laid_roll(None, false).expect("the generic film");
-        let preset = [0, 1, 2].map(|c| film.0.white[c] - film.0.black[c]);
+        let preset = film.0.spans();
         let proportion = |v: [f32; 3]| [v[0] / v[1], v[2] / v[1]];
         let picked = core.pick_base(0.1, 0.5).expect("a pick");
-        assert_eq!(picked.span, Some(SpanMethod::Preset), "the first pick places the whites the film's way");
+        assert_eq!((picked.whites, picked.measured), (Some(Whites::Film), true), "the first pick places the whites the film's way");
         let fitted = spans(&core);
         for (a, b) in proportion(fitted).into_iter().zip(proportion(preset)) {
             assert!((a - b).abs() < 1e-3, "the film's proportions are kept: {a} against {b}");
         }
         let axis = oni_settings::axis::graduation::span();
         assert!((fitted[1] - preset[1] * axis).abs() > 1e-3, "twin: a preset left as it came differs from a fitted one");
-        let extremes = core.set_span_method(SpanMethod::Extremes).expect("the extremes");
-        assert_eq!(extremes.span, Some(SpanMethod::Extremes), "twin: the photo's own tails are no longer the film's proportions");
+        let extremes = core.set_whites(Whites::Extremes).expect("the extremes");
+        assert_eq!(extremes.whites, Some(Whites::Extremes));
         let own = proportion(spans(&core));
-        assert!(own.into_iter().zip(proportion(preset)).any(|(a, b)| (a - b).abs() > 1e-3), "each white on its own tail leaves the proportions");
-        core.set_span_method(SpanMethod::Preset).expect("the preset");
+        assert!(own.into_iter().zip(proportion(preset)).any(|(a, b)| (a - b).abs() > 1e-3), "twin: each white on its own light leaves the proportions");
+        core.set_whites(Whites::Film).expect("the preset");
         let back = spans(&core);
         assert!((0..3).all(|c| (back[c] - fitted[c]).abs() < 1e-4), "the preset's way comes back to what the pick laid: {back:?} for {fitted:?}");
         let _ = std::fs::remove_dir_all(&root);
@@ -367,7 +383,6 @@ mod tests {
     /// on a reference of its own, the other's sidecar written; one whose base is not answered is not offered.
     #[test]
     fn photos_standing_alone_read_together_take_the_same_spans_each_on_its_own_reference() {
-        use crate::roll::SpanMethod;
         let Some((root, core)) = roll("loose-together", 0, None) else { return crate::skipped("SKIPPED the widths together: no device") };
         let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
         let (scans, apart) = (root.join("dcim"), root.join("support").join("Photos"));
@@ -393,30 +408,79 @@ mod tests {
         }
         core.ask_photo(ia);
         core.open_photo(ia).expect("back on the first");
-        assert_eq!(core.widths_ready()[ic as usize], false, "a photo whose base is not answered is not offered");
-        assert!(core.widths_ready()[ib as usize]);
+        assert_eq!(core.readable_together()[ic as usize], false, "a photo whose base is not answered is not offered");
+        assert!(core.readable_together()[ib as usize]);
         let spans = |p: &str| {
             let w = crate::roll::kept(p).levels.windows();
             [0, 1, 2].map(|c| w[c].white - w[c].black)
         };
-        let before = spans(&b);
-        core.improve_widths(vec![ib], SpanMethod::Extremes).expect("read together");
+        let before = (spans(&a), spans(&b));
+        core.read_together(vec![ib]).expect("read together");
         let (sa, sb) = (spans(&a), spans(&b));
         let live = core.lock().settings().levels.windows().map(|w| w.white - w.black);
         assert!((0..3).all(|k| (live[k] - sb[k]).abs() < 1e-3 || (live[k] - sa[k]).abs() < 1e-3), "the open photo's windows stand where its sidecar's do");
         assert!((0..3).all(|k| (sa[k] - sb[k]).abs() < 1e-3), "the same spans over each photo's own black: {sa:?} {sb:?}");
-        assert!((0..3).any(|k| (sb[k] - before[k]).abs() > 1e-3), "twin: the other photo's own width is what it was before");
+        // Twin: read alone, the two stood on spans of their own.
+        assert!((0..3).any(|k| (before.0[k] - before.1[k]).abs() > 1e-3), "{before:?}");
         let (ra, rb) = (crate::roll::kept(&a).roll_reference.unwrap(), crate::roll::kept(&b).roll_reference.unwrap());
         assert_ne!(ra.id, rb.id, "each on a reference of its own: no roll is made");
         let _ = std::fs::remove_dir_all(&root);
     }
 
-    /// A loose photo laid on the plain profile has the picked black and one span on each channel, no gain; its stretch
-    /// narrows a channel from that black, a pick again keeps it, and the profile it left is found again.
+    /// One pick and one choice always lay one picture, whatever was picked, chosen or stretched back in between: the densest
+    /// film picked as the base, where the axis stops the whites, leaves no trace.
     #[test]
-    fn the_plain_profile_stretches_each_channel_from_the_picked_black_on_a_loose_photo() {
-        use crate::roll::ColourProfile;
-        let Some((root, core)) = roll("loose-plain", 0, None) else { return crate::skipped("SKIPPED the plain profile: no device") };
+    fn a_base_picked_where_it_was_lays_the_same_picture_whatever_came_between() {
+        use crate::roll::Whites;
+        let Some((root, core)) = roll("loose-ratchet", 0, None) else { return crate::skipped("SKIPPED the picks: no device") };
+        let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
+        let (scans, apart) = (root.join("dcim"), root.join("support").join("Photos"));
+        std::fs::create_dir_all(&scans).unwrap();
+        let negative = scans.join("R.png");
+        image::RgbImage::from_fn(300, 200, |x, y| match x {
+            0..60 => image::Rgb([214, 140, 96]),
+            240.. => image::Rgb([3, 2, 1]),
+            _ => image::Rgb([(200 - (x + y) / 3) as u8, (60 + x / 3) as u8, (40 + y / 2) as u8]),
+        })
+        .save(&negative)
+        .unwrap();
+        core.open_photos(path(&apart), vec![path(&negative)]).expect("a loose negative");
+        core.ask_photo(0);
+        core.open_photo(0).expect("opened");
+        let ends = |core: &crate::Core| {
+            let s = core.lock().settings().clone();
+            (s.roll_reference.map(|r| (r.black, r.white)).unwrap(), s.levels.windows())
+        };
+        let near = |a: &oni_settings::levels::Levels, b: &oni_settings::levels::Levels| (a.black - b.black).abs() < 1e-4 && (a.white - b.white).abs() < 1e-4;
+        let (film, dense) = ((0.1, 0.5), (0.95, 0.5));
+        core.pick_base(film.0, film.1).expect("bare film");
+        let first = ends(&core);
+        core.set_whites(Whites::Extremes).expect("its lights");
+        let first_lights = ends(&core);
+        for _ in 0..4 {
+            core.pick_base(dense.0, dense.1).expect("the densest");
+            // Twin: the densest film picked lays another picture, so the first one found again is laid anew.
+            assert!((ends(&core).0.0[1] - first.0.0[1]).abs() > 0.1);
+            core.set_whites(Whites::Film).unwrap();
+            core.set_camera_matrix(false).expect("the other decode");
+            core.pick_base(dense.0, dense.1).expect("the densest there");
+            core.set_camera_matrix(true).expect("back");
+            core.pick_base(film.0, film.1).expect("bare film again");
+            let again = ends(&core);
+            assert_eq!(again.0, first.0, "on its film");
+            assert!(again.1.iter().zip(&first.1).all(|(a, b)| near(a, b)), "{:?} for {:?}", again.1, first.1);
+            core.set_whites(Whites::Extremes).unwrap();
+            assert_eq!(ends(&core).0, first_lights.0, "on its lights");
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A channel stretched by hand narrows from its black alone; a base picked again and the whites placed otherwise keep it
+    /// as a share of the span they lay.
+    #[test]
+    fn a_stretch_stays_a_share_of_the_span_through_picks_and_whites() {
+        use crate::roll::Whites;
+        let Some((root, core)) = roll("loose-stretch", 0, None) else { return crate::skipped("SKIPPED the stretch: no device") };
         let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
         let (scans, apart) = (root.join("dcim"), root.join("support").join("Photos"));
         std::fs::create_dir_all(&scans).unwrap();
@@ -430,48 +494,66 @@ mod tests {
         core.open_photos(path(&apart), vec![path(&negative)]).expect("a loose negative");
         core.ask_photo(0);
         core.open_photo(0).expect("opened");
-        let picked = core.pick_base(0.1, 0.5).expect("a pick");
-        assert!(picked.generic && !picked.plain);
+        core.pick_base(0.1, 0.5).expect("a pick");
         let spans = |core: &crate::Core| core.lock().settings().levels.windows().map(|w| w.white - w.black);
-        let sheet_black = core.lock().settings().levels.windows().map(|w| w.black);
-        let sheet_spans = spans(&core);
-        let picked_on = core.lock().settings().roll_reference.clone();
-        let plain = core.set_colour_profile(ColourProfile::Plain).expect("the plain profile on a loose photo");
-        assert!(plain.plain && !plain.generic && plain.profiled && !plain.awaiting_base);
-        let s = core.lock().settings().clone();
-        assert_eq!(s.gains.stops, [0.0; 3], "no gain of any film");
-        let equal = spans(&core);
-        assert!(equal.iter().all(|w| (w - equal[0]).abs() < 1e-5), "one span on every channel: {equal:?}");
-        let blacks = s.levels.windows().map(|w| w.black);
-        let sheet = picked_on.expect("the sheet's reference");
-        let pick = [0, 1, 2].map(|c| {
-            let raw = sheet.base.expect("the pick")[c] - oni_measure::auto_levels::shift(sheet.stops[c], s.mode);
-            oni_settings::axis::graduation::value(raw, s.mode)
-        });
-        assert!(blacks.iter().zip(&pick).all(|(a, b)| (a - b).abs() < 1e-4), "the black is the pick's own: {blacks:?} for {pick:?}");
-        // The sheet carries no gain either, so both profiles stand on the one black: only their spans part.
-        assert!(blacks.iter().zip(&sheet_black).all(|(a, b)| (a - b).abs() < 1e-4), "{blacks:?} for {sheet_black:?}");
-        assert_eq!(sheet.stops, [0.0; 3], "the sheet moves no channel onto another's");
-        // Twin: the sheet's spans were not equal, so the equal ones are the profile's own doing.
-        assert!(sheet_spans.iter().any(|w| (w - sheet_spans[0]).abs() > 1e-3), "{sheet_spans:?}");
-        // The stretch is shown on this photo, and narrows the channel it moves alone, its black anchored.
+        let share = |core: &crate::Core| {
+            let r = core.lock().settings().roll_reference.clone().unwrap();
+            let own = spans(core);
+            [0, 1, 2].map(|c| own[c] / ((r.white[c] - r.black[c]) * oni_settings::axis::graduation::span()))
+        };
         let panel = core.panel().expect("the panel");
         assert!(panel.iter().flat_map(|b| &b.controls).any(|c| matches!(c, crate::panel::Control::Slider { id, .. } if id == "stretch.red")), "the stretch is shown");
-        let shown = core.render(96, false).expect("a render");
+        let black = core.lock().settings().levels.red.black;
+        let (laid, shown) = (spans(&core), core.render(96, false).expect("a render"));
         core.set_slider("stretch.red".into(), 0.9).expect("the stretch moved by hand");
-        let moved = spans(&core);
-        assert!(moved[0] < equal[0] - 1e-3 && moved[1] == equal[1] && moved[2] == equal[2], "{moved:?} from {equal:?}");
-        assert_eq!(core.lock().settings().levels.red.black, blacks[0], "the anchored black stays");
+        let (moved, kept) = (spans(&core), share(&core));
+        assert!(moved[0] < laid[0] - 1e-3 && moved[1] == laid[1] && moved[2] == laid[2], "{moved:?} from {laid:?}");
+        assert_eq!(core.lock().settings().levels.red.black, black, "the anchored black stays");
         assert_ne!(core.render(96, false).unwrap().rgba, shown.rgba, "the stretch moves the picture");
-        // A pick again keeps the stretch: the spans stay where the hand put them and the black lands on the same film.
-        let blacked = core.lock().settings().levels.windows().map(|w| w.black);
         core.pick_base(0.1, 0.5).expect("picked again");
-        assert!(spans(&core).iter().zip(&moved).all(|(a, b)| (a - b).abs() < 1e-5), "the pick keeps the spans in hand");
-        assert!(core.lock().settings().levels.windows().iter().zip(&blacked).all(|(w, b)| (w.black - b).abs() < 1e-4), "the same film, the same black");
-        // The profile it left is found again, its own spans back.
-        let back = core.set_colour_profile(ColourProfile::Generic).expect("the generic profile");
-        assert!(back.generic && !back.plain);
-        assert!(spans(&core).iter().zip(&sheet_spans).all(|(a, b)| (a - b).abs() < 1e-4), "the sheet's spans again");
+        assert!(spans(&core).iter().zip(&moved).all(|(a, b)| (a - b).abs() < 1e-4), "the same film, the same windows");
+        core.set_whites(Whites::Extremes).expect("its lights");
+        let there = share(&core);
+        assert!((0..3).all(|c| (there[c] - kept[c]).abs() < 1e-3), "{there:?} for {kept:?}");
+        // Twin: the span itself is another there, so its share is what was kept.
+        assert!((0..3).any(|c| (spans(&core)[c] - moved[c]).abs() > 1e-3));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// The single photos' list outlives a file away and drops only what is forgotten; a photo's tile is drawn at the side
+    /// asked on what was made of it alone, whatever roll is open.
+    #[test]
+    fn the_single_photos_list_keeps_a_file_away_and_draws_each_tile_on_its_own_sidecar() {
+        let Some((root, core)) = crate::roll::tests::prepared("loose-list") else {
+            return crate::skipped("SKIPPED the single photos' list: no device or nothing read");
+        };
+        let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
+        let (folder, apart) = (root.join("roll"), path(&root.join("support").join("Photos")));
+        let (one, two) = (path(&folder.join("N1.png")), path(&folder.join("N2.png")));
+        assert!(super::loose_photos(apart.clone()).is_empty(), "nothing opened alone yet");
+        core.open_photos(apart.clone(), vec![one.clone(), two.clone()]).expect("two alone");
+        core.open_roll(path(&folder)).expect("their roll");
+        assert_eq!(super::loose_photos(apart.clone()), [one.clone(), two.clone()]);
+        // Its card out, the photo leaves the pile; opening another keeps its place, and it is back with its card.
+        let away = root.join("away.png");
+        std::fs::rename(&two, &away).unwrap();
+        assert_eq!(super::loose_photos(apart.clone()), [one.clone()]);
+        assert_eq!(core.open_photos(apart.clone(), vec![one.clone()]).expect("the other alone").photos, ["N1.png"]);
+        std::fs::rename(&away, &two).unwrap();
+        assert_eq!(super::loose_photos(apart.clone()), [one.clone(), two.clone()]);
+        core.ask_photo(0);
+        core.open_photo(0).expect("the photo alone");
+        core.pick_base(0.05, 0.05).expect("a pick");
+        core.set_slider("lighting.exposure".into(), 1.5).expect("edited alone");
+        core.open_roll(path(&folder)).expect("their roll again");
+        let on_roll = core.thumbnail(1, 0).expect("the roll's tile");
+        let small = core.loose_tile(apart.clone(), one.clone(), on_roll.width.max(on_roll.height)).expect("its own tile");
+        assert_eq!((small.width, small.height), (on_roll.width, on_roll.height));
+        assert_ne!(small.rgba, on_roll.rgba, "twin: the roll's tile is another picture");
+        assert_eq!(core.loose_tile(apart.clone(), one.clone(), 200).expect("a smaller one").width, 200);
+        super::forget_photos(apart.clone(), vec![one.clone()]).expect("one forgotten");
+        assert_eq!(super::loose_photos(apart), [two]);
+        assert!(std::path::Path::new(&one).is_file(), "the photo itself is never touched");
         let _ = std::fs::remove_dir_all(&root);
     }
 

@@ -41,10 +41,23 @@ pub type Drawn = (Option<Vec<u8>>, (Vec<u8>, usize, usize));
 /// The photo's own sidecar through the per-pixel pipeline at `SIDE`, as an sRGB JPEG saying what it depicts, and its tile
 /// read back from it; nothing drawn when the file `key` names already depicts the photo as it reads, that file's tile read.
 pub fn drawn(engine: &Shared, previews: &Arc<Mutex<Previews>>, path: &str, screen: Screen, seed: u32, (support, key): (&Path, &str)) -> Result<Drawn, String> {
-    let asked = Instant::now();
     let mosaic = oni_decode::decodes_via_mosaic(Path::new(path));
     let settings = oni_settings::sidecar::read(Path::new(path), mosaic).map_err(|e| e.to_string())?.settings;
-    if super::depicted(support, key).is_some_and(|held| super::current(&held, &settings))
+    drawn_on(engine, previews, path, (&settings, super::SIDE), screen, seed, (support, key))
+}
+
+/// `drawn` on `settings` rather than what the photo's own sidecar holds, `side` on its long side: a key of its own for each.
+pub fn drawn_on(
+    engine: &Shared,
+    previews: &Arc<Mutex<Previews>>,
+    path: &str,
+    (settings, side): (&oni_settings::PipelineSettings, usize),
+    screen: Screen,
+    seed: u32,
+    (support, key): (&Path, &str),
+) -> Result<Drawn, String> {
+    let asked = Instant::now();
+    if super::depicted(support, key).is_some_and(|held| super::current(&held, settings))
         && let Some(tile) = super::load(support, key, screen)
     {
         return Ok((None, tile));
@@ -57,16 +70,16 @@ pub fn drawn(engine: &Shared, previews: &Arc<Mutex<Previews>>, path: &str, scree
         Ok((Some(jpeg), tile))
     };
     // The scan as the file holds it until the frame is converted.
-    if !crate::scans::is_converted(&settings)
+    if !crate::scans::is_converted(settings)
         && let Some(jpeg) = crate::scans::scan(Path::new(path))
     {
         return made(jpeg, super::of_scan(), Duration::ZERO);
     }
-    let (linear, pipeline) = developed(engine, previews, path, &settings, super::SIDE)?;
+    let (linear, pipeline) = developed(engine, previews, path, settings, side)?;
     let (w, h) = (linear.width, linear.height);
     let srgb = render::encoded(&linear, &Params::new(Screen::Srgb, w as u32, h as u32, seed), 1);
     let jpeg = super::jpeg(&srgb, w, h).ok_or(tr("the thumbnail cannot be encoded"))?;
-    made(jpeg, super::of_look(&settings), pipeline)
+    made(jpeg, super::of_look(settings), pipeline)
 }
 
 /// What a picture's room asks of its render: the side its whole frame renders at, from its crop's size and its frame's

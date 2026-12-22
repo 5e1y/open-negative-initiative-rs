@@ -137,6 +137,12 @@ pub mod graduation {
     pub fn value(fraction: f32, mode: ConversionMode) -> f32 {
         window(mode).start() + fraction * span()
     }
+
+    /// What a gain of `stops` does to a share of the axis: a translation, the pedestal sitting upstream of the gain. The
+    /// only place the mode's sign appears.
+    pub fn shift(stops: f32, mode: ConversionMode) -> f32 {
+        (if mode.inverts_gain_sense() { -stops } else { stops }) / (span() * libm::log2f(10.0))
+    }
 }
 
 #[cfg(test)]

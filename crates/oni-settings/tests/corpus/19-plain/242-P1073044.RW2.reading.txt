@@ -140,8 +140,29 @@ settings: PipelineSettings {
                     0.25745356,
                 ],
             ),
+            whites: Film,
+            film: Some(
+                [
+                    0.3845294,
+                    0.3845294,
+                    0.3845294,
+                ],
+            ),
+            lights: Some(
+                At(
+                    [
+                        0.6114273,
+                        0.6114273,
+                        0.6114273,
+                    ],
+                ),
+            ),
             awaiting_base: false,
             camera_channels: false,
+            generic: false,
+            sheet: false,
+            stock: None,
+            kept: None,
         },
     ),
     measured_gains: None,

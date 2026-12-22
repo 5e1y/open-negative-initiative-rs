@@ -37,16 +37,7 @@ fn a_slide_joins_its_roll_on_its_window_unmeasured_its_earlier_roll_and_look_at_
         stops: [0.2, 0.0, -0.5],
         black: [0.2; 3],
         white: [0.8; 3],
-        base: None,
-        median: None,
-        awaiting_base: false,
-        camera_channels: false,
-        generic: false,
-        sheet: false,
-        plain: false,
-        stock: None,
-        kept: None,
-    });
+        ..Default::default() });
     let mask = FlatField { amount: 0.5, ..FlatField::default() };
     let window = oni_settings::cg::Rect::new(0.1, 0.1, 0.8, 0.8);
     let s = roll::slide(&before, window, Some(&mask), 0.3);

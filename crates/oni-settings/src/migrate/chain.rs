@@ -180,6 +180,9 @@ pub const SLIDE_ON_CHAIN_VERSION: i64 = 93;
 /// The version the reversal films' virtual films left the build: a digital photo shot on one no file defines keeps its
 /// film's key, its window and gains on the default film's, and a build before it would read them on that reversal film.
 pub const REVERSAL_UNSHIPPED_VERSION: i64 = 94;
+/// The version a roll's reference came to keep its film's spans and the lights read for it, and its whites their choice of
+/// the two: a build before it would drop them, and one that laid the picked black alone, no film, reads on its film.
+pub const WHITES_VERSION: i64 = 97;
 
 /// `document` aged to this format's names and units; `mosaic` is `None` for a document of no file.
 pub(super) fn aged(document: Object, version: i64, mosaic: Option<bool>) -> Object {
