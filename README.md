@@ -115,7 +115,8 @@ The checks that need real files read them from these folders, kept out of the re
 | `ONI_NIKON_HE_DIR` | Nikon Z 8 samples from raw.pixls.us: one lossless NEF, one in each High Efficiency mode |
 
 GitHub Actions runs Windows only, on every push (`ci.yml`); the macOS checks run locally.
-`windows-package.yml`, started by hand, keeps a tester's build and its installer as artifacts for 14 days.
+`windows-package.yml`, started by hand, is to keep a tester's build and its installer as artifacts for 14 days: it waits for
+the studio to run on Windows, where it only says so today.
 
 ## How the code is written
 

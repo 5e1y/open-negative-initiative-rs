@@ -483,5 +483,16 @@
       "scripts/comments",
       "CLAUDE.md"
     ]
+  },
+  {
+    "id": 6311,
+    "type": "docs",
+    "title": "The documents name each decision file once, the README says what Windows has",
+    "status": "done",
+    "detail": "docs/README.md repeated CLAUDE.md's table of decision files; it points to it now, so a new file is named in one place. The README said the packaging workflow keeps a tester's build, while oni-studio on Windows prints that it runs on macOS alone.",
+    "files": [
+      "docs/README.md",
+      "README.md"
+    ]
   }
 ]
