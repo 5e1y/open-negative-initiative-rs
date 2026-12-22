@@ -21,7 +21,8 @@ struct Written {
     modified: u64,
 }
 
-/// A roll's record: the time its last file landed, its files by photo name, and each frame's look as Prepare wrote it.
+/// A roll's record: the time its last file landed, its files by photo name, each frame's look as Prepare wrote it, and
+/// those the roll's own steps gave it since, all kept so an undo back to one still reads as no edit.
 #[derive(Debug, Default, PartialEq, Serialize, Deserialize)]
 pub(crate) struct Record {
     #[serde(default)]
@@ -30,6 +31,8 @@ pub(crate) struct Record {
     files: BTreeMap<String, Written>,
     #[serde(default)]
     prepared: BTreeMap<String, u64>,
+    #[serde(default)]
+    followed: BTreeMap<String, Vec<u64>>,
 }
 
 /// Where a photo's export stands: never written or its file gone or replaced, written on the look it has now, or on
@@ -42,12 +45,13 @@ pub enum Mark {
 }
 
 /// A photo of the roll as the strip marks it: edited since Prepare, its export, and that export's format (JPEG or TIFF)
-/// while its file stands.
+/// while its file stands; `look` names its settings, so a tile drawn on another is drawn again.
 #[derive(Clone, Copy, Debug, PartialEq, uniffi::Record)]
 pub struct FrameMark {
     pub edited: bool,
     pub export: Mark,
     pub jpeg: Option<bool>,
+    pub look: u64,
 }
 
 /// The roll's last export: when its last file landed, in milliseconds since 1970, how many photos changed since and how
@@ -115,35 +119,41 @@ impl Record {
     /// Each of `photos` as Prepare wrote it, on `settings`.
     pub fn prepared(&mut self, photos: impl IntoIterator<Item = (String, PipelineSettings)>) {
         for (path, s) in photos {
-            self.prepared.insert(name_of(&path), fingerprint(&s, None));
+            let name = name_of(&path);
+            self.followed.remove(&name);
+            self.prepared.insert(name, fingerprint(&s, None));
         }
     }
 
-    /// An automatic step moved `photo` from `before` to `after`: a photo no hand had moved from Prepare's look takes the
-    /// new one as its own, so the step reads as no edit.
+    /// Whether `look` is one no hand gave the photo `name`: Prepare's or a step of its roll's.
+    fn untouched(&self, name: &str, look: u64) -> bool {
+        self.prepared.get(name) == Some(&look) || self.followed.get(name).is_some_and(|l| l.contains(&look))
+    }
+
+    /// An automatic step moved `photo` from `before` to `after`: a photo no hand had moved takes the new look as its own too,
+    /// so the step reads as no edit. Whether the record moved with it.
     pub fn followed(&mut self, photo: &str, before: &PipelineSettings, after: &PipelineSettings) -> bool {
         let name = name_of(photo);
         let (was, now) = (fingerprint(before, None), fingerprint(after, None));
-        match self.prepared.get_mut(&name) {
-            Some(look) if *look == was && was != now => {
-                *look = now;
-                true
-            }
-            _ => false,
+        let moved = self.untouched(&name, was) && !self.untouched(&name, now);
+        if moved {
+            self.followed.entry(name).or_default().push(now);
         }
+        moved
     }
 
     /// `photo` as the strip marks it, on `settings`, what its sidecar holds now.
     pub fn mark(&self, photo: &str, settings: &PipelineSettings) -> FrameMark {
         let name = name_of(photo);
-        let edited = self.prepared.get(&name).is_some_and(|p| *p != fingerprint(settings, None));
+        let look = fingerprint(settings, None);
+        let edited = self.prepared.contains_key(&name) && !self.untouched(&name, look);
         let standing = self.files.get(&name).filter(|w| stamp(Path::new(&w.file)) == Some((w.length, w.modified)));
         let export = match standing {
             None => Mark::None,
             Some(w) if w.look == fingerprint(settings, Some(w.jpeg)) => Mark::Current,
             Some(_) => Mark::Stale,
         };
-        FrameMark { edited, export, jpeg: standing.map(|w| w.jpeg) }
+        FrameMark { edited, export, jpeg: standing.map(|w| w.jpeg), look }
     }
 
     /// The roll's last export as `marks` stand; none before any file was written.
@@ -192,22 +202,23 @@ mod tests {
         let file = root.join("exports-A.jpg");
         std::fs::write(&file, b"jpeg").unwrap();
         let s = PipelineSettings::default();
+        let look = fingerprint(&s, None);
         let mut record = Record::default();
         record.prepared([(photo.clone(), s.clone())]);
-        assert_eq!(record.mark(&photo, &s), FrameMark { edited: false, export: Mark::None, jpeg: None });
+        assert_eq!(record.mark(&photo, &s), FrameMark { edited: false, export: Mark::None, jpeg: None, look });
         record.landed(&photo, &file, &s, true, 42);
         record.save(&support, &root).unwrap();
         let record = Record::load(&support, &root);
-        assert_eq!(record.mark(&photo, &s), FrameMark { edited: false, export: Mark::Current, jpeg: Some(true) });
+        assert_eq!(record.mark(&photo, &s), FrameMark { edited: false, export: Mark::Current, jpeg: Some(true), look });
         let mut edited = s.clone();
         edited.gains.stops[1] += 0.2;
-        assert_eq!(record.mark(&photo, &edited), FrameMark { edited: true, export: Mark::Stale, jpeg: Some(true) });
+        assert_eq!(record.mark(&photo, &edited), FrameMark { edited: true, export: Mark::Stale, jpeg: Some(true), look: fingerprint(&edited, None) });
         assert_eq!(record.summary(&[record.mark(&photo, &edited)]), Some(ExportRecord { at_ms: 42, changed: 1, exported: 1 }));
         // Twin: the file replaced by another of another length reads as no export.
         std::fs::write(&file, b"another jpeg").unwrap();
         assert_eq!(record.mark(&photo, &s).export, Mark::None);
         std::fs::remove_file(&file).unwrap();
-        assert_eq!(record.mark(&photo, &s), FrameMark { edited: false, export: Mark::None, jpeg: None });
+        assert_eq!(record.mark(&photo, &s), FrameMark { edited: false, export: Mark::None, jpeg: None, look });
         let _ = (std::fs::remove_dir_all(&root), std::fs::remove_dir_all(&support));
     }
 
@@ -220,6 +231,10 @@ mod tests {
         record.prepared([("A.tif".to_string(), s.clone())]);
         assert!(record.followed("A.tif", &s, &laid));
         assert!(!record.mark("A.tif", &laid).edited);
+        // Taken back by an undo, the photo is still one no hand moved, and prepared again it stands on that look alone.
+        assert!(!record.mark("A.tif", &s).edited);
+        record.prepared([("A.tif".to_string(), s.clone())]);
+        assert!(record.mark("A.tif", &laid).edited);
         // Twin: a photo the hand had moved stays edited through the step.
         let mut hand = s.clone();
         hand.gains.stops[0] += 0.5;

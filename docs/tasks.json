@@ -540,5 +540,17 @@
       "crates/oni-core/src/store/opening.rs",
       "docs/decisions/rolls-and-files.md"
     ]
+  },
+  {
+    "id": 6301,
+    "type": "fix",
+    "title": "A roll's step is seen on every photo, and its undo is no edit",
+    "status": "done",
+    "detail": "Each photo's mark now names the look its settings draw, so the phone draws again the tiles of the photos a step on the whole roll moved (base, conversion, matrix, photos read together, paste, undo), which kept their old picture. The looks a roll's own steps gave a photo are all kept as untouched: undoing one no longer marks the whole roll edited.",
+    "files": [
+      "crates/oni-mobile-ffi/src/exports.rs",
+      "crates/oni-mobile-ffi/src/roll.rs",
+      "docs/decisions/rolls-and-files.md"
+    ]
   }
 ]

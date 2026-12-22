@@ -47,7 +47,7 @@ Read before touching Prepare the Roll, a roll's or a single photo's reference, t
   each then keeping its own base on the reach of them all. A photo whose file is away stays on the list, left out of what opens.
 - **A roll's film base is picked in the editor or skipped** (owner's call, 2026-11-29): a negative roll prepared waits on its bare film,
   PICK FILM BASE armed by its keycap, the line above the loupe saying what to do; Skip beside it lets the roll go on with the blacks its
-  frames read, written on every frame so no photo asks again, the pick still offered in its block.
+  frames read, its film's own where none was read, written on every frame so no photo asks again, the pick still offered in its block.
 - **The sidecar format is ONI's to change** (`oni-frame`, plain `serde_json` of `oni_settings::document`): every older file migrates on its
   own (`oni_settings::migrate`, the launch's sweep or its first read), never lost; an older build opens it read-only.
 - **A dust stroke is kept on the scan, not on the frame** (sidecar format 21): the corrections are laid before the crop,

@@ -708,7 +708,7 @@ impl Core {
         Some(BaseProbe { swatch: swatch(read.fractions, &start(&s)), uneven: read.spread > oni_measure::roll::BASE_UNEVEN, radius })
     }
 
-    /// Skip: the roll goes on with the blacks its frames read.
+    /// Skip: the roll goes on with the blacks it stands on, those its frames read or, none read, its film's own.
     pub fn skip_base(&self) -> Done<Photo> {
         let mut st = self.lock();
         let r = reference(st.settings()).filter(|r| r.awaiting_base).map(|r| RollReference { awaiting_base: false, ..r.clone() });
@@ -1529,11 +1529,33 @@ pub(crate) mod tests {
         assert_eq!(core.export_record(), None);
         let exported = core.export(vec![0], true, None).expect("an export");
         assert_eq!(exported.photos, vec![0]);
-        assert_eq!(core.frames()[0], FrameMark { edited: true, export: Mark::Current, jpeg: Some(true) });
+        let mark = core.frames()[0];
+        assert_eq!((mark.edited, mark.export, mark.jpeg), (true, Mark::Current, Some(true)));
         // Twin: edited since its export, the file stands for another look.
         core.set_slider("lighting.exposure".into(), 0.3).expect("a slider");
         assert_eq!(core.frames()[0].export, Mark::Stale);
         assert_eq!(core.export_record().map(|r| (r.changed, r.exported)), Some((1, 1)));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A step on the whole roll gives every photo another look, so the host draws their tiles again, and its undo the look
+    /// they had; an edit of the open photo moves its own alone.
+    #[test]
+    fn a_roll_s_step_and_its_undo_move_every_photo_s_look() {
+        let Some((root, core)) = prepared("looks") else { return crate::skipped("SKIPPED the looks: no device or nothing read") };
+        core.ask_photo(1);
+        core.open_photo(1).expect("a prepared photo");
+        let looks = || core.frames().iter().map(|f| f.look).collect::<Vec<_>>();
+        let first = looks();
+        core.set_whites(Whites::Film).expect("the film's");
+        assert!(looks().iter().zip(&first).all(|(now, was)| now != was), "every photo converted otherwise");
+        core.undo();
+        assert_eq!(looks(), first);
+        assert!(core.frames().iter().all(|f| !f.edited), "the roll's step taken back is no hand's edit");
+        // Twin: a slider on the open photo leaves the others as they were.
+        core.set_slider("lighting.exposure".into(), 0.8).expect("a slider");
+        let edited = looks();
+        assert_eq!([0, 1, 2].map(|i| edited[i] == first[i]), [true, false, true]);
         let _ = std::fs::remove_dir_all(&root);
     }
 
