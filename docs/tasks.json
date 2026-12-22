@@ -12,22 +12,25 @@
     "id": 55,
     "type": "feature",
     "title": "The gallery surface: views, selection, labels, medals, filters, the info sidebar",
-    "status": "doing",
-    "detail": "GalleryEngine and GalleryView (UI/GalleryEngine.swift, UI/GalleryView.swift): tile sizes, ⌘ and ⇧ selection, double-click and Return/Space to open, arrows and ⌘A, the cell menu, the status bar's medal picker, the medal filter and its empty states, the ONI Trash laid as a grid with Restore, and InfoSidebar (UI/InfoSidebar.swift) with its self-check."
+    "status": "done",
+    "detail": "GalleryEngine and GalleryView (UI/GalleryEngine.swift, UI/GalleryView.swift): tile sizes, ⌘ and ⇧ selection, double-click and Return/Space to open, arrows and ⌘A, the cell menu, the status bar's medal picker, the medal filter and its empty states, the ONI Trash laid as a grid with Restore, and InfoSidebar (UI/InfoSidebar.swift) with its self-check.",
+    "outcome": "Written for the Slint app, now gone; the studio's gallery, projects and editor carry it."
   },
   {
     "id": 56,
     "type": "feature",
     "title": "Projects and the archive's organisation rules",
-    "status": "doing",
-    "detail": "The Archive / Projects switch, New Project from, Add to and Remove from Project, Delete Project, a project rearranging its own photos (Scene/EditorScene+Rolls.swift:117-303), and the rules that the archive moves nothing by hand and that the ONI Trash marks sidecars and moves no file (Pipeline/OniTrash.swift)."
+    "status": "done",
+    "detail": "The Archive / Projects switch, New Project from, Add to and Remove from Project, Delete Project, a project rearranging its own photos (Scene/EditorScene+Rolls.swift:117-303), and the rules that the archive moves nothing by hand and that the ONI Trash marks sidecars and moves no file (Pipeline/OniTrash.swift).",
+    "outcome": "Written for the Slint app, now gone; the studio's gallery, projects and editor carry it."
   },
   {
     "id": 57,
     "type": "feature",
     "title": "The editor's Roll, Color and Details tabs and its history as Swift's, Esc closing Crop, the spectrogram holding the arrows",
-    "status": "doing",
-    "detail": "Every partial or missing row of docs/parity/editor.md under Panel: Roll tab, Panel: Color tab, Panel: Details tab and History; Esc leaving Crop; the focused spectrogram taking the arrows from the walk keys; whether adopting the face on open records an undo step, as SwiftUI orders it."
+    "status": "done",
+    "detail": "Every partial or missing row of docs/parity/editor.md under Panel: Roll tab, Panel: Color tab, Panel: Details tab and History; Esc leaving Crop; the focused spectrogram taking the arrows from the walk keys; whether adopting the face on open records an undo step, as SwiftUI orders it.",
+    "outcome": "Written for the Slint app, now gone; the studio's gallery, projects and editor carry it."
   },
   {
     "id": 89,
@@ -57,22 +60,25 @@
     "id": 290,
     "type": "refactor",
     "title": "Sheets and the mode as Slint enums, one Ask dialog, one RowTree",
-    "status": "todo",
-    "detail": "Eighteen sheet flags are ORed in app.slint and mounted one by one, and the mode is three booleans read at 25 sites (the panel tab, the Info column's kind and the roll state are enums since #1850 to #1852); six copies of Swift's DSDialogRequest and two near-identical trees (archive, projects) remain. An enum for the sheet and the mode, one Ask dialog, one RowTree."
+    "status": "done",
+    "detail": "Eighteen sheet flags are ORed in app.slint and mounted one by one, and the mode is three booleans read at 25 sites (the panel tab, the Info column's kind and the roll state are enums since #1850 to #1852); six copies of Swift's DSDialogRequest and two near-identical trees (archive, projects) remain. An enum for the sheet and the mode, one Ask dialog, one RowTree.",
+    "outcome": "The Slint app and its oni-ui are gone; the studio has its own design system."
   },
   {
     "id": 297,
     "type": "refactor",
     "title": "Design system consolidation: fields, rows, sheets and menus, tiles and badges, the board in the app",
-    "status": "todo",
-    "detail": "Next phases of #296, after #298 and #299 merged the fields, rows, menus, pickers, badges, toggles and preset faces, and #300 rebuilt the board on the base components in the app. Remains: Sheet, PanelSheet and BoardSheet stay three for now (Slint lays a component's children in one place and their layouts differ), with #290's one Ask dialog; StatusLine and SealedStatusLine, Progress and LoadBar, Surface, Card, BoardCard and Well, the tile family (TileView, RollCellView, StockCellView, PresetFace, TileGhost) and Slider and StepSlider are not merged; one Notice."
+    "status": "done",
+    "detail": "Next phases of #296, after #298 and #299 merged the fields, rows, menus, pickers, badges, toggles and preset faces, and #300 rebuilt the board on the base components in the app. Remains: Sheet, PanelSheet and BoardSheet stay three for now (Slint lays a component's children in one place and their layouts differ), with #290's one Ask dialog; StatusLine and SealedStatusLine, Progress and LoadBar, Surface, Card, BoardCard and Well, the tile family (TileView, RollCellView, StockCellView, PresetFace, TileGhost) and Slider and StepSlider are not merged; one Notice.",
+    "outcome": "The Slint app and its oni-ui are gone; the studio has its own design system."
   },
   {
     "id": 550,
     "type": "tooling",
     "title": "A 2.5D lab shown live by slint-viewer, no build",
-    "status": "in progress",
-    "detail": "crates/oni-ui/lab/ holds Slint copies of the Swift app's raised and sunken elements on three shared effects (depth.slint: Keycap, Swift's lit frustum for keys; Outward, a plain raised surface; Inward, a sunken well), every look a live tunable; scripts/ds-lab opens it in slint-viewer 1.18.1 (installed once in ~/.oni-toolchain/slint) and redraws on each save, --check compiles it and --shot renders a component to a PNG. The final styles then move into ui/ds/."
+    "status": "done",
+    "detail": "crates/oni-ui/lab/ holds Slint copies of the Swift app's raised and sunken elements on three shared effects (depth.slint: Keycap, Swift's lit frustum for keys; Outward, a plain raised surface; Inward, a sunken well), every look a live tunable; scripts/ds-lab opens it in slint-viewer 1.18.1 (installed once in ~/.oni-toolchain/slint) and redraws on each save, --check compiles it and --shot renders a component to a PNG. The final styles then move into ui/ds/.",
+    "outcome": "The Slint app and its oni-ui are gone; the studio has its own design system."
   },
   {
     "id": 1563,
@@ -85,8 +91,9 @@
     "id": 1804,
     "type": "bug",
     "title": "no_crate_trashes_or_removes_a_library_member fails on presets/tests/takeover.rs",
-    "status": "open",
-    "detail": "oni-library/tests/swift_checks.rs reads `pass` as a member name, so takeover.rs's remove_dir_all(&pass.support) and remove_dir(&pass.blocked), from #1759, are reported as deletions of library members: the check fails on canvas before #1801. Left: rename the test's binding or list it as scratch."
+    "status": "done",
+    "detail": "oni-library/tests/swift_checks.rs reads `pass` as a member name, so takeover.rs's remove_dir_all(&pass.support) and remove_dir(&pass.blocked), from #1759, are reported as deletions of library members: the check fails on canvas before #1801. Left: rename the test's binding or list it as scratch.",
+    "outcome": "takeover.rs names its run by another binding, and the checks' own scratch files are listed as such; the check passes."
   },
   {
     "id": 2052,
@@ -561,6 +568,30 @@
     "detail": "A roll laid through its camera's matrix, as the phone lays a colour roll no frame of which is read, had its base picked in the studio read on the RAW's own channels, another black than its photos'. The studio's pick now carries the photo's decode, as the phone's does.",
     "files": [
       "crates/oni-studio/src/editor/film_base/mod.rs"
+    ]
+  },
+  {
+    "id": 6303,
+    "type": "refactor",
+    "title": "The engine's long files split by subject, their tests in files of their own",
+    "status": "done",
+    "detail": "No source file runs past 400 lines again: the phone's roll, screen, panel, loose photos and counters, the batch export, the shared engine, the graph's readback, the frame's tests and the sidecars kept apart. The code is moved, not changed; one FNV-1a serves the phone's names.",
+    "files": [
+      "crates/oni-mobile-ffi/src/roll.rs",
+      "crates/oni-mobile-ffi/src/screen.rs",
+      "crates/oni-core/tests/architecture.rs"
+    ]
+  },
+  {
+    "id": 6304,
+    "type": "chore",
+    "title": "The checks' folders are named by the environment alone",
+    "status": "done",
+    "detail": "The reference rolls had default folders of one machine written in the source; a variable unset now skips its check and says which. The library's deletion check lists the phone's two scratch files, the comments past two lines are cut, and the tasks left from the Slint app are closed.",
+    "files": [
+      "crates/oni-fixtures/src/lib.rs",
+      "crates/oni-library/tests/swift_checks.rs",
+      "README.md"
     ]
   }
 ]

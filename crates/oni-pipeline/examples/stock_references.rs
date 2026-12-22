@@ -1,6 +1,5 @@
-//! Each film of the stock files named, its reference as its sheet derives it and, where it rolls on its sheet, the
-//! roll's, in JSON by file and film key, which scripts/datasheet-profiles.py lays back.
-//! Run: cargo run -p oni-pipeline --example stock_references -- <files>.
+//! `cargo run -p oni-pipeline --example stock_references -- <files>`: each film's reference as its sheet derives it and,
+//! where it rolls on its sheet, the roll's, in JSON by file and film key, for scripts/datasheet-profiles.py.
 
 use oni_pipeline::film;
 use oni_settings::stocks::file::{self, File};

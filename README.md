@@ -113,6 +113,8 @@ The checks that need real files read them from these folders, kept out of the re
 | `ONI_RAW_DIR` | The reference roll of Nikon NEFs |
 | `ONI_LUMIX_DIR` | The Lumix S1R calibration RW2 files |
 | `ONI_NIKON_HE_DIR` | Nikon Z 8 samples from raw.pixls.us: one lossless NEF, one in each High Efficiency mode |
+| `ONI_BILLIARD_DIR` | The roll of the billiard, whose one frame was balanced right by hand |
+| `ONI_BILLIARD_SUPPORT` | The support folder of the app that edited that roll, holding its flat-field mask |
 
 GitHub Actions runs Windows only, on every push (`ci.yml`); the macOS checks run locally.
 `windows-package.yml`, started by hand, is to keep a tester's build and its installer as artifacts for 14 days: it waits for

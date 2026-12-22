@@ -108,7 +108,8 @@ fn a_thumbnail_runs_opposite_to_its_negative_on_a_thin_and_a_dense_one_and_a_pla
 /// inversion's bar is frame-dependent, DSC_6440 reading −0.86.
 #[test]
 fn a_thumbnail_of_the_reference_roll_runs_opposite_to_its_negative() {
-    let path = oni_fixtures::folder(oni_fixtures::RAW_DIR).join("DSC_6432.NEF");
+    let Some(roll) = oni_fixtures::raw_dir("a_thumbnail_of_the_reference_roll_runs_opposite_to_its_negative") else { return };
+    let path = roll.join("DSC_6432.NEF");
     let Ok(device) = Device::open() else { return eprintln!("no adapter: the criterion is not exercised") };
     let Ok(decoded) = crate::render::decode_alone(&path, Some(SIDE as f64)) else { return eprintln!("SKIPPED: no {}", path.display()) };
     let against = samples(&decoded.linear);

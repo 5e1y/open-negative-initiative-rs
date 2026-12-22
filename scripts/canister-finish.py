@@ -222,7 +222,7 @@ def finish(root):
 def rewrite(path, mode):
     text = open(path, encoding='utf-8').read()
     root = ET.fromstring(text)
-    # A can drawn whole after photographs of the real one carries its own light: left as it is (#6252).
+    # A can drawn whole after photographs of the real one carries its own light: left as it is.
     if any(e.get('id') == HAND for e in root.iter()):
         return text, text, True
     strip(root)

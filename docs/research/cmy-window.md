@@ -48,7 +48,7 @@ What the numbers say:
 2. **The black on the paper's black in exposure (Wbg) costs 49 % of mid contrast** (slope 30.2 against 20.3), clips at +1.75 and tints the greys (spread 1.06). The black anchor in light costs under 1 % of mid slope (T 20.3, TB 20.2): laying black is a matter of the display, not of the negative. The anchor is no hack; it is in the right place.
 3. **The window at the enlarger's rest (Wr) keeps today's tone within 1 L* at every stop** (against TB, the paper's own ends) **and makes the greys 4 to 17 times more neutral** on a scan (spread 0.025 to 0.052 against 0.115 to 0.487), a quarter to a half less tinted on a digital photo. This is what the per-layer window brings that the enlarger cannot: three neutral points per layer (bare film, grey, densest) instead of one (the grey), so a negative's crossover no longer tints its shadows and highlights. On the Frontier it removes the teal cast its shadows and road take today (its greys drifted by 0.49), which may be part of what the owner calls its look: to judge by eye.
 
-Images (roll #8, not publishable, kept outside the repository): `/Volumes/T7/oni-build/scratch/window-design/out/m-royal.jpg` (T, TB, Wn, Wbg on Royal Digital) and `m-rest.jpg` (TB and Wr on Royal Digital, then on the Frontier).
+Images (roll #8, not publishable, kept outside the repository): `m-royal.jpg` (T, TB, Wn, Wbg on Royal Digital) and `m-rest.jpg` (TB and Wr on Royal Digital, then on the Frontier).
 
 ## Verdict
 

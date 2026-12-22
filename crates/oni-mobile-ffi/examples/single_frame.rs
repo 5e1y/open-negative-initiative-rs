@@ -1,7 +1,5 @@
-//! A photo prepared alone against the same photo prepared with its roll, on the host: each frame of `points` (a line
-//! `name x y`, the bare film's place as fractions of the photo) developed both ways inside one window on the generic
-//! colour negative, the film base picked by hand at that place, written as `roll/<name>.ppm` and `one/<name>.ppm`; a name
-//! is the file's stem, any extension, and `ONI_WINDOW` (`x,y,width,height`) lays another window.
+//! Each frame of `points` (lines `name x y`: a file's stem, its bare film's place in fractions) developed alone and with
+//! its roll, into `one/<name>.ppm` and `roll/<name>.ppm`; `ONI_WINDOW` (`x,y,width,height`) lays another window.
 
 use oni_mobile_ffi::*;
 use std::path::{Path, PathBuf};

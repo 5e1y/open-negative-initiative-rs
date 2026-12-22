@@ -8,7 +8,7 @@ The Slint app (`oni-app`, `oni-ui`, removed 2026-12-10, last at `da9b9d90`, ship
 port must reach (owner's call, 2026-12-11), in UX and UI alone: the studio, ONI's one app, is that app translated to GPUI
 on its own improved architecture and back end, and every feature, look, animation, interaction and flow it had that the
 studio lost comes back, within a margin (a rounding or a spacing need not match to the point); it departs from Slint only where the owner
-says so or a bench shows a better way. Once the owner judges the port finished, Slint is deprecated again and binds nothing. The 2.0.5 build (`~/Documents/ONI-builds/2.0.5`) still runs its benches
+says so or a bench shows a better way. Once the owner judges the port finished, Slint is deprecated again and binds nothing. The 2.0.5 build, kept outside the repository, still runs its benches
 (`ONI_BENCH=screens`, `captures` with `ONI_SCRIPT`; the studio reads neither) for reference captures, with `ONI_SUPPORT`, `ONI_CACHES` and `HOME` isolated.
 
 ## Looks and screens

@@ -160,7 +160,8 @@ mod tests {
     /// preview, a negative's and a digital photo's; twin: one drawn from a source a tile long does not.
     #[test]
     fn a_tile_from_its_reduced_decode_reads_as_one_from_the_preview() {
-        let path = oni_fixtures::folder(oni_fixtures::RAW_DIR).join("DSC_6432.NEF");
+        let Some(roll) = oni_fixtures::raw_dir("a_tile_from_its_reduced_decode_reads_as_one_from_the_preview") else { return };
+        let path = roll.join("DSC_6432.NEF");
         let Ok(device) = Device::open() else { return eprintln!("no adapter: the tiles are not compared") };
         let engine = Engine::shared(&device);
         let digital = PipelineSettings::rest(ConversionMode::Digital, true).picking(VirtualStock::of("kodak-portra-800"));

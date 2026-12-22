@@ -137,7 +137,7 @@ fn a_thumbnail_is_read_again_only_once_it_moved() {
     let _ = std::fs::remove_dir_all(&support);
 }
 
-/// `cargo test --release -p oni-app --lib wrapped_gather_bench -- --ignored --nocapture`: a year of 10,000 photos in
+/// `cargo test --release -p oni-engine --lib wrapped_gather_bench -- --ignored --nocapture`: a year of 10,000 photos in
 /// 400 rolls read whole, then again with nothing moved, then with one sidecar moved.
 #[test]
 #[ignore]

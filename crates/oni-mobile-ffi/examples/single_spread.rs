@@ -1,6 +1,5 @@
-//! Each lone frame's channels read in blocks at its own gains, before the levels, as its roll's measure reads them:
-//! per channel its black, its white and the shares at 10 % and 90 % of its counts, one line a frame; each cell's
-//! three medians written to `<out>/<name>.cells`, one cell a line.
+//! Each lone frame read in blocks at its own gains, before the levels, as its roll's measure reads it: a line of its
+//! channels' black, white, 10 % and 90 % shares, and each cell's three medians in `<out>/<name>.cells`.
 
 use oni_measure::truncate::Stage;
 use std::path::Path;
