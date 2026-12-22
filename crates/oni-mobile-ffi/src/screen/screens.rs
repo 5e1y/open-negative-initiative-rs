@@ -1,5 +1,6 @@
 //! The screen's threads and the slots its frames are asked through, the latest view replacing one not yet taken.
 
+use super::ahead::{Ahead, read_ahead};
 use super::*;
 
 /// The screen: the window's canvas, the view the finger lays, and the render thread's slot.
@@ -10,8 +11,8 @@ pub(crate) struct Screens {
     /// The last job asked, which a gesture asks again on its new view.
     pub(super) last: Arc<Mutex<Option<Job>>>,
     pub(super) whole: Whole,
-    /// The photos to decode ahead, the latest list replacing one not yet taken.
-    pub(super) ahead: Arc<Latest<Vec<String>>>,
+    /// The photos to read ahead, the latest list replacing one under way.
+    pub(super) ahead: Arc<Latest<Ahead>>,
     /// The photo whose first frame the watcher waits for, plus one; none at zero.
     pub(super) awaited: Arc<AtomicU32>,
     pub(super) watcher: Arc<Mutex<Option<Box<dyn Watcher>>>>,
@@ -30,6 +31,10 @@ pub(crate) struct Screens {
     /// The photo the hand asked last: a first frame decoding for one left stops.
     pub asking: crate::asked::Asked,
     pub(super) frames: Arc<Frames>,
+    /// How long the person waited lately.
+    pub waits: Arc<crate::pace::Waits>,
+    /// The photo asked last and when, until its first frame lands.
+    pub asked_at: Arc<Mutex<Option<(u32, Instant)>>>,
 }
 
 /// The viewer's work in flight: photos opening, and a frame of the screen asked or painting. An export waits on it at
@@ -79,22 +84,25 @@ impl Drop for Opening<'_> {
 }
 
 impl Screens {
-    pub fn new(gpu: &Device, engine: Shared, negatives: Negatives) -> Screens {
+    pub fn new(gpu: &Device, engine: Shared, negatives: Negatives, stand_ins: StandIns) -> Screens {
         let (canvas, look, asked): (Arc<Mutex<Option<Canvas>>>, Arc<Mutex<Look>>, Arc<Latest<Job>>) = Default::default();
         let (awaited, watcher): (Arc<AtomicU32>, Arc<Mutex<Option<Box<dyn Watcher>>>>) = Default::default();
         let shown: Arc<AtomicU32> = Arc::default();
         let (whole, last): (Whole, Arc<Mutex<Option<Job>>>) = Default::default();
-        let (building, ahead): (Arc<Latest<Job>>, Arc<Latest<Vec<String>>>) = Default::default();
+        let (building, ahead): (Arc<Latest<Job>>, Arc<Latest<Ahead>>) = Default::default();
         let viewing: Arc<Viewing> = Arc::default();
         let asking = crate::asked::Asked::default();
         let frames: Arc<Frames> = Arc::default();
+        let waits: Arc<crate::pace::Waits> = Arc::default();
+        let asked_at: Arc<Mutex<Option<(u32, Instant)>>> = Arc::default();
         let _ = std::thread::Builder::new().name("whole".into()).spawn({
             let (building, whole, engine, asked, canvas, last) = (building.clone(), whole.clone(), engine.clone(), asked.clone(), canvas.clone(), last.clone());
             move || build_wholes(&building, &whole, &engine, &asked, &canvas, &last)
         });
         let _ = std::thread::Builder::new().name("ahead".into()).spawn({
             let ahead = ahead.clone();
-            move || read_ahead(&ahead)
+            let (viewing, waits) = (viewing.clone(), waits.clone());
+            move || read_ahead(&ahead, &viewing, &waits, &stand_ins)
         });
         let mut painter = Painter {
             device: gpu.device.clone(),
@@ -113,8 +121,10 @@ impl Screens {
             timed_out: false,
             in_flight: None,
             encoded: None,
+            definition: crate::pace::Definition::new(),
+            rendered: None,
         };
-        let (waits, told, working, asked_last, counted) = (awaited.clone(), watcher.clone(), viewing.clone(), asking.clone(), frames.clone());
+        let (awaits, told, working, asked_last, counted, timed, since) = (awaited.clone(), watcher.clone(), viewing.clone(), asking.clone(), frames.clone(), waits.clone(), asked_at.clone());
         // A wgpu error is told to the person, whose phone shows no log: a frame it voided stays black, its clear too.
         let told_wgpu = watcher.clone();
         gpu.device.on_uncaptured_error(Arc::new(move |e: wgpu::Error| {
@@ -131,6 +141,7 @@ impl Screens {
                 };
                 // A panic ends its frame, not the screen: this thread is the only one that paints.
                 painter.timed_out = false;
+                painter.rendered = None;
                 // A frame's decode is wanted while its photo is the one asked, the photo the hand moved to opening next.
                 let watched = crate::asked::Watched::by(&asked_last.of(job.photo));
                 let painted = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| painter.paint(&job))).unwrap_or_else(|p| {
@@ -143,10 +154,17 @@ impl Screens {
                     Err(format!("The screen's frame panicked: {}", said(p.as_ref())))
                 });
                 drop(watched);
+                let handed = Instant::now();
                 // The next job is taken once this frame ran, so notches asked meanwhile give way to the newest, never
                 // queued behind it on the GPU, and a frame counts painted once it truly is.
                 if let Some(index) = painter.in_flight.take() {
                     let _ = oni_graph::ran(&painter.device, &index);
+                }
+                if let Some((pixels, took)) = painter.rendered {
+                    painter.definition.landed(pixels, took + handed.elapsed());
+                }
+                if let (Some(at), Ok(Painted::Laid(..))) = (job.edited, &painted) {
+                    timed.took(crate::pace::Wait::Edit, at.elapsed());
                 }
                 // The viewer's work ends with the last frame asked; a frame asked again below is the compositor's, not the hand's.
                 working.painted(|| painter.asked.waiting());
@@ -167,10 +185,14 @@ impl Screens {
                         if let (Some((width, height)), Some(w)) = (first, watcher) {
                             w.presented(width, height);
                         }
-                        if waits.compare_exchange(job.photo + 1, 0, Ordering::AcqRel, Ordering::Relaxed).is_ok()
+                        if awaits.compare_exchange(job.photo + 1, 0, Ordering::AcqRel, Ordering::Relaxed).is_ok()
                             && let Some(w) = watcher
                         {
                             w.landed(job.photo);
+                            let asked = since.lock().unwrap_or_else(PoisonError::into_inner).take_if(|(photo, _)| *photo == job.photo);
+                            if let Some((_, at)) = asked {
+                                timed.took(crate::pace::Wait::Open, at.elapsed());
+                            }
                         }
                     }
                     Ok(Painted::Unseen) => {}
@@ -182,7 +204,7 @@ impl Screens {
                         if let Some(w) = told.lock().ok().as_ref().and_then(|w| w.as_ref()) {
                             w.refused(e.clone());
                         }
-                        if waits.compare_exchange(job.photo + 1, 0, Ordering::AcqRel, Ordering::Relaxed).is_ok()
+                        if awaits.compare_exchange(job.photo + 1, 0, Ordering::AcqRel, Ordering::Relaxed).is_ok()
                             && let Some(w) = told.lock().ok().as_ref().and_then(|w| w.as_ref())
                         {
                             w.landed(job.photo);
@@ -210,6 +232,8 @@ impl Screens {
             viewing,
             asking,
             frames,
+            waits,
+            asked_at,
         }
     }
 
@@ -218,6 +242,11 @@ impl Screens {
         if let Ok(mut whole) = self.whole.lock() {
             *whole = None;
         }
+    }
+
+    /// `ahead` made ready behind the hand, in place of any list under way.
+    pub fn read_ahead(&self, ahead: Ahead) {
+        self.ahead.put(ahead);
     }
 
     /// `why` told to the watcher.
@@ -264,7 +293,7 @@ impl Screens {
         let before = look.compares().then(|| kept.unwrap_or_else(|| Arc::new(reference(look.without.as_deref(), &job.settings))));
         let (without, split) = (look.without.clone(), look.split());
         let (viewport, stage, canvas, mat) = (look.viewport, look.stage, look.canvas, look.mat);
-        self.ask(Job { viewport, stage, canvas, mat, coarse, edit: false, before, without, blend: look.compare as f32, split, ..job });
+        self.ask(Job { viewport, stage, canvas, mat, coarse, edit: false, edited: None, before, without, blend: look.compare as f32, split, ..job });
     }
 
     pub(super) fn look(&self) -> Look {
@@ -309,22 +338,6 @@ fn build_wholes(building: &Latest<Job>, whole: &Whole, engine: &Shared, asked: &
         let sharp = last.lock().ok().and_then(|l| l.clone()).filter(|j| !j.coarse);
         if let Some(job) = sharp.filter(|_| !asked.waiting()) {
             asked.put(job);
-        }
-    }
-}
-
-/// The photos of each list decoded into the disk cache in order, behind any decode the hand waits on; a newer list
-/// replaces one under way.
-fn read_ahead(ahead: &Arc<Latest<Vec<String>>>) {
-    oni_engine::decode_gate::in_background();
-    let newer = ahead.clone();
-    oni_engine::decode_gate::only_while(move || !newer.waiting());
-    while let Taken::Value(paths) = ahead.take(None) {
-        for path in paths {
-            if ahead.waiting() {
-                break;
-            }
-            render::keep(Path::new(&path), &Reading::of(&crate::roll::kept(&path)));
         }
     }
 }

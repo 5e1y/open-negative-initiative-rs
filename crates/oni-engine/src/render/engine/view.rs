@@ -88,7 +88,7 @@ impl Engine {
         let vp = view.viewport;
         let scale = vp.effective_scale(full, view.size);
         let placement = vp.placement(full, view.size);
-        let lighter = lighter(view.coarse, view.size);
+        let lighter = lighter(view.coarse, view.size, self.gesture_pixels);
         // A digital photo is read off its scan, made once while its film's settings hold, as a scanned negative is;
         // its full scan only once the view asks past the preview's resolution, as at 100 %.
         let (preview, scan_full) = match digital {
@@ -229,10 +229,10 @@ impl Engine {
     }
 }
 
-/// The scale a view renders at, relative to the screen's: under a hand, at most `GESTURE_PIXELS`.
-fn lighter(coarse: bool, size: (f64, f64)) -> f64 {
+/// The scale a view renders at, relative to the screen's: under a hand, at most `most` pixels.
+fn lighter(coarse: bool, size: (f64, f64), most: f64) -> f64 {
     let margins = (1.0 + 2.0 * PAN_MARGIN) * (1.0 + 2.0 * PAN_MARGIN);
-    if coarse { (GESTURE_PIXELS / (size.0 * size.1 * margins)).sqrt().min(1.0) } else { 1.0 }
+    if coarse { (most / (size.0 * size.1 * margins)).sqrt().min(1.0) } else { 1.0 }
 }
 
 /// A reduction holding `whole` pixels is made whole and kept when it holds at most `KEPT_WHOLE` canvases
@@ -246,7 +246,7 @@ const PAN_MARGIN: f64 = 0.125;
 /// The share of the view a kept region must still cover past each side the view moves toward.
 const PAN_KEEP: f64 = 0.03;
 /// The pixels a view rendered during a gesture holds at most, about what a 1440p window's view does.
-const GESTURE_PIXELS: f64 = 4.0e6;
+pub const GESTURE_PIXELS: f64 = 4.0e6;
 /// A reduction kept whole when it holds at most this many canvases of pixels.
 const KEPT_WHOLE: f64 = 2.0;
 

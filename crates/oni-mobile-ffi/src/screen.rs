@@ -2,6 +2,7 @@
 //! one thread that takes the latest view asked, so a finger never waits behind a render it has moved past.
 
 use crate::hand::{self, Detent, Felt, Hand};
+use crate::stand_in::StandIns;
 use crate::{Core, Done, Negatives, Picture, failed};
 use oni_engine::display::{self, Params, Screen};
 use oni_engine::latest::{Latest, Taken};
@@ -15,7 +16,9 @@ use std::path::Path;
 use std::ptr::NonNull;
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
+mod ahead;
 mod framing;
 mod look;
 mod loupe;
@@ -31,6 +34,7 @@ pub(crate) use look::Turn;
 pub use look::{View, Zoom};
 use look::*;
 use painter::*;
+pub(crate) use ahead::{Ahead, Neighbour};
 pub(crate) use screens::Screens;
 use surface::*;
 
@@ -62,6 +66,8 @@ struct Job {
     edit: bool,
     /// Its place among the frames asked, which `Frames` counts: set as it is asked.
     serial: u64,
+    /// When the edit it shows was made; none for a frame that shows no new edit.
+    edited: Option<Instant>,
 }
 
 /// The frames asked and the last one the screen laid or gave up on, so the phone knows when an edit's frame is in.
@@ -119,7 +125,8 @@ impl Core {
         if caps.alpha_modes.contains(&wgpu::CompositeAlphaMode::Opaque) {
             config.alpha_mode = wgpu::CompositeAlphaMode::Opaque;
         }
-        config.present_mode = wgpu::PresentMode::Fifo;
+        // The newest frame replaces one still waiting for the screen, where the phone offers it: a notch never queues.
+        config.present_mode = if caps.present_modes.contains(&wgpu::PresentMode::Mailbox) { wgpu::PresentMode::Mailbox } else { wgpu::PresentMode::Fifo };
         config.desired_maximum_frame_latency = 2;
         s.shown.store(0, Ordering::Relaxed);
         let srgb = config.format.is_srgb();
@@ -310,23 +317,25 @@ impl Core {
 impl Core {
     /// The open photo asked of the screen as its settings now stand.
     pub(crate) fn draw(&self) {
-        let (photo, path, settings, edit) = {
-            let st = self.lock();
-            let Some(i) = st.open else { return };
-            let Ok(path) = st.path() else { return };
-            (i as u32, path, st.settings().clone(), st.store.holding())
-        };
+        self.draw_as(&self.lock(), |s| s.clone());
+    }
+
+    /// The open photo asked of the screen as `laid` makes its settings, before a step on the roll that writes them.
+    pub(crate) fn draw_as(&self, st: &crate::State, laid: impl FnOnce(&PipelineSettings) -> PipelineSettings) {
+        let Some(i) = st.open else { return };
+        let Ok(path) = st.path() else { return };
+        let (photo, settings, edit) = (i as u32, laid(st.settings()), st.store.holding());
         let look = self.screens.look();
         let before = look.compares().then(|| Arc::new(reference(look.without.as_deref(), &settings)));
         let (without, split) = (look.without.clone(), look.split());
         let (viewport, stage, canvas, mat) = (look.viewport, look.stage, look.canvas, look.mat);
         let (path, settings) = (Arc::from(path), Arc::new(settings));
-        self.screens.ask(Job { photo, path, settings, before, without, blend: look.compare as f32, split, viewport, stage, canvas, mat, coarse: false, edit, serial: 0 });
+        self.screens.ask(Job { photo, path, settings, before, without, blend: look.compare as f32, split, viewport, stage, canvas, mat, coarse: false, edit, serial: 0, edited: Some(Instant::now()) });
     }
 
     /// Another photo opened, of `full` pixels as its header reads them cut and turned by `turn`: the loupe kept where
-    /// `keep` lets it, else fitted; its first frame awaited, its neighbours decoded ahead into the disk cache.
-    pub(crate) fn opened(&self, index: u32, neighbours: Vec<String>, full: Option<(f64, f64)>, turn: Turn, keep: bool) {
+    /// `keep` lets it, else fitted; its first frame awaited, then `ahead` made ready.
+    pub(crate) fn opened(&self, index: u32, ahead: Ahead, full: Option<(f64, f64)>, turn: Turn, keep: bool) {
         self.screens.view(|look| {
             look.opened(index, full, turn, keep);
             look.compare = 0.0;
@@ -338,7 +347,7 @@ impl Core {
         self.draw();
         // After the new job is the last: a full resolution still building for the photo left is then no longer wanted.
         self.screens.release();
-        self.screens.ahead.put(neighbours);
+        self.screens.read_ahead(ahead);
     }
 
     /// A roll opened: the view fitted, no photo's size known until one opens.

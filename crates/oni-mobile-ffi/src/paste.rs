@@ -31,25 +31,34 @@ impl Core {
     /// flat-field, as one step; how many photos it changed.
     pub fn paste_settings(&self, settings: CopiedSettings, indices: Option<Vec<u32>>) -> Done<u32> {
         let donor = oni_settings::migrate::document(settings.sealed.as_bytes()).map_err(|e| failed(e.to_string()))?.document.settings;
-        self.laid(indices, |store, targets| store.paste_look(targets, look_of(&donor)))
+        self.laid(indices, |s| look_settings::copied(&donor, s), |store, targets| store.paste_look(targets, look_of(&donor)))
     }
 
     /// Every frame of the roll back to what its Prepare laid, as `reset` takes the open photo's, as one step; how many
     /// photos it changed.
     pub fn reset_roll(&self) -> Done<u32> {
-        self.laid(None, |store, targets| store.reset_frames(targets))
+        self.laid(None, oni_core::parameters::reset_blank, |store, targets| store.reset_frames(targets))
     }
 }
 
 impl Core {
-    /// `lay` on the photos at `indices`, else on the whole roll, written at once and drawn; how many it changed.
-    fn laid(&self, indices: Option<Vec<u32>>, lay: impl FnOnce(&mut EditorStore, &[String]) -> usize) -> Done<u32> {
+    /// `lay` on the photos at `indices`, else on the whole roll, written at once; the open photo, which `shown` says ahead,
+    /// is drawn before the files are, so it never waits on the disk; how many it changed.
+    fn laid(
+        &self,
+        indices: Option<Vec<u32>>,
+        shown: impl FnOnce(&PipelineSettings) -> PipelineSettings,
+        lay: impl FnOnce(&mut EditorStore, &[String]) -> usize,
+    ) -> Done<u32> {
         let done = {
             let mut st = self.lock();
             let targets: Vec<String> = match indices {
                 Some(indices) => indices.iter().filter_map(|i| st.photos.get(*i as usize).cloned()).collect(),
                 None => st.photos.clone(),
             };
+            if st.path().is_ok_and(|open| targets.contains(&open)) {
+                self.draw_as(&st, shown);
+            }
             let count = lay(&mut st.store, &targets);
             let flushed = st.store.flush();
             st.store.failure.take().or(flushed).map_or(Ok(count as u32), |why| Err(failed(why)))

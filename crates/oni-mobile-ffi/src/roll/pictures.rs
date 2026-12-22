@@ -1,6 +1,7 @@
 //! A photo's pictures: its tile, its preview, its glimpse in Prepare and its render.
 
 use super::*;
+use crate::screen::Neighbour;
 
 #[uniffi::export]
 impl Core {
@@ -75,6 +76,7 @@ impl Core {
     /// Never waits on a step under way, so it is asked as the hand moves.
     pub fn ask_photo(&self, index: u32) {
         self.screens.asking.ask(index);
+        *self.screens.asked_at.lock().unwrap_or_else(|e| e.into_inner()) = Some((index, std::time::Instant::now()));
     }
 
     /// The open photo developed, `side` on its long side; with `compare`, its reference before any edit.
@@ -107,6 +109,11 @@ impl Core {
     pub(crate) fn tile(&self, path: &str, key: &str, settings: &PipelineSettings, side: usize) -> Done<Picture> {
         // A tile drawn while a hand moves the photo or a control would share its GPU queue: it waits for a still frame.
         self.screens.viewing.yielded(TILE_YIELD);
+        let began = std::time::Instant::now();
+        // The decode a tile is drawn on kept for the photo's opening, which then reads it back.
+        if !oni_engine::thumbnails::stands((&self.support, key), settings) {
+            render::keep(Path::new(path), &render::Reading::of(settings));
+        }
         let (jpeg, tile) = oni_engine::thumbnails::drawn_on(&self.apart, &self.previews, path, (settings, side), Screen::Srgb, 0, (&self.support, key))
             .map_err(|_| failed(tr("The photo cannot be read.")))?;
         if let Some(jpeg) = jpeg
@@ -114,6 +121,7 @@ impl Core {
         {
             oni_engine::timing::line(&format!("strip: a tile is not kept: {e}"));
         }
+        self.screens.waits.took(crate::pace::Wait::Tile, began.elapsed());
         Ok(Picture::of(tile))
     }
 
@@ -130,8 +138,19 @@ impl Core {
         Ok((path, s))
     }
 
+    /// The folder keeping the single photos while they are open, none for a roll, read without `state`.
+    pub(crate) fn apart_folder(&self) -> Option<PathBuf> {
+        self.loose.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    /// `photos` as the screen reads them ahead, each with its pictures' name.
+    pub(crate) fn named<'a>(&self, photos: impl Iterator<Item = &'a String>) -> Vec<Neighbour> {
+        let apart = self.apart_folder();
+        photos.map(|p| Neighbour { path: p.clone(), key: tile_key(p, apart.as_deref()) }).collect()
+    }
+
     /// Photo `index`'s path, read without `state`.
-    pub(super) fn path_of(&self, index: u32) -> Option<String> {
+    pub(crate) fn path_of(&self, index: u32) -> Option<String> {
         self.paths.lock().unwrap_or_else(|e| e.into_inner()).get(index as usize).cloned()
     }
 }

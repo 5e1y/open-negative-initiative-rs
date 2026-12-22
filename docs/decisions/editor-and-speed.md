@@ -10,6 +10,15 @@ Read before touching what is decoded when, what the canvas shows while it waits,
   (`cache::Flight`), never LibRaw twice. The full resolution is built only once it serves (owner's call, 2026-11-29): De-dust, Details'
   loupe, the whole decode Settings asks, a view showing more pixels than the preview holds, and at fit past the preview only after the
   neighbours.
+- **On the phone, nothing the hand asks waits on a computation** (owner's call, 2026-12-22: 0 ms felt, on heavy files too). The whole roll is
+  made ready from its opening, the photo the hand stands on first, then its neighbours walking away (`screen::ahead`): decoded into the disk
+  cache, 1.4 GB at most (38 photos at 24 MP), its automatic balance and white point read, and a 960 px stand-in kept beside its tile
+  (`Core::stand_in`), which the settings' own signature tells current. Each step waits behind the viewer's work, half a second at most.
+- **A gesture's frames hold what the phone renders in 8 ms** (`pace::Definition`): two late renders in a row halve their pixels, sixty early
+  ones double them, between 0.3 and 4 million; the frame that settles is always whole, so no phone's speed moves a settled pixel. A paste or a
+  reset of the roll draws the open photo before it writes the files.
+- **The phone says its own times** (`Core::waited`): the median and the 95th percentile of an opening, an edit, a tile and a photo read
+  ahead. A speed is claimed on those, read on a phone, never on the cloud container's software GPU.
 - **No empty frame between two photos, and never another photo** (owner's calls, 2026-11-29, 30 and 2026-12-13): an opening stands on its
   preview, the file's picture as it holds it (a RAW's embedded JPEG, any other file read small, a negative shown as the negative it is),
   framed as the photo is (`geometry::scan_from`), read ahead for the neighbours and for the photo a press selects in the gallery; never on its

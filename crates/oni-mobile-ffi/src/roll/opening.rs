@@ -1,6 +1,7 @@
 //! A roll opened from its folder, and its photos one after the other.
 
 use super::*;
+use crate::screen::Ahead;
 
 /// Whether the file at `path` is a photo by its name. A hidden file is none: a Mac lays a `._` twin of each file on a
 /// card, a photo's extension on it and no picture in it.
@@ -119,15 +120,16 @@ impl Core {
             self.followed(&st, &[(path.clone(), opened)], |_| Some(after.clone()));
         }
         let i = index as usize;
-        let around = [i + 1, i.wrapping_sub(1), i + 2, i.wrapping_sub(2)];
-        let neighbours = around.iter().filter_map(|n| st.photos.get(*n).cloned()).collect();
+        // The next one first, then the one before, walking away from the photo to the roll's ends.
+        let around = (1..st.photos.len()).flat_map(|n| [i + n, i.wrapping_sub(n)]);
+        let ahead = Ahead { open: self.named([&path].into_iter()).pop(), others: self.named(around.filter_map(|n| st.photos.get(n))) };
         let photo = st.photo();
         // The size its header reads, so the view is laid before its first frame; a roll awaiting its base opens fitted.
         let s = st.settings();
         let full = oni_decode::full_size(Path::new(&path)).map(|(w, h)| oni_engine::render::shown((w as f64, h as f64), s));
         let (turn, keep) = (crate::screen::Turn::of(s), !reference(s).is_some_and(|r| r.awaiting_base));
         drop(st);
-        self.opened(index, neighbours, full, turn, keep);
+        self.opened(index, ahead, full, turn, keep);
         if let Some(why) = unread {
             self.screens.refuse(why);
         }
@@ -179,9 +181,12 @@ impl Core {
         let names = photos.iter().map(|p| name_of(p)).collect();
         *self.paths.lock().unwrap_or_else(|e| e.into_inner()) = photos.clone();
         (st.folder, st.photos, st.open, st.flat) = (Some(folder.clone()), photos, None, None);
+        *self.loose.lock().unwrap_or_else(|e| e.into_inner()) = apart.then(|| folder.clone());
         st.negatives.clear();
         self.screens.release();
         self.unlooked();
+        // The roll read from its opening, while its film is chosen: its tiles, its measure and its photos then wait on no RAW.
+        self.screens.read_ahead(Ahead { open: None, others: self.named(st.photos.iter()) });
         let film = st.photos.iter().zip(&prepared).find(|(_, ready)| **ready).and_then(|(p, _)| Film::of(kept(p).mode));
         let stock = film.and(oni_library::folders::roll(&folder.to_string_lossy()).and_then(|f| f.stock));
         let stock_name = stock.as_deref().and_then(stock_named);

@@ -231,6 +231,8 @@ impl Core {
                 ),
             ));
         }
+        // What was read ahead read the roll as it stood before.
+        self.screens.read_ahead(crate::screen::Ahead { open: None, others: self.named(st.photos.iter()) });
         if stock.is_none() {
             let before: Vec<(String, PipelineSettings)> = written.iter().map(|(p, before, _)| (p.clone(), before.clone())).collect();
             self.followed(&st, &before, |p| Some(kept(p)));

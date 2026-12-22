@@ -12,6 +12,8 @@ mod glyph;
 mod hand;
 mod loose;
 mod orient;
+mod pace;
+mod stand_in;
 mod panel;
 mod paste;
 mod prepare;
@@ -116,6 +118,9 @@ pub(crate) struct Negatives(Arc<Mutex<Vec<(String, Reading, Decoding)>>>);
 /// A photo's decode, made once by its first caller: the others asking for it wait on it, never on the list.
 type Decoding = Arc<OnceLock<Result<Arc<Negative>, String>>>;
 
+/// The bytes the decodes kept on disk take at most: a roll of 38 at 24 MP, which the system clears when it runs short.
+pub(crate) const DECODES_KEPT: u64 = 1_400_000_000;
+
 /// About 50 MB each at the editor's size.
 const KEPT: usize = 3;
 
@@ -164,6 +169,9 @@ pub struct Core {
     paths: Mutex<Vec<String>>,
     apart: Shared,
     previews: Arc<Mutex<Previews>>,
+    stand_ins: stand_in::StandIns,
+    /// The folder keeping the single photos while they are open, which names their pictures; none for a roll.
+    loose: Mutex<Option<PathBuf>>,
     support: PathBuf,
     counter: Counter,
     screens: screen::Screens,
@@ -199,7 +207,7 @@ impl Core {
             std::env::set_var("KMP_BLOCKTIME", "0");
         }
         oni_engine::migration::support(&support);
-        oni_decode::cache::keep_in(caches.join("Decodes"), 1 << 30);
+        oni_decode::cache::keep_in(caches.join("Decodes"), DECODES_KEPT);
         oni_engine::measuring::set_folders(&support, Some(oni_engine::patches::instance(&caches, &support)));
         // The phone has no console: the engine's log is a file in the support folder, a panic's words in it.
         let _ = oni_engine::timing::open_file(&oni_engine::timing::log_path(&support));
@@ -221,7 +229,9 @@ impl Core {
             }
         });
         let negatives = Negatives::default();
-        let screens = screen::Screens::new(&device, engine.clone(), negatives.clone());
+        let previews: Arc<Mutex<Previews>> = Arc::default();
+        let stand_ins = stand_in::StandIns { engine: apart.clone(), previews: previews.clone(), support: support.clone() };
+        let screens = screen::Screens::new(&device, engine.clone(), negatives.clone(), stand_ins.clone());
         let store = EditorStore::new(Archive::new(Vec::new(), oni_decode::decodes_via_mosaic));
         let state = State { engine: engine.clone(), store, folder: None, photos: Vec::new(), open: None, negatives: negatives.clone(), flat: None };
         Ok(Arc::new(Core {
@@ -230,7 +240,9 @@ impl Core {
             negatives,
             paths: Mutex::default(),
             apart,
-            previews: Arc::new(Mutex::new(Previews::default())),
+            previews,
+            stand_ins,
+            loose: Mutex::default(),
             support,
             counter: Counter::default(),
             screens,

@@ -57,7 +57,7 @@ pub fn drawn_on(
     (support, key): (&Path, &str),
 ) -> Result<Drawn, String> {
     let asked = Instant::now();
-    if super::depicted(support, key).is_some_and(|held| super::current(&held, settings))
+    if super::stands((support, key), settings)
         && let Some(tile) = super::load(support, key, screen)
     {
         return Ok((None, tile));

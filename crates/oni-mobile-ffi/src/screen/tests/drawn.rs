@@ -94,6 +94,7 @@ fn a_seam_moved_asks_no_new_render() {
         coarse: false,
         edit: false,
         serial: 0,
+        edited: None,
     };
     let moved = Job { split: Some((420.0, 0.6)), blend: 0.8, ..job.clone() };
     assert!(job.renders_as(&moved));

@@ -186,7 +186,7 @@ pub const PREVIEW_SIDE: f64 = 2000.0;
 /// reused only for the same read of the same bytes.
 pub type Reading = dyn Fn(&Path, &PipelineSettings) -> String + Send + Sync;
 
-/// Measuring copies kept: the open frame and the one before, 21 MB each at 1400 px.
+/// Measuring copies kept, the one asked longest ago let go first: the open frame and one more, 21 MB each at 1400 px.
 const KEPT: usize = 2;
 
 /// How far a disc may read from a picked bare film and still stand on it: the decode it was picked on reads it again
@@ -251,8 +251,14 @@ impl Measurer {
     /// The frame's measuring copy, the kept one when the same file was read the same way.
     fn kept(&self, path: &str, s: &PipelineSettings) -> Option<(std::sync::Arc<Source>, f64)> {
         let key = format!("{path}\u{0}{}", (self.reading)(Path::new(path), s));
-        if let Some(found) = self.engine().kept.iter().find(|k| k.0 == key) {
-            return Some((found.1.clone(), found.2));
+        {
+            let kept = &mut self.engine().kept;
+            if let Some(at) = kept.iter().position(|k| k.0 == key) {
+                let found = kept.remove(at);
+                let read = (found.1.clone(), found.2);
+                kept.push(found);
+                return Some(read);
+            }
         }
         let d = (self.decode)(Path::new(path), s).ok()?;
         let mut guard = self.engine();

@@ -39,7 +39,13 @@ pub fn directory(out: &mut Vec<u8>, tags: &[Tag], strip: &[u8], more: bool) {
 /// A 96 x 64 RGGB mosaic DNG in one uncompressed strip, named for the Z f, whose matrix LibRaw's table
 /// holds, so it demosaics as a camera's file does; a 16 x 8 RGB preview follows it.
 pub fn mosaic_dng(path: &Path) {
-    let pixels: Vec<u8> = (0..MOSAIC_W * MOSAIC_H).flat_map(|i| ((2000 + (i % MOSAIC_W) * 300 + (i / MOSAIC_W) * 150 + (i * 7919) % 900) as u16).to_le_bytes()).collect();
+    mosaic_dng_of(path, MOSAIC_W, MOSAIC_H);
+}
+
+/// `mosaic_dng` of `w` by `h` pixels, its ramp the same across any size: a camera's own size measures what its decode costs.
+pub fn mosaic_dng_of(path: &Path, w: usize, h: usize) {
+    let sample = |x: usize, y: usize| 2000 + x * MOSAIC_W / w * 300 + y * MOSAIC_H / h * 150 + ((y * w + x) * 7919) % 900;
+    let pixels: Vec<u8> = (0..w * h).flat_map(|i| (sample(i % w, i / w) as u16).to_le_bytes()).collect();
     let preview: Vec<u8> = (0..16 * 8 * 3).map(|i| (i * 37 % 251) as u8).collect();
     let rational = |v: f64| [((v * 10000.0).round() as i32).to_le_bytes(), 10000i32.to_le_bytes()].concat();
     let matrix: Vec<u8> = [1.1607, -0.4491, -0.0977, -0.4522, 1.246, 0.2304, -0.0458, 0.1519, 0.7616].iter().flat_map(|&v| rational(v)).collect();
@@ -47,8 +53,8 @@ pub fn mosaic_dng(path: &Path) {
     let long = |v: usize| (v as u32).to_le_bytes().to_vec();
     let raw: Vec<Tag> = vec![
         (254, 4, 1, long(0)),
-        (256, 4, 1, long(MOSAIC_W)),
-        (257, 4, 1, long(MOSAIC_H)),
+        (256, 4, 1, long(w)),
+        (257, 4, 1, long(h)),
         (258, 3, 1, short(16)),
         (259, 3, 1, short(1)),
         (262, 3, 1, short(32803)),
@@ -57,7 +63,7 @@ pub fn mosaic_dng(path: &Path) {
         (273, 4, 1, Vec::new()),
         (274, 3, 1, short(1)),
         (277, 3, 1, short(1)),
-        (278, 4, 1, long(MOSAIC_H)),
+        (278, 4, 1, long(h)),
         (279, 4, 1, long(pixels.len())),
         (284, 3, 1, short(1)),
         (33421, 3, 2, [short(2), short(2)].concat()),

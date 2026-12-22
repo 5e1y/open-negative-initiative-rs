@@ -56,7 +56,7 @@ impl Job {
 
     /// Whether `other` shows the same photo as this job, as edited, at most where the view lays it differing.
     fn shows_as(&self, other: &Job) -> bool {
-        let Job { photo, path, settings, before, without, viewport: _, stage, canvas, mat, coarse: _, edit: _, blend: _, split: _, serial: _ } = self;
+        let Job { photo, path, settings, before, without, viewport: _, stage, canvas, mat, coarse: _, edit: _, blend: _, split: _, serial: _, edited: _ } = self;
         // The same edit is most often the same Arc, so a hand's frame compares no settings field by field.
         let same = |a: &Arc<PipelineSettings>, b: &Arc<PipelineSettings>| Arc::ptr_eq(a, b) || a == b;
         *photo == other.photo
@@ -97,6 +97,10 @@ pub(super) struct Painter {
     pub(super) in_flight: Option<wgpu::SubmissionIndex>,
     /// What the target slots hold, when the last frame encoded both pictures.
     pub(super) encoded: Option<Encoded>,
+    /// The definition a hand's renders hold on this phone.
+    pub(super) definition: crate::pace::Definition,
+    /// The pixels the last frame rendered under a hand and the time until it was handed to the screen; none for any other.
+    pub(super) rendered: Option<(f64, Duration)>,
 }
 
 impl Painter {
@@ -146,12 +150,14 @@ impl Painter {
         // A hand that keeps the scale renders sharp, so its region is the one its lift lays without a render.
         let held_scale = self.encoded.as_ref().is_some_and(|e| e.job.viewport.scale == job.viewport.scale);
         self.encoded = None;
+        let began = Instant::now();
         let negative = self.negatives.of(&self.engine, &job.path, reading.clone())?;
         let framing = Framing { full: negative.shown(&job.settings), stage: job.stage, mat: job.mat };
         let drawn = framing.drawn(&job.viewport, job.canvas);
-        let view = render::View { viewport: framing.engine(&job.viewport, drawn), size: drawn.size, full: whole.clone(), coarse: job.coarse && !held_scale, edit: job.edit };
+        let view = render::View { viewport: framing.engine(&job.viewport, drawn), size: drawn.size, full: whole.clone(), coarse: (job.coarse && !held_scale) || job.edit, edit: job.edit };
         let (after, before, placed) = {
             let mut engine = self.engine.lock()?;
+            engine.gesture_pixels = self.definition.pixels;
             let (after, placed) = engine.resident(&negative, &job.settings, Some(&view))?;
             let before = engine.before(&negative, job.before.as_deref(), Some(&view))?;
             (after, before, placed)
@@ -161,6 +167,7 @@ impl Painter {
             Some(before) if job.blend >= 1.0 && job.split.is_none() => (before, None),
             before => (after, before.filter(|_| job.blend > 0.0 || job.split.is_some())),
         };
+        let held = f64::from(photo.extent().w) * f64::from(photo.extent().h);
         let photo = self.encoded(0, &photo)?;
         let over = over.map(|o| self.encoded(1, &o)).transpose()?;
         let (at, size) = (drawn.at, drawn.size);
@@ -170,6 +177,7 @@ impl Painter {
             let image = (x + job.stage.at.0, y + job.stage.at.1, w, h);
             self.encoded = Some(Encoded { job: job.clone(), whole: whole.is_some(), over: over.is_some(), laid, full: p.full, image });
         }
+        self.rendered = (view.coarse || view.edit).then(|| (held, began.elapsed()));
         let pictures = Pictures { photo: &photo, over: over.as_ref().map(|o| (o, job.blend)), split: job.split };
         let Some(first) = self.present(pictures, laid)? else {
             return Ok(Painted::Unseen);
