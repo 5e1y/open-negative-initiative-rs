@@ -22,6 +22,8 @@ pub(crate) struct Screens {
     pub(super) info: Mutex<String>,
     /// Frames laid on the surface since it was attached.
     pub(super) shown: Arc<AtomicU32>,
+    /// Whether the row of films to try is on the screen.
+    pub(super) tries: Arc<AtomicBool>,
     pub(super) instance: wgpu::Instance,
     pub(super) adapter: wgpu::Adapter,
     pub(super) device: wgpu::Device,
@@ -136,7 +138,7 @@ impl Screens {
         let (whole, last): (Whole, Arc<Mutex<Option<Job>>>) = Default::default();
         let (building, ahead): (Arc<Latest<Job>>, Arc<Latest<Ahead>>) = Default::default();
         let viewing: Arc<Viewing> = Arc::default();
-        let short: Arc<AtomicBool> = Arc::default();
+        let (short, tries): (Arc<AtomicBool>, Arc<AtomicBool>) = Default::default();
         let asking = crate::asked::Asked::default();
         let frames: Arc<Frames> = Arc::default();
         let waits: Arc<crate::pace::Waits> = Arc::default();
@@ -171,6 +173,7 @@ impl Screens {
             landing: None,
             short: short.clone(),
             definition: Default::default(),
+            rest: Rest { tries: tries.clone(), ..Rest::default() },
         };
         let (awaits, told, working, asked_last, counted, timed, since) = (awaited.clone(), watcher.clone(), viewing.clone(), asking.clone(), frames.clone(), waits.clone(), asked_at.clone());
         // A wgpu error is told to the person, whose phone shows no log: a frame it voided stays black, its clear too.
@@ -184,9 +187,7 @@ impl Screens {
         }));
         let _ = std::thread::Builder::new().name("screen".into()).spawn(move || {
             loop {
-                let Taken::Value(job) = painter.asked.take(None) else {
-                    continue;
-                };
+                let job = painter.awaited();
                 // A panic ends its frame, not the screen: this thread is the only one that paints.
                 painter.timed_out = false;
                 // A frame's decode is wanted while its photo is the one asked, the photo the hand moved to opening next.
@@ -195,6 +196,7 @@ impl Screens {
                     let painted = painter.paint(&job)?;
                     if matches!(painted, Painted::Laid(..)) {
                         painter.ready(&job)?;
+                        painter.rests(&job);
                     }
                     Ok(painted)
                 })).unwrap_or_else(|p| {
@@ -274,6 +276,7 @@ impl Screens {
             watcher,
             info: Mutex::default(),
             shown,
+            tries,
             instance: gpu.instance.clone(),
             adapter: gpu.adapter.clone(),
             device: gpu.device.clone(),

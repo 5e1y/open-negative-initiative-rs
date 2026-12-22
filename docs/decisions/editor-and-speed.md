@@ -26,6 +26,10 @@ Read before touching what is decoded when, what the canvas shows while it waits,
   rendered first (`Core::glide`, a frame or two, the view still), then every frame lays two pictures already encoded, the photo whole under
   the zoomed one, which comes in between a quarter and three fifths of the way (`screen::glide`). Rendered on its way, the photo was computed
   at each half step of scale going in and at every frame going out. The full resolution 100 % reads is built from the first tap (`Core::nears`).
+- **On the phone, a digital photo's scans are made while no frame is asked** (`screen::rest`), a band at a time so a frame asked meanwhile
+  waits behind one alone: its full scan first, without which a zoomed photo stays on its preview's, the last frame then laid again; then,
+  while the row of films is on the screen and the hand has rested 150 ms, the two films each side of the photo's own, so the next one tried
+  lands at once.
 - **Detail's taps are weighed once a render**, in its uniform, and the kernels past it (the sauce, a black and white's luma, the output clip)
   run in its columns' own pass: a notch writes the frame one time less and computes no `erf` a pixel.
 - **The phone says its own times** (`Core::waited`): the median and the 95th percentile of an opening, an edit, a tile, a photo decoded

@@ -24,6 +24,7 @@ mod glide;
 mod look;
 mod loupe;
 mod painter;
+mod rest;
 mod screens;
 mod surface;
 #[cfg(test)]
@@ -36,6 +37,7 @@ pub(crate) use look::Turn;
 pub use look::{View, Zoom};
 use look::*;
 use painter::*;
+use rest::Rest;
 pub(crate) use ahead::{Ahead, Neighbour};
 pub(crate) use screens::Screens;
 use surface::*;

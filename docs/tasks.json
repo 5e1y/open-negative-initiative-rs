@@ -726,5 +726,12 @@
     "title": "The phone no longer crashes at launch: OpenMP's runtime stays standing under LibRaw",
     "status": "done",
     "detail": "Linked in whole, as on Android, LLVM's libomp dismantles itself when the last thread that called it ends (__kmp_internal_end_thread) and frees the lock LibRaw's omp critical still points at: the next file read crashed in __kmp_acquire_queuing_lock. A thread of ours, asleep, is counted among its callers before the first handle is made (csrc/openmp.cpp). Reproduced and closed against a static libomp 18; the test checks the thread outlives every reader. The cores' threads are no longer made again at each file either."
+  },
+  {
+    "id": 6326,
+    "type": "fix",
+    "title": "On the phone, a digital photo zoomed ends sharp, and the films beside its own are made ahead",
+    "status": "done",
+    "detail": "The phone's render thread never ran the full scan of a digital photo (Engine::scan_band), so past fit it stayed on its preview's scan: the thread now makes it a band at a time while no frame is asked, then lays the last frame again. While the row of films is on the screen (Core::films_shown), the two films each side of the photo's own are scanned ahead once the hand has rested 150 ms (screen/rest.rs), so the next one tried lands at once. Test: rested.rs."
   }
 ]

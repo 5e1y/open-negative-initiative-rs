@@ -83,7 +83,7 @@ pub(crate) fn name_of(path: &str) -> String {
 }
 
 /// The stock a photo's Film setting names: a digital photo's film's, else the one its reference stands on.
-fn stock_of(s: &PipelineSettings) -> Option<String> {
+pub(crate) fn stock_of(s: &PipelineSettings) -> Option<String> {
     match s.mode {
         ConversionMode::Digital => {
             let film = s.film()?.stock;
@@ -91,6 +91,18 @@ fn stock_of(s: &PipelineSettings) -> Option<String> {
         }
         _ => filmed(s).and_then(|r| r.stock.clone()),
     }
+}
+
+/// The stocks a photo of `film` is laid on, under their brands, in the order the app lists them.
+pub(crate) fn stocks_of(film: Film) -> Vec<Brand> {
+    let mode = film.mode();
+    let all = oni_settings::film::stocks();
+    let takes = |i: &usize| all.get(*i).filter(|k| prepared_on(k.id, mode) == k.id).map(|k| Stock { key: k.id.to_string(), name: stock_name(k) });
+    oni_engine::stocks::every_by_brand(None)
+        .into_iter()
+        .map(|(brand, list)| Brand { name: tr(brand).to_string(), stocks: list.iter().filter_map(takes).collect() })
+        .filter(|b| !b.stocks.is_empty())
+        .collect()
 }
 
 /// The roll a base is picked for, while the photo is a measured negative.
@@ -199,14 +211,7 @@ impl Core {
 
     /// The stocks a roll of `film` is prepared on, under their brands.
     pub fn stocks(&self, film: Film) -> Vec<Brand> {
-        let mode = film.mode();
-        let all = oni_settings::film::stocks();
-        let takes = |i: &usize| all.get(*i).filter(|k| prepared_on(k.id, mode) == k.id).map(|k| Stock { key: k.id.to_string(), name: stock_name(k) });
-        oni_engine::stocks::every_by_brand(None)
-            .into_iter()
-            .map(|(brand, list)| Brand { name: tr(brand).to_string(), stocks: list.iter().filter_map(takes).collect() })
-            .filter(|b| !b.stocks.is_empty())
-            .collect()
+        stocks_of(film)
     }
 
     /// The stock a roll of `film` takes when none is chosen.

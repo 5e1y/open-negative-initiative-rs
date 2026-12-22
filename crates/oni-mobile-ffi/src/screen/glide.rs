@@ -68,7 +68,12 @@ impl Painter {
         let framing = Framing { full: negative.shown(&job.settings), stage: job.stage, mat: job.mat };
         let drawn = framing.drawn(&to, job.canvas);
         let view = render::View { viewport: framing.engine(&to, drawn), size: drawn.size, full: whole.clone(), coarse: false, edit: false };
-        let (picture, placed) = self.engine.lock()?.resident(&negative, &job.settings, Some(&view))?;
+        let (picture, placed) = {
+            let mut engine = self.engine.lock()?;
+            let made = engine.resident(&negative, &job.settings, Some(&view))?;
+            self.rest.provisional |= engine.provisional();
+            made
+        };
         let Some(placed) = placed else {
             return Ok(());
         };

@@ -131,6 +131,8 @@ pub(super) struct Painter {
     pub(super) short: Arc<AtomicBool>,
     /// The definition a hand's renders hold on this phone.
     pub(super) definition: crate::pace::Definition,
+    /// What it does while no frame is asked.
+    pub(super) rest: Rest,
 }
 
 impl Painter {
@@ -188,6 +190,7 @@ impl Painter {
             engine.hand_share = self.definition.share();
             let (after, placed) = engine.resident(&negative, &job.settings, Some(&view))?;
             let before = engine.before(&negative, job.before.as_deref(), Some(&view))?;
+            self.rest.provisional = engine.provisional();
             (after, before, placed)
         };
         // The reference whole once it covers the photo, the photo alone while it lies under it; a split keeps both.

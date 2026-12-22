@@ -3,7 +3,7 @@
 use super::*;
 
 /// A painter of `core`'s own GPU and engine, on no surface: what it keeps and lays is read, nothing is shown.
-fn painter(core: &Core) -> Painter {
+pub(super) fn painter(core: &Core) -> Painter {
     let s = &core.screens;
     Painter {
         device: s.device.clone(),
@@ -26,6 +26,7 @@ fn painter(core: &Core) -> Painter {
         landing: None,
         short: Default::default(),
         definition: Default::default(),
+        rest: Default::default(),
     }
 }
 
@@ -37,7 +38,7 @@ fn seen(p: &Painter, blit: &mut Blit, layers: &[Layer]) -> Vec<u8> {
 }
 
 /// The last job asked, on the view as it stands.
-fn asked(core: &Core) -> Job {
+pub(super) fn asked(core: &Core) -> Job {
     core.screens.last.lock().expect("the last job").clone().expect("a job")
 }
 
