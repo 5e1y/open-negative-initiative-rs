@@ -1,0 +1,32 @@
+# Decode and white balance
+
+Read before touching `oni-decode`, `oni-libraw`, `oni-measure` or an automatic key. Each is a decision that looks like a mistake and is not.
+
+- **LibRaw replaces Apple's `CIRAWFilter`**, in its own colours on every camera and both systems: no
+  per-camera matrix (owner's call, 2026-11-02). A frame edited under the former Mac matrices keeps its look
+  through its gains (`migrate::matrices`, sidecar format 20) until its roll is measured again. Linear TIFF
+  and DNG renders must not move. A film's RAW, negative, slide or black and white, rests in its camera's own channels,
+  balanced at its decode's white, no colour matrix; a digital photo's RAW rests on its camera's matrix, the scene its
+  virtual films were tuned on (owner's calls, 2026-12-08); Camera Matrix turns it on one photo, a film type changed
+  carries the rest, and a photo already edited keeps the reading it has.
+- **The balance is 5000 K / tint 0** (Planckian), derived from the camera's own matrix
+  and adapted to D65 by Bradford; never the as-shot one or `pre_mul`. LibRaw's highlight mode 1 keeps
+  every channel under the 16-bit ceiling. The exposure is 2^BaselineExposure, 0.48 stop when absent.
+- **Auto White Balance is learned** (owner's call, 2026-11-29): FFCC (Barron and Tsai 2017) reads the print's light on the frame's
+  witnesses, pixels within five to one of grey or near a lamp's or a sky's light on the Planckian locus (a billiard's felt is neither), its
+  49 KB model fitted on Cube++ (CC BY 4.0, credited in About); the key walks Temperature and Tint to where it reads nearest grey, a step
+  halved until the frame reads there, every step on the witnesses the frame shows unfiltered (`oni_measure::ffcc`, `key::filters`). It is
+  read once a photo, ahead (the open photo, its neighbours, the gallery's selection), kept in its sidecar under the fingerprint of what the
+  walk renders (`key::balance_inputs`), read again only when that moves (a base picked, a roll redone), never for a Lighting move or a
+  paper: it reads the photo before Lighting and its paper, as Auto White Point does, and neither reads the other (owner's call, 2026-11-29).
+  The segments' choices derive from it unread: Original lays none, the filters at rest and the photo as its decode holds it (owner's call,
+  2026-11-29); Neutral lays it whole, Soft half, Warm and Cold Neutral with Temperature moved `balance::WARMTH` (0.5 EV) either way. A photo
+  never balanced opens on Settings' choice, Auto Soft by default (owner's call, 2026-12-02; the Colour block's Change default balance key
+  opens Settings there), its Reset back on it; a photo's own choice, Original included, a slide, a
+  monochrome photo and a hand's balance keep theirs (`balance::opened`). The segments show the choice the photo keeps (`balanceMode`), none
+  once a hand moves Temperature, Tint or a filter; a press and a Reset lay a choice alike, on the reading kept for the photo as it rests
+  (`balance::rest_read`). Auto White Point is read the same way as a photo opens (`autoWhite`) and laid only by a rest, a Reset, a block's
+  reset or a Prepare, while Settings keeps it on, as it does at first; a digital photo takes none, its white its sensor's saturation, so no
+  film or exposure laid later clips a light a reading placed, and Lighting shows it no Auto key (owner's call, 2026-12-02, `auto::whitens`).
+  A photo keeps both as its own values when Settings change. A double click centres White point, Temperature and Tint whatever the modes laid
+  (`oni_params::Rest::Centred`).

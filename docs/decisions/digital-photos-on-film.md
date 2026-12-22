@@ -1,0 +1,62 @@
+# Digital photos, shot on a virtual film
+
+Read before touching how a digital photo is converted: virtual films, their grain, halation and notches (`oni-pipeline`, `oni-settings/stocks`).
+
+- **A digital photo is shot on a virtual film** (owner's call, 2026-11-21): no Digital pipeline of its own. Its scene, in the light its
+  decode balanced (5000 K on a RAW), reaches layers balanced for the stock's own light (Portra 800: D55, Vision3 500T: tungsten), so a
+  tungsten film turns a daylight scene blue as a real one does and the Source tab's Filtration takes the cast away (owner's call,
+  2026-11-26). It is exposed through Otsu 2018's spectra of real objects (`irradiance_xy_otsu2018.npy`; slides and black and white films
+  keep spektrafilm's table) and developed on its `curves`, its layers inhibiting one another through `couplers` (a negative term strengthens
+  a layer), both fitted on a reference the owner chose for 16 films and the family's mean for the 30 others
+  (`scripts/stocks-from-family.py`), the sheet staying the source of the sensitivities and the D-min (owner's call, 2026-11-27), over its
+  bare film's Status M D-min (`film::status`): its negative is those densities, each channel its own layer, written less the veil its
+  reading adds, no dye spectrum, lamp, sensor or matrix between (model S, owner's call, 2026-11-26). Its `curves` keep only its tone's
+  variation on its family's mean, laid on the screen's code, the curve as fitted kept as `tone`: the Tone block's paper is the one tone
+  curve, and a film equal to the mean develops the neutral film's (`scripts/tone-variations.py`, owner's call, 2026-12-01). That
+  negative is read by the negative pipeline unchanged, its reference derived on it: each channel's black on the bare film, no light, and its
+  white on the sensor's saturation, the decode's 5000 K neutral at the white level, `2^0.48`; a neutral exposes the film's three layers at
+  the same log exposure and the scene's chromaticity is read as it is, no layer offset and no gamut compressed (owner's call, 2026-11-26):
+  each channel's two points are its black on the bare film and its white where a neutral at the sensor's saturation reads, nothing measured
+  on the photos. A paper is a print laid over it, never its reader. The film of no character is the neutral one. spektrafilm's full chain,
+  on its own profiles, stays a benchmark outside the app (`examples/film_compare.rs`, `docs/research/colour-diagnosis`).
+- **A digital photo's virtual negative is a scan made once** (owner's call, 2026-11-26): its scene shot on its film (shooting
+  exposure, halation, bloom, curves, grain) is rendered on the scan's grid before any crop or turn (`Pipeline::scan`) and kept in
+  `rgba16float` as a decode is, at the editor's resolution, at full definition only once the view reads past it (100 %, export),
+  made in 4 MP bands (`Graph::materialise_half`); the frame is read off it as a scanned negative's (`Pipeline::on_scan`),
+  Lighting included. A film's setting under a hand renders on the preview's scan, sharp once the hand rests. The halation is red
+  alone (`HALATION_COLOUR`): the red layer, the deepest, takes the light the base sends back.
+- **A new digital photo is shot on the neutral film** (owner's calls, 2026-11-24 and 30): a film of no character, first in the list
+  (`stocks/generic-neutral.json`, `VirtualStock::NEUTRAL`), its scan the decode as it is, its white on the sensor's saturation, so a paper's
+  curve alone lies over it. Each layer's density above its clear bare film is its `range` times the sRGB code of its own working-space
+  channel's light over the saturation (`neutral_negative`): no spectrum, no coupler, pure dyes, the scene's own light (`balance: scene`), no
+  light exactly on the bare film; its scan is written less the pedestal its reading adds (0.2 % of light at mid-tone otherwise), so the
+  window's share is that code and the pure inversion gives the light back. Its range, 1.0, is a real colour negative's window (Portra 800's
+  green spans 0.99), so the gains and filters, laid in density, move it as they move a scan. It rests on halation 0.31 on 200 µm, the middle
+  notch, a new photo taking all its rests. Digital (`stocks/generic-digital.json`), listed right after it, is the same film with no effect
+  at rest: a lab's TIFF or JPEG on it, on no paper, exports as its file holds it (0.28 of a level at worst). Portra 800 stays what a photo
+  storing no film, or a key no file defines, reads.
+- **A digital photo is read on the working primaries, and a file the RAW engine does not read lays its white on a RAW's** (owner's call,
+  2026-11-29): `Reading::of` converts a digital photo's primaries whatever `primaries_converted` holds, which stays a scan's;
+  `film::exposure` adds the saturation's 0.48 stop to the film's exposure of a digital photo decoded from no mosaic, so a JPEG's white lands
+  on every film's white as a RAW's.
+- **The grain lies on the developed film** (owner's call, 2026-11-24): a digital photo's alone, uniform in the film's density after its
+  curve (`grain`), so the inversion weakens it toward the white and strengthens it in the shadows as on film; each layer has its own grains,
+  a colour negative's channel its own layer's, carrying 0.739 of its film's grain Amount (the Amount is the grain a scan shows, which a
+  scanner's channels averaged over three layers: `grain::READ_ALONE`). Halation has no threshold and a long tail (owner's calls, 2026-11-25
+  and 27): each layer's whole exposure, spread as exp(−r / λ) over the width its film's file gives (`HALATION_TAIL`, three Gaussians on the
+  film's plate), a dose of it laid before the film's curve, red alone, so a bright frame takes a light pink veil and its lights a wide glow;
+  the dose is `halation::DOSE_PER_AMOUNT` (0.05 / 0.31) of the amount the files and the slider hold; each film's file gives its rests
+  (halation, Bloom from its MTF, grain amount and size), the sliders free on top. A scan takes none.
+- **A digital photo's film effects are notched** (owner's call, 2026-11-27): grain, halation, bloom and the shooting exposure step through
+  named levels (`oni_settings::effect_levels`), each film's rests among them, ticked on the rail; a key, an arrow or the value editor moves
+  one notch, the knob standing on it in the same turn, no spring; under a drag the knob rests on each notch it crosses, the readout with
+  it; a number typed lands on the nearest. At rest the render thread makes the preview scans one notch either side of each of the six
+  fields, the one the hand moved last first, while no job waits (the studio's `canvas::rest`, twelve kept, about 255 MB on a 47 Mpx photo), so the
+  notch beside lands in the next frame. Format 82 lays an older photo's values on their nearest levels, the person's own stock files
+  read first.
+- **A digital photo is shot on no reversal film** (owner's call, 2026-12-01): Velvia 50, Velvia 100, Provia 100F and Ektachrome E100
+  ship their identity alone, which a slide roll still names; their whole files lie in `crates/oni-settings/stocks/reversal/`, out of the
+  build, kept for the work going on, and one copied into the support folder's `Stocks` shoots a digital photo again. A digital photo
+  stored on one while no file defines it keeps its key, shown missing (`migrate::reversal_unshipped`, format 94).
+- **A black and white virtual film is the colour negative's kernel on one layer**: its sensitivity on the three channels, no
+  coupler, its silver neutral in one scanned band; its photo is then read as a monochrome roll's (`PipelineSettings::is_monochrome`).

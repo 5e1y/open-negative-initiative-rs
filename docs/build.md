@@ -1,0 +1,52 @@
+# Building, checking and the CI
+
+Read before changing a profile, a dependency, a build script or the CI, or when a build refuses to run. The commands of every day are in `CLAUDE.md`.
+
+## Checks
+
+`scripts/check` runs every check: one build (8 min from nothing, seconds when incremental), then every test binary at
+once, the longest on the last run first: every binary under 30 s but the studio's flows (about 80 s) and roll #8's when
+`ONI_RAW_DIR` names it (up to 6 minutes). It runs at the end of a work
+stream, at a milestone or before a release (owner's call, 2026-11-25); in between, the app is built and the owner tests
+it live. `--release` is the shipped build and the
+benches' only. LibRaw is vendored in `crates/oni-libraw/libraw` (master 4ebe3c74, 0.23's snapshot) and built by `build.rs`, so a new camera
+arrives by updating that copy, never from the system.
+
+- **`scripts/lint`** runs clippy on every target with warnings denied (`[workspace.lints.clippy]`); it is outside `scripts/check`. A lint is
+  allowed once at workspace level with its reason, never per site, and no fix may rewrite arithmetic in the render, pipeline, colour or
+  measure crates.
+
+## The loop
+
+- **The loop stays under a minute, build and checks included.** The dev profile is incremental, the
+  workspace at opt-level 1 and every dependency at 3.
+- **The engine is its own crate** (`oni-engine`, no toolkit): the window builds on it, so an edit of the window never rebuilds
+  the engine (`docs/research/build-speed.md`).
+- **The app is the GPUI studio** (`crates/oni-studio`, its binary `oni`, `scripts/studio [folder]`), macOS alone for now: a launch
+  handed no folder shows the one opened last, else asks one; its support and caches folders are the app's own unless `ONI_SUPPORT`
+  and `ONI_CACHES` name others, which every scripted run sets. Its checks are the flows (`cargo test -p oni-studio --test flows`, about 47 s), scripted runs (`ONI_STUDIO_STEPS`) read back through
+  their `state` files and probes; `scripts/studio-latency <folder>` measures a slider's step to its frame at the screen's size.
+- **One feature set for every command**: every crate depends on `oni-hack` (cargo-hakari), so `cargo run`,
+  `scripts/check` and a one-crate test never rebuild a dependency for another feature set. After any dependency
+  change, run `cargo hakari generate && cargo hakari manage-deps`. The studio stays outside it.
+- **The app the owner runs is `--profile app`** (release's numbers, incremental, 256 units): an edit
+  relinks in seconds. `--release` stays the shipped build. Debug objects are not kept (`split-debuginfo
+  = "off"`), so `target/` holds what is linked and nothing older. Never wait on a build: work on the next package while
+  one builds.
+- **One target directory per checkout.** Worktrees sharing a `CARGO_TARGET_DIR` get the same artifact hash
+  for workspace crates, so cargo links another worktree's build and calls it fresh. Run the final
+  verification in one clean checkout.
+
+## A Mac without the Xcode licence
+
+- **Where the Xcode licence is not accepted**, the `/usr/bin` shims (`cc`, `clang`, `ar`, `git`) refuse to
+  run. Point `CC`, `CXX`, `AR` and `CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER` at the binaries in
+  `$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain/usr/bin` before any `cargo` command.
+
+## The Windows CI
+
+- **The Windows CI holds 15 minutes a job** (owner's call, 2026-12-01): the dev profile, never `--release`; a run tests
+  the packages its diff touches since the branch's last run whose builds all ended, those built on them and those reading
+  their files (`scripts/ci-select.py`), a push of docs, tools, scripts or Markdown alone running nothing; nextest shards, each
+  restoring the last build and compiling only what changed; a manual run tests everything in the same 15 minutes. The studio,
+  macOS alone, is tested on the Mac alone.
