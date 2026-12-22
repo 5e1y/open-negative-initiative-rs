@@ -32,7 +32,7 @@ use balance::{Conversion, D65_XY, bradford, rec2020_from_xyz, white_xyz, xyz};
 #[cfg(test)]
 use m3::apply;
 pub use branch::{Branch, decodes_via_mosaic, is_low_precision, is_raw, route, unsupported_on};
-use ffi::{Session, oni_inset, oni_open, oni_process};
+use ffi::{Session, oni_inset, oni_mosaic, oni_open, oni_process};
 pub use mosaic::{Mosaic, is_nikon_he, mosaic, reads};
 
 use source::{Route, Source};
@@ -96,14 +96,14 @@ pub fn decode_on(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral)
     decoded(path, exposure_gain, side, neutral)
 }
 
-/// `decode_on` with or without the camera's colour matrix: without it, the camera's own channels balanced at `neutral`
-/// are the working space.
-pub fn decode_with(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, matrix: bool) -> Result<(Linear, usize), DecodeError> {
-    decoded_by(path, exposure_gain, side, neutral, Route::PLATFORM, matrix)
+/// `decode_on` in the camera's own channels balanced at `neutral` where `matrix` is off. `demosaicing` is told as a mosaic
+/// read is about to be demosaiced: never for a decode kept on disk, a half-size one or a file with no mosaic.
+pub fn decode_with(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, matrix: bool, demosaicing: &dyn Fn()) -> Result<(Linear, usize), DecodeError> {
+    decoded_by(path, exposure_gain, side, neutral, Route::PLATFORM, matrix, demosaicing)
 }
 
 fn decoded(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral) -> Result<(Linear, usize), DecodeError> {
-    decoded_by(path, exposure_gain, side, neutral, Route::PLATFORM, true)
+    decoded_by(path, exposure_gain, side, neutral, Route::PLATFORM, true, &|| {})
 }
 
 /// The camera's own channels in place of `matrix`'s conversion: each balanced as `matrix` balances its neutral, its row
@@ -141,7 +141,7 @@ struct Window<'a> {
     matrix: [[f32; 3]; 3],
 }
 
-fn decoded_by(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, route: Route, converted: bool) -> Result<(Linear, usize), DecodeError> {
+fn decoded_by(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, route: Route, converted: bool, demosaicing: &dyn Fn()) -> Result<(Linear, usize), DecodeError> {
     let laid = |m: [[f32; 3]; 3]| if converted { m } else { unconverted(&m) };
     // A whole or a `HALF` decode is kept on disk, and one kept is read back in place of LibRaw's.
     let (key, half) = keys(path, exposure_gain, side, neutral);
@@ -158,7 +158,7 @@ fn decoded_by(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, ro
         let (width, height) = linear::upright(k.flip, (k.width, k.height));
         return Ok((Linear { width, height, pixels }, k.factor));
     }
-    demosaiced(path, exposure_gain, side, neutral, route, key.as_deref(), |w| {
+    demosaiced(path, exposure_gain, side, neutral, route, key.as_deref(), demosaicing, |w| {
         let pixels = linear::converted(w.raw, w.stride, w.at, w.flip, &laid(w.matrix));
         let (width, height) = linear::upright(w.flip, (w.at.2, w.at.3));
         Linear { width, height, pixels }
@@ -174,11 +174,12 @@ pub fn keep(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral) -> R
     if cache::holds(&key) {
         return Ok(());
     }
-    demosaiced(path, exposure_gain, side, neutral, Route::PLATFORM, Some(&key), |_| ()).map(drop)
+    demosaiced(path, exposure_gain, side, neutral, Route::PLATFORM, Some(&key), &|| {}, |_| ()).map(drop)
 }
 
 /// LibRaw's decode of `path`, kept under `key` when one is given, its window handed to `then` while LibRaw holds it.
-fn demosaiced<T>(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, route: Route, key: Option<&str>, then: impl FnOnce(&Window) -> T) -> Result<(T, usize), DecodeError> {
+#[allow(clippy::too_many_arguments)]
+fn demosaiced<T>(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, route: Route, key: Option<&str>, demosaicing: &dyn Fn(), then: impl FnOnce(&Window) -> T) -> Result<(T, usize), DecodeError> {
     // The flag outlives the session: `watch` is held to the end of this function.
     let watch = abandon::watching();
     let mut source = Source::open(path, route)?;
@@ -199,6 +200,10 @@ fn demosaiced<T>(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral,
         .then(|| converted_on(&cam_xyz, baseline(d.baseline_exposure), neutral))
         .flatten();
     let conv = conv.ok_or(DecodeError(NO_COLOUR_MATRIX))?;
+    let (mut counts, mut pattern) = (std::ptr::null(), [0 as c_int; 6]);
+    if d.half == 0 && unsafe { oni_mosaic(d, &mut counts, pattern.as_mut_ptr()) } == 0 {
+        demosaicing();
+    }
     let rc = unsafe { oni_process(&mut s.0, conv.mul.as_ptr()) };
     if rc != 0 {
         return Err(DecodeError(rc));

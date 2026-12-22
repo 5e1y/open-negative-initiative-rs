@@ -200,7 +200,7 @@ fn a_decode_kept_ahead_is_the_file_its_opening_writes() {
         let ahead = kept(&cache, &m, 1.0, side, Neutral::Negative).expect("kept ahead");
         for matrix in [true, false] {
             let _ = std::fs::remove_dir_all(&cache);
-            crate::decode_with(&m, 1.0, side, Neutral::Negative, matrix).unwrap();
+            crate::decode_with(&m, 1.0, side, Neutral::Negative, matrix, &|| {}).unwrap();
             assert!(kept(&cache, &m, 1.0, side, Neutral::Negative).expect("kept as it opens") == ahead, "side {side}");
         }
         // Twin: a slide's reading and another exposure keep other samples, so the comparison sees a decode moved.
@@ -210,6 +210,30 @@ fn a_decode_kept_ahead_is_the_file_its_opening_writes() {
         let brighter = kept(&cache, &m, 2.0, side, Neutral::Negative).expect("a brighter one kept");
         assert!(past_key(&slide) != past_key(&ahead) && past_key(&brighter) != past_key(&ahead), "side {side}");
     }
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// The demosaic is told once, as it starts: never at half size, never for a file with no mosaic nor a decode read back.
+#[test]
+fn a_demosaic_is_told_only_where_there_is_one() {
+    let root = scratch("source-told");
+    let cache = root.join("Cache");
+    let _held = keeping_in(cache.clone());
+    let (m, linear) = (root.join("Mosaic.DNG"), root.join("Linear.DNG"));
+    mosaic(&m);
+    dng(&linear, (W, H), 3, &(0..W * H).flat_map(|i| [at(i % W, i / W); 3]).collect::<Vec<_>>(), Vec::new());
+    let told = |path: &Path, side: usize| {
+        let times = std::cell::Cell::new(0);
+        crate::decode_with(path, 1.0, side, Neutral::Negative, true, &|| times.set(times.get() + 1)).unwrap();
+        times.get()
+    };
+    assert_eq!(told(&m, HALF), 0, "a half-size decode demosaics nothing");
+    assert_eq!(told(&linear, 0), 0, "a LinearRaw file has no mosaic");
+    assert_eq!(told(&m, 0), 1);
+    assert_eq!(told(&m, 0), 0, "the decode kept is read back");
+    // Twin: the same file told again once nothing is kept, so the silence was the kept decode's.
+    let _ = std::fs::remove_dir_all(&cache);
+    assert_eq!(told(&m, 0), 1);
     let _ = std::fs::remove_dir_all(&root);
 }
 

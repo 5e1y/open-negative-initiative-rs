@@ -1,4 +1,5 @@
 use super::*;
+use super::super::full_decode;
 use std::time::Duration;
 
 /// Frames held at once from their decode to their file, about 0.5 GB each at 24 Mpx: the decoders',
@@ -40,6 +41,25 @@ fn a_batch_writes_in_order_and_holds_no_more_than_its_frames_in_flight() {
     // Twin: handed on without a bound, the decoders run ahead of the slow writer.
     let (_, unbounded, _) = run(Hand::Unbounded, None, None);
     assert!(unbounded > IN_FLIGHT, "an unbounded batch held only {unbounded} frames");
+}
+
+/// A frame's demosaic is told under its own number, whatever the two decoders read meanwhile; a file with none skips it.
+#[test]
+fn a_frame_with_a_mosaic_tells_its_demosaic() {
+    let root = oni_fixtures::scratch("batch-demosaic");
+    let (raw, plain) = (root.join("Raw.DNG"), root.join("Plain.tiff"));
+    oni_fixtures::dng::mosaic_dng(&raw);
+    let file = std::fs::File::create(&plain).unwrap();
+    tiff::encoder::TiffEncoder::new(file).unwrap().write_image::<tiff::encoder::colortype::RGB16>(4, 4, &[9000; 48]).unwrap();
+    let heard = |i: usize, path: &std::path::Path| {
+        let told = Mutex::new(Vec::new());
+        decoded(i, &Target { path: path.into(), settings: Default::default() }, &|i, s| told.lock().unwrap().push((i, s))).unwrap();
+        told.into_inner().unwrap()
+    };
+    assert_eq!(heard(5, &raw), [(5, Stage::Demosaicing)]);
+    // Twin: the same decode of a file with no mosaic tells nothing.
+    assert_eq!(heard(5, &plain), []);
+    let _ = std::fs::remove_dir_all(&root);
 }
 
 /// The file with each embedded profile's creation date blanked: the profile is made as the file is written.
