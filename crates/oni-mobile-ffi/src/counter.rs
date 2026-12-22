@@ -10,6 +10,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 pub enum Stage {
     Waiting,
     Decoding,
+    Demosaicing,
     Rendering,
     Encoding,
     Writing,
@@ -20,6 +21,7 @@ impl From<oni_engine::export::batch::Stage> for Stage {
         use oni_engine::export::batch::Stage as Engine;
         match stage {
             Engine::Decoding => Stage::Decoding,
+            Engine::Demosaicing => Stage::Demosaicing,
             Engine::Rendering => Stage::Rendering,
             Engine::Encoding => Stage::Encoding,
             Engine::Writing => Stage::Writing,
@@ -107,7 +109,7 @@ pub(crate) struct Counter {
     pub(crate) exported: Mutex<Vec<u32>>,
     /// Each frame's photo, by its roll index, where the step names them.
     pub(crate) photos: Mutex<Vec<u32>>,
-    /// Seconds spent in decoding, rendering, encoding and writing, summed over the frames.
+    /// Seconds spent in decoding, its demosaic included, rendering, encoding and writing, summed over the frames.
     pub(crate) spent: Mutex<[f64; 4]>,
 }
 
@@ -173,7 +175,7 @@ impl Counter {
     fn close(&self, at: &mut Frame) {
         let slot = match at.stage {
             Stage::Waiting => None,
-            Stage::Decoding => Some(0),
+            Stage::Decoding | Stage::Demosaicing => Some(0),
             Stage::Rendering => Some(1),
             Stage::Encoding => Some(2),
             Stage::Writing => Some(3),
@@ -248,6 +250,23 @@ mod tests {
         counter.begin(2);
         assert_eq!(counter.read().at, None);
         assert!(counter.landed_since(0).is_empty());
+    }
+
+    #[test]
+    fn a_demosaic_is_a_stage_of_its_own_whose_time_is_the_decodes() {
+        let counter = Counter::default();
+        counter.begin(1);
+        counter.reached(0, oni_engine::export::batch::Stage::Decoding.into());
+        counter.reached(0, oni_engine::export::batch::Stage::Demosaicing.into());
+        assert_eq!(counter.read().stage, Stage::Demosaicing);
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        counter.reached(0, Stage::Rendering);
+        let spent = counter.spent();
+        assert!(spent.len() == 4 && spent[0] >= 0.02, "{spent:?}");
+        // Twin: the same wait in the render counts there, never in the decode.
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        counter.reached(0, Stage::Encoding);
+        assert!(counter.spent()[1] >= 0.02 && counter.spent()[0] == spent[0]);
     }
 
     #[test]

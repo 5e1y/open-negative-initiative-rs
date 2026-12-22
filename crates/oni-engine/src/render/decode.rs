@@ -54,7 +54,7 @@ pub fn decode(path: &Path, reading: Reading) -> Result<Decoded, String> {
 /// at LibRaw's half size, or whole when the Settings ask it, so the full resolution costs no second decode.
 pub fn alone(path: &Path, reading: Reading) -> Result<Decoded, String> {
     match oni_decode::route(path) {
-        oni_decode::Branch::Mosaic => mosaic(path, opening_side(), &reading),
+        oni_decode::Branch::Mosaic => mosaic(path, opening_side(), &reading, &|| {}),
         oni_decode::Branch::LinearRgb => {
             let (full, _) = oni_decode::container::pixel_size(path).ok_or(tr("its container is unreadable"))?;
             linear_scan(path, Some(PREVIEW_SIDE as f64), reading, full)
@@ -94,7 +94,7 @@ pub fn is_kept(path: &Path, reading: &Reading) -> bool {
 /// long, which skips the demosaic; the measuring copies and the roll's previews never need more.
 pub fn decode_for(path: &Path, reading: Reading, side: usize) -> Result<Decoded, String> {
     let one = |p: &Path, r: Reading| match oni_decode::route(p) {
-        oni_decode::Branch::Mosaic => mosaic(p, side, &r),
+        oni_decode::Branch::Mosaic => mosaic(p, side, &r, &|| {}),
         _ => alone(p, r),
     };
     match reading.passes.clone() {
@@ -105,10 +105,15 @@ pub fn decode_for(path: &Path, reading: Reading, side: usize) -> Result<Decoded,
 
 /// The frame's own pixels, unreduced: what a zoom past the preview reads.
 pub fn decode_full(path: &Path, reading: Reading) -> Result<Decoded, String> {
+    decode_full_heard(path, reading, &|| {})
+}
+
+/// `decode_full`, telling `demosaicing` as a mosaic, read, starts being demosaiced: once for each pass of a frame of three.
+pub fn decode_full_heard(path: &Path, reading: Reading, demosaicing: &dyn Fn()) -> Result<Decoded, String> {
     let one = |p: &Path, r: Reading| match oni_decode::route(p) {
         oni_decode::Branch::LinearRgb => linear_scan(p, None, r, 0),
         oni_decode::Branch::Plain => plain(p, None, r),
-        oni_decode::Branch::Mosaic => mosaic(p, 0, &r),
+        oni_decode::Branch::Mosaic => mosaic(p, 0, &r, demosaicing),
     };
     match reading.passes.clone() {
         Some(passes) => composed(path, &passes, |p| one(p, reading.clone())),
@@ -128,9 +133,9 @@ fn place() -> Result<crate::decode_gate::Slot<'static>, String> {
 
 /// A RAW through LibRaw, at half size when `side` (0: whole) fits in half the sensor, in its camera's own channels where
 /// `reading` asks it.
-fn mosaic(path: &Path, side: usize, reading: &Reading) -> Result<Decoded, String> {
+fn mosaic(path: &Path, side: usize, reading: &Reading, demosaicing: &dyn Fn()) -> Result<Decoded, String> {
     let _slot = place()?;
-    let (d, factor) = oni_decode::decode_with(path, 1.0, side, neutral(reading), !reading.camera_channels).map_err(|e| match e {
+    let (d, factor) = oni_decode::decode_with(path, 1.0, side, neutral(reading), !reading.camera_channels, demosaicing).map_err(|e| match e {
         e if e.is_cut_short() => cut_short(),
         // Called off as its frame was left: said nowhere, as a decode superseded in its queue is.
         e if e.is_abandoned() => String::new(),
@@ -150,7 +155,7 @@ fn neutral(reading: &Reading) -> oni_decode::Neutral {
 pub(crate) fn decode_alone(path: &Path, side: Option<f64>) -> Result<Decoded, String> {
     let reading = Reading::default();
     let mut d = match oni_decode::route(path) {
-        oni_decode::Branch::Mosaic => mosaic(path, side.map_or(0, |s| s.ceil() as usize), &reading)?,
+        oni_decode::Branch::Mosaic => mosaic(path, side.map_or(0, |s| s.ceil() as usize), &reading, &|| {})?,
         oni_decode::Branch::LinearRgb => {
             let (full, _) = oni_decode::container::pixel_size(path).ok_or(tr("its container is unreadable"))?;
             linear_scan(path, side, reading, full)?

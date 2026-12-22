@@ -3,7 +3,7 @@
 use crate::exports::{Record, now_ms};
 use crate::roll::{kept, name_of, refusal, system};
 use crate::{Core, Done, failed};
-use oni_engine::export::batch::{End, Job};
+use oni_engine::export::batch::{End, Job, Stage};
 use oni_engine::render;
 use oni_export::Failure;
 use oni_export::file::Ledger;
@@ -21,7 +21,7 @@ pub struct Exported {
     pub photos: Vec<u32>,
     pub stopped: bool,
     pub failure: Option<ExportFailure>,
-    /// Seconds spent decoding, rendering, encoding and writing, summed over the frames, which overlap in a roll.
+    /// Seconds spent decoding, the demosaic included, rendering, encoding and writing, summed over the frames, which overlap in a roll.
     pub seconds: Vec<f64>,
     /// Seconds from the press to the last file.
     pub total: f64,
@@ -132,19 +132,7 @@ impl Core {
         let settings = export_settings(jpeg);
         // The ledger of the files ONI exported: one the last export wrote is replaced, never another file.
         let mut ledger = Ledger::in_support(&self.support);
-        let named: Vec<PathBuf> = photos
-            .iter()
-            .map(|(_, p)| oni_export::destination(&to, Path::new(p), "", settings.format()))
-            .collect();
-        let sources: Vec<PathBuf> = photos.iter().map(|(_, p)| PathBuf::from(p)).collect();
-        let found = plan(&named, &sources, &ledger);
-        // A name taken by a file ONI did not export is named around, the Finder way; an earlier export keeps its name.
-        let destinations: Vec<PathBuf> = named
-            .into_iter()
-            .zip(&found.clashes)
-            .zip(found.renamed())
-            .map(|((own, clash), free)| if *clash == Clash::Export { own } else { free })
-            .collect();
+        let destinations = destinations(&photos, &to, settings.format(), &ledger);
         let jobs: Vec<Job> = photos
             .iter()
             .zip(destinations)
@@ -179,8 +167,11 @@ impl Core {
             &counter.stop,
             &|i, stage| {
                 counter.reached(i, stage.into());
-                // The photo the hand looks at renders first: each stage waits on the viewer, never past its bound.
-                self.screens.viewing.yielded(YIELD);
+                // The photo the hand looks at renders first: each stage waits on the viewer, never past its bound, but a
+                // demosaic, which holds one of the places the viewer's own decode needs.
+                if stage != Stage::Demosaicing {
+                    self.screens.viewing.yielded(YIELD);
+                }
             },
             &laid,
             |i| {
@@ -249,6 +240,22 @@ pub(crate) fn export_settings(jpeg: bool) -> oni_export::Settings {
     settings
 }
 
+/// Each photo's file in `to`, named in the roll's order whatever order they are written in, so two photos sharing a stem
+/// keep their names. One a file ONI did not export holds is named around, the Finder way; an earlier export keeps its own.
+fn destinations(photos: &[(u32, String)], to: &Path, format: oni_export::Format, ledger: &Ledger) -> Vec<PathBuf> {
+    let mut order: Vec<usize> = (0..photos.len()).collect();
+    order.sort_by_key(|&k| photos[k].0);
+    let named: Vec<PathBuf> = order.iter().map(|&k| oni_export::destination(to, Path::new(&photos[k].1), "", format)).collect();
+    let sources: Vec<PathBuf> = order.iter().map(|&k| PathBuf::from(&photos[k].1)).collect();
+    let found = plan(&named, &sources, ledger);
+    let free = found.renamed();
+    let mut out = vec![PathBuf::new(); photos.len()];
+    for (at, ((own, clash), free)) in order.into_iter().zip(named.into_iter().zip(&found.clashes).zip(free)) {
+        out[at] = if *clash == Clash::Export { own } else { free };
+    }
+    out
+}
+
 /// An export running, which a Prepare refuses to share the counter with, marked until it drops.
 pub(crate) struct Exporting<'a>(&'a crate::Counter);
 
@@ -272,5 +279,28 @@ fn refused(photo: &str, to: &Path, why: Failure) -> String {
     match (why, refusal(to)) {
         (Failure::Write(_), Some(words)) => format!("{named} {words}"),
         _ => named,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_file_keeps_its_name_whatever_order_the_roll_is_written_in() {
+        let root = Path::new("/no-such-roll");
+        // A RAW and its JPEG share a stem: the first in the roll takes it.
+        let roll: Vec<(u32, String)> = ["P1.NEF", "P1.JPG", "P2.NEF"].iter().zip(0..).map(|(n, i)| (i, root.join(n).to_string_lossy().into_owned())).collect();
+        let to = root.join("exports");
+        let named = |photos: &[(u32, String)]| destinations(photos, &to, oni_export::Format::Jpeg, &Ledger::none());
+        let straight = named(&roll);
+        assert_eq!(straight, ["P1.jpg", "P1 2.jpg", "P2.jpg"].map(|n| to.join(n)));
+        let turned: Vec<_> = roll.iter().rev().cloned().collect();
+        let mut back = named(&turned);
+        back.reverse();
+        assert_eq!(back, straight);
+        // Twin: named in the order they are written, the JPEG would take the RAW's name.
+        let renumbered: Vec<_> = turned.iter().zip(0..).map(|((_, p), i)| (i, p.clone())).collect();
+        assert_eq!(named(&renumbered)[1], to.join("P1.jpg"));
     }
 }
