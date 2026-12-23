@@ -279,6 +279,18 @@ impl EditorStore {
         self.moved(changed);
     }
 
+    /// What the open photo `path` read of itself, `reference` its own: in its settings and the state its next step starts
+    /// from, a reading adding no step of its own.
+    pub fn lay_own_reading(&mut self, path: &str, reference: &oni_settings::frame::RollReference) {
+        let Some(frame) = self.frames.iter_mut().find(|f| f.path == path) else { return };
+        let was = frame.live.clone();
+        for s in [&mut frame.live, &mut frame.recorded] {
+            *s = crate::balance::carried(reference, s);
+        }
+        let changed = FieldSet::between(&was, &frame.live);
+        self.moved(changed);
+    }
+
     /// The measuring window found for the open photo `path`, in its settings and the state its next step starts from: a
     /// reading adds no step of its own.
     pub fn lay_found_window(&mut self, path: &str, window: oni_settings::cg::Rect) {

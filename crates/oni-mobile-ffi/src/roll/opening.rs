@@ -88,6 +88,33 @@ impl Core {
         if let Some(window) = crate::window::missing(&path, &opened) {
             st.store.lay_found_window(&path, window);
         }
+        // The decode the photo is shown from, made first, gives the copy each read below asks: one decode serves them all.
+        let decoded = |s: &PipelineSettings| {
+            let reading = oni_engine::render::Reading::of(s);
+            if !oni_engine::render::copies::holds(Path::new(&path), &reading) {
+                let _ = self.negatives.of(&self.engine, &path, reading);
+            }
+        };
+        // What the photo reads of itself is read outside the lock and under the ask, as an automatic mode's below.
+        if reference(st.settings()).is_some_and(RollReference::unread) {
+            let s = st.settings().clone();
+            drop(st);
+            let read = {
+                let _watched = crate::asked::Watched::by(&asked);
+                decoded(&s);
+                own::made(&path, &s)
+            };
+            st = self.lock();
+            if asked.abandoned() {
+                return Err(failed(tr("Another photo was asked.")));
+            }
+            if st.open != Some(index as usize) {
+                return refused(&st, tr("The roll changed while this photo opened.").into());
+            }
+            if let Some(read) = read {
+                st.store.lay_own_reading(&path, &read);
+            }
+        }
         for a in oni_params::automations() {
             let s = st.settings().clone();
             let mut opening = a.opening(&Reader, &path, &s);
@@ -96,11 +123,7 @@ impl Core {
                 drop(st);
                 let read = {
                     let _watched = crate::asked::Watched::by(&asked);
-                    // The decode the photo is shown from, made first, gives the copy this read asks: one decode serves both.
-                    let reading = oni_engine::render::Reading::of(&s);
-                    if !oni_engine::render::copies::holds(Path::new(&path), &reading) {
-                        let _ = self.negatives.of(&self.engine, &path, reading);
-                    }
+                    decoded(&s);
                     a.read(&Reader, &path, &s)
                 };
                 st = self.lock();
@@ -209,6 +232,7 @@ impl Core {
         // The roll read from its opening, while its film is chosen: its tiles, its measure and its photos then wait on no RAW,
         // and it reads each look as just laid.
         self.screens.read_ahead(Ahead { open: None, others: self.named(st.photos.iter()) });
+        self.read_behind();
         let film = st.photos.iter().zip(&prepared).find(|(_, ready)| **ready).and_then(|(p, _)| Film::of(kept(p).mode));
         let stock = film.and(oni_library::folders::roll(&folder.to_string_lossy()).and_then(|f| f.stock));
         let stock_name = stock.as_deref().and_then(stock_named);

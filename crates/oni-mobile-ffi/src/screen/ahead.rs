@@ -67,6 +67,11 @@ impl Reader {
                 if !oni_engine::prepare::prepared(path) {
                     continue;
                 }
+                let own = std::cell::OnceCell::new();
+                step(&|| {
+                    let _ = own.set(crate::roll::own::settled(path, s.clone()));
+                });
+                let s = own.into_inner().unwrap_or(s);
                 // What the photo gives its roll, so the roll's measure reads none, its tile drawn long before or not.
                 if crate::roll::reference(&s).is_some() {
                     step(&|| {

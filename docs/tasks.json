@@ -872,6 +872,13 @@
     "detail": "The vignette darkened the finished print by a gain of light with a colour correction of its own, above 0, over 4 stops. It is now Exposure's own gain on the odds, laid in Exposure's pass (Negative::at): its stops whole at the corner, none toward the centre, above 0 lightening and below darkening, the photo's black and white held, over 8 stops either way (owner's call, 2026-12-23). Format 101 turns the sign of a vignette stored before, so dark corners stay dark; how deep a given stop goes follows Exposure's scale now. The kernel left serves the lens's optical vignetting alone."
   },
   {
+    "id": 6344,
+    "type": "feature",
+    "title": "A colour negative is converted on what the photo shows, three ways, alone then with its roll",
+    "status": "done",
+    "detail": "A colour negative stood on its film's fixed proportions, or on each channel's extremes. It now stands on what the photo itself shows, three ways chosen by the owner on renders: Two camps (the rest), Three views, Grand jury (oni-spreads, twenty readings ported from the owner's judged prototype and within 0.003 of it over 222 pictures, medians). A roll shares its black alone at first; measure_roll then reads its photos together and each takes the roll's proportions while reaching its own light, and set_linked puts one photo back on its own reading or ties it again. Film is offered only to a photo standing on it: rolls laid before keep their picture. Format 102 keeps each photo's own reading (own_reading)."
+  },
+  {
     "id": 6361,
     "type": "perf",
     "title": "The film base is read at once",

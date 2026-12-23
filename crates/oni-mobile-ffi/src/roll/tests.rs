@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 mod files;
 mod looks;
+mod own;
 
 /// A roll folder of `photos` PNGs, `broken` among them written as no picture, and an engine on its own folders.
 pub(crate) fn roll(name: &str, photos: usize, broken: Option<usize>) -> Option<(PathBuf, Arc<Core>)> {
@@ -60,7 +61,7 @@ fn a_roll_measured_once_turns_between_its_film_and_its_lights() {
     let Some((root, core)) = prepared("whites") else { return crate::skipped("SKIPPED the roll's whites: no device or nothing read") };
     core.ask_photo(1);
     let photo = core.open_photo(1).expect("a prepared photo");
-    assert_eq!((photo.whites, photo.measured), (Some(Whites::Extremes), true));
+    assert_eq!((photo.whites, photo.linked), (Some(Whites::Extremes), Some(true)));
     let ends = windows(&core);
     let on = core.set_whites(Whites::Film).expect("the film's");
     assert_eq!(on.whites, Some(Whites::Film));
@@ -77,7 +78,7 @@ fn a_roll_measured_once_turns_between_its_film_and_its_lights() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
-/// A roll laid on its film with no frame read refuses its lights until it is measured, and the measure leaves it its base,
+/// A roll laid with no frame read stands on each photo's own lights until it is read together, which leaves it its base,
 /// its film, its decode and the edits of its photos.
 #[test]
 fn a_roll_measured_for_its_lights_keeps_its_base_and_its_photos_edits() {
@@ -86,21 +87,23 @@ fn a_roll_measured_for_its_lights_keeps_its_base_and_its_photos_edits() {
     core.prepare_generic("kodak-gold200".into()).expect("a roll on its film");
     core.ask_photo(1);
     let laid = core.open_photo(1).expect("a prepared photo");
-    assert_eq!((laid.whites, laid.measured), (Some(Whites::Film), false));
+    assert_eq!((laid.whites, laid.linked), (Some(Whites::Camps), None));
     core.pick_base(0.05, 0.05).expect("a pick");
     core.set_slider("lighting.contrast".into(), 0.3).expect("an edit");
-    assert!(core.set_whites(Whites::Extremes).is_err(), "no light was read");
+    assert_eq!(core.set_whites(Whites::Extremes).expect("its own lights").linked, None);
+    core.behind.idle();
+    let alone = windows(&core);
     let before = core.lock().settings().clone();
     let Ok(photo) = core.measure_roll(Whites::Extremes) else { return crate::skipped("SKIPPED the roll's lights: nothing reads") };
     assert_eq!(core.progress().done, 3, "every photo counted");
-    assert_eq!((photo.whites, photo.measured, photo.awaiting_base), (Some(Whites::Extremes), true, false));
+    assert_eq!((photo.whites, photo.linked, photo.awaiting_base), (Some(Whites::Extremes), Some(true), false));
     let after = core.lock().settings().clone();
     let (was, now) = (before.roll_reference.clone().unwrap(), after.roll_reference.clone().unwrap());
     assert_eq!((now.id, now.base, now.film, now.generic, now.stock), (was.id, was.base, was.film, was.generic, was.stock));
     assert_eq!((after.print.contrast, after.camera_channels), (before.print.contrast, before.camera_channels));
-    // Twin: the lights read moved the whites the film alone placed.
-    assert_ne!(after.levels.windows().map(|w| w.white), before.levels.windows().map(|w| w.white));
+    // Twin: the lights read together moved the whites each photo's own placed; the photo between the others lies on them.
     let ends = windows(&core);
+    assert!(ends[0] != alone[0] && ends[2] != alone[2], "{ends:?} for {alone:?}");
     core.undo();
     assert_eq!(core.lock().settings().levels, before.levels, "one step took the measure back");
     core.redo();
@@ -360,7 +363,9 @@ fn a_pick_lays_one_black_on_every_photo_of_the_folder() {
         core.lock().store.flush();
         (0..4).map(|i| kept(&core.path_of(i).expect("a photo")).roll_reference.expect("a prepared photo")).collect()
     };
-    let one = |r: &[RollReference]| r.iter().all(|o| o == &r[0]);
+    // What each photo reads of itself, and the whites it lays on it, are its own.
+    let shared = |r: &RollReference| RollReference { own: None, white: [0.0; 3], ..r.clone() };
+    let one = |r: &[RollReference]| r.iter().all(|o| shared(o) == shared(&r[0]));
     let pick = |i: u32, x: f64, y: f64| {
         core.ask_photo(i);
         core.open_photo(i).expect("a prepared photo");
@@ -384,6 +389,7 @@ fn a_pick_lays_one_black_on_every_photo_of_the_folder() {
     assert!(one(&picked) && picked[0].black != joined[0].black, "{picked:?}");
     assert_eq!(exposure.get(&kept(&apart)), 0.7, "the hand's move kept");
     core.lock().store.undo();
-    assert_eq!(references(&core)[1], own, "one undo gives each photo its black back");
+    // Its own reading is made over that black meanwhile.
+    assert_eq!(shared(&references(&core)[1]), shared(&own), "one undo gives each photo its black back");
     let _ = std::fs::remove_dir_all(&root);
 }

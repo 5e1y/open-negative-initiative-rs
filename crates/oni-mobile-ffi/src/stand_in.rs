@@ -28,7 +28,8 @@ fn named(key: &str) -> String {
 impl StandIns {
     /// The stand-in of the prepared photo at `path` drawn, unless the one kept already shows it as it reads.
     pub fn draw(&self, path: &str, key: &str) {
-        let (s, key) = (kept(path), named(key));
+        // On its own reading, so it stands once that is written, not on the picture shown until then.
+        let (s, key) = (crate::roll::own::settled(path, kept(path)), named(key));
         if !oni_engine::prepare::prepared(path) || thumbnails::stands((&self.support, &key), &s) {
             return;
         }

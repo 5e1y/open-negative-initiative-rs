@@ -104,7 +104,7 @@ impl Viewing {
     }
 
     /// Waits until the hand has rested, however long it moves: what is made ready ahead never slows the frame under it.
-    pub(super) fn rested(&self) {
+    pub fn rested(&self) {
         let mut busy = self.busy.lock().unwrap_or_else(PoisonError::into_inner);
         loop {
             let left = busy.asked.map_or(Duration::ZERO, |at| REST.saturating_sub(at.elapsed()));

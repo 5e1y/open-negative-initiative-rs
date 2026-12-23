@@ -85,7 +85,7 @@ fn a_rolls_photo_opened_alone_keeps_a_sidecar_of_its_own() {
     assert_eq!(opened.prepared, [true], "laid on its own film");
     core.ask_photo(0);
     let alone = core.open_photo(0).expect("the photo alone");
-    assert!(!alone.measured && alone.awaiting_base, "nothing of the roll's measure or base");
+    assert!(alone.linked.is_none() && alone.awaiting_base, "nothing of the roll's measure or base");
     let laid = crate::roll::kept(&photo);
     core.set_slider("lighting.exposure".into(), 0.8).expect("edited alone");
     // Back on its roll, the edit written as the photo closed: the roll's sidecar is as it was and reads its own.
@@ -99,10 +99,10 @@ fn a_rolls_photo_opened_alone_keeps_a_sidecar_of_its_own() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
-/// Photos standing alone read together: the open one and the one chosen take the same spans over their own blacks, each
+/// Photos standing alone read together: the open one and the one chosen take the same proportions over their own blacks, each
 /// on a reference of its own, the other's sidecar written; one whose base is not answered is not offered.
 #[test]
-fn photos_standing_alone_read_together_take_the_same_spans_each_on_its_own_reference() {
+fn photos_standing_alone_read_together_take_the_same_proportions_each_on_its_own_reference() {
     let Some((root, core)) = roll("loose-together", 0, None) else { return crate::skipped("SKIPPED the widths together: no device") };
     let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
     let (scans, apart) = (root.join("dcim"), root.join("support").join("Photos"));
@@ -130,17 +130,16 @@ fn photos_standing_alone_read_together_take_the_same_spans_each_on_its_own_refer
     core.open_photo(ia).expect("back on the first");
     assert!(!core.readable_together()[ic as usize], "a photo whose base is not answered is not offered");
     assert!(core.readable_together()[ib as usize]);
-    let spans = |p: &str| {
-        let w = crate::roll::kept(p).levels.windows();
-        [0, 1, 2].map(|c| w[c].white - w[c].black)
-    };
+    // Each channel's span over green's.
+    let over_green = |w: [oni_settings::levels::Levels; 3]| [0, 1, 2].map(|c| (w[c].white - w[c].black) / (w[1].white - w[1].black));
+    let spans = |p: &str| over_green(crate::roll::kept(p).levels.windows());
     let before = (spans(&a), spans(&b));
     core.read_together(vec![ib]).expect("read together");
     let (sa, sb) = (spans(&a), spans(&b));
-    let live = core.lock().settings().levels.windows().map(|w| w.white - w.black);
+    let live = over_green(core.lock().settings().levels.windows());
     assert!((0..3).all(|k| (live[k] - sb[k]).abs() < 1e-3 || (live[k] - sa[k]).abs() < 1e-3), "the open photo's windows stand where its sidecar's do");
-    assert!((0..3).all(|k| (sa[k] - sb[k]).abs() < 1e-3), "the same spans over each photo's own black: {sa:?} {sb:?}");
-    // Twin: read alone, the two stood on spans of their own.
+    assert!((0..3).all(|k| (sa[k] - sb[k]).abs() < 1e-3), "the same proportions over each photo's own black: {sa:?} {sb:?}");
+    // Twin: read alone, the two stood on proportions of their own.
     assert!((0..3).any(|k| (before.0[k] - before.1[k]).abs() > 1e-3), "{before:?}");
     let (ra, rb) = (crate::roll::kept(&a).roll_reference.unwrap(), crate::roll::kept(&b).roll_reference.unwrap());
     assert_ne!(ra.id, rb.id, "each on a reference of its own: no roll is made");

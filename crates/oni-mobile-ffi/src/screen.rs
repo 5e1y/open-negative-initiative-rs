@@ -35,6 +35,7 @@ use framing::*;
 use glide::*;
 pub(crate) use look::Turn;
 pub use look::{View, Zoom};
+pub(crate) use screens::Viewing;
 use look::*;
 use painter::*;
 use rest::Rest;

@@ -138,10 +138,10 @@ impl Core {
         self.screens.viewing.stilled(TILE_YIELD);
         let began = std::time::Instant::now();
         // The decode a tile is first drawn on kept for the photo's opening; drawn again, it reads its copy and no RAW.
-        let reading = render::Reading::of(settings);
-        if !oni_engine::thumbnails::stands((&self.support, key), settings) && !render::copies::holds(Path::new(path), &reading) {
-            render::keep(Path::new(path), &reading);
+        if !oni_engine::thumbnails::stands((&self.support, key), settings) {
+            own::copied(path, settings);
         }
+        let settings = &own::settled(path, settings.clone());
         let (jpeg, tile) = oni_engine::thumbnails::drawn_on(&self.apart, &self.previews, path, (settings, side), Screen::Srgb, 0, (&self.support, key))
             .map_err(|_| failed(tr("The photo cannot be read.")))?;
         let drawn = jpeg.is_some();

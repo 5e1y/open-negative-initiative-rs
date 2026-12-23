@@ -3,6 +3,7 @@
 use super::*;
 use oni_library::history::Medals;
 use oni_settings::Medal;
+use oni_settings::span::kept_by;
 
 /// The frames a roll's new reference is laid on.
 pub enum Reach {
@@ -67,7 +68,8 @@ impl EditorStore {
         self.lay_reference(reach, reference, |_| balance::carried, label, then)
     }
 
-    /// Every frame `reach` names laid on `reference` as `lay` says of each, then `then`, one step named `label`.
+    /// Every frame `reach` names laid on `reference` as `lay` says of each, then `then`, one step named `label`; the open
+    /// frame takes it whole, the others keep what they read of themselves.
     fn lay_reference(
         &mut self,
         reach: Reach,
@@ -85,9 +87,11 @@ impl EditorStore {
             Reach::Frames(frames) => (frames, None),
         };
         let (reference, label, mode) = (reference.clone(), label.to_string(), self.settings().mode);
+        let open = self.path().map(str::to_string);
         let based = move |p: &str, s: &PipelineSettings| {
+            let on = if open.as_deref() == Some(p) { reference.clone() } else { kept_by(&reference, s.roll_reference.as_ref()) };
             let on_roll = s.roll_reference.as_ref().is_some_and(|r| from.map_or(s.mode == mode && s.sheet.is_none(), |id| r.id == id));
-            on_roll.then(|| then(p, lay(p)(&reference, s)))
+            on_roll.then(|| then(p, lay(p)(&on, s)))
         };
         let step = self.lay_open(&members, &based);
         let deferred = self.deferred(step, &members, Finish::named(move |_| label.clone(), members.clone()), based);
@@ -283,10 +287,11 @@ pub fn joining(donor: &PipelineSettings, path: &str, loaded: &PipelineSettings) 
     }
     let all: BTreeSet<roll_settings::Field> = roll_settings::Field::ALL.into_iter().collect();
     let mut joined = roll_settings::copied(&all, donor, loaded);
-    joined.roll_reference = Some(reference);
+    joined.roll_reference = Some(reference.clone());
     // The windows were placed on the decode the roll read; a joining RAW keeps no primaries.
     joined.primaries_converted = donor.primaries_converted && !loaded.decoded_from_mosaic;
-    Some(joined)
+    // What the donor read of itself is no other photo's.
+    Some(balance::carried(&kept_by(&reference, None), &joined))
 }
 
 #[cfg(test)]

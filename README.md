@@ -35,7 +35,7 @@ scan ─▶ oni-decode ─▶ oni-pipeline ─▶ oni-graph + oni-render ─▶ 
         LibRaw,       a frame's        WGSL stages on wgpu,      or file (oni-export)
         scene-linear  settings         each with a CPU twin
                          ▲
-        oni-settings (sidecars) · oni-core (store, undo, roll gestures) · oni-measure (the roll)
+        oni-settings (sidecars) · oni-core (store, undo, roll gestures) · oni-measure (the roll) · oni-spreads (the photo alone)
 ```
 
 | Crate | What it holds |
@@ -47,6 +47,7 @@ scan ─▶ oni-decode ─▶ oni-pipeline ─▶ oni-graph + oni-render ─▶ 
 | `oni-graph` | The render graph: chains of WGSL stages over `rgba32float`, evaluated by region |
 | `oni-pipeline` | A frame's settings to its working-space image, on the render graph |
 | `oni-measure` | The measurement behind the automatic keys: the roll's reference, the pipette, Auto White Balance |
+| `oni-spreads` | How far each layer of a colour negative spreads, read on the photo alone, three ways |
 | `oni-colour` | Working and export spaces, ICC conversion, proof, paper correction |
 | `oni-export` | TIFF and JPEG writers, metadata, resize, size estimate, presets |
 | **The model and the files** | |

@@ -1,11 +1,12 @@
 //! Work nobody waits for, one photo at a time on a thread of its own, behind any decode a hand waits on: a roll's reduced
-//! copies made while its film is chosen, and what each photo gives its roll, read once its tile is shown.
+//! copies made while its film is chosen, what each photo gives its roll, read once its tile is shown, and what it says alone.
 
-use crate::Core;
-use crate::roll::{Film, kept, lights};
+use crate::roll::{Film, kept, lights, own};
+use crate::screen::Viewing;
+use crate::{Core, State};
 use oni_engine::{prepare, render};
 use std::collections::VecDeque;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 
 /// One photo's work, by its path.
@@ -14,6 +15,16 @@ enum Task {
     Copy { path: String, film: Film, opens: bool },
     /// Its tails and median read on its copy.
     Lights(String),
+    /// Read for itself where its whites wait on it, then written.
+    Own { path: String, roll: Roll },
+}
+
+/// The roll a photo read for itself is written in, and the hand its reading waits on.
+#[derive(Clone)]
+pub(crate) struct Roll {
+    pub state: Arc<Mutex<State>>,
+    pub support: PathBuf,
+    pub viewing: Arc<Viewing>,
 }
 
 #[derive(Default)]
@@ -55,7 +66,7 @@ impl Behind {
     /// `photos` copied in order for `film`, in place of the copies asked before; the first is the one its roll opens on.
     fn copies(&self, photos: Vec<String>, film: Film) {
         let mut q = self.queue();
-        q.waiting.retain(|t| matches!(t, Task::Lights(_)));
+        q.waiting.retain(|t| !matches!(t, Task::Copy { .. }));
         q.waiting.extend(photos.into_iter().enumerate().map(|(i, path)| Task::Copy { path, film, opens: i == 0 }));
         self.0.1.notify_all();
     }
@@ -68,6 +79,17 @@ impl Behind {
             q.waiting.insert(at, Task::Lights(path.into()));
             self.0.1.notify_all();
         }
+    }
+
+    /// `photos` of `roll` read for themselves in order, ahead of the copies, in place of those asked before.
+    pub fn own(&self, photos: Vec<String>, roll: &Roll) {
+        let mut q = self.queue();
+        q.waiting.retain(|t| !matches!(t, Task::Own { .. }));
+        let at = q.waiting.iter().take_while(|t| matches!(t, Task::Lights(_))).count();
+        for (i, path) in photos.into_iter().enumerate() {
+            q.waiting.insert(at + i, Task::Own { path, roll: roll.clone() });
+        }
+        self.0.1.notify_all();
     }
 
     /// Everything still waiting dropped, as its roll is left.
@@ -95,6 +117,7 @@ impl Task {
             Task::Lights(path) => {
                 lights::of(&path, &kept(&path));
             }
+            Task::Own { path, roll } => own::written(&roll, &path),
         }
     }
 }
@@ -152,7 +175,12 @@ mod tests {
     fn a_photo_shown_is_read_before_the_copies_waiting_and_a_roll_left_calls_them_off() {
         let waiting = Behind::default();
         let names = |b: &Behind| -> Vec<String> {
-            b.queue().waiting.iter().map(|t| match t { Task::Copy { path, opens, .. } => format!("copy {path} {opens}"), Task::Lights(p) => format!("lights {p}") }).collect()
+            let named = |t: &Task| match t {
+                Task::Copy { path, opens, .. } => format!("copy {path} {opens}"),
+                Task::Lights(p) => format!("lights {p}"),
+                Task::Own { path, .. } => format!("own {path}"),
+            };
+            b.queue().waiting.iter().map(named).collect()
         };
         waiting.copies(vec!["a".into(), "b".into()], Film::Colour);
         waiting.lights("a");
