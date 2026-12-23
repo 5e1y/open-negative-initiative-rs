@@ -293,3 +293,59 @@ fn a_gain_the_window_follows_moves_no_pixel() {
     drop(st);
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// A single photo laid before today's film takes it as it is read, its base, its lights and the hand's stretch kept.
+#[test]
+fn a_photo_kept_on_a_former_film_takes_todays_as_it_is_read() {
+    let Some((root, core)) = roll("loose-former", 0, None) else { return crate::skipped("SKIPPED a former film: no device") };
+    let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
+    let (scans, apart) = (root.join("dcim"), root.join("support").join("Photos"));
+    std::fs::create_dir_all(&scans).unwrap();
+    let negative = scans.join("F.png");
+    image::RgbImage::from_fn(300, 200, |x, y| match x < 60 {
+        true => image::Rgb([214, 140, 96]),
+        false => image::Rgb([(200 - (x + y) / 3) as u8, (60 + x / 3) as u8, (40 + y / 2) as u8]),
+    })
+    .save(&negative)
+    .unwrap();
+    core.open_photos(path(&apart), vec![path(&negative)]).expect("a loose negative");
+    core.ask_photo(0);
+    core.open_photo(0).expect("opened");
+    core.pick_base(0.1, 0.5).expect("a pick");
+    let today = core.lock().settings().clone();
+    let axis = oni_settings::axis::graduation::span();
+    // The sidecar as a former build wrote it: a longer blue under the film, and a stretch of the hand's on it.
+    let r = today.roll_reference.clone().expect("the reference");
+    let film = r.film.map(|f| [f[0], f[1], f[1] * 1.12]);
+    let former = oni_settings::span::placed(oni_settings::frame::RollReference { film, ..r.clone() });
+    let was = [0, 1, 2].map(|c| (former.white[c] - former.black[c]) * axis * [1.0, 1.0, 0.8][c]);
+    let sidecar = std::fs::read_dir(&apart).unwrap().map(|e| e.unwrap().path()).find(|p| path(p).ends_with("F.png.json")).expect("its sidecar");
+    let reopened = |version: i64| {
+        core.lock().store.flush();
+        let mut d: serde_json::Value = serde_json::from_slice(&std::fs::read(&sidecar).unwrap()).unwrap();
+        d["version"] = version.into();
+        let s = &mut d["settings"];
+        (s["rollReference"]["film"], s["rollReference"]["white"]) = (serde_json::json!(former.film), serde_json::json!(former.white));
+        for (c, name) in ["red", "green", "blue"].into_iter().enumerate() {
+            let black = today.levels.windows()[c].black;
+            (s["levels"][name]["black"], s["levels"][name]["white"]) = (black.into(), (black + was[c]).into());
+        }
+        std::fs::write(&sidecar, serde_json::to_vec(&d).unwrap()).unwrap();
+        core.open_photos(path(&apart), vec![]).expect("the single photos again");
+        core.ask_photo(0);
+        core.open_photo(0).expect("opened again");
+        core.lock().settings().clone()
+    };
+    let near = |a: [f32; 3], b: [f32; 3]| a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1e-3);
+    let spans = |s: &oni_settings::PipelineSettings| s.levels.windows().map(|w| w.white - w.black);
+    let version = oni_settings::migrate::chain::ONE_FILM_VERSION;
+    let read = reopened(version - 1);
+    let on = read.roll_reference.clone().expect("the reference");
+    assert_eq!((on.film, on.base, on.lights), (r.film, r.base, r.lights), "today's film on the base and the lights it had");
+    let laid = [0, 1, 2].map(|c| (r.white[c] - r.black[c]) * axis * [1.0, 1.0, 0.8][c]);
+    assert!(near(spans(&read), laid), "{:?} for {laid:?}", spans(&read));
+    // Twin: the same sidecar of today's format stays on the film it names.
+    let kept = reopened(version);
+    assert!(near(spans(&kept), was) && !near(was, laid), "{:?} for {was:?}", spans(&kept));
+    let _ = std::fs::remove_dir_all(&root);
+}
