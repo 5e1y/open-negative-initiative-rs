@@ -156,6 +156,8 @@ impl Core {
             let file = Path::new(&path);
             let joined = |loaded: &PipelineSettings| oni_core::store::joining(&donor, &path, loaded).unwrap_or_else(|| loaded.clone());
             oni_settings::sidecar::update(file, oni_decode::decodes_via_mosaic(file), joined).map_err(|e| failed(e.to_string()))?;
+            // Written beside the store, which holds the roll's frames it found: they are found again, this one with them.
+            self.lock().store.forget_measured();
         }
         self.open_photo(index)
     }

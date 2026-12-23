@@ -188,7 +188,7 @@ impl Studio {
         let followed = move |p: &str, s: PipelineSettings| {
             if p == open { oni_core::balance::opened(&s, outcome.as_ref(), default).unwrap_or(s) } else { s }
         };
-        self.store.lay_base(reference, tr(step), followed);
+        self.store.lay_base(oni_core::store::Reach::Measured(reference.id), reference, tr(step), followed);
         self.failure_told(tr(step));
         self.offer();
         self.write_at_rest(cx);

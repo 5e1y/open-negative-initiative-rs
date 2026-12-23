@@ -29,7 +29,7 @@ pub use deferred::{Deferred, Mosaic, Rewritten};
 pub use posting::Heard;
 pub use paste::RollPaste;
 pub use frames::Joined;
-pub use several::joining;
+pub use several::{Reach, joining};
 use deferred::Finish;
 mod undo;
 mod paste;

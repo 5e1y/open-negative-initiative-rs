@@ -773,5 +773,12 @@
     "title": "Kodak Gold 200 stands on proportions of its own",
     "status": "done",
     "detail": "The generic colour film printed Gold 200 magenta, on the owner's camera as on a film scanner, while Portra 800 and Candido 400 print clean on it. Gold 200's file states its own proportions, red 0.98 and blue 1.16 of green, read on two of the owner's RAWs and accepted on the engine's renders (owner's call, 2026-12-23): naming the film brings them, no control added, and the generic film does not move. A roll or a photo already named Gold 200 takes them as it is read, its base, its lights and the hand's moves kept (format 100)."
+  },
+  {
+    "id": 6336,
+    "type": "fix",
+    "title": "oni-mobile-ffi: one black for every photo of a roll",
+    "status": "done",
+    "detail": "On the phone a pick, a conversion or a film reached only the photos the store had found on the open photo's reference: one joined after an earlier pick, or left on a reference of its own, kept its old black. The step now lands on every prepared photo of the folder of the same film type (store::Reach::Frames), and measure_photo has the store find the roll's frames again. A photo opened alone and the desktop go by the reference as before."
   }
 ]
