@@ -91,6 +91,11 @@ pub fn stands((support, key): (&Path, &str), settings: &oni_settings::PipelineSe
     depicted(support, key).is_some_and(|held| current(&held, settings))
 }
 
+/// The tile kept under `key` while it still depicts the photo as `settings` develop it; none for a tile left behind.
+pub fn kept_tile(support: &Path, key: &str, settings: &oni_settings::PipelineSettings, screen: Screen) -> Option<(Vec<u8>, usize, usize)> {
+    stands((support, key), settings).then(|| load(support, key, screen)).flatten()
+}
+
 /// The tile kept under `key` while it shows the scan as its file holds it and `settings` leave the photo unconverted, so
 /// its frame stands uncropped and unturned; none for any other tile.
 pub fn kept_scan(support: &Path, key: &str, settings: &oni_settings::PipelineSettings, screen: Screen) -> Option<(Vec<u8>, usize, usize)> {

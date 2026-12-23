@@ -35,7 +35,7 @@ impl Core {
         let side = side as usize;
         let sizing = move |_: (f64, f64), _: f64| side;
         let picture = oni_engine::thumbnails::framed(&self.apart, &self.previews, &path, &s.per_pixel_only(), &sizing, Screen::Srgb).map_err(failed)?;
-        let (w, h) = glimpse_size(picture.1, picture.2);
+        let (w, h) = within(picture.1, picture.2, GLIMPSE);
         let kept = oni_engine::thumbnails::jpeg(&reduced(&picture.0, picture.1, picture.2, w, h), w, h)
             .ok_or_else(|| std::io::Error::other("no JPEG of the glimpse"))
             .and_then(|jpeg| oni_engine::thumbnails::persist(&self.support, &glimpse_key(&path, &s), &jpeg));
@@ -60,6 +60,18 @@ impl Core {
         let path = self.path_of(index)?;
         let preview = oni_engine::preview::preview(Path::new(&path), side.max(1) as usize, Screen::Srgb, &kept(&path).geometry);
         preview.map(Picture::of)
+    }
+
+    /// The photo at `path`, whatever roll is open, no longer than `side`: its tile while that still depicts it, else as its
+    /// file holds it, none for a file carrying no picture. No lock nor GPU, so a folder's are read several at once.
+    pub fn file_picture(&self, path: String, side: u32) -> Option<Picture> {
+        let (s, side) = (kept(&path), side.max(1) as usize);
+        if let Some(tile) = oni_engine::thumbnails::kept_tile(&self.support, &tile_key(&path, None), &s, Screen::Srgb) {
+            return Some(Picture::of(tile));
+        }
+        let (rgba, w, h) = oni_engine::preview::preview(Path::new(&path), side, Screen::Srgb, &s.geometry)?;
+        let (sw, sh) = within(w, h, side);
+        Some(Picture::of(if (sw, sh) == (w, h) { (rgba, w, h) } else { (reduced(&rgba, w, h, sw, sh), sw, sh) }))
     }
 
     /// Where photo `index` will lie once `open_photo` opens it on the view shown now, read from its header and its
@@ -183,13 +195,13 @@ const GLIMPSE: usize = 384;
 /// The longest a tile waits on the screen's frames, so a long pan still lets the strip go on.
 const TILE_YIELD: std::time::Duration = std::time::Duration::from_millis(500);
 
-/// A picture of `w` by `h` brought to `GLIMPSE` on its long side, its shape kept; a smaller one kept as it is.
-fn glimpse_size(w: usize, h: usize) -> (usize, usize) {
+/// A picture of `w` by `h` brought to `most` on its long side, its shape kept; a smaller one kept as it is.
+fn within(w: usize, h: usize, most: usize) -> (usize, usize) {
     let long = w.max(h).max(1);
-    if long <= GLIMPSE {
+    if long <= most {
         return (w, h);
     }
-    let side = |n: usize| ((n * GLIMPSE) as f64 / long as f64).round().max(1.0) as usize;
+    let side = |n: usize| ((n * most) as f64 / long as f64).round().max(1.0) as usize;
     (side(w), side(h))
 }
 

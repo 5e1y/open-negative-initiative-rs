@@ -33,6 +33,36 @@ fn an_open_overtaken_before_its_reading_lands_lays_nothing_and_the_later_one_ope
 }
 
 #[test]
+fn a_photo_no_roll_holds_is_read_by_its_path_and_shown_as_its_tile_until_that_is_stale() {
+    let Some((root, core)) = prepared("by-path") else {
+        return crate::skipped("SKIPPED the photo by its path: no device or nothing read");
+    };
+    let apart = root.join("elsewhere");
+    std::fs::create_dir_all(&apart).unwrap();
+    let (photo, words) = (apart.join("A.png"), apart.join("B.png"));
+    image::RgbImage::from_pixel(600, 400, image::Rgb([200, 120, 60])).save(&photo).unwrap();
+    std::fs::write(&words, "no picture").unwrap();
+    let read = |p: &Path, side: u32| core.file_picture(p.to_string_lossy().into_owned(), side);
+    let picture = read(&photo, 120).expect("a photo of a folder never opened");
+    assert_eq!((picture.width, picture.height, picture.rgba.len()), (120, 80, 120 * 80 * 4));
+    assert!(read(&words, 120).is_none() && read(&apart.join("C.png"), 120).is_none(), "nothing to read, no picture");
+    // A converted photo shows as its tile, a positive; twin: that tile left behind by an edit, the file shows again.
+    let own = PathBuf::from(core.path_of(1).expect("a photo"));
+    let scan = read(&own, 320).expect("its file").rgba;
+    let tile = core.thumbnail(1, 0).expect("a tile").rgba;
+    let shown = read(&own, 320).expect("its tile").rgba;
+    assert!(shown == tile && shown != scan, "the tile kept takes the scan's place");
+    oni_settings::sidecar::update(&own, false, |s| {
+        let mut turned = s.clone();
+        turned.geometry.mirrored = !turned.geometry.mirrored;
+        turned
+    })
+    .unwrap();
+    assert!(read(&own, 320).expect("its file").rgba != tile, "a stale tile is shown no more");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
 fn a_photo_s_preview_lies_where_its_render_will_and_stands_as_it_does() {
     let Some((root, core)) = prepared("placed") else {
         return crate::skipped("SKIPPED the place: no device or nothing read");
