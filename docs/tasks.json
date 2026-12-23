@@ -702,15 +702,15 @@
   {
     "id": 6326,
     "type": "feature",
-    "title": "A generic colour negative for scans under white light",
+    "title": "The generic colour negative stands on what a camera reads, not on its sheets",
     "status": "done",
-    "detail": "The generic C-41 film stands on its sheets' Status M spans, which a camera under a white LED reads otherwise: red falls short of its white and the print turns cyan or green. A second generic stock beside it states its own proportions (red 0.783, blue 1.12 over green), Gold 200's as a drawn camera and LED read its dyes, which the owner found nearest to neutral on a picture meant to be white, over the nine films' mean (docs/research/white-light). A stock's file may now state its proportions; the generic film, every other stock and every roll already prepared stay as they were.",
+    "detail": "The generic C-41 film stood on its nine sheets' Status M spans, which a camera under a white LED reads otherwise: red fell short of its white and prints turned cyan or green. Its file now states its proportions, red 0.783 and blue 1.12 over green, Gold 200's as a drawn camera and LED read its dyes, nearest to neutral to the owner's eye (docs/research/white-light). A roll already laid keeps its spans, and an older sidecar migrates on the sheets' as before.",
     "files": [
       "crates/oni-settings/src/stocks/file.rs",
       "crates/oni-settings/src/stocks/catalogue.rs",
       "crates/oni-settings/src/virtual_film.rs",
-      "crates/oni-settings/stocks/generic-color-negative-white-light.json",
-      "crates/oni-engine/src/stocks.rs"
+      "crates/oni-settings/stocks/generic-color-negative.json",
+      "crates/oni-settings/src/migrate/whites.rs"
     ]
   }
 ]

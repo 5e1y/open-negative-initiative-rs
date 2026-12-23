@@ -75,7 +75,7 @@ pub fn levelled(balance: &Balance, settings: &PipelineSettings) -> PipelineSetti
 pub fn written(reference: &RollReference, settings: &PipelineSettings) -> PipelineSettings {
     let mut out = applied(&Balance::of(reference), settings);
     out.balance_method = None;
-    // A generic roll's spans are a data sheet's densities, which the camera's matrix brings its channels nearest unless the roll says otherwise.
+    // A generic roll reads through the camera's matrix, as its film's spans were judged, unless the roll says otherwise.
     out.camera_channels = if reference.generic { reference.camera_channels } else { out.camera_channels };
     out.roll_reference = Some(reference.clone());
     out

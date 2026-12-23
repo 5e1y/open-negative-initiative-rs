@@ -370,10 +370,6 @@ msgid "Generic Colour Negative"
 msgstr "Négatif couleur générique"
 
 #: crates/oni-engine/src/stocks.rs
-msgid "Generic Colour Negative, White Light"
-msgstr "Négatif couleur générique, lumière blanche"
-
-#: crates/oni-engine/src/stocks.rs
 msgid "Generic Colour Positive"
 msgstr "Positif couleur générique"
 
