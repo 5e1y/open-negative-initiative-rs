@@ -17,11 +17,12 @@ pub fn shown_brand(kind: &FilmStockKind) -> &'static str {
 }
 
 /// The shipped generic stocks' words, which their files hold and the screen shows translated.
-pub const GENERIC_WORDS: [&str; 8] = [
+pub const GENERIC_WORDS: [&str; 9] = [
     oni_i18n::marked("Generic"),
     oni_i18n::marked("Generic Azure"),
     oni_i18n::marked("Generic Black & White"),
     oni_i18n::marked("Generic Colour Negative"),
+    oni_i18n::marked("Generic Colour Negative, White Light"),
     oni_i18n::marked("Generic Colour Positive"),
     oni_i18n::marked("Generic Redscale"),
     oni_i18n::marked("Neutral"),

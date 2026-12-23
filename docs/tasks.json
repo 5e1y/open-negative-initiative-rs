@@ -698,5 +698,19 @@
     "title": "The phone no longer crashes at launch: OpenMP's runtime stays standing under LibRaw",
     "status": "done",
     "detail": "Linked in whole, as on Android, LLVM's libomp dismantles itself when the last thread that called it ends (__kmp_internal_end_thread) and frees the lock LibRaw's omp critical still points at: the next file read crashed in __kmp_acquire_queuing_lock. A thread of ours, asleep, is counted among its callers before the first handle is made (csrc/openmp.cpp). Reproduced and closed against a static libomp 18; the test checks the thread outlives every reader. The cores' threads are no longer made again at each file either."
+  },
+  {
+    "id": 6326,
+    "type": "feature",
+    "title": "A generic colour negative for scans under white light",
+    "status": "done",
+    "detail": "The generic C-41 film stands on its sheets' Status M spans, which a camera under a white LED reads otherwise: red falls short of its white and the print turns cyan or green. A second generic stock beside it states its own proportions (red 0.82, blue 1.17 over green), the mean of the same nine films' dyes read through a drawn camera and LED (docs/research/white-light). A stock's file may now state its proportions; the generic film, every other stock and every roll already prepared stay as they were.",
+    "files": [
+      "crates/oni-settings/src/stocks/file.rs",
+      "crates/oni-settings/src/stocks/catalogue.rs",
+      "crates/oni-settings/src/virtual_film.rs",
+      "crates/oni-settings/stocks/generic-color-negative-white-light.json",
+      "crates/oni-engine/src/stocks.rs"
+    ]
   }
 ]

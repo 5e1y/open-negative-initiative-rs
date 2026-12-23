@@ -57,6 +57,10 @@ pub struct FilmFile {
     /// A dye set of no stock's own, the mean of the sets named.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dye_set: Option<MeanSet>,
+    /// Each channel's density over green's along a grey, as the roll's scan reads it: a colour roll on this stock stands
+    /// on these spans, green's the generic colour negative's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proportions: Option<[f32; 3]>,
 }
 
 /// The virtual film a digital photo is shot on: its data sheet's profile, its light, its dyes and its reference.
@@ -267,6 +271,9 @@ impl File {
                     if set.mean_of.is_empty() {
                         return Err("a dye set's mean_of names no film".into());
                     }
+                }
+                if f.proportions.is_some_and(|p| p.iter().any(|v| !(0.25..=4.0).contains(v))) {
+                    return Err("its proportions hold a channel past a quarter or four times green's".into());
                 }
             }
             File::Paper(p) => {

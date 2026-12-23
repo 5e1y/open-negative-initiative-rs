@@ -27,6 +27,8 @@ pub struct Catalogue {
     dyes: Vec<DyeEntry>,
     papers: Vec<PaperEntry>,
     canisters: HashMap<String, Canister>,
+    /// The spans a colour roll stands on, over green's, for the stocks whose file states them.
+    proportions: HashMap<&'static str, [f32; 3]>,
     names: [Names; 4],
     /// Each build's own number: a menu or a drawn canister laid from an older one is laid again.
     pub revision: u64,
@@ -112,6 +114,11 @@ impl Catalogue {
 
     pub fn paper(&self, paper: PaperStock) -> Option<&PaperEntry> {
         self.at(Space::Paper, paper.key()).map(|i| &self.papers[i])
+    }
+
+    /// Each channel's span over green's on a colour roll of the stock `key`, where its file states them.
+    pub fn proportions(&self, key: &str) -> Option<[f32; 3]> {
+        self.proportions.get(self.film(key)?.id).copied()
     }
 
     pub fn canister(&self, name: &str) -> Option<&Canister> {
@@ -246,6 +253,9 @@ fn assemble(files: &[Loaded]) -> Result<Catalogue, (usize, String)> {
                         }
                     }
                     c.films.push(kind);
+                }
+                if let Some(p) = f.proportions {
+                    c.proportions.insert(parent.id, p);
                 }
                 if let Some(m) = &f.dye_set {
                     means.push((at, intern(&m.key), m.mean_of.clone()));

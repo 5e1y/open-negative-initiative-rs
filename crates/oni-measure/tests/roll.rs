@@ -255,6 +255,26 @@ fn a_roll_laid_on_a_sheet_s_stock_carries_its_spans_and_another_the_generic_s() 
     assert!((0..3).any(|c| (span(&silver)[c] - span(&generic)[c]).abs() > 0.01), "{:?}", span(&silver));
 }
 
+/// A roll scanned by a camera under white light stands on what that camera reads of a grey: red shorter and blue longer
+/// than the sheets' Status M densities, green's span and the black the generic film's.
+#[test]
+fn a_roll_scanned_under_white_light_stands_on_its_camera_s_proportions() {
+    let span = |r: &RollReference| [0, 1, 2].map(|c| r.white[c] - r.black[c]);
+    let generic = oni_measure::roll::generic(None, NEGATIVE).unwrap();
+    let laid = oni_measure::roll::generic(Some("generic-color-negative-white-light"), NEGATIVE).unwrap();
+    let (was, now) = (span(&generic), span(&laid));
+    assert!(laid.generic && !laid.sheet && laid.black == generic.black);
+    assert!((now[1] - was[1]).abs() < 1e-6 && (now[0] / now[1] - 0.82).abs() < 1e-4 && (now[2] / now[1] - 1.17).abs() < 1e-4, "{now:?}");
+    // Twin: the generic film's own proportions are not a camera's.
+    assert!(was[0] / was[1] > 0.9 && was[2] / was[1] < 1.12, "{was:?}");
+    // A roll already laid stands where it was until it is laid again, its film's spans its own.
+    assert_eq!(span(&oni_measure::span::placed(generic.clone())), was);
+    // Lights read scale the film whole: a grey keeps its proportions.
+    let lit = oni_measure::span::placed(RollReference { whites: Whites::Film, lights: Some(Lights::At([0, 1, 2].map(|c| laid.black[c] + 0.3))), ..laid });
+    let on = span(&lit);
+    assert!((on[0] / on[1] - 0.82).abs() < 1e-4 && (on[2] / on[1] - 1.17).abs() < 1e-4, "{on:?}");
+}
+
 /// A reference laid with no frame read carries no gain: its film's own is folded into the black, its span staying.
 #[test]
 fn a_reference_laid_with_no_frame_read_folds_its_gains_into_its_black() {

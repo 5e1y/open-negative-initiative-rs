@@ -1,0 +1,11 @@
+{
+ "oni": "film",
+ "format": 1,
+ "key": "generic-color-negative-white-light",
+ "name": "Generic Colour Negative, White Light",
+ "brand": "Generic",
+ "generic": true,
+ "type": "colour-negative",
+ "dyes": "generic-c41",
+ "proportions": [0.82, 1.0, 1.17]
+}
