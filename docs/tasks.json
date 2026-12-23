@@ -814,5 +814,12 @@
     "title": "A roll is decoded while its film is chosen, so its Prepare finds it read",
     "status": "done",
     "detail": "On the phone a roll prepared waited for each RAW with no copy yet to be decoded once its film was chosen: 12 s for twelve 47 MP photos on software rendering. prepare_ahead now makes the reduced copies on a thread of its own as the film step opens, one photo at a time behind the hand's decodes, none held in memory: 2 s of tiles once read. A photo asked by two threads is decoded once (render::copies takes a flight), and a photo's lights are read behind its tile, no longer before the next one."
+  },
+  {
+    "id": 6341,
+    "type": "feature",
+    "title": "oni-mobile-ffi: a photo's picture read by its path, whatever roll is open",
+    "status": "done",
+    "detail": "The phone's own folder picker shows the photos of folders ONI never opened. Core::file_picture answers the tile kept of a photo while it still depicts it, else the picture its file holds, reduced to the side asked, with no lock on the open roll, so several are read at once."
   }
 ]
