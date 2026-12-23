@@ -794,5 +794,12 @@
     "title": "No negative goes through a colour matrix any more",
     "status": "done",
     "detail": "The Camera Matrix switch is gone from both apps (owner's call, 2026-12-23): every negative is read in its camera's own channels, a digital photo alone through its camera's matrix, which its virtual films need. The generic film is read there too: 0.778 of red and 0.905 of blue, the same white furniture without the matrix. A roll or a single photo laid through the matrix comes off it as it is read, its base and its lights carried back through the matrix its RAW names, the hand's stretch kept (format 99). The switch control, which nothing else used, leaves the panel."
+  },
+  {
+    "id": 6334,
+    "type": "change",
+    "title": "The phone opens a photo with no automatic balance",
+    "status": "done",
+    "detail": "On the phone alone, on trial (owner's call, 2026-12-23), a photo never balanced opens on Original and a reset goes back to it; Auto White Point stays and every balance key still works. A roll the phone prepared, or its single photos, loses the Soft laid by default as it next opens, once: Neutral, Warm, Cold, a filter moved by hand and every other edit stay, and a Soft chosen afterwards is kept. The desktop keeps Auto Soft."
   }
 ]

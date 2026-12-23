@@ -37,6 +37,8 @@ pub use screen::{Bands, Bounds, Displayed, Mat, View, Watcher, Zoom};
 
 pub(crate) use counter::{Counter, shown, srgb_code};
 use oni_core::EditorStore;
+use oni_core::auto::Modes;
+use oni_core::balance::Auto;
 use oni_core::store::Archive;
 use oni_engine::render::{self, Device, Engine, Negative, Previews, Reading, Shared};
 use oni_settings::PipelineSettings;
@@ -221,7 +223,8 @@ impl Core {
         let _ = oni_engine::timing::open_file(&oni_engine::timing::log_path(&support));
         oni_engine::timing::keep_panics();
         let preferences = oni_engine::preferences::Preferences::load(&support);
-        preferences.auto_modes().make_current();
+        // The phone opens a photo on Original, no balance laid until a hand asks one; Auto White Point stays (owner's call).
+        Modes { balance: Some(Auto::Original), ..preferences.auto_modes() }.make_current();
         oni_i18n::set(oni_engine::language::resolved(oni_i18n::Language::from_key(&language)));
         // No Android driver keeps the kernels it compiled: the app does, or every launch compiles them again.
         oni_graph::keep_kernels_in(caches.join("Kernels"));

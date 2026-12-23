@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::screen::Ahead;
+use oni_core::balance::Auto;
 
 /// Whether the file at `path` is a photo by its name. A hidden file is none: a Mac lays a `._` twin of each file on a
 /// card, a photo's extension on it and no picture in it.
@@ -185,15 +186,49 @@ impl Core {
         st.negatives.clear();
         self.screens.release();
         self.unlooked();
-        // The roll read from its opening, while its film is chosen: its tiles, its measure and its photos then wait on no RAW.
-        self.screens.read_ahead(Ahead { open: None, others: self.named(st.photos.iter()) });
         // A format's change moves a photo's look by no hand: what it lays is the roll's own, never an edit.
         let before = |p: &String| oni_settings::migrate::before(Path::new(p)).map(|s| (p.clone(), s));
         let older: Vec<(String, PipelineSettings)> = oni_engine::across::each(&st.photos, before).into_iter().flatten().collect();
         self.followed(&st, &older, |p| Some(kept(p)));
+        self.unbalanced(&folder, &st.photos);
+        // The roll read from its opening, while its film is chosen: its tiles, its measure and its photos then wait on no RAW,
+        // and it reads each look as just laid.
+        self.screens.read_ahead(Ahead { open: None, others: self.named(st.photos.iter()) });
         let film = st.photos.iter().zip(&prepared).find(|(_, ready)| **ready).and_then(|(p, _)| Film::of(kept(p).mode));
         let stock = film.and(oni_library::folders::roll(&folder.to_string_lossy()).and_then(|f| f.stock));
         let stock_name = stock.as_deref().and_then(stock_named);
         Ok(Roll { name: name_of(&folder.to_string_lossy()), photos: names, prepared, refusal: refusal(&folder), film, stock, stock_name })
+    }
+
+    /// The Soft balance photos of `folder` opened on by default taken off them, once a roll: the roll's own look, no edit.
+    /// A roll prepared elsewhere keeps its own, and another choice or a filter the hand moved stays.
+    fn unbalanced(&self, folder: &Path, photos: &[String]) {
+        let mut record = Record::load(&self.support, folder);
+        if record.unbalanced {
+            return;
+        }
+        if record.prepared_here() || crate::loose::is_loose(folder) {
+            let taken = oni_engine::across::each(photos, |p| {
+                let before = kept(p);
+                if before.auto_balance_mode() != Some(Auto::Soft) {
+                    return Ok(None);
+                }
+                let file = Path::new(p);
+                let after = oni_core::balance::original(&before);
+                oni_settings::sidecar::update(file, oni_decode::decodes_via_mosaic(file), oni_core::balance::original).map(|moved| moved.then_some((before, after)))
+            });
+            // A photo whose write was refused is tried again as the roll next opens.
+            record.unbalanced = taken.iter().all(Result::is_ok);
+            for (photo, moved) in photos.iter().zip(taken) {
+                if let Ok(Some((before, after))) = moved {
+                    record.followed(photo, &before, &after);
+                }
+            }
+        } else {
+            record.unbalanced = true;
+        }
+        if let Err(e) = record.save(&self.support, folder) {
+            oni_engine::timing::line(&format!("the export record is not kept: {e}"));
+        }
     }
 }
