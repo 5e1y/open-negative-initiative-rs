@@ -118,6 +118,9 @@ pub(crate) struct Negatives(Arc<Mutex<Vec<(String, Reading, Decoding)>>>);
 /// A photo's decode, made once by its first caller: the others asking for it wait on it, never on the list.
 type Decoding = Arc<OnceLock<Result<Arc<Negative>, String>>>;
 
+/// The bytes the photos' reduced copies take at most, 8 MB each: two rolls, which the system clears when it runs short.
+const COPIES_KEPT: u64 = 600_000_000;
+
 /// About 50 MB each at the editor's size.
 const KEPT: usize = 3;
 
@@ -204,6 +207,7 @@ impl Core {
         // A sidecar of an earlier format asks its original for the camera matrix its base was read through.
         oni_engine::migration::facts::install(&support);
         oni_decode::cache::keep_in(caches.join("Decodes"), 1 << 30);
+        render::copies::keep_in(caches.join("Copies"), COPIES_KEPT);
         oni_engine::measuring::set_folders(&support, Some(oni_engine::patches::instance(&caches, &support)));
         // The phone has no console: the engine's log is a file in the support folder, a panic's words in it.
         let _ = oni_engine::timing::open_file(&oni_engine::timing::log_path(&support));

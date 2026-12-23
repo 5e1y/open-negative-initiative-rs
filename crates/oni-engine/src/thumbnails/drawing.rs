@@ -22,8 +22,15 @@ pub fn developed(engine: &Shared, previews: &Arc<Mutex<Previews>>, path: &str, s
     let negative = match known {
         Some(n) => n,
         None => {
-            let mut decoded = render::decode_for(Path::new(path), reading.clone(), render::PREVIEW_SIDE)?;
-            decoded.linear = render::shrunk(&decoded.linear, (side * SOURCE_TILES) as f64);
+            let source = (side * SOURCE_TILES) as f64;
+            // A copy is drawn from as it is: averaged down once more, by less than two, its grain would show in the tile.
+            let decoded = if source <= render::copies::SIDE && render::copies::kept() {
+                render::copies::of(Path::new(path), reading.clone())?
+            } else {
+                let mut decoded = render::decode_for(Path::new(path), reading.clone(), render::PREVIEW_SIDE)?;
+                decoded.linear = render::shrunk(&decoded.linear, source);
+                decoded
+            };
             let n = Arc::new(engine.prepare(decoded)?);
             previews.lock().expect("previews").insert(path.to_string(), reading, n.clone());
             n

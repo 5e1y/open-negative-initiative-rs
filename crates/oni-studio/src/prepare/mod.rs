@@ -332,7 +332,6 @@ impl Studio {
             modes: oni_core::auto::Modes::current(),
             open: None,
             whites: oni_settings::frame::Whites::Extremes,
-            on: None,
         };
         let (tx, mut heard) = futures::channel::mpsc::unbounded::<Heard>();
         let on = roll.clone();

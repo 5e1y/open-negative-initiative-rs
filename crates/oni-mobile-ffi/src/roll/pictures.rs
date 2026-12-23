@@ -109,10 +109,15 @@ impl Core {
         self.screens.viewing.yielded(TILE_YIELD);
         let (jpeg, tile) = oni_engine::thumbnails::drawn_on(&self.apart, &self.previews, path, (settings, side), Screen::Srgb, 0, (&self.support, key))
             .map_err(|_| failed(tr("The photo cannot be read.")))?;
+        let drawn = jpeg.is_some();
         if let Some(jpeg) = jpeg
             && let Err(e) = oni_engine::thumbnails::persist(&self.support, key, &jpeg)
         {
             oni_engine::timing::line(&format!("strip: a tile is not kept: {e}"));
+        }
+        // A photo decoded is measured at once, on the copy that decode left: its roll's measure then reads no photo.
+        if drawn && reference(settings).is_some() {
+            lights::of(path, settings);
         }
         Ok(Picture::of(tile))
     }
