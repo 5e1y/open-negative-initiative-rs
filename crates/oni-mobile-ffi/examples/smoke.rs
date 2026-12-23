@@ -38,7 +38,6 @@ fn main() {
                     println!("  slider {id} {label} {position:.3} {shown} {:?}", keys.iter().map(|k| (&k.id, k.pressed)).collect::<Vec<_>>())
                 }
                 Control::Choice { id, label, options, chosen, .. } => println!("  choice {id} {label} {} options, {chosen:?}", options.len()),
-                Control::Switch { id, label, on, .. } => println!("  switch {id} {label} {on}"),
                 Control::Keys { id, label, keys, .. } => println!("  keys {id} {label} {:?}", keys.iter().map(|k| (&k.id, k.pressed)).collect::<Vec<_>>()),
             }
         }

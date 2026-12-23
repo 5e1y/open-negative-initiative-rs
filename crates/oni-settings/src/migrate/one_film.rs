@@ -1,4 +1,4 @@
-//! Format 98 lays every colour roll on the one film a camera reads: a roll laid on an earlier film's spans takes today's,
+//! Every colour roll stands on the one film a camera reads: a roll laid on an earlier film's spans takes today's,
 //! its base, its lights, its choice of whites and the hand's moves kept; one on its own lights keeps its picture.
 
 use super::chain::ONE_FILM_VERSION;

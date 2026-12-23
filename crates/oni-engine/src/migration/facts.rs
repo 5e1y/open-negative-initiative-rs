@@ -112,6 +112,21 @@ pub(crate) fn install_with(support: &Path, away: fn(&Path) -> bool) {
 /// is on the disk: an iCloud or OneDrive placeholder read for a header would download it whole.
 pub fn lookup(known: Known, away: fn(&Path) -> bool) -> impl Fn(&Path, Option<bool>, &mut dyn FnMut(&Facts)) + Send + Sync {
     let named: Mutex<HashMap<PathBuf, Option<M3>>> = Mutex::default();
+    let carried: Mutex<HashMap<PathBuf, Option<M3>>> = Mutex::default();
+    let decode = move |path: &Path| -> Result<Option<M3>, Refusal> {
+        if let Some(known) = carried.lock().ok().and_then(|n| n.get(path).copied()) {
+            return Ok(known);
+        }
+        if away(path) {
+            return Err(Refusal::Away);
+        }
+        let mosaic = oni_decode::decodes_via_mosaic(path);
+        let found = mosaic.then(|| oni_decode::colour_matrix(path, oni_decode::Neutral::Negative)).transpose().map_err(|_| Refusal::CameraUnknown)?;
+        if let Ok(mut n) = carried.lock() {
+            n.insert(path.to_path_buf(), found);
+        }
+        Ok(found)
+    };
     let matrix = move |path: &Path| -> Result<Option<M3>, Refusal> {
         if let Some(known) = named.lock().ok().and_then(|n| n.get(path).copied()) {
             return Ok(known);
@@ -137,7 +152,7 @@ pub fn lookup(known: Known, away: fn(&Path) -> bool) -> impl Fn(&Path, Option<bo
         // The facts an export reads of the scan; a file away or that will not open says none.
         let exif = || (!away(path) && std::fs::File::open(path).is_ok()).then(|| oni_export::scan_metadata(path));
         let mosaic = mosaic.map_or(Mosaic::Asked(&asked), Mosaic::Known);
-        then(&Facts { mosaic, matrix: &|| matrix(path), scan: &scan, exif: &exif })
+        then(&Facts { mosaic, matrix: &|| matrix(path), decode: &|| decode(path), scan: &scan, exif: &exif })
     }
 }
 

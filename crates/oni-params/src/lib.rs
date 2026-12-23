@@ -15,7 +15,7 @@ pub mod stage;
 pub mod typed;
 
 pub use automation::{Automation, Eyes, Finding, Opening};
-pub use control::{Bend, Choice, Control, Drawing, Drawn, Entry, Slider, Switch};
+pub use control::{Bend, Choice, Control, Drawing, Drawn, Entry, Slider};
 pub use formula::Formula;
 pub use readout::{Axis, Figure, Quantity, Readout, Unit};
 pub use registry::{CURVES, FILTRATION, LEVELS, SATURATION, STRETCH};
@@ -144,13 +144,6 @@ impl Param {
         }
     }
 
-    pub fn switch(&self) -> Option<&Switch> {
-        match &self.control {
-            Control::Switch(w) => Some(w),
-            _ => None,
-        }
-    }
-
     pub fn drawn(&self) -> Option<&Drawn> {
         match &self.control {
             Control::Drawn(d) => Some(d),
@@ -163,7 +156,6 @@ impl Param {
         match &self.control {
             Control::Slider(k) => self.rest(s, modes).is_some_and(|r| (k.knob.get(s) - r).abs() > 1e-6),
             Control::Drawn(d) => (d.moved)(s),
-            Control::Switch(w) => (w.on)(s) != (w.rest)(s),
             // A choice its block clears stands off its rest where the photo chose another option.
             Control::Choice(c) => self.clears.is_some_and(|clear| {
                 let mut rest = s.clone();
@@ -184,7 +176,6 @@ impl Param {
         match &self.control {
             Control::Slider(k) => (k.knob.get(s) - k.knob.get(rest)).abs() > 1e-6 || self.clears.is_some_and(cleared),
             Control::Drawn(d) => (d.moved)(s),
-            Control::Switch(w) => (w.on)(s) != (w.on)(rest),
             Control::Choice(c) => (c.chosen)(s) != (c.chosen)(rest),
             Control::Keys => false,
         }
@@ -203,11 +194,10 @@ impl Param {
     }
 
     /// `s` with this control alone at rest, none where it already stands there: a slider on the rest its double tap
-    /// lays, a switch on its rest, a choice on the option the imported photo stands on, a choice having no rest of its own.
+    /// lays, a choice on the option the imported photo stands on, a choice having no rest of its own.
     pub fn rested(&self, s: &PipelineSettings) -> Option<PipelineSettings> {
         let rested = match &self.control {
             Control::Slider(k) => k.knob.set(s, k.rest.of(k.knob, s, Modes::current())),
-            Control::Switch(w) => (w.set)(s, (w.rest)(s)),
             Control::Choice(c) => (c.choose)(s, (c.chosen)(&oni_core::compare::reference(s))),
             Control::Keys | Control::Drawn(_) => return None,
         };
@@ -238,12 +228,11 @@ pub fn get(id: &str) -> Option<&'static Param> {
 }
 
 /// The blocks that open folded, their settings one disclosure deeper until the hand opens them.
-pub const FOLDED: [&str; 10] = [
+pub const FOLDED: [&str; 9] = [
     oni_i18n::marked("More Colour Settings"),
     "Flat-Field",
     oni_i18n::marked("Filtration"),
     "Highlight Detail",
-    oni_i18n::marked("Camera Matrix"),
     oni_i18n::marked("Scan Profile"),
     registry::LEVELS,
     registry::CURVES,

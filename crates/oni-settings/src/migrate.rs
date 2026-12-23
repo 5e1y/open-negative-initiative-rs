@@ -55,6 +55,7 @@ pub mod slide_on_chain;
 pub mod reversal_unshipped;
 pub mod whites;
 pub mod one_film;
+mod own_channels;
 
 #[cfg(test)]
 mod checks;
@@ -74,6 +75,9 @@ pub struct Facts<'a> {
     pub mosaic: Mosaic<'a>,
     /// The retired camera matrix of the original's decode, `Ok(None)` for a camera without one.
     pub matrix: &'a dyn Fn() -> Result<Option<M3>, Refusal>,
+    /// The matrix the original's own channels, each balanced, are carried into the working space through, its rows summing
+    /// to one; `Ok(None)` for a file no mosaic decodes.
+    pub decode: &'a dyn Fn() -> Result<Option<M3>, Refusal>,
     /// The whole decode's size for these settings.
     pub scan: &'a dyn Fn(&PipelineSettings) -> Result<Size, Refusal>,
     /// The scan's own EXIF facts as an export reads them, `None` when the original cannot say now.
@@ -99,7 +103,7 @@ impl Mosaic<'_> {
 impl Facts<'static> {
     /// A file that answers nothing beyond how it decodes: a camera's former matrix stays unknown.
     pub fn bare(mosaic: bool) -> Facts<'static> {
-        Facts { mosaic: Mosaic::Known(mosaic), matrix: &|| Err(Refusal::MatrixUnknown), scan: &|_| Err(Refusal::ScanUnknown), exif: &|| None }
+        Facts { mosaic: Mosaic::Known(mosaic), matrix: &|| Err(Refusal::MatrixUnknown), decode: &|| Err(Refusal::CameraUnknown), scan: &|_| Err(Refusal::ScanUnknown), exif: &|| None }
     }
 }
 
@@ -302,7 +306,11 @@ fn caught_up(version: i64, settings: PipelineSettings, raw: Option<&Value>, fact
             grain_size::unfiled(version, settings, raw)
         }
     };
-    (typed_steps(version, settings, raw, raw, scanner), held)
+    let settings = typed_steps(version, settings, raw, raw, scanner);
+    match own_channels::caught_up(version, settings.clone(), facts.decode) {
+        Ok(s) => (s, held),
+        Err(why) => (settings, held.or(Some(why))),
+    }
 }
 
 /// A settings document outside a sidecar (a preset file, a share code, a paste): no file, no facts.

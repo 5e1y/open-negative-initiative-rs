@@ -110,7 +110,7 @@ fn departures(core: &Core) -> Vec<(String, bool)> {
                 all.push((id, departed));
                 all.extend(keys.into_iter().map(|k| (k.id, k.departed)));
             }
-            Control::Choice { id, departed, .. } | Control::Switch { id, departed, .. } => all.push((id, departed)),
+            Control::Choice { id, departed, .. } => all.push((id, departed)),
             Control::Keys { id, departed, keys, .. } => {
                 all.push((id, departed));
                 all.extend(keys.into_iter().map(|k| (k.id, k.departed)));
@@ -142,7 +142,7 @@ fn every_control_departs_by_its_own_command_and_comes_back_with_the_undo() {
     core.set_slider("lighting.exposure".into(), 0.3).expect("a slider");
     core.rest_slider("lighting.exposure".into()).expect("a rest");
     assert!(!departed(&core, "lighting.exposure"), "a double tap lays it on its rest");
-    // A choice on another option, and a switch turned.
+    // A choice on another option.
     let panel = core.panel().expect("a panel");
     let controls: Vec<&Control> = panel.iter().flat_map(|b| &b.controls).collect();
     let choice = controls.iter().find_map(|c| match c {
@@ -154,16 +154,6 @@ fn every_control_departs_by_its_own_command_and_comes_back_with_the_undo() {
     assert!(departed(&core, &id), "{id}");
     core.undo();
     assert!(!departed(&core, &id), "{id} after the undo");
-    let switch = controls.iter().find_map(|c| match c {
-        Control::Switch { id, on, idle: false, .. } => Some((id.clone(), *on)),
-        _ => None,
-    });
-    if let Some((id, on)) = switch {
-        core.switch(id.clone(), !on).expect("a switch");
-        assert!(departed(&core, &id), "{id}");
-        core.undo();
-        assert!(!departed(&core, &id), "{id} after the undo");
-    }
     // A key the fresh frame leaves unpressed, pressed.
     let key = controls.iter().find_map(|c| match c {
         Control::Keys { keys, .. } | Control::Slider { keys, .. } => keys.iter().find(|k| !k.pressed).map(|k| k.id.clone()),
@@ -235,15 +225,6 @@ fn a_control_rests_by_its_id_one_step() {
     assert!(!core.lock().store.holding());
     core.undo();
     assert!(departed(&core, "lighting.exposure"), "one step undoes it");
-    let switch = core.panel().unwrap().into_iter().flat_map(|b| b.controls).find_map(|c| match c {
-        Control::Switch { id, on, idle: false, .. } => Some((id, on)),
-        _ => None,
-    });
-    if let Some((id, on)) = switch {
-        core.switch(id.clone(), !on).expect("a switch");
-        core.rest_control(id.clone()).expect("a rest");
-        assert!(!departed(&core, &id), "{id}");
-    }
     // Twin: keys have no rest of their own.
     let keys = core.panel().unwrap().into_iter().flat_map(|b| b.controls).find_map(|c| match c {
         Control::Keys { id, .. } => Some(id),
@@ -253,21 +234,6 @@ fn a_control_rests_by_its_id_one_step() {
         assert!(core.rest_control(id).is_err());
     }
     let _ = std::fs::remove_dir_all(&root);
-}
-
-#[test]
-fn a_switch_departs_once_turned_off_its_rest() {
-    let p = oni_params::all().iter().find(|p| matches!(p.control, oni_params::Control::Switch(_))).expect("a switch");
-    let oni_params::Control::Switch(w) = &p.control else { unreachable!() };
-    let s = PipelineSettings::default();
-    let read = |s: &PipelineSettings| match control(p, s) {
-        Some(Control::Switch { departed, at_rest, .. }) => (departed, at_rest),
-        _ => panic!("a switch"),
-    };
-    let rested = (w.set)(&s, (w.rest)(&s));
-    assert_eq!(read(&rested), (false, true));
-    // Twin: turned the other way it stands off its rest.
-    assert_eq!(read(&(w.set)(&s, !(w.rest)(&s))), (true, false));
 }
 
 #[test]

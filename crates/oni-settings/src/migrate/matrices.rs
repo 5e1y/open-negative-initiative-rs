@@ -9,11 +9,11 @@ use crate::{ConversionMode, PipelineSettings};
 
 pub type M3 = [[f64; 3]; 3];
 
-fn apply(m: &M3, v: [f64; 3]) -> [f64; 3] {
+pub(super) fn apply(m: &M3, v: [f64; 3]) -> [f64; 3] {
     std::array::from_fn(|r| (0..3).map(|c| m[r][c] * v[c]).sum())
 }
 
-fn inverse(m: &M3) -> Option<M3> {
+pub(super) fn inverse(m: &M3) -> Option<M3> {
     let cof = |r: usize, c: usize| {
         let (r0, r1, c0, c1) = ((r + 1) % 3, (r + 2) % 3, (c + 1) % 3, (c + 2) % 3);
         m[r0][c0] * m[r1][c1] - m[r0][c1] * m[r1][c0]

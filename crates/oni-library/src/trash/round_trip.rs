@@ -83,7 +83,7 @@ fn a_newer_sidecar_is_left_byte_for_byte_and_the_gesture_says_so() {
     let scratch = Scratch::new("trash-newer");
     let future = photo(scratch.path(), "future.RW2", None);
     let side = sidecar::url_for(Path::new(&future));
-    let bytes = br#"{"version": 99, "settings": {}}"#;
+    let bytes = br#"{"version": 999, "settings": {}}"#;
     std::fs::write(&side, bytes).unwrap();
     let refused = mark(std::slice::from_ref(&future), Some(when()), &|_| true);
     assert_eq!((refused.refused.clone(), refused.done.len()), (vec![future.clone()], 0));

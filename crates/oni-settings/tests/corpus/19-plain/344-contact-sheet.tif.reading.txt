@@ -367,9 +367,9 @@ settings: PipelineSettings {
             whites: Extremes,
             film: Some(
                 [
-                    0.28502876,
+                    0.28320867,
                     0.36402142,
-                    0.31305844,
+                    0.32943934,
                 ],
             ),
             lights: Some(

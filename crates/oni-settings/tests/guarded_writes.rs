@@ -47,7 +47,7 @@ fn a_newer_or_unparseable_sidecar_is_never_overwritten() {
     let opened = sidecar::read(&photo, true).unwrap();
     assert!(opened.writable);
     // Another app rewrites the sidecar after the photo opened here: the deferred write still trusts it.
-    let newer = br#"{"version": 99, "label": "gold", "settings": {"density": 0.4}}"#;
+    let newer = br#"{"version": 999, "label": "gold", "settings": {"density": 0.4}}"#;
     let unparseable = b"{\"version\": 19, \"settings\": {\"density\": 0.4, trunc";
     for (bytes, newer_format) in [(&newer[..], true), (&unparseable[..], false)] {
         std::fs::write(url_for(&photo), bytes).unwrap();

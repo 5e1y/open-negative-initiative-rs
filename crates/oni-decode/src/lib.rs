@@ -113,6 +113,23 @@ fn unconverted(matrix: &[[f32; 3]; 3]) -> [[f32; 3]; 3] {
     [[gain, 0.0, 0.0], [0.0, gain, 0.0], [0.0, 0.0, gain]]
 }
 
+/// The matrix that carries `path`'s own channels, each balanced at `neutral`, into the working space: a neutral stays as it
+/// is through it. Reads the file's header, never its pixels.
+pub fn colour_matrix(path: &Path, neutral: Neutral) -> Result<[[f64; 3]; 3], DecodeError> {
+    let mut source = Source::open(path, Route::PLATFORM)?;
+    let mut s = Session(unsafe { std::mem::zeroed() });
+    let rc = unsafe { oni_open(source.name(), source.take(), 1.0, 0, &mut s.0) };
+    if rc != 0 {
+        return Err(DecodeError(rc));
+    }
+    let cam_xyz: M3 = [0, 1, 2].map(|r| s.0.cam_xyz[r].map(f64::from));
+    let conv = (s.0.colors == 3).then(|| converted_on(&cam_xyz, 0.0, neutral)).flatten().ok_or(DecodeError(NO_COLOUR_MATRIX))?;
+    Ok(conv.matrix.map(|row| {
+        let sum: f64 = row.iter().map(|v| f64::from(*v)).sum();
+        row.map(|v| f64::from(v) / sum)
+    }))
+}
+
 /// The keys `path`'s decode is kept under: its own for a whole or a `HALF` decode, else the `HALF` one that serves it.
 fn keys(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral) -> (Option<String>, Option<String>) {
     // Its key keeps the word `Matrix`, so the decodes already kept stay valid.

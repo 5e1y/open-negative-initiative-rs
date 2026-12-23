@@ -131,9 +131,6 @@ pub struct Photo {
     /// The film type its Film setting lists the stocks of: a digital photo's, or that of its reference laid with no frame read.
     #[uniffi(default = None)]
     pub laid_film: Option<Film>,
-    /// Whether its frames read through the camera's colour matrix, offered on a colour negative's RAW; none elsewhere.
-    #[uniffi(default = None)]
-    pub matrix: Option<bool>,
     /// The window its lights and its automatic keys are read in, on the photo as shown; none on a photo no film holds.
     #[uniffi(default = None)]
     pub window: Option<Window>,

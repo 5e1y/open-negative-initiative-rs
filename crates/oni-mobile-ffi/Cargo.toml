@@ -36,4 +36,5 @@ oni-hack = { version = "0.1", path = "../oni-hack" }
 
 [dev-dependencies]
 image = { version = "0.25", default-features = false, features = ["png"] }
+oni-fixtures.workspace = true
 oni-pipeline = { path = "../oni-pipeline" }

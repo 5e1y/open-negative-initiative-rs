@@ -351,8 +351,8 @@ pub struct RollReference {
     /// Prepared without its bare film: the editor asks for the base before any other colour setting.
     #[serde(rename = "awaitingBase", skip_serializing_if = "std::ops::Not::not", default)]
     pub awaiting_base: bool,
-    /// Read on a RAW's own channels, no camera matrix: a measured roll is measured again in them as it opens; a generic
-    /// roll's frames read as it says.
+    /// Read on a RAW's own channels, no camera matrix, as every roll is laid: one of an older format says no, a measured
+    /// one then measured again as it opens, a generic one until its original can say its camera.
     #[serde(rename = "cameraChannels", skip_serializing_if = "std::ops::Not::not", default)]
     pub camera_channels: bool,
     /// Laid on its film's spans before any frame was read, its frames on the decode it names; a measure keeps it so.
@@ -361,7 +361,7 @@ pub struct RollReference {
     /// The stock whose film it stands on, by its catalogue key; none for a roll that named none.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub stock: Option<String>,
-    /// The same roll on its other decode, the camera's matrix on or off, as last left: turned back, its pick is found.
+    /// The same roll on its other decode, which formats before 99 kept: read by their migration alone.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub kept: Option<Box<RollReference>>,
 }

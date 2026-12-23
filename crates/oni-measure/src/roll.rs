@@ -162,11 +162,11 @@ pub fn rebased(reference: &RollReference, picked: [f32; 3], mode: ConversionMode
 }
 
 /// A negative roll laid with no frame read on the generic film of its `mode`, `stock` kept as its name: its base waits on
-/// the pick, through the camera's matrix, with no gain, which would only move that black. None while no film ships.
+/// the pick, in the camera's own channels, with no gain, which would only move that black. None while no film ships.
 pub fn generic(stock: Option<&str>, mode: ConversionMode) -> Option<RollReference> {
     let g = StockReference::laid_roll(stock, mode == ConversionMode::Monochrome)?;
     let black = [0, 1, 2].map(|c| g.black[c] - auto_levels::shift(g.stops[c], mode));
-    filmed(RollReference { id: Id::new(), black, awaiting_base: true, generic: true, ..Default::default() }, stock, mode)
+    filmed(RollReference { id: Id::new(), black, awaiting_base: true, camera_channels: true, generic: true, ..Default::default() }, stock, mode)
 }
 
 /// `reference` on the film of `stock`, its black and the lights read for it kept; none while no film ships.
@@ -185,18 +185,6 @@ pub fn measured_on(on: &RollReference, read: &RollReference, whites: Whites, mod
     });
     let black = if on.base.is_some() { on.black } else { moved(read.black) };
     placed(RollReference { black, median: read.median.map(moved), lights, whites, ..on.clone() })
-}
-
-/// The roll on its other decode, the camera's matrix off where `channels`, the one it leaves kept beside it: as it was last
-/// left there, its choice of whites carried, else its base asked and no light read, since both read otherwise there.
-pub fn on_decode(reference: &RollReference, channels: bool) -> RollReference {
-    if reference.camera_channels == channels {
-        return reference.clone();
-    }
-    let left = RollReference { kept: None, ..reference.clone() };
-    let there = reference.kept.as_deref().filter(|k| k.camera_channels == channels).cloned();
-    let fresh = || RollReference { camera_channels: channels, generic: true, awaiting_base: true, base: None, median: None, lights: None, ..left.clone() };
-    placed(RollReference { whites: reference.whites, kept: Some(Box::new(left.clone())), ..there.unwrap_or_else(fresh) })
 }
 
 /// The settings a frame of the roll is measured from: the look at rest, framing, flat-field and dust

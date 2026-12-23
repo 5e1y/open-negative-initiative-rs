@@ -10,7 +10,6 @@ use oni_settings::SourceEncoding;
 const FLAT: (Tab, &str) = (Tab::Roll, "Flat-Field");
 const LENS: (Tab, &str) = (Tab::Roll, "Lens Corrections");
 const HIGHLIGHTS: (Tab, &str) = (Tab::Roll, "Highlight Detail");
-const MATRIX: (Tab, &str) = (Tab::Roll, oni_i18n::marked("Camera Matrix"));
 const PROFILE: (Tab, &str) = (Tab::Roll, oni_i18n::marked("Scan Profile"));
 pub const LEVELS: &str = oni_i18n::marked("Per-Channel Levels");
 pub const FILTRATION: &str = oni_i18n::marked("Filtration");
@@ -21,7 +20,6 @@ pub(super) fn all() -> Vec<Param> {
     let map = Formula::Kernel { kernel: "warp", equation: "the lens's radial map, each channel's by its share" };
     let falloff = Formula::Kernel { kernel: "vignette", equation: "the lens's falloff lifted by its share" };
     let encoding = Formula::Decode { reads: "a file naming no colour profile read as sRGB, as linear light or as Display P3" };
-    let matrix = Formula::Kernel { kernel: "color_matrix", equation: "the camera's own channels carried into the working space through LibRaw's matrix" };
     let gains = Formula::Kernel { kernel: "stage47", equation: "each channel's light × 2^EV before its window is read" };
     let levels = Formula::Kernel { kernel: "negative", equation: "each channel's own window, its black and white, then its shadows, mids and highlights on its tone share" };
     let ceiling = Formula::Kernel { kernel: "inversion", equation: "the densest a channel is read to, the top of every window" };
@@ -54,8 +52,6 @@ pub(super) fn all() -> Vec<Param> {
             .idle_because(unmasked, no_flat),
         // A file naming no colour profile is read as sRGB until the hand names the encoding its scanner wrote.
         choice("scan.encoding", oni_i18n::marked("Read as"), PROFILE, Stage::Decode, encoding, encodings()).shown(undeclared).clears(|s| s.source_encoding = None),
-        // On, LibRaw's matrix carries the camera's colours into ONI's; a film's RAW rests off it, a digital photo's on it.
-        switch("camera.matrix", oni_i18n::marked("Camera colour matrix"), MATRIX, Stage::Decode, matrix, matrix_switch()).shown(mosaic),
         slider("lens.distortion", oni_i18n::marked("Distortion"), LENS, Stage::Frame, map, Slider::on(Knob::LensDistortion, LensCorrection::RANGE, Readout::SignedWhole)).shown(digital),
         fringe("lens.red", oni_i18n::marked("Red fringe"), Knob::LensRed, Channel::Red),
         fringe("lens.blue", oni_i18n::marked("Blue fringe"), Knob::LensBlue, Channel::Blue),
@@ -81,14 +77,6 @@ pub(super) fn all() -> Vec<Param> {
 /// A colour negative standing on a roll's reference, whose spans the stretch moves.
 fn stretched(s: &PipelineSettings, _: Prefs) -> bool {
     s.roll_reference.is_some() && !s.mode.is_slide() && !s.is_monochrome()
-}
-
-fn matrix_switch() -> Switch {
-    Switch {
-        on: |s| !s.camera_channels,
-        set: |s, on| PipelineSettings { camera_channels: !on, ..s.clone() },
-        rest: |s| !PipelineSettings::rests_in_channels(s.mode, s.decoded_from_mosaic),
-    }
 }
 
 /// The encodings a file naming no colour profile is read in, sRGB keyed none as it lays nothing; a grey file has no
@@ -134,7 +122,3 @@ fn unmasked(s: &PipelineSettings) -> bool {
     flat.mask == FlatFieldMask::None || (flat.mask == FlatFieldMask::Custom && flat.custom.is_none())
 }
 
-/// A photo decoded from a mosaic, the only one a camera's matrix reads.
-fn mosaic(s: &PipelineSettings, _: Prefs) -> bool {
-    s.decoded_from_mosaic
-}
