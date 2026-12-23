@@ -65,7 +65,7 @@ impl Core {
         let mut st = self.lock();
         let (read, r, s) = st.base_at(x, y)?;
         let rebased = oni_measure::roll::rebased(&st.lit(r, &s)?, read.fractions, s.mode);
-        self.laid_on_roll(&mut st, |st| st.lay_roll(&rebased, oni_i18n::marked("Pick the Film Base")))?;
+        self.laid_on_roll(&mut st, |st| st.lay_roll(st.reach(rebased.id), &rebased, oni_i18n::marked("Pick the Film Base")))?;
         let photo = st.photo();
         drop(st);
         self.draw();
@@ -90,7 +90,7 @@ impl Core {
         let mut st = self.lock();
         let r = reference(st.settings()).filter(|r| r.awaiting_base).map(|r| RollReference { awaiting_base: false, ..r.clone() });
         if let Some(r) = r {
-            self.laid_on_roll(&mut st, |st| st.lay_roll(&r, oni_i18n::marked("Skip the Film Base")))?;
+            self.laid_on_roll(&mut st, |st| st.lay_roll(Reach::Measured(r.id), &r, oni_i18n::marked("Skip the Film Base")))?;
         }
         let photo = st.photo();
         drop(st);
