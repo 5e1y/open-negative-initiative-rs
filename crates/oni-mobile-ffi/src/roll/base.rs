@@ -35,15 +35,41 @@ pub(super) fn swatch(read: [f32; 3], start: &PipelineSettings) -> Vec<u8> {
     read.iter().map(|f| crate::srgb_code(10f32.powf(-graduation::value(*f, start.mode)) - pedestal)).collect()
 }
 
+/// The longest a conversion's picture waits on the viewer's work.
+const PICTURE_YIELD: std::time::Duration = std::time::Duration::from_millis(500);
+
+/// The reference a photo standing `alone` has its whites placed on, given the photo's own lights as its framing holds
+/// them; those read with other photos of its film are kept, and a roll's are its measure's.
+fn lit(path: &str, s: &PipelineSettings, alone: bool, r: RollReference) -> RollReference {
+    if !alone || matches!(r.lights, Some(Lights::Over(_))) {
+        return r;
+    }
+    // A photo with nothing to place its lights on keeps its film's spans as they are.
+    RollReference { lights: lights::tails(path, s).map(Lights::At), ..r }
+}
+
+/// The reference of the photo at `path` on `s` with its whites as `whites` says, all it waits on read. Refused where nothing
+/// could be read.
+fn on_whites(path: &str, s: &PipelineSettings, alone: bool, whites: Whites) -> Done<RollReference> {
+    let r = filmed(s).ok_or_else(|| failed(tr("This photo has no film to place its whites on.")))?;
+    let asked = RollReference { whites: whites.into(), ..r.clone() };
+    let to = if s.mode == ConversionMode::Negative {
+        own::read(path, s, asked)
+    } else if r.lights.is_none() {
+        lit(path, s, alone, asked)
+    } else {
+        asked
+    };
+    if to.unread() || (to.whites == oni_settings::frame::Whites::Extremes && to.lights.is_none() && to.own.is_none()) {
+        return Err(failed(tr("Nothing could be read on this photo.")));
+    }
+    Ok(oni_measure::span::placed(to))
+}
+
 impl State {
-    /// The reference a photo standing alone has its whites placed on, given the photo's own lights as its framing holds
-    /// them; those read with other photos of its film are kept, and a roll's are its measure's.
+    /// `lit` for the open photo.
     pub(crate) fn lit(&self, r: RollReference, s: &PipelineSettings) -> Done<RollReference> {
-        if !self.stands_alone() || matches!(r.lights, Some(Lights::Over(_))) {
-            return Ok(r);
-        }
-        // A photo with nothing to place its lights on keeps its film's spans as they are.
-        Ok(RollReference { lights: lights::tails(&self.path()?, s).map(Lights::At), ..r })
+        Ok(lit(&self.path()?, s, self.stands_alone(), r))
     }
 
     /// The bare film read at `x`, `y`, fractions of the photo shown from its top left, as a pick reads it: the disc,
@@ -111,18 +137,7 @@ impl Core {
         let mut st = self.lock();
         let s = st.settings().clone();
         let r = filmed(&s).ok_or_else(|| failed(tr("This photo has no film to place its whites on.")))?.clone();
-        let asked = RollReference { whites: whites.into(), ..r.clone() };
-        let to = if s.mode == ConversionMode::Negative {
-            own::read(&st.path()?, &s, asked)
-        } else if r.lights.is_none() {
-            st.lit(asked, &s)?
-        } else {
-            asked
-        };
-        if to.unread() || (to.whites == oni_settings::frame::Whites::Extremes && to.lights.is_none() && to.own.is_none()) {
-            return Err(failed(tr("Nothing could be read on this photo.")));
-        }
-        let to = oni_measure::span::placed(to);
+        let to = on_whites(&st.path()?, &s, st.stands_alone(), whites)?;
         if to != r {
             self.laid_on_roll(&mut st, |st| st.lay_carried(r.id, &to, None, oni_i18n::marked("Conversion")))?;
         }
@@ -131,6 +146,28 @@ impl Core {
         self.draw();
         self.read_behind();
         photo
+    }
+
+    /// Photo `index` as `set_whites` would leave it on `whites`, `side` on its long side, nothing laid; none once another
+    /// photo is open. What the photo says of itself is read with the engine free, so a hand never waits on it.
+    pub fn whites_picture(&self, index: u32, whites: Whites, side: u32) -> Done<Option<Picture>> {
+        let on = |st: &State| st.open == Some(index as usize);
+        let (path, s, alone) = {
+            let st = self.lock();
+            if !on(&st) {
+                return Ok(None);
+            }
+            (st.path()?, st.settings().clone(), st.stands_alone())
+        };
+        let to = on_whites(&path, &s, alone, whites)?;
+        self.screens.viewing.yielded(PICTURE_YIELD);
+        let mut st = self.lock();
+        if !on(&st) {
+            return Ok(None);
+        }
+        let laid = oni_core::balance::carried(&to, &s);
+        let shown = st.balanced_on(&laid, None)?(&path, laid);
+        st.developed(&shown, side).map(Some)
     }
 
     /// The photos of the pile whose base is answered, which `read_together` may take along: each on a reference of its own.
