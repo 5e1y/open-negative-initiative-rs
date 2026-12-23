@@ -209,12 +209,12 @@ fn a_measure_gives_the_roll_its_lights_and_leaves_its_base_and_its_film() {
     assert!(skipped.awaiting_base && (skipped.black[0] - (0.1 + shift(-0.2, NEGATIVE))).abs() < 1e-6);
 }
 
-/// A colour roll laid on any stock, or none, carries the generic film's spans: a named film's sheet is never a scan's.
+/// A colour roll laid on a stock stating no proportions, or on none, carries the generic film's spans: a sheet is never a scan's.
 #[test]
-fn a_roll_laid_on_any_colour_stock_carries_the_generic_film_s_spans() {
+fn a_roll_on_a_stock_stating_no_proportions_carries_the_generic_film_s_spans() {
     let span = |r: &RollReference| [0, 1, 2].map(|c| r.white[c] - r.black[c]);
     let generic = oni_measure::roll::generic(None, NEGATIVE).unwrap();
-    for stock in [None, Some("kodak-portra800"), Some("kodak-gold200"), Some("kodak-portra400"), Some("no-such-stock")] {
+    for stock in [None, Some("kodak-portra800"), Some("kodak-ultramax400"), Some("kodak-portra400"), Some("no-such-stock")] {
         let laid = oni_measure::roll::generic(stock, NEGATIVE).unwrap();
         assert!(laid.stops == generic.stops && span(&laid) == span(&generic), "{stock:?}");
         assert_eq!(laid.stock.as_deref(), stock, "its name kept");
@@ -239,6 +239,10 @@ fn the_generic_film_stands_on_a_camera_s_proportions() {
     assert!(!held(sheets), "{sheets:?}");
     let lit = oni_measure::span::placed(RollReference { whites: Whites::Film, lights: Some(Lights::At([0, 1, 2].map(|c| laid.black[c] + 0.3))), ..laid });
     assert!(held(span(&lit)), "{:?}", span(&lit));
+    // A stock whose file states its own proportions stands on them, green's span the same; another stock on the generic film's.
+    let gold = span(&oni_measure::roll::generic(Some("kodak-gold200"), NEGATIVE).unwrap());
+    assert!((gold[0] / gold[1] - 0.98).abs() < 1e-4 && (gold[2] / gold[1] - 1.16).abs() < 1e-4 && (gold[1] - sheets[1]).abs() < 1e-6, "{gold:?}");
+    assert!(held(span(&oni_measure::roll::generic(Some("kodak-portra800"), NEGATIVE).unwrap())));
 }
 
 /// A reference laid with no frame read carries no gain: its film's own is folded into the black, its span staying.

@@ -1,5 +1,5 @@
-//! Every colour roll stands on the one film a camera reads: a roll laid on an earlier film's spans takes today's,
-//! its base, its lights, its choice of whites and the hand's moves kept; one on its own lights keeps its picture.
+//! A colour roll laid on a film's earlier spans takes today's, its stock's own or the generic film's, its base, its lights,
+//! its choice of whites and the hand's moves kept; one on its own lights keeps its picture.
 
 use super::chain::ONE_FILM_VERSION;
 use super::whites::{spans, widened};
@@ -80,11 +80,11 @@ mod tests {
 
     #[test]
     fn a_roll_laid_before_takes_todays_film_its_base_its_lights_and_the_hands_stretch_kept() {
-        let film = StockReference::laid_roll(None, false).unwrap().spans();
-        let proportions = film.map(|v| v / film[1]);
         let lit = [0.5, 0.6, 0.65];
         for lights in [None, Some(lit)] {
             for stock in [None, Some("kodak-portra800"), Some("kodak-gold200")] {
+                let film = StockReference::laid_roll(stock, false).unwrap().spans();
+                let proportions = film.map(|v| v / film[1]);
                 let r = RollReference { stock: stock.map(str::to_string), ..stood(FORMER, Whites::Film, lights) };
                 let was = photo(&r, [1.0; 3]);
                 let now = caught_up(ONE_FILM_VERSION - 1, was.clone());
@@ -100,6 +100,20 @@ mod tests {
                 assert!(near(over_green(&pulled), [proportions[0] * 1.1, 1.0, proportions[2]]), "{:?}", over_green(&pulled));
             }
         }
+    }
+
+    #[test]
+    fn a_roll_named_gold_200_leaves_the_generic_film_for_its_own_and_no_other_stock_does() {
+        let generic = StockReference::laid_roll(None, false).unwrap().spans();
+        let moved = |stock: &str| {
+            let r = RollReference { stock: Some(stock.into()), ..stood(generic, Whites::Film, Some([0.5, 0.6, 0.65])) };
+            let was = photo(&r, [1.0; 3]);
+            let now = caught_up(ONE_FILM_VERSION - 1, was.clone());
+            (now != was).then(|| over_green(&now))
+        };
+        assert!(near(moved("kodak-gold200").unwrap(), [0.98, 1.0, 1.16]));
+        // Twin: the stocks the generic film was judged on stay as stored.
+        assert_eq!((moved("kodak-portra800"), moved("kodak-ultramax400")), (None, None));
     }
 
     #[test]
