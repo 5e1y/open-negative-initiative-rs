@@ -33,6 +33,9 @@ pub(crate) struct Record {
     prepared: BTreeMap<String, u64>,
     #[serde(default)]
     followed: BTreeMap<String, Vec<u64>>,
+    /// Whether the balance laid with no hand asking has been taken off the roll's photos: once a roll, so one chosen since stays.
+    #[serde(default)]
+    pub unbalanced: bool,
 }
 
 /// Where a photo's export stands: never written or its file gone or replaced, written on the look it has now, or on
@@ -122,6 +125,11 @@ impl Record {
             self.followed.remove(&name);
             self.prepared.insert(name, fingerprint(&s, None));
         }
+    }
+
+    /// Whether the phone itself prepared the roll.
+    pub fn prepared_here(&self) -> bool {
+        !self.prepared.is_empty()
     }
 
     /// Whether `look` is one no hand gave the photo `name`: Prepare's or a step of its roll's.
