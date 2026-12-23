@@ -1,5 +1,5 @@
-//! `cargo run -p oni-pipeline --example stock_references -- <files>`: each film's reference as its sheet derives it and,
-//! where it rolls on its sheet, the roll's, in JSON by file and film key, for scripts/datasheet-profiles.py.
+//! `cargo run -p oni-pipeline --example stock_references -- <files>`: each film's reference as its sheet derives it, in
+//! JSON by file and film key, for scripts/datasheet-profiles.py.
 
 use oni_pipeline::film;
 use oni_settings::stocks::file::{self, File};
@@ -20,11 +20,7 @@ fn main() {
                 false => film::derive(b.profile.get(), b.balance, silver, reversal, couplers, b.curves.as_deref()),
             }
             .unwrap_or_else(|e| panic!("{path}: {e}"));
-            let mut laid = json!({"stops": r.stops, "black": r.black, "white": r.white});
-            if b.roll_reference.is_some() {
-                let s = film::derive_sheet(b.profile.get()).unwrap_or_else(|e| panic!("{path}: {e}"));
-                laid["roll"] = json!({"stops": s.stops, "black": s.black, "white": s.white});
-            }
+            let laid = json!({"stops": r.stops, "black": r.black, "white": r.white});
             films.insert(b.key.clone(), laid);
         }
         let name = std::path::Path::new(&path).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();

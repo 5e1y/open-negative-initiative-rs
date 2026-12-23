@@ -54,6 +54,7 @@ pub mod sixteen;
 pub mod slide_on_chain;
 pub mod reversal_unshipped;
 pub mod whites;
+pub mod one_film;
 
 #[cfg(test)]
 mod checks;
@@ -63,7 +64,7 @@ mod corpus;
 mod kept_versions;
 
 pub use matrices::M3;
-pub use on_disk::{Folder, Outcome, file, file_with, folder};
+pub use on_disk::{Folder, Outcome, before, file, file_with, folder};
 #[cfg(test)]
 use on_disk::file_through;
 
@@ -348,7 +349,7 @@ fn typed_steps(
     let s = finish::caught_up(version, auto_mode::caught_up(version, wide_filters::caught_up(version, s), raw), raw);
     let s = silver_share::caught_up(version, auto_choices::caught_up(version, s, raw));
     let s = slide_on_chain::caught_up(version, sixteen::caught_up(version, s, scanner, raw));
-    whites::caught_up(version, reversal_unshipped::caught_up(version, s), raw)
+    one_film::caught_up(version, whites::caught_up(version, reversal_unshipped::caught_up(version, s), raw))
 }
 
 fn stored(bytes: &[u8]) -> Result<Object, Refusal> {

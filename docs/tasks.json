@@ -761,5 +761,17 @@
       "crates/oni-settings/stocks/kodak-gold200.json",
       "crates/oni-measure/src/roll.rs"
     ]
+  },
+  {
+    "id": 6330,
+    "type": "feature",
+    "title": "Every colour roll takes the one generic film, those already laid included",
+    "status": "done",
+    "detail": "The former profile goes for good (owner's call, 2026-12-23): format 98 lays today's film on a roll laid on the sheets' spans as it is read, its base, lights, choice of whites and the hand's moves kept, one on its own lights keeping its picture. The two sheets' references leave the stock files, and a photo no hand moved is no edit after it.",
+    "files": [
+      "crates/oni-settings/src/migrate/one_film.rs",
+      "crates/oni-settings/src/span.rs",
+      "crates/oni-mobile-ffi/src/roll/opening.rs"
+    ]
   }
 ]

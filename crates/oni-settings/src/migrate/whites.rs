@@ -12,6 +12,21 @@ use serde_json::Value;
 /// How far two spans may part and be one: a stored share's rounding, far under a grey level.
 const SAME: f32 = 1e-3;
 
+/// The spans a colour roll stood on before format 98, its film's own where the stock kept its sheet's: what a stored
+/// reference's whites are told by, and no roll is laid on.
+const FORMER: [f32; 3] = [0.34538358, 0.36402142, 0.39840227];
+const FORMER_SHEETS: [(&str, [f32; 3]); 2] =
+    [("kodak-gold200", [0.34478176, 0.36576688, 0.38820773]), ("kodak-portra800", [0.3257658, 0.35399245, 0.38230984])];
+
+/// The film a roll on `stock` stood on, `silver` or colour.
+fn former(stock: Option<&str>, silver: bool) -> Option<[f32; 3]> {
+    if silver {
+        return StockReference::generic_silver().map(|g| g.spans());
+    }
+    let key = stock.and_then(|k| crate::stocks::current().film(k).map(|f| f.id));
+    Some(FORMER_SHEETS.iter().find(|(k, _)| Some(*k) == key).map_or(FORMER, |(_, spans)| *spans))
+}
+
 /// What a stored reference and those it keeps said of the picked black alone, a field this format has no more.
 #[derive(Default, Deserialize)]
 struct Stood {
@@ -54,16 +69,16 @@ pub fn caught_up(version: i64, mut settings: PipelineSettings, raw: Option<&Valu
 
 /// `r` with its film's spans, its lights where its frames were measured, and the choice its whites show.
 fn filmed(r: RollReference, silver: bool) -> RollReference {
-    let Some((film, sheet)) = StockReference::formerly_laid(r.stock.as_deref(), silver) else { return r };
-    let (film, own) = (film.spans(), spans(&r));
+    let Some(film) = former(r.stock.as_deref(), silver) else { return r };
+    let own = spans(&r);
     let on_film = (0..3).all(|c| (own[c] * film[1] - film[c] * own[1]).abs() < SAME * own[1] * film[1]);
     let whites = if on_film { Whites::Film } else { Whites::Extremes };
     // A photo's own lights, read again at its next pick, are no part of an older reference laid with no roll read.
     let lights = (!r.generic).then_some(Lights::At(r.white));
-    RollReference { whites, film: Some(film), lights, sheet, ..r }
+    RollReference { whites, film: Some(film), lights, ..r }
 }
 
-fn spans(r: &RollReference) -> [f32; 3] {
+pub(super) fn spans(r: &RollReference) -> [f32; 3] {
     [0, 1, 2].map(|c| r.white[c] - r.black[c])
 }
 
@@ -74,12 +89,18 @@ fn off_plain(settings: &mut PipelineSettings, stands: RollReference, others: &[R
     let film = filmed(RollReference { white: stands.black, ..stands.clone() }, silver);
     let laid = others.iter().find(|r| r.generic && r.whites == Whites::Film).map(spans).or(film.film).unwrap_or(was);
     let white = [0, 1, 2].map(|c| (film.black[c] + laid[c]).min(1.0));
+    let on = RollReference { white, whites: Whites::Film, ..film };
+    widened(settings, was, spans(&on));
+    on
+}
+
+/// Each window of `settings` from a reference's spans `was` to its spans `now`: its black where it was, the hand's stretch kept.
+pub(super) fn widened(settings: &mut PipelineSettings, was: [f32; 3], now: [f32; 3]) {
     let windows = [&mut settings.levels.red, &mut settings.levels.green, &mut settings.levels.blue];
     for (c, window) in windows.into_iter().enumerate() {
-        let width = (window.white - window.black) / (was[c] * graduation::span()).max(f32::EPSILON);
-        window.set_white(window.black + (white[c] - film.black[c]) * graduation::span() * width);
+        let stretch = (window.white - window.black) / (was[c] * graduation::span()).max(f32::EPSILON);
+        window.set_white(window.black + now[c] * graduation::span() * stretch);
     }
-    RollReference { white, whites: Whites::Film, ..film }
 }
 
 #[cfg(test)]
@@ -110,7 +131,7 @@ mod tests {
 
     #[test]
     fn an_older_reference_reads_its_choice_off_its_whites_and_no_picture_moves() {
-        let film = StockReference::generic_colour().unwrap().spans();
+        let film = FORMER;
         let fitted = generic(film.map(|s| s * 0.8));
         let own = generic([0.2, 0.31, 0.27]);
         let measured = RollReference { generic: false, ..own.clone() };
@@ -130,21 +151,19 @@ mod tests {
     /// A roll laid on its stock's sheet reads as on its film, its picture as it was, though none is laid there today.
     #[test]
     fn an_older_roll_on_its_stock_s_sheet_stays_on_it() {
-        for stock in ["kodak-portra800", "kodak-gold200"] {
-            let (sheet, own) = StockReference::formerly_laid(Some(stock), false).unwrap();
-            assert!(own, "{stock}");
-            let (s, raw) = stored(&RollReference { stock: Some(stock.into()), ..generic(sheet.spans()) }, false);
+        for (stock, sheet) in FORMER_SHEETS {
+            let (s, raw) = stored(&RollReference { stock: Some(stock.into()), ..generic(sheet) }, false);
             let read = caught_up(WHITES_VERSION - 1, s.clone(), Some(&raw));
             let on = read.roll_reference.unwrap();
-            assert_eq!((on.whites, on.sheet, on.film, read.levels), (Whites::Film, true, Some(sheet.spans()), s.levels), "{stock}");
-            // Twin: the film the stock lays a roll on today is another.
-            assert_ne!(StockReference::laid_roll(Some(stock), false).unwrap().spans(), sheet.spans(), "{stock}");
+            assert_eq!((on.whites, on.film, read.levels), (Whites::Film, Some(sheet), s.levels), "{stock}");
+            // Twin: on the generic film's spans the same whites are another choice.
+            assert_ne!(sheet, FORMER, "{stock}");
         }
     }
 
     #[test]
     fn a_photo_on_the_picked_black_alone_reads_on_its_film_its_pick_and_its_stretch_kept() {
-        let film = StockReference::generic_colour().unwrap().spans();
+        let film = FORMER;
         let mean = film.iter().sum::<f32>() / 3.0;
         let (mut s, raw) = stored(&generic([mean; 3]), true);
         let green = &mut s.levels.green;
@@ -179,7 +198,7 @@ mod tests {
 
     #[test]
     fn of_the_profiles_a_roll_kept_the_other_decode_s_stays_and_the_same_decode_s_gives_its_lights() {
-        let film = StockReference::generic_colour().unwrap().spans();
+        let film = FORMER;
         let measured = |channels: bool| RollReference { generic: false, camera_channels: channels, ..generic([0.2, 0.31, 0.27]) };
         let on = |kept: RollReference| {
             let (s, raw) = stored(&RollReference { kept: Some(Box::new(kept)), ..generic(film) }, false);

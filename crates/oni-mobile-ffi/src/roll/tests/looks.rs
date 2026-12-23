@@ -214,3 +214,42 @@ fn a_frame_s_size_is_its_header_s_turned_by_its_sidecar() {
     assert_eq!(size(&root.join("Missing.png")), None);
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// A roll an older build laid on the former film opens on today's with no Prepare, each photo no hand moved still no edit.
+#[test]
+fn a_roll_laid_on_the_former_film_opens_on_todays_and_reads_as_no_edit() {
+    let Some((root, core)) = negatives("former-film") else { return crate::skipped("SKIPPED the former film: no device") };
+    core.prepare_generic(core.default_stock(Film::Colour).expect("a stock")).expect("laid");
+    let paths: Vec<String> = (0..3).map(|i| core.path_of(i).expect("a photo")).collect();
+    let folder = root.join("roll");
+    // Each sidecar as format 97 held it: red's span and window on the former film, the last photo moved by a hand.
+    let mut record = Record::load(&root.join("support"), &folder);
+    for (i, path) in paths.iter().enumerate() {
+        let side = oni_settings::sidecar::url_for(Path::new(path));
+        let mut stored: serde_json::Value = serde_json::from_slice(&std::fs::read(&side).unwrap()).unwrap();
+        stored["version"] = 97.into();
+        let s = &mut stored["settings"];
+        let (black, white) = (s["rollReference"]["black"][0].as_f64().unwrap(), s["levels"]["red"]["black"].as_f64().unwrap());
+        s["rollReference"]["film"][0] = 0.345.into();
+        s["rollReference"]["white"][0] = (black + 0.345).into();
+        s["levels"]["red"]["white"] = (white + 0.345 * f64::from(oni_settings::axis::graduation::span())).into();
+        let held: PipelineSettings = serde_json::from_value(s.clone()).unwrap();
+        record.prepared([(path.clone(), held)]);
+        if i == 2 {
+            s["print"]["contrast"] = 0.3.into();
+        }
+        std::fs::write(&side, serde_json::to_vec(&stored).unwrap()).unwrap();
+    }
+    record.save(&root.join("support"), &folder).unwrap();
+    core.open_roll(folder.to_string_lossy().into_owned()).expect("opened again");
+    let film = oni_settings::virtual_film::StockReference::laid_roll(None, false).unwrap().spans();
+    for path in &paths {
+        let s = kept(path);
+        assert_eq!(s.roll_reference.as_ref().unwrap().film, Some(film));
+        let w = s.levels.windows().map(|w| w.white - w.black);
+        assert!((w[0] / w[1] - film[0] / film[1]).abs() < 1e-3, "{w:?} on {film:?}");
+    }
+    // Twin: the photo a hand moved before stays an edit.
+    assert_eq!(core.frames().iter().map(|f| f.edited).collect::<Vec<_>>(), [false, false, true]);
+    let _ = std::fs::remove_dir_all(&root);
+}
