@@ -26,6 +26,7 @@ oni-library = { path = "../oni-library" }
 oni-measure = { path = "../oni-measure" }
 oni-params = { path = "../oni-params" }
 oni-settings.workspace = true
+oni-spreads = { path = "../oni-spreads" }
 pollster.workspace = true
 resvg = { version = "0.49", default-features = false }
 serde.workspace = true

@@ -40,7 +40,7 @@ fn a_base_picked_again_keeps_the_gains_in_hand_and_the_picture() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
-/// The first pick on a photo standing alone fits its whites onto its own lights, its film's proportions kept; the
+/// The first pick on a photo standing alone reads its spreads on the photo; its film's proportions fit its own lights, the
 /// extremes set each on its light, and the film's way sets them back.
 #[test]
 fn the_first_pick_fits_the_whites_on_the_photos_own_lights() {
@@ -67,7 +67,10 @@ fn the_first_pick_fits_the_whites_on_the_photos_own_lights() {
     let preset = film.spans();
     let proportion = |v: [f32; 3]| [v[0] / v[1], v[2] / v[1]];
     let picked = core.pick_base(0.1, 0.5).expect("a pick");
-    assert_eq!((picked.whites, picked.measured), (Some(Whites::Film), true), "the first pick places the whites the film's way");
+    assert_eq!((picked.whites, picked.linked), (Some(Whites::Camps), None), "the first pick reads the photo alone");
+    assert_eq!(picked.conversions, [Whites::Camps, Whites::Regards, Whites::Jury, Whites::Extremes]);
+    let on_film = core.set_whites(Whites::Film).expect("its film's");
+    assert_eq!(on_film.conversions[0], Whites::Film, "offered while the photo stands there");
     let fitted = spans(&core);
     for (a, b) in proportion(fitted).into_iter().zip(proportion(preset)) {
         assert!((a - b).abs() < 1e-3, "the film's proportions are kept: {a} against {b}");
@@ -110,7 +113,7 @@ fn a_holder_round_the_photo_never_stands_for_its_lights() {
         core.open_photo(0).expect("opened");
         core.pick_base(0.15, 0.5).expect("a pick");
         let s = core.lock().settings().clone();
-        (path(&file), s.levels.windows().map(|w| w.white), s)
+        (path(&file), s.roll_reference.as_ref().and_then(|r| r.own).expect("its lights").lights, s)
     };
     let (_, bare, _) = whites("B.png", 0);
     let (held, framed, s) = whites("H.png", 9);
@@ -119,8 +122,7 @@ fn a_holder_round_the_photo_never_stands_for_its_lights() {
     let mut whole = crate::roll::start(&s);
     whole.geometry.measure_window = Some(s.geometry.crop);
     let read = oni_engine::measuring::measurer().unwrap().tails(&held, &whole).expect("the whole frame");
-    let Some(oni_settings::frame::Lights::At(own)) = s.roll_reference.and_then(|r| r.lights) else { panic!("no light read") };
-    assert!((0..3).all(|c| read[c] > own[c] + 0.1), "{read:?} for {own:?}");
+    assert!((0..3).all(|c| read[c] > framed[c] + 0.1), "{read:?} for {framed:?}");
     let _ = std::fs::remove_dir_all(&root);
 }
 
@@ -151,6 +153,7 @@ fn a_base_picked_where_it_was_lays_the_same_picture_whatever_came_between() {
     let near = |a: &oni_settings::levels::Levels, b: &oni_settings::levels::Levels| (a.black - b.black).abs() < 1e-4 && (a.white - b.white).abs() < 1e-4;
     let (film, dense) = ((0.1, 0.5), (0.95, 0.5));
     core.pick_base(film.0, film.1).expect("bare film");
+    core.set_whites(Whites::Film).expect("its film's");
     let first = ends(&core);
     core.set_whites(Whites::Extremes).expect("its lights");
     let first_lights = ends(&core);
@@ -274,6 +277,7 @@ fn a_photo_kept_on_a_former_film_takes_todays_as_it_is_read() {
     core.ask_photo(0);
     core.open_photo(0).expect("opened");
     core.pick_base(0.1, 0.5).expect("a pick");
+    core.set_whites(crate::roll::Whites::Film).expect("on its film, the one choice of that build");
     let today = core.lock().settings().clone();
     let axis = oni_settings::axis::graduation::span();
     // The sidecar as a former build wrote it: a longer blue under the film, and a stretch of the hand's on it.

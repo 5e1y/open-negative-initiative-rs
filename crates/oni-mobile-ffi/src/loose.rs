@@ -1,7 +1,7 @@
 //! Photos opened one at a time, from the gallery or the files: no roll of their own, their list and their sidecars kept
 //! in a folder of the app's, each read in place, its film read off its preview and laid with no frame read.
 
-use crate::roll::{Film, Photo, Roll, filmed};
+use crate::roll::{Film, Photo, Roll, Whites, filmed};
 use crate::{Core, Done, Picture, failed};
 use oni_core::auto::Modes;
 use oni_engine::prepare::{film_read, roll_measure};
@@ -132,7 +132,7 @@ fn generic(path: String, film: ConversionMode) -> Vec<oni_core::store::roll::Wri
         stock: None,
         modes: Modes::current(),
         open: None,
-        whites: oni_settings::frame::Whites::Film,
+        whites: Whites::at_first(film),
     };
     roll_measure::generic(asked).written.unwrap_or_default()
 }

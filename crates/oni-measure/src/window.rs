@@ -56,7 +56,7 @@ pub(crate) fn contains_point(r: &Rect, p: Point) -> bool {
 }
 
 /// The drawn window, else the picture clear of its edges; empty is the whole.
-pub(crate) fn measurement_windows(extent: &Rect, s: &PipelineSettings) -> Vec<Rect> {
+pub fn measurement_windows(extent: &Rect, s: &PipelineSettings) -> Vec<Rect> {
     let untouched = s.geometry.measure_window.is_none();
     let Some(seen) = s.geometry.measure_window_in_crop().or(untouched.then(|| proposal(Rect::UNIT, false))) else {
         return Vec::new();

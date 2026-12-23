@@ -1,7 +1,7 @@
 //! Prepare the Roll: every frame measured with the state free, then the roll written from what was read.
 
 use crate::exports::Record;
-use crate::roll::{Film, Window, kept};
+use crate::roll::{Film, Whites, Window, kept};
 use crate::{Core, Done, failed};
 use oni_core::auto::Modes;
 use oni_engine::prepare::roll_measure;
@@ -42,7 +42,7 @@ impl Core {
     }
 
     /// A colour negative roll prepared with no frame read: every photo but the flat-field written on the generic colour
-    /// negative and `stock`, each waiting on its base's pick; the number of photos written.
+    /// negative and `stock`, each waiting on its base's pick and then read for itself; the number of photos written.
     pub fn prepare_generic(&self, stock: String) -> Done<u32> {
         self.prepared(ConversionMode::Negative, stock, None)
     }
@@ -98,7 +98,7 @@ impl Core {
             stock: Some(stock.clone()),
             modes: Modes::current(),
             open: None,
-            whites: oni_settings::frame::Whites::Extremes,
+            whites: if measured { oni_settings::frame::Whites::Extremes } else { Whites::at_first(film) },
         };
         let counter = &self.counter;
         let ended = if !measured {

@@ -162,7 +162,7 @@ impl Negatives {
 /// The engine the phone holds: one GPU, the editor's engine and one apart for the strip, Prepare and export.
 #[derive(uniffi::Object)]
 pub struct Core {
-    state: Mutex<State>,
+    state: Arc<Mutex<State>>,
     /// The editor's engine and photos again, so memory handed back (`trim`) never waits on a step holding `state`.
     engine: Shared,
     negatives: Negatives,
@@ -236,7 +236,7 @@ impl Core {
         let store = EditorStore::new(Archive::new(Vec::new(), oni_decode::decodes_via_mosaic));
         let state = State { engine: engine.clone(), store, folder: None, photos: Vec::new(), open: None, negatives: negatives.clone(), flat: None };
         Ok(Arc::new(Core {
-            state: Mutex::new(state),
+            state: Arc::new(Mutex::new(state)),
             engine,
             negatives,
             paths: Mutex::default(),

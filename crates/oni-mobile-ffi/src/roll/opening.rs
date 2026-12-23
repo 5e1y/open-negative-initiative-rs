@@ -87,6 +87,25 @@ impl Core {
         if let Some(window) = crate::window::missing(&path, &opened) {
             st.store.lay_found_window(&path, window);
         }
+        // What the photo reads of itself is read outside the lock and under the ask, as an automatic mode's below.
+        if reference(st.settings()).is_some_and(RollReference::unread) {
+            let s = st.settings().clone();
+            drop(st);
+            let read = {
+                let _watched = crate::asked::Watched::by(&asked);
+                own::made(&path, &s)
+            };
+            st = self.lock();
+            if asked.abandoned() {
+                return Err(failed(tr("Another photo was asked.")));
+            }
+            if st.open != Some(index as usize) {
+                return refused(&st, tr("The roll changed while this photo opened.").into());
+            }
+            if let Some(read) = read {
+                st.store.lay_own_reading(&path, &read);
+            }
+        }
         for a in oni_params::automations() {
             let s = st.settings().clone();
             let mut opening = a.opening(&Reader, &path, &s);
@@ -194,6 +213,7 @@ impl Core {
         let older: Vec<(String, PipelineSettings)> = oni_engine::across::each(&st.photos, before).into_iter().flatten().collect();
         self.followed(&st, &older, |p| Some(kept(p)));
         self.unbalanced(&folder, &st.photos);
+        self.read_behind();
         let film = st.photos.iter().zip(&prepared).find(|(_, ready)| **ready).and_then(|(p, _)| Film::of(kept(p).mode));
         let stock = film.and(oni_library::folders::roll(&folder.to_string_lossy()).and_then(|f| f.stock));
         let stock_name = stock.as_deref().and_then(stock_named);

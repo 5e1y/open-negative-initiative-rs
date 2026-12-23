@@ -68,10 +68,12 @@ impl Core {
         let mut st = self.lock();
         let (read, r, s) = st.base_at(x, y)?;
         let rebased = oni_measure::roll::rebased(&st.lit(r, &s)?, read.fractions, s.mode);
+        let rebased = own::read(&st.path()?, &s, rebased);
         self.laid_on_roll(&mut st, |st| st.lay_roll(st.reach(rebased.id), &rebased, oni_i18n::marked("Pick the Film Base")))?;
         let photo = st.photo();
         drop(st);
         self.draw();
+        self.read_behind();
         photo
     }
 
@@ -93,31 +95,41 @@ impl Core {
         let mut st = self.lock();
         let r = reference(st.settings()).filter(|r| r.awaiting_base).map(|r| RollReference { awaiting_base: false, ..r.clone() });
         if let Some(r) = r {
+            let r = own::read(&st.path()?, &st.settings().clone(), r);
             self.laid_on_roll(&mut st, |st| st.lay_roll(Reach::Measured(r.id), &r, oni_i18n::marked("Skip the Film Base")))?;
         }
         let photo = st.photo();
         drop(st);
         self.draw();
+        self.read_behind();
         photo
     }
 
-    /// The open photo's whites, and its whole roll's, on its film's proportions or on their own lights, the base, the hand's
-    /// moves and the lights read all kept. Refused where the lights asked for were never read (`measure_roll`).
+    /// The open photo's whites, and its whole roll's, as `whites` says, all else kept: each colour photo on its own reading
+    /// until its roll is read together (`measure_roll`). Refused where nothing could be read.
     pub fn set_whites(&self, whites: Whites) -> Done<Photo> {
         let mut st = self.lock();
         let s = st.settings().clone();
         let r = filmed(&s).ok_or_else(|| failed(tr("This photo has no film to place its whites on.")))?.clone();
-        let lit = if r.lights.is_none() { st.lit(r.clone(), &s)? } else { r.clone() };
-        if lit.lights.is_none() && whites == Whites::Extremes {
-            return Err(failed(if st.stands_alone() { tr("Nothing could be read on this photo.") } else { tr("This roll was never measured.") }));
+        let asked = RollReference { whites: whites.into(), ..r.clone() };
+        let to = if s.mode == ConversionMode::Negative {
+            own::read(&st.path()?, &s, asked)
+        } else if r.lights.is_none() {
+            st.lit(asked, &s)?
+        } else {
+            asked
+        };
+        if to.unread() || (to.whites == oni_settings::frame::Whites::Extremes && to.lights.is_none() && to.own.is_none()) {
+            return Err(failed(tr("Nothing could be read on this photo.")));
         }
-        let to = oni_measure::span::placed(RollReference { whites: whites.into(), ..lit });
+        let to = oni_measure::span::placed(to);
         if to != r {
             self.laid_on_roll(&mut st, |st| st.lay_carried(r.id, &to, None, oni_i18n::marked("Conversion")))?;
         }
         let photo = st.photo();
         drop(st);
         self.draw();
+        self.read_behind();
         photo
     }
 
@@ -130,8 +142,8 @@ impl Core {
         st.photos.iter().enumerate().map(|(i, p)| alone && answered(&settings(i, p)).is_some()).collect()
     }
 
-    /// The open single photo and the photos `with` read together, as the roll they were taken on: each one's lights read,
-    /// how far most of them reach over their bare film laid over each photo's own black, on a reference of its own.
+    /// The open single photo and the photos `with` read together, as the roll they were taken on: how far most of their
+    /// lights reach over their bare film, and how it spreads, laid over each photo's own black, on a reference of its own.
     pub fn read_together(&self, with: Vec<u32>) -> Done<Photo> {
         let mut st = self.lock();
         let open = st.open.ok_or_else(|| failed(tr("No photo is open.")))?;
@@ -142,12 +154,14 @@ impl Core {
         indices.sort_unstable();
         indices.dedup();
         let mut ones: Vec<(usize, String, RollReference, [f32; 3])> = Vec::new();
+        let mut said = Vec::new();
         for i in indices {
             let Some(path) = st.photos.get(i).cloned() else { continue };
             let s = if i == open { st.settings().clone() } else { kept(&path) };
             let Some(r) = answered(&s).cloned() else { continue };
-            if let Some(lights) = lights::tails(&path, &s) {
-                ones.push((i, path, r, lights));
+            if let Some(read) = lights::of(&path, &s) {
+                said.extend(own::readings(&path, &s, &r, &read));
+                ones.push((i, path, r, read.tails.map(|t| t[1])));
             }
         }
         if !ones.iter().any(|o| o.0 == open) {
@@ -155,8 +169,9 @@ impl Core {
         }
         let (blacks, lights): (Vec<_>, Vec<_>) = ones.iter().map(|o| (o.2.black, o.3)).unzip();
         let reach = oni_measure::span::roll_reach(&blacks, &lights).ok_or_else(|| failed(tr("Nothing could be read on this photo.")))?;
+        let spreads = Some(lights::together(&said));
         for (i, path, r, _) in ones {
-            let to = oni_measure::span::placed(RollReference { lights: Some(Lights::Over(reach)), ..r });
+            let to = oni_measure::span::placed(RollReference { lights: Some(Lights::Over(reach)), spreads, alone: false, ..r });
             if i == open {
                 self.laid_on_roll(&mut st, |st| st.lay_carried(to.id, &to, None, oni_i18n::marked("Photos Read Together")))?;
             } else {
