@@ -879,6 +879,13 @@
     "detail": "A colour negative stood on its film's fixed proportions, or on each channel's extremes. It now stands on what the photo itself shows, three ways chosen by the owner on renders: Two camps (the rest), Three views, Grand jury (oni-spreads, twenty readings ported from the owner's judged prototype and within 0.003 of it over 222 pictures, medians). A roll shares its black alone at first; measure_roll then reads its photos together and each takes the roll's proportions while reaching its own light, and set_linked puts one photo back on its own reading or ties it again. Film is offered only to a photo standing on it: rolls laid before keep their picture. Format 102 keeps each photo's own reading (own_reading)."
   },
   {
+    "id": 6345,
+    "type": "refactor",
+    "title": "The readings and the roll's reference split under 400 lines a file",
+    "status": "done",
+    "detail": "Pure moves, no calculation touched: oni_settings::frame::roll, migrate::facts, oni_spreads::physics::{simulated, shades} and steps::{patches, waves}."
+  },
+  {
     "id": 6361,
     "type": "perf",
     "title": "The film base is read at once",
