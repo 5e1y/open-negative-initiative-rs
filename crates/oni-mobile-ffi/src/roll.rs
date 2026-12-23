@@ -18,6 +18,7 @@ use std::path::{Path, PathBuf};
 
 mod base;
 mod kinds;
+pub(crate) mod lights;
 mod opening;
 mod pictures;
 pub(crate) use opening::is_photo;
@@ -26,6 +27,7 @@ pub(crate) mod tests;
 
 #[cfg(test)]
 pub(crate) use base::start;
+use base::start_in;
 pub use kinds::*;
 pub(crate) use pictures::tile_key;
 
@@ -119,7 +121,7 @@ pub(crate) fn filmed(s: &PipelineSettings) -> Option<&RollReference> {
 
 impl State {
     /// Whether the open photo stands alone, on a reference of its own: a roll's frames share theirs.
-    fn stands_alone(&self) -> bool {
+    pub(crate) fn stands_alone(&self) -> bool {
         self.folder.as_ref().is_some_and(|f| crate::loose::is_loose(f))
     }
 
@@ -174,7 +176,12 @@ impl State {
     /// The roll `from` carried onto another reference of its own, its whites, its film or its decode chosen otherwise, its
     /// frames dyed as `stock` where one is named, one step named `step`.
     pub(crate) fn lay_carried(&mut self, from: oni_settings::Id, reference: &RollReference, stock: Option<String>, step: &str) -> Done<()> {
-        let based = oni_core::balance::carried(reference, self.settings());
+        self.lay_moved(from, reference, &self.settings().clone(), stock, step)
+    }
+
+    /// `lay_carried`, the open photo standing on `moved`, its own settings changed by the same step.
+    pub(crate) fn lay_moved(&mut self, from: oni_settings::Id, reference: &RollReference, moved: &PipelineSettings, stock: Option<String>, step: &str) -> Done<()> {
+        let based = oni_core::balance::carried(reference, moved);
         let followed = self.balanced_on(&based, stock)?;
         self.store.lay_carried(self.reach(from), reference, step, followed);
         self.flushed()
@@ -189,11 +196,13 @@ impl State {
             s
         };
         let based = dyed(based.clone());
-        let outcome = Reader.kept_balance(&path, &based).or_else(|| Reader.balance(&path, &based));
+        let laid = based.clone();
         let default = Modes::current().balance;
+        // Read only where a balance is laid: it is the one long read of a step on the roll.
+        let balances = oni_core::balance::opening_choice(&based, None, default).is_some_and(|a| a != oni_core::balance::Auto::Original);
+        let outcome = if balances { Reader.kept_balance(&path, &based).or_else(|| Reader.balance(&path, &based)) } else { None };
         Ok(move |p: &str, s: PipelineSettings| {
-            let s = dyed(s);
-            if p == path { oni_core::balance::opened(&s, outcome.as_ref(), default).unwrap_or(s) } else { s }
+            if p == path { oni_core::balance::opened(&laid, outcome.as_ref(), default).unwrap_or_else(|| laid.clone()) } else { dyed(s) }
         })
     }
 
@@ -307,6 +316,10 @@ impl Core {
         let live = st.settings().clone();
         let pairs: Vec<(String, PipelineSettings)> = photos.into_iter().zip(before).collect();
         self.followed(st, &pairs, |p| Some(if path.as_deref() == Some(p) { live.clone() } else { kept(p) }));
+        // What was read ahead read the roll as it stood before.
+        if let Some(i) = st.open {
+            self.screens.read_ahead(self.around(st, i));
+        }
         Ok(())
     }
 }

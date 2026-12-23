@@ -21,9 +21,6 @@ pub struct Asked {
     pub open: Option<(String, PipelineSettings)>,
     /// Where a negative roll's whites stand, on its film's spans or on its own lights.
     pub whites: Whites,
-    /// The reference the roll already stands on, which the measure reads on its decode and gives its lights: the base
-    /// picked and the frames' own edits stay. None measures the roll afresh.
-    pub on: Option<RollReference>,
 }
 
 /// A frame read: its tile, uncropped, where one was drawn, and the roll so far.
@@ -103,7 +100,7 @@ fn stops_of(paths: &[String]) -> impl Fn(&str) -> f32 {
 }
 
 fn negatives(asked: Asked, stop: &AtomicBool, enough: &AtomicBool, reading: &dyn Fn(&str), mut landed: impl FnMut(Landed), laying: &(dyn Fn(usize, usize) + Sync)) -> Ended {
-    let Asked { frames: paths, film, window, mask, stock, modes, open, whites, on } = asked;
+    let Asked { frames: paths, film, window, mask, stock, modes, open, whites } = asked;
     let stops = stops_of(&paths);
     let m = crate::measuring::measurer();
     // RGB passes: each band's magnification read once on the first frames, then each frame's shifts on its own preview.
@@ -122,9 +119,6 @@ fn negatives(asked: Asked, stop: &AtomicBool, enough: &AtomicBool, reading: &dyn
             _ => sidecar::read(Path::new(path), mosaic(path)).map(|l| (l.settings, l.writable)).unwrap_or_default(),
         };
         let mut start = measuring_start(&before, film, window, mask.as_ref(), stops(path), stock.as_deref());
-        if let Some(on) = on.as_ref().filter(|on| on.generic) {
-            start.camera_channels = on.camera_channels;
-        }
         if let Some(passes) = rgb_passes::named_by(path) {
             let passes = registrar.registered(path, passes);
             rgb_passes::hold_one(path, passes.clone());
@@ -179,28 +173,14 @@ fn negatives(asked: Asked, stop: &AtomicBool, enough: &AtomicBool, reading: &dyn
     // The bare film is picked in the editor, on the roll measured: until then its colour waits on it.
     let channels = jobs.first().is_some_and(|j| j.start.camera_channels);
     let read = if stopped { None } else { roll::combined(&frames, film, None) };
-    let reference = read.map(|read| match &on {
-        Some(on) => roll::measured_on(on, &read, whites, film),
-        None => {
-            let fresh = RollReference { whites, awaiting_base: true, camera_channels: channels, ..read };
-            roll::filmed(fresh.clone(), stock.as_deref(), film).unwrap_or(fresh)
-        }
+    let reference = read.map(|read| {
+        let fresh = RollReference { whites, awaiting_base: true, camera_channels: channels, ..read };
+        roll::filmed(fresh.clone(), stock.as_deref(), film).unwrap_or(fresh)
     });
-    // A frame already on the roll keeps its edits; one that joins it starts from the roll's own rest.
-    let laid = |job: &roll::Job, reference: &RollReference| {
-        let stands = on.as_ref().is_some_and(|on| job.before.roll_reference.as_ref().is_some_and(|r| r.id == on.id));
-        if !stands {
-            return oni_core::balance::written(reference, &job.start);
-        }
-        let mut out = oni_core::balance::carried(reference, &job.before);
-        out.geometry.measure_window = Some(window);
-        out.flat_field = job.start.flat_field.clone();
-        out
-    };
-    let mut written: Option<Vec<WrittenFrame>> = reference.map(|reference| jobs.iter().map(|j| (j.path.clone(), j.before.clone(), laid(j, &reference))).collect());
-    // The white stands on the window's white, there without the base; the balance waits on the base's pick. A roll that
-    // keeps its edits keeps its photos' whites with them.
-    if let Some(written) = written.as_mut().filter(|_| on.is_none()) {
+    let laid = |j: &roll::Job, reference: &RollReference| (j.path.clone(), j.before.clone(), oni_core::balance::written(reference, &j.start));
+    let mut written: Option<Vec<WrittenFrame>> = reference.map(|reference| jobs.iter().map(|j| laid(j, &reference)).collect());
+    // The white stands on the window's white, there without the base; the balance waits on the base's pick.
+    if let Some(written) = written.as_mut() {
         autos::laid_with(written, Modes { balance: None, ..modes }, &readings, stop, laying);
     }
     let stopped = stop.load(Ordering::Relaxed);
@@ -310,7 +290,7 @@ mod tests {
     }
 
     fn asked(frames: Vec<String>) -> Asked {
-        Asked { frames, film: ConversionMode::Negative, window: Rect::UNIT, mask: None, stock: None, modes: Modes::OFF, open: None, whites: Whites::Extremes, on: None }
+        Asked { frames, film: ConversionMode::Negative, window: Rect::UNIT, mask: None, stock: None, modes: Modes::OFF, open: None, whites: Whites::Extremes }
     }
 
     #[test]

@@ -63,6 +63,12 @@ impl Reader {
                 if !oni_engine::prepare::prepared(path) {
                     continue;
                 }
+                // What the photo gives its roll, so the roll's measure reads none, its tile drawn long before or not.
+                if crate::roll::reference(&s).is_some() {
+                    step(&|| {
+                        let _ = crate::roll::lights::of(path, &s);
+                    });
+                }
                 if i < near {
                     step(&|| {
                         let _ = self.negatives.of(&self.engine, path, reading.clone());

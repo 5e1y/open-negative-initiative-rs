@@ -65,7 +65,7 @@ pub(crate) struct Kept {
 }
 
 /// The file's identity and the reading asked of it; `None` when the file cannot be looked at.
-pub(crate) fn key(path: &Path, reading: &str) -> Option<String> {
+pub fn key(path: &Path, reading: &str) -> Option<String> {
     let m = std::fs::metadata(path).ok()?;
     let at = m.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_nanos();
     Some(format!("{CODE}|{}|{}|{at}|{reading}", path.display(), m.len()))
@@ -147,7 +147,7 @@ fn opened(dir: &Path, key: &str) -> Option<(std::fs::File, PathBuf, Kept)> {
 pub(crate) fn write<'a>(key: &str, head: &Kept, rows: impl Iterator<Item = &'a [u16]>) {
     let Some((dir, cap)) = PLACE.read().ok().and_then(|p| p.clone()) else { return };
     store(&dir, key, head, rows);
-    trim(&dir, cap);
+    trim(&dir, "decode", cap);
 }
 
 /// The decode written whole beside its name, then renamed, so a reader never meets half a file;
@@ -178,8 +178,9 @@ fn store<'a>(dir: &Path, key: &str, kept: &Kept, rows: impl Iterator<Item = &'a 
 /// A temporary older than this is a writer's that stopped: a whole decode is written in seconds.
 const STALE_TEMPORARY: Duration = Duration::from_secs(600);
 
-/// The oldest decodes let go until the folder holds `cap` bytes at most, and stale temporaries with them.
-fn trim(dir: &Path, cap: u64) {
+/// The oldest of the folder's files named `.kind` let go until they hold `cap` bytes at most, and stale temporaries with
+/// them; the folder is the caller's alone.
+pub fn trim(dir: &Path, kind: &str, cap: u64) {
     let Ok(entries) = std::fs::read_dir(dir) else { return };
     let now = SystemTime::now();
     let mut kept: Vec<(SystemTime, u64, PathBuf)> = entries
@@ -194,7 +195,7 @@ fn trim(dir: &Path, cap: u64) {
                 }
                 return false;
             }
-            kept.extension().is_some_and(|x| x == "decode")
+            kept.extension().is_some_and(|x| x == kind)
         })
         .filter_map(|e| {
             let m = e.metadata().ok()?;
@@ -271,7 +272,7 @@ mod tests {
         for p in [&stale, &former] {
             std::fs::File::options().write(true).open(p).unwrap().set_modified(old).unwrap();
         }
-        trim(&dir, u64::MAX);
+        trim(&dir, "decode", u64::MAX);
         assert!(!stale.exists() && !former.exists(), "a writer stopped long ago leaves nothing");
         // Twin: a temporary still being written stays.
         assert!(fresh.exists());
@@ -344,7 +345,7 @@ mod tests {
             std::fs::File::options().write(true).open(file(&dir, key)).unwrap().set_modified(at).unwrap();
         }
         let one = std::fs::metadata(file(&dir, "new")).unwrap().len();
-        trim(&dir, 2 * one);
+        trim(&dir, "decode", 2 * one);
         assert!(read_in(&dir, "old").is_none(), "the oldest went");
         assert!(read_in(&dir, "mid").is_some() && read_in(&dir, "new").is_some(), "twin: the two newest stay");
         let _ = std::fs::remove_dir_all(&dir);

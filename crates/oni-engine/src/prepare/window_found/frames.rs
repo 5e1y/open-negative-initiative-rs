@@ -5,12 +5,15 @@ use super::{RUN, SAME, Side};
 /// The long side over the short one of the frames cameras make, and how far, in its logarithm, a frame may stand from one.
 const FORMATS: [f32; 8] = [1.0, 1.24, 1.35, 1.5, 2.0, 2.4, 2.7, 3.0];
 const FITS: f32 = 0.05;
+/// The longest opening, 24 mm tall on a perforated film, that holds one frame alone: 36 mm and the bare film round it,
+/// the next frame's picture starting 38 mm away.
+const LONGEST: f32 = 1.65;
 /// The leans the bare film between two frames is looked for at, a share of its length, upright first.
 const LEANS: [f32; 7] = [0.0, 0.006, -0.006, 0.012, -0.012, 0.018, -0.018];
 
-/// `edge` drawn in to one frame where the scan shows its neighbours on the film too: to the bare film between frames on
-/// both sides, or on one where the opening is no camera's format; `ends` says which sides stop within the scan.
-pub(super) fn one_frame(edge: [usize; 4], ends: [bool; 4], density: &[[f32; 3]], (w, h): (usize, usize)) -> [usize; 4] {
+/// `edge` drawn in to one frame, to the bare film between it and its neighbours: on both sides, or on one where the opening
+/// is no camera's format. `ends` says the sides that stop within the scan, `perforated` a 35 mm film, `edge` at its height.
+pub(super) fn one_frame(edge: [usize; 4], ends: [bool; 4], perforated: bool, density: &[[f32; 3]], (w, h): (usize, usize)) -> [usize; 4] {
     let off = |e: &[usize; 4]| {
         let (a, b) = ((w - e[0] - e[1]) as f32, (h - e[2] - e[3]) as f32);
         FORMATS.iter().map(|f| ((a.max(b) / a.min(b)) / f).ln().abs()).fold(f32::MAX, f32::min)
@@ -34,7 +37,9 @@ pub(super) fn one_frame(edge: [usize; 4], ends: [bool; 4], density: &[[f32; 3]],
             }
         }
     }
-    let fits = (off(&edge) < FITS).then_some(edge);
+    let (across, down) = ((w - edge[0] - edge[1]) as f32, (h - edge[2] - edge[3]) as f32);
+    let one = if perforated { across.max(down) <= across.min(down) * LONGEST } else { off(&edge) < FITS };
+    let fits = one.then_some(edge);
     between.1.or(fits.filter(|_| ends == [true; 4])).or(beside.1).or(fits).unwrap_or_else(|| squared(edge, ends, (w, h)))
 }
 

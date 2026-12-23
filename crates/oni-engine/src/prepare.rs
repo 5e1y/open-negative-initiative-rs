@@ -2,6 +2,7 @@
 
 pub mod autos;
 pub mod film_read;
+pub mod lights;
 pub mod model;
 pub mod passes;
 pub mod roll_measure;

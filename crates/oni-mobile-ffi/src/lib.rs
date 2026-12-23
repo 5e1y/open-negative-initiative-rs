@@ -123,6 +123,9 @@ type Decoding = Arc<OnceLock<Result<Arc<Negative>, String>>>;
 /// The bytes the decodes kept on disk take at most: a roll of 38 at 24 MP, which the system clears when it runs short.
 pub(crate) const DECODES_KEPT: u64 = 1_400_000_000;
 
+/// The bytes the photos' reduced copies take at most, 8 MB each: two rolls, which the system clears when it runs short.
+const COPIES_KEPT: u64 = 600_000_000;
+
 /// The open photo, the four around it laid ahead and the one just left: about 21 MB each at the editor's size.
 const KEPT: usize = 6;
 
@@ -218,6 +221,7 @@ impl Core {
         // A sidecar of an earlier format asks its original for the camera matrix its base was read through.
         oni_engine::migration::facts::install(&support);
         oni_decode::cache::keep_in(caches.join("Decodes"), DECODES_KEPT);
+        render::copies::keep_in(caches.join("Copies"), COPIES_KEPT);
         oni_engine::measuring::set_folders(&support, Some(oni_engine::patches::instance(&caches, &support)));
         // The phone has no console: the engine's log is a file in the support folder, a panic's words in it.
         let _ = oni_engine::timing::open_file(&oni_engine::timing::log_path(&support));

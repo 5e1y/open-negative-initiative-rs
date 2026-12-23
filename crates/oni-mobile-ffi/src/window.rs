@@ -71,15 +71,25 @@ impl Core {
 
 impl Core {
     /// The open photo at `path` on `s`, its window moved: what was read through the last one read again, one step.
-    fn lay_window(&self, mut st: MutexGuard<'_, State>, path: &str, mut s: PipelineSettings) -> Done<Photo> {
+    fn lay_window<'a>(&'a self, mut st: MutexGuard<'a, State>, path: &str, mut s: PipelineSettings) -> Done<Photo> {
         if s.geometry.measure_window == st.settings().geometry.measure_window {
             return st.photo();
         }
         let keys: Vec<_> = oni_params::automations().filter(|a| a.serves(&s) && a.shown(&s)).collect();
+        let mut roll = None;
         if let Some(r) = filmed(&s).filter(|r| !r.awaiting_base).cloned() {
-            let to = oni_measure::span::placed(st.lit(r.clone(), &s)?);
-            if to != r {
+            if st.stands_alone() {
+                s = oni_core::balance::carried(&oni_measure::span::placed(st.lit(r.clone(), &s)?), &s);
+            } else if r.lights.is_some() {
+                // A measured roll's lights are its photos' own: the photo moved, they are combined again.
+                let (again, read) = self.roll_read(st, &s, |_| (), || true)?;
+                st = again;
+                if st.path()? != path {
+                    return st.photo();
+                }
+                let to = oni_measure::roll::measured_on(&r, &read, r.whites, s.mode);
                 s = oni_core::balance::carried(&to, &s);
+                roll = Some(to);
             }
         }
         for key in keys {
@@ -87,10 +97,15 @@ impl Core {
                 s = key.lay(&found, &s);
             }
         }
-        st.store.apply(Command::Write(Box::new(s)));
-        let refused = st.store.flush();
-        if let Some(why) = st.store.failure.take().or(refused) {
-            return Err(failed(why));
+        match roll {
+            Some(to) => self.laid_on_roll(&mut st, |st| st.lay_moved(to.id, &to, &s, None, oni_i18n::marked("Measuring Window")))?,
+            None => {
+                st.store.apply(Command::Write(Box::new(s)));
+                let refused = st.store.flush();
+                if let Some(why) = st.store.failure.take().or(refused) {
+                    return Err(failed(why));
+                }
+            }
         }
         let photo = st.photo();
         drop(st);

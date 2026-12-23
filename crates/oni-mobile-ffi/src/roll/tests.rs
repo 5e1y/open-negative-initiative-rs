@@ -82,7 +82,7 @@ fn a_roll_measured_once_turns_between_its_film_and_its_lights() {
 #[test]
 fn a_roll_measured_for_its_lights_keeps_its_base_and_its_photos_edits() {
     let Some((root, core)) = negatives("lights") else { return crate::skipped("SKIPPED the roll's lights: no device") };
-    assert!(core.measure_roll(WINDOW, Whites::Film).is_err(), "a roll never prepared has nothing to stand on");
+    assert!(core.measure_roll(Whites::Film).is_err(), "a roll never prepared has nothing to stand on");
     core.prepare_generic("kodak-gold200".into()).expect("a roll on its film");
     core.ask_photo(1);
     let laid = core.open_photo(1).expect("a prepared photo");
@@ -91,8 +91,8 @@ fn a_roll_measured_for_its_lights_keeps_its_base_and_its_photos_edits() {
     core.set_slider("lighting.contrast".into(), 0.3).expect("an edit");
     assert!(core.set_whites(Whites::Extremes).is_err(), "no light was read");
     let before = core.lock().settings().clone();
-    let Ok(3) = core.measure_roll(WINDOW, Whites::Extremes) else { return crate::skipped("SKIPPED the roll's lights: nothing reads") };
-    let photo = core.open_photo(1).expect("the photo again");
+    let Ok(photo) = core.measure_roll(Whites::Extremes) else { return crate::skipped("SKIPPED the roll's lights: nothing reads") };
+    assert_eq!(core.progress().done, 3, "every photo counted");
     assert_eq!((photo.whites, photo.measured, photo.awaiting_base), (Some(Whites::Extremes), true, false));
     let after = core.lock().settings().clone();
     let (was, now) = (before.roll_reference.clone().unwrap(), after.roll_reference.clone().unwrap());
@@ -100,7 +100,45 @@ fn a_roll_measured_for_its_lights_keeps_its_base_and_its_photos_edits() {
     assert_eq!((after.print.contrast, after.camera_channels), (before.print.contrast, before.camera_channels));
     // Twin: the lights read moved the whites the film alone placed.
     assert_ne!(after.levels.windows().map(|w| w.white), before.levels.windows().map(|w| w.white));
+    let ends = windows(&core);
+    core.undo();
+    assert_eq!(core.lock().settings().levels, before.levels, "one step took the measure back");
+    core.redo();
+    assert_eq!(windows(&core), ends);
     core.set_whites(Whites::Film).expect("either choice, once measured");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A measured roll's lights are its photos', each read in its own window: one window moved moves the whole roll's, in one
+/// step with it, and a roll never measured is left as it was.
+#[test]
+fn a_window_moved_on_a_measured_roll_reads_its_lights_again() {
+    let Some((root, core)) = negatives("own-windows") else { return crate::skipped("SKIPPED the roll's windows: no device") };
+    core.prepare_generic("kodak-gold200".into()).expect("a roll on its film");
+    core.ask_photo(1);
+    core.open_photo(1).expect("a prepared photo");
+    core.pick_base(0.05, 0.05).expect("a pick");
+    let lights = || match core.lock().settings().roll_reference.as_ref().and_then(|r| r.lights) {
+        Some(Lights::At(l)) => Some(l),
+        _ => None,
+    };
+    let corner = Window { x: 0.05, y: 0.05, width: 0.3, height: 0.3 };
+    core.set_window(corner).expect("moved");
+    assert_eq!(lights(), None, "a roll never measured is read by no window");
+    core.reset_window().expect("reset");
+    let Ok(_) = core.measure_roll(Whites::Extremes) else { return crate::skipped("SKIPPED the roll's windows: nothing reads") };
+    let (whole, before) = (lights().expect("measured"), windows(&core));
+    core.set_window(corner).expect("moved");
+    let moved = lights().expect("still measured");
+    assert_ne!(moved, whole);
+    let after = windows(&core);
+    assert!((0..3).all(|i| after[i] != before[i]), "every photo of the roll follows: {after:?}");
+    core.undo();
+    assert_eq!((lights(), windows(&core)), (Some(whole), before), "one step took the window and the roll's lights back");
+    // Twin: the window put where it was leaves the roll's lights as they were.
+    core.set_window(corner).unwrap();
+    core.reset_window().unwrap();
+    assert_eq!(lights(), Some(whole));
     let _ = std::fs::remove_dir_all(&root);
 }
 

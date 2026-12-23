@@ -120,10 +120,7 @@ impl Core {
             let after = st.settings().clone();
             self.followed(&st, &[(path.clone(), opened)], |_| Some(after.clone()));
         }
-        let i = index as usize;
-        // The next one first, then the one before, walking away from the photo to the roll's ends.
-        let around = (1..st.photos.len()).flat_map(|n| [i + n, i.wrapping_sub(n)]);
-        let ahead = Ahead { open: self.named([&path].into_iter()).pop(), others: self.named(around.filter_map(|n| st.photos.get(n))) };
+        let ahead = self.around(&st, index as usize);
         let photo = st.photo();
         // The size its header reads, so the view is laid before its first frame; a roll awaiting its base opens fitted.
         let s = st.settings();
@@ -166,6 +163,13 @@ impl Core {
 }
 
 impl Core {
+    /// The roll as the screen reads it ahead from photo `i`, open: the next one first, then the one before, walking away
+    /// from it to the roll's ends.
+    pub(super) fn around(&self, st: &State, i: usize) -> Ahead {
+        let around = (1..st.photos.len()).flat_map(|n| [i + n, i.wrapping_sub(n)]);
+        Ahead { open: self.named(st.photos.get(i).into_iter()).pop(), others: self.named(around.filter_map(|n| st.photos.get(n))) }
+    }
+
     /// `photos` opened as the one roll the phone holds, kept in `folder`, their sidecars there where `apart`, else beside
     /// each; the photo open before is written and closed, its writes landed where its own view keeps them.
     pub(crate) fn opened_as_roll(&self, folder: PathBuf, photos: Vec<String>, apart: bool) -> Done<Roll> {
