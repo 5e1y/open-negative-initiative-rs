@@ -152,7 +152,6 @@ impl State {
                 ConversionMode::Digital => Some(Film::Digital),
                 _ => filmed(s).map(|_| if s.mode == ConversionMode::Monochrome { Film::Monochrome } else { Film::Colour }),
             },
-            matrix: filmed(s).filter(|_| s.mode == ConversionMode::Negative && s.decoded_from_mosaic).map(|_| !s.camera_channels),
             window: crate::window::shown(s),
         })
     }

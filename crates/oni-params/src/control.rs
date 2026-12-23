@@ -1,4 +1,4 @@
-//! How a hand sets a parameter: a slider, notched or free, a switch, a choice among named options, the keys of its
+//! How a hand sets a parameter: a slider, notched or free, a choice among named options, the keys of its
 //! automations, or a plot of several values drawn and moved by hand.
 
 use crate::readout::{Axis, Figure, Quantity, Readout};
@@ -14,22 +14,6 @@ pub enum Control {
     /// One key a choice of its automations, the one the photo shows pressed.
     Keys,
     Drawn(Drawn),
-    Switch(Switch),
-}
-
-/// On or off, laid as a switch: what the photo holds, the photo with it turned, and where it rests.
-pub struct Switch {
-    pub on: fn(&PipelineSettings) -> bool,
-    pub set: fn(&PipelineSettings, bool) -> PipelineSettings,
-    pub rest: fn(&PipelineSettings) -> bool,
-}
-
-impl Switch {
-    /// The switch turned `on` on every frame it reaches, each keeping its own other values.
-    pub fn turned(&self, on: bool) -> Command {
-        let set = self.set;
-        Command::Each(Each::new(move |_, s| set(s, on)))
-    }
 }
 
 /// The plot a drawn control is laid on.

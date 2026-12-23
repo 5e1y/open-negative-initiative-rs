@@ -86,7 +86,7 @@ fn keys(p: &Param, s: &PipelineSettings) -> Vec<Key> {
 }
 
 /// `p`'s control on `s`. A control is departed where the hand left it off its rest: a slider off both its double tap's
-/// and the fresh frame's (the roll's frame before any edit, what the modes laid), a choice, switch or key off the latter.
+/// and the fresh frame's (the roll's frame before any edit, what the modes laid), a choice or key off the latter.
 fn control(p: &Param, s: &PipelineSettings) -> Option<Control> {
     let (id, label, idle) = (p.id.to_string(), worded(oni_i18n::current(), p.label_on(s)).to_string(), (p.idle)(s));
     let fresh = oni_core::compare::reference(s);
@@ -125,10 +125,6 @@ fn control(p: &Param, s: &PipelineSettings) -> Option<Control> {
             let retouched = (c.choose)(&(c.choose)(s, other), chosen) != *s;
             Control::Choice { id, label, options, chosen: (c.chosen)(s).map(str::to_string), idle, idle_reason, at_rest: !departed, departed, retouched }
         }
-        oni_params::Control::Switch(w) => {
-            let departed = (w.on)(s) != (w.rest)(s);
-            Control::Switch { id, label, on: (w.on)(s), idle, idle_reason, at_rest: !departed, departed }
-        }
         oni_params::Control::Keys => {
             let keys = keys_on(p, s, &fresh);
             let departed = keys.iter().any(|k| k.departed);
@@ -162,7 +158,7 @@ impl Core {
         Ok(blocks)
     }
 
-    /// A finger lands on a control: what it moves, choices and switches included, is one step, recorded as it lifts.
+    /// A finger lands on a control: what it moves, choices included, is one step, recorded as it lifts.
     pub fn begin_gesture(&self) {
         self.lock().store.hold();
     }
@@ -207,7 +203,7 @@ impl Core {
     }
 
     /// Control `id` back on its rest, as a double tap lays it, one step: a slider on its rest, a choice on the option the
-    /// fresh frame holds, a switch on its rest; a hand's gesture held is let go with it.
+    /// fresh frame holds; a hand's gesture held is let go with it.
     pub fn rest_control(&self, id: String) -> Done<()> {
         let p = param(&id)?;
         let mut st = self.lock();
@@ -215,7 +211,6 @@ impl Core {
         let command = match &p.control {
             oni_params::Control::Slider(k) => setting(&mut st, k, k.rest.of(k.knob, &s, oni_core::auto::Modes::current()))?,
             oni_params::Control::Choice(c) => c.taken((c.chosen)(&oni_core::compare::reference(&s))),
-            oni_params::Control::Switch(w) => w.turned((w.rest)(&s)),
             _ => return Err(failed(tr("This control has no rest."))),
         };
         // Recorded as it lands, with a hand's gesture still held.
@@ -233,15 +228,6 @@ impl Core {
             return Err(failed(tr("Not a choice.")));
         };
         self.command(c.taken(key.as_deref()));
-        Ok(())
-    }
-
-    pub fn switch(&self, id: String, on: bool) -> Done<()> {
-        let p = param(&id)?;
-        let oni_params::Control::Switch(w) = &p.control else {
-            return Err(failed(tr("Not a switch.")));
-        };
-        self.command(w.turned(on));
         Ok(())
     }
 
@@ -331,7 +317,6 @@ fn changes(before: Option<&PipelineSettings>, after: Option<&PipelineSettings>, 
     let moved = |p: &Param, b: &PipelineSettings, a: &PipelineSettings| match &p.control {
         oni_params::Control::Slider(k) => k.knob.get(b) != k.knob.get(a),
         oni_params::Control::Choice(c) => (c.chosen)(b) != (c.chosen)(a),
-        oni_params::Control::Switch(w) => (w.on)(b) != (w.on)(a),
         oni_params::Control::Keys => keys(p, b).iter().map(|k| k.pressed).ne(keys(p, a).iter().map(|k| k.pressed)),
         oni_params::Control::Drawn(_) => false,
     };

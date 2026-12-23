@@ -58,7 +58,8 @@ mod tests {
     fn tree(name: &str) -> PathBuf {
         let root = std::env::temp_dir().join(format!("oni-decode-stamp-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
-        for (file, text) in [("crate/src/lib.rs", "mod neutral;"), ("crate/src/neutral.rs", "const K: f32 = 5000.0;"), ("crate/src/m3/mul.rs", "fn mul() {}"), ("other/VERSION", "0.22.2"), ("other/unlisted", "x")] {
+        let sources = [("crate/src/lib.rs", "mod neutral;"), ("crate/src/neutral.rs", "const K: f32 = 5000.0;"), ("crate/src/m3/mul.rs", "fn mul() {}")];
+        for (file, text) in sources.into_iter().chain([("other/VERSION", "0.22.2"), ("other/unlisted", "x")]) {
             let at = root.join(file);
             std::fs::create_dir_all(at.parent().unwrap()).unwrap();
             std::fs::write(at, text).unwrap();

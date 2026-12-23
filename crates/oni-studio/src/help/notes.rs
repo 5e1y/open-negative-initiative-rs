@@ -132,10 +132,6 @@ pub fn note_in(title: &str, shown: Shown) -> Option<&'static str> {
         "Scan Profile" => tr(
             "This file names no colour profile, so it is read as sRGB. If its colours look wrong, pick the encoding the scanning software wrote.",
         ),
-        "Camera Matrix" => tr(
-            "On, LibRaw's matrix for the camera, Adobe's, carries its colours into ONI's. Off, the camera's own channels stay as they are. Prepare \
-                the roll again after a change.",
-        ),
         "Lens Corrections" => tr(
             "Distortion straightens bowed lines; Red and Blue fringe take coloured edges off the corners; Vignetting lightens the corners the lens \
                 darkened. The photo always fills its frame.",

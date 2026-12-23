@@ -1693,10 +1693,6 @@ msgstr "Plus de réglages de couleur"
 msgid "Filtration"
 msgstr "Filtration"
 
-#: crates/oni-mobile-ffi/src/roll.rs crates/oni-params/src/lib.rs crates/oni-params/src/registry/roll.rs
-msgid "Camera Matrix"
-msgstr "Matrice de l’appareil"
-
 #: crates/oni-params/src/lib.rs crates/oni-params/src/registry/colour.rs
 msgid "Tone"
 msgstr "Tonalité"
@@ -2020,10 +2016,6 @@ msgstr "Étirement"
 #: crates/oni-params/src/registry/roll.rs
 msgid "Read as"
 msgstr "Lire comme"
-
-#: crates/oni-params/src/registry/roll.rs
-msgid "Camera colour matrix"
-msgstr "Matrice couleur de l’appareil"
 
 #: crates/oni-params/src/registry/roll.rs
 msgid "Distortion"
@@ -2475,7 +2467,7 @@ msgstr "Supprimer les poussières et rayures"
 msgid "Unmirror"
 msgstr "Annuler le retournement"
 
-#: crates/oni-mobile-ffi/src/panel.rs crates/oni-studio/src/app/menus/bar.rs
+#: crates/oni-mobile-ffi/src/panel.rs crates/oni-mobile-ffi/src/panel/tests.rs crates/oni-studio/src/app/menus/bar.rs
 msgid "Mirror Horizontally"
 msgstr "Retourner horizontalement"
 
@@ -3353,11 +3345,11 @@ msgstr "Passer"
 msgid "Pick the film base for more accurate blacks across your roll"
 msgstr "Prélevez la base du film pour des noirs plus justes sur tout votre rouleau"
 
-#: crates/oni-mobile-ffi/src/roll.rs crates/oni-studio/src/editor/film_base/mod.rs
+#: crates/oni-mobile-ffi/src/roll/base.rs crates/oni-studio/src/editor/film_base/mod.rs
 msgid "Pick the Film Base"
 msgstr "Prélever la base du film"
 
-#: crates/oni-mobile-ffi/src/roll.rs crates/oni-studio/src/editor/film_base/mod.rs
+#: crates/oni-mobile-ffi/src/roll/base.rs crates/oni-studio/src/editor/film_base/mod.rs
 msgid "Nothing could be read there: click inside the photo, on bare film."
 msgstr "Rien n'a pu être lu là : cliquez dans la photo, sur du film nu."
 
@@ -3365,11 +3357,11 @@ msgstr "Rien n'a pu être lu là : cliquez dans la photo, sur du film nu."
 msgid "Film Base"
 msgstr "Base du film"
 
-#: crates/oni-mobile-ffi/src/roll.rs crates/oni-studio/src/editor/film_base/mod.rs
+#: crates/oni-mobile-ffi/src/roll/base.rs crates/oni-studio/src/editor/film_base/mod.rs
 msgid "Skip the Film Base"
 msgstr "Passer la base du film"
 
-#: crates/oni-mobile-ffi/src/panel.rs crates/oni-studio/src/editor/history.rs
+#: crates/oni-mobile-ffi/src/panel.rs crates/oni-mobile-ffi/src/panel/tests.rs crates/oni-studio/src/editor/history.rs
 msgid "Edits"
 msgstr "Modifications"
 
@@ -3729,7 +3721,7 @@ msgstr "Retourner verticalement"
 msgid "Free"
 msgstr "Libre"
 
-#: crates/oni-mobile-ffi/src/panel.rs crates/oni-studio/src/editor/tools/crop/choices.rs
+#: crates/oni-mobile-ffi/src/panel.rs crates/oni-mobile-ffi/src/panel/tests.rs crates/oni-studio/src/editor/tools/crop/choices.rs
 msgid "Rotate"
 msgstr "Pivoter"
 
@@ -4736,10 +4728,6 @@ msgstr "Corrige la lumière inégale du panneau lumineux, quel que soit le recad
 #: crates/oni-studio/src/help/notes.rs
 msgid "This file names no colour profile, so it is read as sRGB. If its colours look wrong, pick the encoding the scanning software wrote."
 msgstr "Ce fichier ne nomme aucun profil couleur, il est donc lu en sRGB. Si ses couleurs semblent fausses, choisissez l’encodage qu’a écrit le logiciel de numérisation."
-
-#: crates/oni-studio/src/help/notes.rs
-msgid "On, LibRaw's matrix for the camera, Adobe's, carries its colours into ONI's. Off, the camera's own channels stay as they are. Prepare the roll again after a change."
-msgstr "Activée, la matrice de LibRaw pour l’appareil, celle d’Adobe, porte ses couleurs dans celles d’ONI. Désactivée, les canaux propres à l’appareil restent tels quels. Préparez de nouveau la pellicule après un changement."
 
 #: crates/oni-studio/src/help/notes.rs
 msgid "Distortion straightens bowed lines; Red and Blue fringe take coloured edges off the corners; Vignetting lightens the corners the lens darkened. The photo always fills its frame."
@@ -6071,11 +6059,11 @@ msgstr "Enregistrer la carte {number}"
 msgid "No roll is open."
 msgstr "Aucun rouleau n’est ouvert."
 
-#: crates/oni-mobile-ffi/src/lib.rs crates/oni-mobile-ffi/src/roll.rs
+#: crates/oni-mobile-ffi/src/lib.rs crates/oni-mobile-ffi/src/roll.rs crates/oni-mobile-ffi/src/roll/base.rs
 msgid "No photo is open."
 msgstr "Aucune photo n’est ouverte."
 
-#: crates/oni-mobile-ffi/src/loose.rs crates/oni-mobile-ffi/src/roll.rs
+#: crates/oni-mobile-ffi/src/loose.rs crates/oni-mobile-ffi/src/roll/pictures.rs
 msgid "The photo cannot be read."
 msgstr "La photo ne peut pas être lue."
 
@@ -6108,10 +6096,6 @@ msgid "Not a choice."
 msgstr "Ce n’est pas un choix."
 
 #: crates/oni-mobile-ffi/src/panel.rs
-msgid "Not a switch."
-msgstr "Ce n’est pas un interrupteur."
-
-#: crates/oni-mobile-ffi/src/panel.rs
 msgctxt "phone"
 msgid "Flat-Field"
 msgstr "Photo de la lumière seule"
@@ -6125,7 +6109,7 @@ msgstr "Disponible avec une photo de la lumière seule"
 msgid "This roll was never prepared."
 msgstr "Ce rouleau n’a jamais été préparé."
 
-#: crates/oni-mobile-ffi/src/prepare.rs
+#: crates/oni-mobile-ffi/src/prepare.rs crates/oni-mobile-ffi/src/roll/tests.rs
 msgid "An export is running."
 msgstr "Un export est en cours."
 
@@ -6145,65 +6129,73 @@ msgstr "Un autre rouleau a été ouvert pendant la préparation de celui-ci."
 msgid "The roll could not be written."
 msgstr "La pellicule n’a pas pu être écrite."
 
-#: crates/oni-mobile-ffi/src/roll.rs
+#: crates/oni-mobile-ffi/src/roll/base.rs
 msgid "The reader is not ready."
 msgstr "La lecture n’est pas prête."
 
-#: crates/oni-mobile-ffi/src/roll.rs
+#: crates/oni-mobile-ffi/src/roll/base.rs
 msgid "This photo has no roll to pick a base for."
 msgstr "Cette photo n’a pas de rouleau dont choisir le support."
 
-#: crates/oni-mobile-ffi/src/roll.rs
-msgid "No such photo."
-msgstr "Cette photo n’existe pas."
-
-#: crates/oni-mobile-ffi/src/roll.rs
-msgid "Another photo was asked."
-msgstr "Une autre photo a été demandée."
-
-#: crates/oni-mobile-ffi/src/roll.rs
-msgid "The roll changed while this photo opened."
-msgstr "Le rouleau a changé pendant l'ouverture de cette photo."
-
-#: crates/oni-mobile-ffi/src/roll.rs
-msgid "This photo is no longer in the roll."
-msgstr "Cette photo n’est plus dans la pellicule."
-
-#: crates/oni-mobile-ffi/src/roll.rs
-msgid "The light source photo is not measured with its roll."
-msgstr "La photo de la lumière seule n’est pas mesurée avec sa pellicule."
-
-#: crates/oni-mobile-ffi/src/roll.rs
-msgid "No photo of this roll is prepared yet: prepare the roll first."
-msgstr "Aucune photo de cette pellicule n’est encore préparée : préparez d’abord la pellicule."
-
-#: crates/oni-mobile-ffi/src/roll.rs
+#: crates/oni-mobile-ffi/src/roll/base.rs crates/oni-mobile-ffi/src/window.rs
 msgid "This photo has no film to place its whites on."
 msgstr "Cette photo n’a pas de pellicule sur laquelle placer ses blancs."
 
-#: crates/oni-mobile-ffi/src/roll.rs
+#: crates/oni-mobile-ffi/src/roll/base.rs
 msgid "Nothing could be read on this photo."
 msgstr "Rien n’a pu être lu sur cette photo."
 
-#: crates/oni-mobile-ffi/src/roll.rs
+#: crates/oni-mobile-ffi/src/roll/base.rs
 msgid "This roll was never measured."
 msgstr "Ce rouleau n’a jamais été mesuré."
 
-#: crates/oni-mobile-ffi/src/roll.rs
+#: crates/oni-mobile-ffi/src/roll/base.rs
 msgid "This photo stands on its roll: measure the roll instead."
 msgstr "Cette photo fait partie de son rouleau : mesurez plutôt le rouleau."
 
-#: crates/oni-mobile-ffi/src/roll.rs
-msgid "This photo has no camera matrix to choose."
-msgstr "Cette photo n’a pas de matrice d’appareil à choisir."
-
-#: crates/oni-mobile-ffi/src/roll.rs
+#: crates/oni-mobile-ffi/src/roll/base.rs
 msgid "Conversion"
 msgstr "Conversion"
 
-#: crates/oni-mobile-ffi/src/roll.rs
+#: crates/oni-mobile-ffi/src/roll/base.rs
 msgid "Photos Read Together"
 msgstr "Photos lues ensemble"
+
+#: crates/oni-mobile-ffi/src/roll/opening.rs
+msgid "Another photo was asked."
+msgstr "Une autre photo a été demandée."
+
+#: crates/oni-mobile-ffi/src/roll/opening.rs
+msgid "The roll changed while this photo opened."
+msgstr "Le rouleau a changé pendant l'ouverture de cette photo."
+
+#: crates/oni-mobile-ffi/src/roll/opening.rs
+msgid "This photo is no longer in the roll."
+msgstr "Cette photo n’est plus dans la pellicule."
+
+#: crates/oni-mobile-ffi/src/roll/opening.rs
+msgid "The light source photo is not measured with its roll."
+msgstr "La photo de la lumière seule n’est pas mesurée avec sa pellicule."
+
+#: crates/oni-mobile-ffi/src/roll/opening.rs
+msgid "No photo of this roll is prepared yet: prepare the roll first."
+msgstr "Aucune photo de cette pellicule n’est encore préparée : préparez d’abord la pellicule."
+
+#: crates/oni-mobile-ffi/src/roll/pictures.rs
+msgid "No such photo."
+msgstr "Cette photo n’existe pas."
+
+#: crates/oni-mobile-ffi/src/screen/loupe.rs
+msgid "The photo is not on the screen."
+msgstr "La photo n’est pas à l’écran."
+
+#: crates/oni-mobile-ffi/src/screen/loupe.rs
+msgid "A loupe's region is one texture."
+msgstr "La région d’une loupe tient en une seule texture."
+
+#: crates/oni-mobile-ffi/src/screen/loupe.rs
+msgid "The loupe could not be read back."
+msgstr "La loupe n’a pas pu être relue."
 
 #: crates/oni-mobile-ffi/src/screen.rs
 msgid "No window."
@@ -6212,18 +6204,6 @@ msgstr "Pas de fenêtre."
 #: crates/oni-mobile-ffi/src/screen.rs
 msgid "The screen cannot be drawn on."
 msgstr "Impossible de dessiner sur l’écran."
-
-#: crates/oni-mobile-ffi/src/screen.rs
-msgid "The photo is not on the screen."
-msgstr "La photo n’est pas à l’écran."
-
-#: crates/oni-mobile-ffi/src/screen.rs
-msgid "A loupe's region is one texture."
-msgstr "La région d’une loupe tient en une seule texture."
-
-#: crates/oni-mobile-ffi/src/screen.rs
-msgid "The loupe could not be read back."
-msgstr "La loupe n’a pas pu être relue."
 
 #: crates/oni-mobile-ffi/src/weight.rs
 msgid "No photo to weigh."

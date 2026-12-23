@@ -71,12 +71,6 @@ impl Param {
         Shown::over(open.iter().map(|s| (c.chosen)(s)), |a, b| a == b)
     }
 
-    /// Its switch over the photos `open`.
-    pub fn on_over(&self, open: &[&PipelineSettings]) -> Option<Shown<bool>> {
-        let w = self.switch()?;
-        Shown::over(open.iter().map(|s| (w.on)(s)), |a, b| a == b)
-    }
-
     /// Whether the panel shows it: on any photo open.
     pub fn shown_over(&self, open: &[&PipelineSettings], prefs: Prefs) -> bool {
         open.iter().any(|s| (self.shown)(s, prefs))

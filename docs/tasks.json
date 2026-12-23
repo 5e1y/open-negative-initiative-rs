@@ -787,5 +787,12 @@
     "title": "The generic colour film's blue stands on white furniture the owner chose",
     "status": "done",
     "detail": "Blue goes from 0.88, never shipped, to 0.86 of green, red staying at 0.783 (owner's call, 2026-12-23): white furniture under a flash on one of the owner's scans, through the camera's matrix, prints neutral. Rolls below format 98 take it as they are read. Checked besides: a grey keeps its proportion through that matrix, an offset gains nothing on the white places read, and a blue at nought or under prints blue at its full, never black."
+  },
+  {
+    "id": 6333,
+    "type": "change",
+    "title": "No negative goes through a colour matrix any more",
+    "status": "done",
+    "detail": "The Camera Matrix switch is gone from both apps (owner's call, 2026-12-23): every negative is read in its camera's own channels, a digital photo alone through its camera's matrix, which its virtual films need. The generic film is read there too: 0.778 of red and 0.905 of blue, the same white furniture without the matrix. A roll or a single photo laid through the matrix comes off it as it is read, its base and its lights carried back through the matrix its RAW names, the hand's stretch kept (format 99). The switch control, which nothing else used, leaves the panel."
   }
 ]

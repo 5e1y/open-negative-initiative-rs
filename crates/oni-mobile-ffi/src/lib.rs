@@ -213,6 +213,8 @@ impl Core {
             std::env::set_var("KMP_BLOCKTIME", "0");
         }
         oni_engine::migration::support(&support);
+        // A sidecar of an earlier format asks its original for the camera matrix its base was read through.
+        oni_engine::migration::facts::install(&support);
         oni_decode::cache::keep_in(caches.join("Decodes"), DECODES_KEPT);
         oni_engine::measuring::set_folders(&support, Some(oni_engine::patches::instance(&caches, &support)));
         // The phone has no console: the engine's log is a file in the support folder, a panic's words in it.

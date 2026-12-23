@@ -75,10 +75,16 @@ pub fn levelled(balance: &Balance, settings: &PipelineSettings) -> PipelineSetti
 pub fn written(reference: &RollReference, settings: &PipelineSettings) -> PipelineSettings {
     let mut out = applied(&Balance::of(reference), settings);
     out.balance_method = None;
-    // A generic roll reads through the camera's matrix, as its film's spans were judged, unless the roll says otherwise.
-    out.camera_channels = if reference.generic { reference.camera_channels } else { out.camera_channels };
+    if reference.generic {
+        out.camera_channels = in_channels(reference, settings);
+    }
     out.roll_reference = Some(reference.clone());
     out
+}
+
+/// Whether a frame of a generic roll reads in its camera's own channels: as its roll says, where a mosaic has them.
+fn in_channels(reference: &RollReference, settings: &PipelineSettings) -> bool {
+    reference.camera_channels && settings.decoded_from_mosaic
 }
 
 /// How far a window may stand off its reference and be on it, in density: a stored value's rounding.
@@ -130,7 +136,7 @@ pub fn carried(reference: &RollReference, settings: &PipelineSettings) -> Pipeli
     out.gains.stops = [0, 1, 2].map(|c| settings.gains.stops[c] - was[c] + reference.stops[c]);
     // The decode moves with the reference, never under a frame whose own was turned by hand.
     if settings.roll_reference.as_ref().is_none_or(|r| (r.generic, r.camera_channels) != (reference.generic, reference.camera_channels)) {
-        out.camera_channels = if reference.generic { reference.camera_channels } else { PipelineSettings::rest(settings.mode, settings.decoded_from_mosaic).camera_channels };
+        out.camera_channels = if reference.generic { in_channels(reference, settings) } else { PipelineSettings::rests_in_channels(settings.mode, settings.decoded_from_mosaic) };
     }
     out
 }

@@ -129,10 +129,10 @@ fn a_reset_lays_its_choice_on_the_reading_as_a_press_does() {
     }
 }
 
-/// A generic roll is read through the camera's matrix and a measured one on the RAW's channels; a frame carried from one to
-/// the other keeps the hand's gains as moves off its roll's.
+/// A generic roll of an older format is read through the camera's matrix and a measured one on the RAW's channels; a frame
+/// carried from one to the other keeps the hand's gains as moves off its roll's.
 #[test]
-fn a_generic_roll_reads_through_the_matrix_and_a_frame_carried_keeps_the_hand_s_gains() {
+fn a_generic_roll_left_on_the_matrix_and_a_frame_carried_keeps_the_hand_s_gains() {
     let mut raw = PipelineSettings::rest(ConversionMode::Negative, true);
     assert!(raw.camera_channels);
     let generic = RollReference { generic: true, stops: [0.0, 0.0, 0.1], ..reference() };
@@ -148,8 +148,8 @@ fn a_generic_roll_reads_through_the_matrix_and_a_frame_carried_keeps_the_hand_s_
     assert!(home.camera_channels && home.gains.stops == raw.gains.stops);
 }
 
-/// A generic roll laid on the camera's own channels reads every frame of it there, whichever step lays it; the same roll
-/// left on the matrix reads through it.
+/// A generic roll laid on the camera's own channels reads every frame of it there, whichever step lays it, but a scan no
+/// mosaic decodes, which has none; one an older format left on the matrix reads through it.
 #[test]
 fn a_generic_roll_reads_the_decode_its_reference_names() {
     let raw = PipelineSettings::rest(ConversionMode::Negative, true);
@@ -157,6 +157,7 @@ fn a_generic_roll_reads_the_decode_its_reference_names() {
     let in_channels = RollReference { camera_channels: true, ..on_matrix.clone() };
     for lay in [written, carried] {
         assert!(lay(&in_channels, &raw).camera_channels);
+        assert!(!lay(&in_channels, &PipelineSettings::rest(ConversionMode::Negative, false)).camera_channels);
         assert!(!lay(&on_matrix, &raw).camera_channels, "twin: the matrix's");
     }
 }

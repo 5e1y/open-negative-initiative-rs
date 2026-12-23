@@ -27,7 +27,7 @@ fn old_photos() -> Vec<(PathBuf, PipelineSettings)> {
             let Ok(facts) = std::fs::read(era.join(format!("{stem}.facts.json"))) else { continue };
             let kept: Kept = serde_json::from_slice(&facts).unwrap();
             let (matrix, scan, exif) = (|| Ok(kept.matrix), |_: &PipelineSettings| kept.scan.ok_or(Refusal::ScanUnknown), || None);
-            let facts = Facts { mosaic: Mosaic::Known(kept.mosaic), matrix: &matrix, scan: &scan, exif: &exif };
+            let facts = Facts { mosaic: Mosaic::Known(kept.mosaic), matrix: &matrix, decode: &|| Ok(None), scan: &scan, exif: &exif };
             match migrate::converted(&std::fs::read(&file).unwrap(), &facts) {
                 Ok(c) if c.from <= SIXTEEN => out.push((file, c.document.settings)),
                 _ => {}

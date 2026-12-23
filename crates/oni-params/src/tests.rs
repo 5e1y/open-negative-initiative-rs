@@ -144,22 +144,6 @@ fn lens_corrections_open_and_filtration_folds() {
 }
 
 #[test]
-fn the_camera_matrix_switch_turns_and_its_block_rests_it() {
-    let p = get("camera.matrix").unwrap();
-    let w = p.switch().unwrap();
-    let film = PipelineSettings::rest(ConversionMode::default(), true);
-    assert!(!(w.on)(&film) && !p.moved(&film, Modes::current()), "a film's RAW rests in its camera's channels");
-    let turned = (w.set)(&film, true);
-    assert!((w.on)(&turned) && p.moved(&turned, Modes::current()));
-    let rested = crate::rest::block(Tab::Roll, p.block, Prefs::default(), &Held(None), "", &turned);
-    assert_eq!(rested.camera_channels, film.camera_channels, "the block's reset lays it back");
-    // Twin: a digital photo rests on the matrix, so the same turn back is a move there.
-    let digital = PipelineSettings::rest(ConversionMode::Digital, true);
-    assert!((w.on)(&digital) && p.moved(&(w.set)(&digital, false), Modes::current()));
-    assert!(!(p.shown)(&PipelineSettings::rest(ConversionMode::default(), false), Prefs::default()), "no mosaic, no matrix");
-}
-
-#[test]
 fn a_file_naming_no_profile_is_read_as_the_encoding_chosen_and_its_block_rests_on_srgb() {
     let p = get("scan.encoding").unwrap();
     let c = p.choice().unwrap();
@@ -283,10 +267,10 @@ fn the_blocks_holding_no_reset_are_blocks_the_panel_lays() {
     assert!(!UNRESET.contains(&"Colour") && !UNRESET.contains(&"Lighting"));
 }
 
-/// What a hand lays on several frames is read off each one's own settings: a rest on its own rest, a choice and a
-/// switch beside its own other values.
+/// What a hand lays on several frames is read off each one's own settings: a rest on its own rest, a choice
+/// beside its own other values.
 #[test]
-fn a_rest_a_choice_and_a_switch_land_on_each_frame_s_own_settings() {
+fn a_rest_and_a_choice_land_on_each_frame_s_own_settings() {
     use oni_core::knob::Knob;
     let on = |c: oni_core::Command, s: &PipelineSettings| match c {
         oni_core::Command::Each(each) => each.on("", s),
@@ -308,10 +292,6 @@ fn a_rest_a_choice_and_a_switch_land_on_each_frame_s_own_settings() {
     assert_eq!(((paper.chosen)(&chose), Knob::Exposure.get(&chose)), (Some(key), -0.4), "the paper chosen, its own exposure kept");
     // Twin: the open frame's settings carried whole would lay its exposure.
     assert_ne!(Knob::Exposure.get(&(paper.choose)(&negative, Some(key))), -0.4);
-    let matrix = get("camera.matrix").and_then(|p| p.switch()).expect("the matrix switch");
-    let turned = on(matrix.turned(true), &exposed);
-    assert!((matrix.on)(&turned) && Knob::Exposure.get(&turned) == -0.4);
-    assert!(!(matrix.on)(&on(matrix.turned(false), &turned)), "twin: turned off, it stands off");
 }
 
 #[test]
