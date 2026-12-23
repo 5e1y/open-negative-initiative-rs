@@ -54,6 +54,11 @@ Read before touching Prepare the Roll, a roll's or a single photo's reference, t
   A roll is then measured from what its photos said, with no matrix as they are decoded, and a tile is drawn again from the copy. It lies in the
   app's cache, not in the sidecar: it is remade from the photo, and a sidecar would travel with a reading another code made.
   Twelve 47 MP photos on software rendering: 24.8 s before, 0.02 s once drawn, 2.6 s from the copies alone, the roll's ends within 0.002.
+- **A roll is decoded while its film is chosen** (owner's ask, 2026-12-23, the phone): `Core::prepare_ahead` makes the copies the Prepare
+  will read, on the reading it will lay, one photo at a time behind any decode a hand waits on (`behind.rs`), each kept on disk and none in
+  memory. A photo two threads ask is decoded by the first alone. The photo the roll opens on keeps its opening's decode as well, and a
+  tile no longer waits for its photo's lights, read behind it. Another roll opened calls it off; leaving Prepare does not.
+  Twelve 47 MP photos with no copy yet, on software rendering: 12 s of tiles before, 2 s once read ahead, no more memory at the peak.
 - **One measure serves both ways**: `measure_roll` reads a prepared roll's lights, each photo in its own window, never one shared: a window
   misplaced on one photo is one voice in the median. It leaves its base, its decode and its photos' edits;
   `set_whites` then turns the roll either way, reading nothing. The hand's own moves (black, stretch, gains) are kept as moves off the

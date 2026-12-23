@@ -57,6 +57,11 @@ pub(crate) fn measuring_start(
     start
 }
 
+/// The reading a frame on `before` is decoded under once its roll is prepared on `film`.
+pub fn reading_on(before: &PipelineSettings, film: ConversionMode) -> oni_settings::Reading {
+    oni_settings::Reading::of(&roll::start(before, film, Rect::UNIT, None, 0.0))
+}
+
 /// A frame the roll card counts as needing no measure: measured with its roll, a slide or a digital photo.
 pub(crate) fn measured_or_slide(s: &oni_settings::PipelineSettings) -> bool {
     s.roll_reference.is_some() || !s.mode.is_measured()
