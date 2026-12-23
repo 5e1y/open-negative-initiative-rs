@@ -35,9 +35,11 @@ fn main() {
     std::thread::sleep(std::time::Duration::from_secs(2));
     timed("the base probed", &mut || drop(core.probe_base(0.5, 0.5)));
     timed("the base probed again beside", &mut || drop(core.probe_base(0.51, 0.5)));
-    timed("the base picked", &mut || drop(core.pick_base(0.5, 0.5).expect("a base")));
+    // The hand stands on the film before it picks it.
+    std::thread::sleep(std::time::Duration::from_secs(1));
+    timed("the base picked", &mut || drop(core.pick_base(0.51, 0.5).expect("a base")));
     timed("its panel read", &mut || drop(core.panel()));
-    timed("the base picked again", &mut || drop(core.pick_base(0.52, 0.5).expect("a base")));
+    timed("the base picked again, never aimed at", &mut || drop(core.pick_base(0.52, 0.5).expect("a base")));
     timed("the pick undone", &mut || drop(core.undo()));
     timed("the pick redone", &mut || drop(core.redo()));
     core.ask_photo(2);

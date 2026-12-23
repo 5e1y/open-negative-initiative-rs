@@ -1,6 +1,8 @@
 //! A film's bare base and its lights: picked, probed, skipped, read together, and the decode they are read on.
 
 use super::*;
+use crate::behind::Aim;
+use std::time::Instant;
 
 /// The reference of a colour photo standing alone once its base is answered, which other photos' lights may be laid on.
 pub(super) fn answered(s: &PipelineSettings) -> Option<&RollReference> {
@@ -69,6 +71,7 @@ impl Core {
         let mut st = self.lock();
         let (read, r, s) = st.base_at(x, y)?;
         let rebased = oni_measure::roll::rebased(&st.lit(r, &s)?, read.fractions, s.mode);
+        self.behind.picked(rebased.black);
         let rebased = own::read(&st.path()?, &s, rebased);
         self.laid_on_roll(&mut st, |st| st.lay_roll(st.reach(rebased.id), &rebased, oni_i18n::marked("Pick the Film Base")))?;
         self.read_behind();
@@ -80,7 +83,10 @@ impl Core {
     pub fn probe_base(&self, x: f64, y: f64) -> Option<BaseProbe> {
         let _first = self.screens.viewing.opening();
         let mut st = self.lock();
-        let (read, _, s) = st.base_at(x, y).ok()?;
+        let (read, r, s) = st.base_at(x, y).ok()?;
+        // What the photo says over the film aimed at is read while the hand stands there, so its pick finds it made.
+        let reference = oni_measure::roll::rebased(&r, read.fractions, s.mode);
+        self.behind.aimed(Aim { path: st.path().ok()?, settings: s.clone(), reference, since: Instant::now() });
         let negative = st.negative().ok()?;
         let (full, shown) = (negative.full(), negative.shown(&s));
         // The disc's radius is in pixels of the measuring copy, its long side the scan's at most `MEASURE_SIDE`.

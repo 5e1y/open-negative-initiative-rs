@@ -24,7 +24,7 @@ pub fn keep_in(dir: PathBuf, cap: u64) {
 }
 
 /// The folder copies are kept in, where what was read on them is kept beside them.
-pub(crate) fn folder() -> Option<PathBuf> {
+pub fn folder() -> Option<PathBuf> {
     PLACE.read().ok()?.as_ref().map(|(dir, _)| dir.clone())
 }
 
@@ -98,7 +98,7 @@ fn file(dir: &Path, key: &str) -> PathBuf {
 }
 
 /// `key` as a file's name holds it.
-pub(crate) fn hashed(key: &str) -> u64 {
+pub fn hashed(key: &str) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
     key.hash(&mut h);

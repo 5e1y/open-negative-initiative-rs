@@ -945,5 +945,16 @@
       "crates/oni-engine/src/decode_gate.rs",
       "crates/oni-engine/src/render/copies.rs"
     ]
+  },
+  {
+    "id": 6367,
+    "type": "perf",
+    "title": "A base picked finds its photo read",
+    "status": "done",
+    "detail": "A colour negative is converted on what the photo shows, read again over each black: a pick waited half a second to a second for it. The film aimed at is now read over once the hand has stood there 120 ms (behind::Task::Aimed), and the pick waits for that reading or finds it kept: 970 ms brought to 10 to 25 on the bench. The readings' blurs and the weighing of their slopes run on every core, bit for bit.",
+    "files": [
+      "crates/oni-mobile-ffi/src/behind.rs",
+      "crates/oni-spreads/src/math.rs"
+    ]
   }
 ]

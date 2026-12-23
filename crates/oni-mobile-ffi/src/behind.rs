@@ -7,7 +7,10 @@ use crate::{Core, State};
 use oni_engine::{prepare, render};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
+use oni_settings::PipelineSettings;
+use oni_settings::frame::RollReference;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
 
 /// One photo's work, by its path.
 enum Task {
@@ -15,6 +18,8 @@ enum Task {
     Copy { path: String, film: Film, opens: bool },
     /// Its tails and median read on its copy.
     Lights(String),
+    /// The open photo read over the bare film the hand aims at, on the roll it would lay, once the hand has stood there.
+    Aimed(Aim),
     /// Read for itself where its whites wait on it, then written.
     Own { path: String, roll: Roll },
 }
@@ -27,10 +32,23 @@ pub(crate) struct Roll {
     pub viewing: Arc<Viewing>,
 }
 
+/// A bare film aimed at: the photo at `path` on `settings`, the reference a pick would lay, and since when.
+pub(crate) struct Aim {
+    pub path: String,
+    pub settings: PipelineSettings,
+    pub reference: RollReference,
+    pub since: Instant,
+}
+
+/// How long the hand stands on a place before the photo is read over it: a hand still looking costs no reading.
+const STOOD: Duration = Duration::from_millis(120);
+
 #[derive(Default)]
 struct Queue {
     waiting: VecDeque<Task>,
     working: bool,
+    /// The black being read over for a hand that aims.
+    aiming: Option<[f32; 3]>,
 }
 
 #[derive(Clone, Default)]
@@ -46,7 +64,9 @@ impl Behind {
                 let task = own.next();
                 // A photo that cannot be read leaves the ones after it to be read, and says why where it is opened.
                 let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| task.done()));
-                own.queue().working = false;
+                let mut q = own.queue();
+                (q.working, q.aiming) = (false, None);
+                drop(q);
                 own.0.1.notify_all();
             }
         });
@@ -58,9 +78,37 @@ impl Behind {
     }
 
     fn next(&self) -> Task {
-        let mut q = self.0.1.wait_while(self.queue(), |q| q.waiting.is_empty()).unwrap_or_else(PoisonError::into_inner);
-        q.working = true;
-        q.waiting.pop_front().expect("a task waits")
+        let mut q = self.queue();
+        loop {
+            let left = match q.waiting.front() {
+                None => None,
+                Some(Task::Aimed(aim)) if aim.since.elapsed() < STOOD => Some(STOOD - aim.since.elapsed().min(STOOD)),
+                Some(task) => {
+                    let aiming = if let Task::Aimed(aim) = task { Some(aim.reference.black) } else { None };
+                    (q.working, q.aiming) = (true, aiming);
+                    return q.waiting.pop_front().expect("a task waits");
+                }
+            };
+            q = match left {
+                None => self.0.1.wait(q).unwrap_or_else(PoisonError::into_inner),
+                Some(left) => self.0.1.wait_timeout(q, left).unwrap_or_else(PoisonError::into_inner).0,
+            };
+        }
+    }
+
+    /// `aim` read before all else once the hand has stood on it, in place of the one before.
+    pub fn aimed(&self, aim: Aim) {
+        let mut q = self.queue();
+        q.waiting.retain(|t| !matches!(t, Task::Aimed(_)));
+        q.waiting.push_front(Task::Aimed(aim));
+        self.0.1.notify_all();
+    }
+
+    /// The hand has picked `black`: no aim waits any more, and one being read over it is waited for, never made twice.
+    pub fn picked(&self, black: [f32; 3]) {
+        let mut q = self.queue();
+        q.waiting.retain(|t| !matches!(t, Task::Aimed(_)));
+        drop(self.0.1.wait_while(q, |q| q.aiming == Some(black)));
     }
 
     /// `photos` copied in order for `film`, in place of the copies asked before; the first is the one its roll opens on.
@@ -75,7 +123,7 @@ impl Behind {
     pub fn lights(&self, path: &str) {
         let mut q = self.queue();
         if !q.waiting.iter().any(|t| matches!(t, Task::Lights(p) if p == path)) {
-            let at = q.waiting.iter().take_while(|t| matches!(t, Task::Lights(_))).count();
+            let at = q.waiting.iter().take_while(|t| matches!(t, Task::Aimed(_) | Task::Lights(_))).count();
             q.waiting.insert(at, Task::Lights(path.into()));
             self.0.1.notify_all();
         }
@@ -85,7 +133,7 @@ impl Behind {
     pub fn own(&self, photos: Vec<String>, roll: &Roll) {
         let mut q = self.queue();
         q.waiting.retain(|t| !matches!(t, Task::Own { .. }));
-        let at = q.waiting.iter().take_while(|t| matches!(t, Task::Lights(_))).count();
+        let at = q.waiting.iter().take_while(|t| matches!(t, Task::Aimed(_) | Task::Lights(_))).count();
         for (i, path) in photos.into_iter().enumerate() {
             q.waiting.insert(at + i, Task::Own { path, roll: roll.clone() });
         }
@@ -117,6 +165,7 @@ impl Task {
             Task::Lights(path) => {
                 lights::of(&path, &kept(&path));
             }
+            Task::Aimed(Aim { path, settings, reference, .. }) => drop(own::read(&path, &settings, reference)),
             Task::Own { path, roll } => own::written(&roll, &path),
         }
     }
@@ -177,6 +226,7 @@ mod tests {
         let names = |b: &Behind| -> Vec<String> {
             let named = |t: &Task| match t {
                 Task::Copy { path, opens, .. } => format!("copy {path} {opens}"),
+                Task::Aimed(aim) => format!("aimed {}", aim.path),
                 Task::Lights(p) => format!("lights {p}"),
                 Task::Own { path, .. } => format!("own {path}"),
             };

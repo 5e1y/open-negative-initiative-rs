@@ -219,13 +219,13 @@ impl Work {
         t
     }
 
-    fn weights(&self, each: impl Fn(usize) -> (f64, f64)) -> Weights {
+    fn weights(&self, each: impl Fn(usize) -> (f64, f64) + Sync) -> Weights {
         let mut out = vec![[0.0; BLUES]; REDS];
-        for pair in (0..REDS * BLUES).step_by(2) {
-            let (a, b) = each(pair);
-            out[pair / BLUES][pair % BLUES] = a;
-            out[(pair + 1) / BLUES][(pair + 1) % BLUES] = b;
-        }
+        crate::math::across(&mut out, 1, |i, row| {
+            for j in (0..BLUES).step_by(2) {
+                (row[0][j], row[0][j + 1]) = each(i * BLUES + j);
+            }
+        });
         out
     }
 

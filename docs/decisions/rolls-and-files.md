@@ -34,7 +34,9 @@ Read before touching Prepare the Roll, a roll's or a single photo's reference, t
   photo says alone (`own`), so a photo is put back on its own (`alone`, `Core::set_linked`), or tied again, reading nothing. On its extremes
   or its film a roll read together shares its lights, as before.
 - **A photo's own reading is made behind the hand** (`roll/own.rs`, `behind::Task::Own`): before it is shown, else in the background, kept with
-  the measure's copies; a black picked anew asks for it again, since the readings stand on it.
+  the measure's copies; a black picked anew asks for it again, since the readings stand on it. The film a hand aims at is read over once
+  it has stood there 120 ms (`behind::Task::Aimed`), so the pick lays what is already read: 10 to 25 ms for 970 on the bench. What is read
+  behind waits for the hand to rest and keeps its decode for the photo's opening.
 - **A reference's whites are a function of what was read, never of the whites already laid** (`oni_measure::span::placed`): its black,
   its film's spans (`film`), what the roll and the photo itself read (`lights`, `spreads`, `own`) and the choice. A width read back off a window a pick had already moved would
   narrow it at each change, until no pick could bring the photo back.

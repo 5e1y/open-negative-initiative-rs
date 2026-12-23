@@ -22,7 +22,9 @@ pub(crate) fn roll(name: &str, photos: usize, broken: Option<usize>) -> Option<(
         }
     }
     let at = |n: &str| root.join(n).to_string_lossy().into_owned();
-    let core = Core::new(at("support"), at("caches"), "en".into()).ok()?;
+    // The decodes and the copies are kept where the last engine made says, for them all: one folder serves every test.
+    let caches = std::env::temp_dir().join(format!("oni-mobile-caches-{}", std::process::id()));
+    let core = Core::new(at("support"), caches.to_string_lossy().into_owned(), "en".into()).ok()?;
     core.open_roll(folder.to_string_lossy().into_owned()).ok()?;
     Some((root, core))
 }
