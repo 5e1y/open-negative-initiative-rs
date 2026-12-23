@@ -800,5 +800,12 @@
     "title": "oni-mobile-ffi: Temperature and Tint in one square",
     "status": "done",
     "detail": "The phone's panel lays the balance's keys, Temperature and Tint as one control, Control::Field: a point moved by Core::set_field, the keys' places on it read by Core::field_places, each with the key it departs from. The three parameters, their storage and the desktop's panel stand as they were; a gesture on the square, let go on a key's place included, is one undo step, and an undo names the square once."
+  },
+  {
+    "id": 6339,
+    "type": "fix",
+    "title": "oni-mobile-ffi: a photo has no place before a canvas is laid",
+    "status": "done",
+    "detail": "A photo open before the phone's surface was laid was told at a stamp 120 pixels wide past the top left corner, where the app opened again on a photo made it fly. Look::displayed answers none until a canvas stands, and attach tells the place as soon as it is laid."
   }
 ]

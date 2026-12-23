@@ -195,6 +195,22 @@ fn where_the_photo_lies_is_told_once_each_time_a_band_moves_it() {
 }
 
 #[test]
+fn a_photo_open_before_any_canvas_has_no_place_until_one_is_laid() {
+    let bands = Bands { top: 200.0, bottom: 600.0, ..Bands::default() };
+    let mut look = Look::default();
+    look.opened(1, Some((6000.0, 4000.0)), Turn::default(), true);
+    assert_eq!(look.moved(), None, "no canvas");
+    look.stage_on((0.0, 0.0), bands);
+    assert_eq!(look.moved(), None, "bands over no canvas");
+    // Twin: fitted in that empty stage, the photo is a stamp half past the top left corner.
+    let stamp = Displayed::of(&look.viewport, &look.framing(), look.turn).photo;
+    assert!(stamp.right - stamp.left < 200.0 && stamp.left < 0.0 && stamp.top < 0.0, "{stamp:?}");
+    look.stage_on((1080.0, 2000.0), bands);
+    let told = look.moved().expect("its place as the canvas is laid").photo;
+    assert!(close(told.right - told.left, 1080.0) && told.top > 200.0, "{told:?}");
+}
+
+#[test]
 fn the_watcher_is_told_where_the_photo_lies_on_each_band_change() {
     let Some((root, core)) = crate::roll::tests::roll("bands", 1, None) else { return crate::skipped("SKIPPED the bands: no device") };
     struct Told(Arc<Mutex<Vec<Displayed>>>);
