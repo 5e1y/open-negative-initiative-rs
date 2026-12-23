@@ -1,7 +1,7 @@
 """A colour negative's proportions as a camera under a white LED reads them: red and blue density over green's.
 
 Each film's dyes and base from its data sheet, laid along its grey, are read by three drawn camera channels under a
-drawn high-CRI LED near 6000 K; the slope through the bare film is its proportion. Status M beside it, as the sheets do.
+drawn high-CRI LED near 6000 K; the slope through the bare film is its proportion. A drawing: real scans read blue shorter.
 Usage: python3 docs/research/white-light/ratios.py
 """
 import json

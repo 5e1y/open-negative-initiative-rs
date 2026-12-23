@@ -5237,7 +5237,7 @@ settings: PipelineSettings {
                 [
                     0.28502876,
                     0.36402142,
-                    0.407704,
+                    0.31305844,
                 ],
             ),
             lights: Some(
