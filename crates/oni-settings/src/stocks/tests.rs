@@ -63,12 +63,13 @@ fn every_shipped_file_reads_and_round_trips() {
 #[test]
 fn a_broken_file_is_refused_with_why() {
     let name = "kodak-gold200.json";
-    let cases: [(&str, Box<dyn FnOnce(&mut serde_json::Value)>); 6] = [
+    let cases: [(&str, Box<dyn FnOnce(&mut serde_json::Value)>); 7] = [
         ("missing field `name`", Box::new(|v| drop(v.as_object_mut().unwrap().remove("name")))),
         ("unknown field `isos`", Box::new(|v| drop(v.as_object_mut().unwrap().insert("isos".into(), 200.into())))),
         ("format 2", Box::new(|v| v["format"] = 2.into())),
         ("letters, digits and hyphens", Box::new(|v| v["key"] = "kodak gold".into())),
         ("unknown variant", Box::new(|v| v["type"] = "colour negative".into())),
+        ("proportions", Box::new(|v| v["proportions"] = serde_json::json!([0.0, 1.0, 1.17]))),
         ("not an SVG", Box::new(|v| v["canister"] = "../kodak-gold.svg".into())),
     ];
     for (why, edit) in cases {

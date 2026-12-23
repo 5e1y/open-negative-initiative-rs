@@ -4,6 +4,7 @@
 use crate::axis::graduation;
 use crate::blocks::{Bloom, Grain, Halation};
 use crate::dyes::DyeSet;
+use crate::film::FilmType;
 use crate::levels::{Levels, LevelsSet};
 use crate::modes::ConversionMode;
 use crate::stocks::VirtualEntry;
@@ -66,8 +67,8 @@ impl StockReference {
         LevelsSet { red: at(0), green: at(1), blue: at(2) }
     }
 
-    /// The generic colour negative's reference, which a roll laid with no frame read stands on: each figure the mean
-    /// of the films whose dyes make the generic set; none while the catalogue lacks them.
+    /// The mean of the films whose dyes make the generic set, each figure their sheets'; none while the catalogue lacks
+    /// them. A roll laid on the generic film takes its black and its green span (`laid_roll`).
     pub fn generic_colour() -> Option<StockReference> {
         let catalogue = crate::stocks::current();
         let crate::stocks::DyeSource::Mean(sets) = &catalogue.dye_set(DyeSet::default())?.source else { return None };
@@ -91,15 +92,21 @@ impl StockReference {
         [0, 1, 2].map(|c| self.white[c] - self.black[c])
     }
 
-    /// The reference a roll on `stock` stands on with no frame read, and whether it is that stock's own sheet's: its
-    /// sheet's curves read as they are where its file says so and it is of the roll's kind, else the generic negative's, `silver` or colour.
+    /// What a roll on `stock` stands on with no frame read, and whether it is its own sheet: where its file says so and its
+    /// kind is the roll's, else the generic negative, `silver` or colour, a colour one in its file's or that film's proportions.
     pub fn laid_roll(stock: Option<&str>, silver: bool) -> Option<(StockReference, bool)> {
         let catalogue = crate::stocks::current();
         let film = stock.and_then(|k| catalogue.film(k)).and_then(|k| k.film).and_then(|v| catalogue.virtual_film(v));
         match film.filter(|v| v.rolls_on_sheet && v.silver == silver) {
             Some(v) => Some((v.roll_reference.unwrap_or(v.reference), true)),
             None if silver => Self::generic_silver().map(|g| (g, false)),
-            None => Self::generic_colour().map(|g| (g, false)),
+            None => {
+                let g = Self::generic_colour()?;
+                let stated = stock.and_then(|k| catalogue.proportions(k)).or_else(|| catalogue.proportions(FilmType::ColourNegative.generic()));
+                let Some(over_green) = stated else { return Some((g, false)) };
+                let green = g.spans()[1];
+                Some((StockReference { white: [0, 1, 2].map(|c| g.black[c] + green * over_green[c]), ..g }, false))
+            }
         }
     }
 }

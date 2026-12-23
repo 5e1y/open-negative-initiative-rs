@@ -54,7 +54,11 @@ pub fn caught_up(version: i64, mut settings: PipelineSettings, raw: Option<&Valu
 
 /// `r` with its film's spans, its lights where its frames were measured, and the choice its whites show.
 fn filmed(r: RollReference, silver: bool) -> RollReference {
-    let Some((film, sheet)) = StockReference::laid_roll(r.stock.as_deref(), silver) else { return r };
+    let Some((mut film, sheet)) = StockReference::laid_roll(r.stock.as_deref(), silver) else { return r };
+    // Such a roll was laid on the sheets' own spans, before the generic film took a camera's proportions.
+    if !silver && !sheet {
+        film = StockReference::generic_colour().unwrap_or(film);
+    }
     let (film, own) = (film.spans(), spans(&r));
     let on_film = (0..3).all(|c| (own[c] * film[1] - film[c] * own[1]).abs() < SAME * own[1] * film[1]);
     let whites = if on_film { Whites::Film } else { Whites::Extremes };
@@ -110,7 +114,7 @@ mod tests {
 
     #[test]
     fn an_older_reference_reads_its_choice_off_its_whites_and_no_picture_moves() {
-        let film = StockReference::laid_roll(None, false).unwrap().0.spans();
+        let film = StockReference::generic_colour().unwrap().spans();
         let fitted = generic(film.map(|s| s * 0.8));
         let own = generic([0.2, 0.31, 0.27]);
         let measured = RollReference { generic: false, ..own.clone() };
@@ -120,6 +124,8 @@ mod tests {
             let on = read.roll_reference.clone().unwrap();
             assert_eq!((on.whites, on.lights, on.film), (whites, lights, Some(film)));
             assert_eq!((read.levels, on.white), (s.levels, r.white), "the picture as it was");
+            // Twin: the film a roll is laid on today is not the one it stood on.
+            assert_ne!(StockReference::laid_roll(None, false).unwrap().0.spans(), film);
             // Twin: a photo of this format stays as stored.
             assert_eq!(caught_up(WHITES_VERSION, s.clone(), Some(&raw)), s);
         }
@@ -127,7 +133,7 @@ mod tests {
 
     #[test]
     fn a_photo_on_the_picked_black_alone_reads_on_its_film_its_pick_and_its_stretch_kept() {
-        let film = StockReference::laid_roll(None, false).unwrap().0.spans();
+        let film = StockReference::generic_colour().unwrap().spans();
         let mean = film.iter().sum::<f32>() / 3.0;
         let (mut s, raw) = stored(&generic([mean; 3]), true);
         let green = &mut s.levels.green;
@@ -162,7 +168,7 @@ mod tests {
 
     #[test]
     fn of_the_profiles_a_roll_kept_the_other_decode_s_stays_and_the_same_decode_s_gives_its_lights() {
-        let film = StockReference::laid_roll(None, false).unwrap().0.spans();
+        let film = StockReference::generic_colour().unwrap().spans();
         let measured = |channels: bool| RollReference { generic: false, camera_channels: channels, ..generic([0.2, 0.31, 0.27]) };
         let on = |kept: RollReference| {
             let (s, raw) = stored(&RollReference { kept: Some(Box::new(kept)), ..generic(film) }, false);

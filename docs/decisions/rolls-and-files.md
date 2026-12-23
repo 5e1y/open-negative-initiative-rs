@@ -10,8 +10,10 @@ Read before touching Prepare the Roll, a roll's or a single photo's reference, t
   prepared opens nothing: from the gallery a notice says to prepare the roll first, from the editor it returns to the gallery, the photo
   selected, its column on the film step.
 - **A colour roll can stand on its film with no photo read** (owner's call, 2026-12-19, the phone): `prepare_generic` lays every
-  photo on the mean of the generic C-41 films' references (`StockReference::generic_colour`) through the camera's matrix, its base
-  picked as any roll's; a stock whose film says `rolls_on_sheet` (Portra 800, Gold 200: owner's call, 2026-12-20) lays its own sheet's
+  photo on the generic film, through the camera's matrix, its base picked as any roll's: the black and the green span of the C-41
+  films' mean (`StockReference::generic_colour`), red at 0.783 of green and blue at 1.12, Gold 200 as a camera under a white LED
+  reads it, where the sheets' 0.95 and 1.09 left every scan cyan or green (owner's call, 2026-12-23, `docs/research/white-light`).
+  A roll laid before keeps its spans. Of the named films, a stock whose film says `rolls_on_sheet` (Portra 800, Gold 200: owner's call, 2026-12-20) lays its own sheet's
   reference instead (`StockReference::laid_roll`), read off the sheet's printed Status M curves over its D-min, no virtual film
   between (`film::derive_sheet`). The studio's Prepare still measures.
 - **A negative is converted one of two ways, on a roll as on a photo alone** (owner's call, 2026-12-22, `frame::Whites`): on its film,
