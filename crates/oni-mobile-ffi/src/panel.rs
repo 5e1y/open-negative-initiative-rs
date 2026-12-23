@@ -9,10 +9,12 @@ use oni_params::{Automation, Param, Prefs, Tab};
 use oni_settings::PipelineSettings;
 use std::sync::Arc;
 
+mod field;
 mod kinds;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use field::FIELD;
 pub use kinds::*;
 pub(crate) use kinds::LEFT;
 
@@ -147,7 +149,9 @@ impl Core {
         let s = st.settings();
         let mut blocks: Vec<Block> = Vec::new();
         for p in oni_params::all().iter().filter(|p| reached(p, s)) {
-            let Some(c) = control(p, s) else { continue };
+            // The square stands where the first of what it holds would.
+            let c = if field::holds(p.id) { (p.id == field::FIRST).then(|| field::control(s)).flatten() } else { control(p, s) };
+            let Some(c) = c else { continue };
             let (tab, name, roll) = (tr(p.tab.label_on(s)).to_string(), worded(oni_i18n::current(), p.block).to_string(), roll_wide(p));
             let frame = p.tab == Tab::Crop;
             match blocks.last_mut() {
@@ -205,13 +209,16 @@ impl Core {
     /// Control `id` back on its rest, as a double tap lays it, one step: a slider on its rest, a choice on the option the
     /// fresh frame holds; a hand's gesture held is let go with it.
     pub fn rest_control(&self, id: String) -> Done<()> {
-        let p = param(&id)?;
         let mut st = self.lock();
         let s = st.settings().clone();
-        let command = match &p.control {
-            oni_params::Control::Slider(k) => setting(&mut st, k, k.rest.of(k.knob, &s, oni_core::auto::Modes::current()))?,
-            oni_params::Control::Choice(c) => c.taken((c.chosen)(&oni_core::compare::reference(&s))),
-            _ => return Err(failed(tr("This control has no rest."))),
+        let command = if id == FIELD {
+            Command::Write(Box::new(field::rested(&s)?))
+        } else {
+            match &param(&id)?.control {
+                oni_params::Control::Slider(k) => setting(&mut st, k, k.rest.of(k.knob, &s, oni_core::auto::Modes::current()))?,
+                oni_params::Control::Choice(c) => c.taken((c.chosen)(&oni_core::compare::reference(&s))),
+                _ => return Err(failed(tr("This control has no rest."))),
+            }
         };
         // Recorded as it lands, with a hand's gesture still held.
         st.store.hold();
@@ -323,11 +330,14 @@ fn changes(before: Option<&PipelineSettings>, after: Option<&PipelineSettings>, 
     let (Some(b), Some(a)) = (before, after) else {
         return vec![Change { id: None, label: named.unwrap_or_else(|| tr("Edits").to_string()) }];
     };
-    let controls: Vec<Change> = oni_params::all()
-        .iter()
-        .filter(|p| (reached(p, b) || reached(p, a)) && moved(p, b, a))
-        .map(|p| Change { id: Some(p.id.to_string()), label: tr(p.label_on(a)).to_string() })
-        .collect();
+    let mut controls: Vec<Change> = Vec::new();
+    for p in oni_params::all().iter().filter(|p| (reached(p, b) || reached(p, a)) && moved(p, b, a)) {
+        let (id, label) = field::shown_as(p, a);
+        // What the square holds moves as one control.
+        if controls.iter().all(|c| c.id.as_ref() != Some(&id)) {
+            controls.push(Change { id: Some(id), label: label.to_string() });
+        }
+    }
     if !controls.is_empty() {
         return controls;
     }

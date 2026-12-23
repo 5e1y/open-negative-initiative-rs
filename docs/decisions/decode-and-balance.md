@@ -25,7 +25,8 @@ Read before touching `oni-decode`, `oni-libraw`, `oni-measure` or an automatic k
   opens Settings there), its Reset back on it; the phone lays none, Original its default (owner's call, 2026-12-23, on trial there alone); a photo's own choice, Original included, a slide, a
   monochrome photo and a hand's balance keep theirs (`balance::opened`). The segments show the choice the photo keeps (`balanceMode`), none
   once a hand moves Temperature, Tint or a filter; a press and a Reset lay a choice alike, on the reading kept for the photo as it rests
-  (`balance::rest_read`). Auto White Point is read the same way as a photo opens (`autoWhite`) and laid only by a rest, a Reset, a block's
+  (`balance::rest_read`). The phone shows Temperature, Tint and the segments as one square (`Core::panel`'s `Control::Field`, owner's call,
+  2026-12-23), the three stored and undone as here. Auto White Point is read the same way as a photo opens (`autoWhite`) and laid only by a rest, a Reset, a block's
   reset or a Prepare, while Settings keeps it on, as it does at first; a digital photo takes none, its white its sensor's saturation, so no
   film or exposure laid later clips a light a reading placed, and Lighting shows it no Auto key (owner's call, 2026-12-02, `auto::whitens`).
   A photo keeps both as its own values when Settings change. A double click centres White point, Temperature and Tint whatever the modes laid

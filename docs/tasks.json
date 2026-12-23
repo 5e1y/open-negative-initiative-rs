@@ -831,6 +831,13 @@
   },
   {
     "id": 6338,
+    "type": "feature",
+    "title": "oni-mobile-ffi: Temperature and Tint in one square",
+    "status": "done",
+    "detail": "The phone's panel lays the balance's keys, Temperature and Tint as one control, Control::Field: a point moved by Core::set_field, the keys' places on it read by Core::field_places, each with the key it departs from. The three parameters, their storage and the desktop's panel stand as they were; a gesture on the square, let go on a key's place included, is one undo step, and an undo names the square once."
+  },
+  {
+    "id": 6339,
     "type": "perf",
     "title": "A step on the roll makes its photos ready again behind the hand",
     "status": "done",
