@@ -1,16 +1,13 @@
 //! Readings by the physics of a negative: each pixel a surface under a light, laid by three layers of unknown slopes. Every
 //! pair of slopes is weighed, the light left as it is; surfaces, lights and films come from a simulation, never from photos.
 
-use crate::math::{Complex, Fourier, log_sum, share, spline, spread};
+use crate::math::{Complex, log_sum, share, spline, spread};
 use crate::{Picture, Ratios};
-use std::sync::OnceLock;
+use simulated::{direction, simulated};
 
-/// The simulation's figures as steps of 1 / 4096: 313 surfaces' chroma under white, then how vivid each is, 35 lights
-/// from 80 to 420 mired, then 1200 films' slopes and what unmixes their dyes.
-const SIMULATED: &[u8] = include_bytes!("../models/films.bin");
-const SURFACES: usize = 313;
-const LIGHTS: usize = 35;
-const FILMS: usize = 1200;
+mod shades;
+mod simulated;
+
 /// The 4000 films' mean slope.
 const USUAL: Ratios = [-0.109_544_01, 0.083_198_55];
 
@@ -50,67 +47,6 @@ pub fn inverse(m: [[f64; 3]; 3]) -> [[f64; 3]; 3] {
 /// A bin's place, wrapped: the first half past zero, the second under it.
 fn placed(i: usize) -> f64 {
     (if i < BINS / 2 { i as f64 } else { i as f64 - BINS as f64 }) * BIN
-}
-
-struct Simulated {
-    /// Each palette's log density of a surface's chroma, from grey to vivid, transformed to be slid over a picture's.
-    palettes: Vec<Vec<f32>>,
-    /// The log density of the scene's light in the same chroma, daylight to tungsten and a broad tail for tinted ones.
-    light: Vec<f64>,
-    /// How far a real surface's chroma reaches in each of sixteen directions.
-    reach: [f64; 16],
-    slopes: Vec<Ratios>,
-    unmix: Vec<[[f64; 3]; 3]>,
-    waves: Fourier,
-}
-
-fn direction(k: usize) -> (f64, f64) {
-    let a = k as f64 * std::f64::consts::PI / 8.0;
-    (a.cos(), a.sin())
-}
-
-fn simulated() -> &'static Simulated {
-    static READ: OnceLock<Simulated> = OnceLock::new();
-    READ.get_or_init(|| {
-        let v: Vec<f64> = SIMULATED.chunks_exact(2).map(|b| f64::from(i16::from_le_bytes([b[0], b[1]])) / 4096.0).collect();
-        let pairs = |from: usize, n: usize| -> Vec<Ratios> { (0..n).map(|i| [v[from + 2 * i], v[from + 2 * i + 1]]).collect() };
-        let surfaces = pairs(0, SURFACES);
-        let mut plain: Vec<f64> = v[2 * SURFACES..3 * SURFACES].iter().map(|c| (-c).exp()).collect();
-        let all: f64 = plain.iter().sum();
-        plain.iter_mut().for_each(|w| *w /= all);
-        let lights = pairs(3 * SURFACES, LIGHTS);
-        let films = 3 * SURFACES + 2 * LIGHTS;
-        let slopes = pairs(films, FILMS);
-        let unmix = v[films + 2 * FILMS..].chunks_exact(9).map(|m| std::array::from_fn(|r| std::array::from_fn(|c| m[3 * r + c]))).collect();
-        let waves = Fourier::new(BINS);
-        let tau = std::f64::consts::TAU;
-        let bins = |f: &dyn Fn(f64, f64) -> f64| -> Vec<f64> { (0..BINS * BINS).map(|i| f(placed(i / BINS), placed(i % BINS))).collect() };
-        let palettes = [0.35, 0.7, 1.1]
-            .map(|vivid: f64| {
-                let wide = (0.02 + 0.05 * vivid).powi(2);
-                let density = bins(&|a, b| {
-                    let p: f64 = surfaces.iter().zip(&plain).map(|(s, w)| w * (-((a - vivid * s[0]).powi(2) + (b - vivid * s[1]).powi(2)) / 2.0 / wide).exp()).sum();
-                    (0.97 * p / (tau * wide) + 0.03 * (-(a * a + b * b) / 2.0 / 0.09).exp() / (tau * 0.09)).ln()
-                });
-                // The transform of a real picture slid under another's: its own turned back, one plane for each part.
-                let mut t: Vec<Complex> = density.iter().map(|v| Complex(*v as f32, 0.0)).collect();
-                waves.square(&mut t, false);
-                t.iter().flat_map(|c| [c.0, -c.1]).collect()
-            })
-            .to_vec();
-        let mut common: Vec<f64> = (0..LIGHTS).map(|i| (-((80.0 + 10.0 * i as f64) - 200.0).powi(2) / 2.0 / 6400.0).exp()).collect();
-        let all: f64 = common.iter().sum();
-        common.iter_mut().for_each(|w| *w /= all);
-        let light = bins(&|a, b| {
-            let p: f64 = lights.iter().zip(&common).map(|(l, w)| w * (-((a - l[0]).powi(2) + (b - l[1]).powi(2)) / 2.0 / 0.0009).exp()).sum();
-            (0.8 * p / (tau * 0.0009) + 0.2 * (-(a * a + b * b) / 2.0 / 0.04).exp() / (tau * 0.04)).ln()
-        });
-        let reach = std::array::from_fn(|k| {
-            let (x, y) = direction(k);
-            surfaces.iter().map(|s| s[0] * x + s[1] * y).fold(f64::NEG_INFINITY, f64::max) + 0.03
-        });
-        Simulated { palettes, light, reach, slopes, unmix, waves }
-    })
 }
 
 /// The toe undone: linear in log exposure, and the toe's log slope there.
@@ -278,88 +214,6 @@ impl Work {
             };
             (of(pair, |c| c.0), of(pair + 1, |c| c.1))
         })
-    }
-
-    /// Near pixels by twelve parts of the picture: a light falling off on one surface moves the layers along the slopes,
-    /// an edge goes anywhere; a part that contradicts the others loses its say and no more.
-    fn shades(&self) -> Option<Weights> {
-        const PARTS: usize = 12;
-        const PAIRS: usize = 4000;
-        const SMOOTH: [f64; 4] = [0.15, 0.35, 0.6, 0.85];
-        let (w, h) = (self.small.w, self.small.h);
-        let mut near: Vec<(usize, usize)> = Vec::new();
-        for l in [2, 5, 12] {
-            for (dy, dx) in [(l, 0), (0, l)] {
-                for y in 0..h.saturating_sub(dy) {
-                    for x in 0..w.saturating_sub(dx) {
-                        let (a, b) = ((y + dy) * w + x + dx, y * w + x);
-                        if self.on[a] && self.on[b] {
-                            let (p, q) = (self.small.v[a], self.small.v[b]);
-                            let d = ((p[0] - q[0]) + (p[1] - q[1]) + (p[2] - q[2])).abs() / 3.0;
-                            if d > 0.03 && d < 0.35 {
-                                near.push((a, b));
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        if near.len() < 200 {
-            return None;
-        }
-        let mut parts: [Vec<(usize, usize)>; PARTS] = Default::default();
-        for (a, b) in spread(PAIRS, near.len()).map(|i| near[i]) {
-            parts[(a / w * 3 / h) * 4 + a % w * 4 / w].push((a, b));
-        }
-        let mut out = vec![[0.0f64; BLUES]; REDS];
-        for part in parts.iter().filter(|p| p.len() > 40) {
-            let step = |c: usize, slope: f64| -> Vec<(f64, f64)> {
-                let k = (-slope).exp();
-                part.iter()
-                    .map(|(a, b)| {
-                        let ((a, qa), (b, qb)) = (unbent(f64::from(self.small.v[*a][c]) * k), unbent(f64::from(self.small.v[*b][c]) * k));
-                        (a - b, -(qa + qb) / 2.0)
-                    })
-                    .collect()
-            };
-            let g = step(1, 0.0);
-            let blues: Vec<_> = (0..BLUES).map(|j| step(2, blue(j))).collect();
-            let mut own = vec![[0.0f64; BLUES]; REDS];
-            for (i, o) in own.iter_mut().enumerate() {
-                let r = step(0, red(i));
-                for (j, o) in o.iter_mut().enumerate() {
-                    let mut logs = [0.0f64; 4];
-                    // Products of a few terms at a time, so a pair of pixels costs three exponentials and few logarithms.
-                    let mut runs = [1.0f64; 4];
-                    let mut toe = 0.0;
-                    for (k, ((r, g), b)) in r.iter().zip(&g).zip(&blues[j]).enumerate() {
-                        let (rg, bg) = (r.0 - g.0, b.0 - g.0);
-                        let e = (r.0 + g.0 + b.0) / 3.0;
-                        let q = (rg * rg + bg * bg - rg * bg) / 1.5;
-                        let v = 0.008f64.powi(2) + (0.04 * e).powi(2);
-                        let smooth = (-q / v).exp() / v;
-                        let edge = 0.5 * (-q / 0.0064).exp() / 0.0064 + 0.5 * (-q / 0.0625).exp() / 0.0625;
-                        toe += r.1 + b.1;
-                        for (run, share) in runs.iter_mut().zip(SMOOTH) {
-                            *run *= share * smooth + (1.0 - share) * edge;
-                        }
-                        if k % 8 == 7 {
-                            for (l, run) in logs.iter_mut().zip(&mut runs) {
-                                *l += run.max(f64::MIN_POSITIVE).ln();
-                                *run = 1.0;
-                            }
-                        }
-                    }
-                    let n = part.len() as f64;
-                    let slope = toe - n * (red(i) + blue(j));
-                    let all = logs.iter().zip(&runs).map(|(l, run)| SHADES * (l + run.max(f64::MIN_POSITIVE).ln() + slope) / n);
-                    *o = log_sum(all);
-                }
-            }
-            let all = log_sum(own.iter().flatten().copied());
-            out.iter_mut().zip(&own).for_each(|(o, l)| o.iter_mut().zip(l).for_each(|(o, l)| *o += (0.6 * (l - all).exp() + 0.4 / (REDS * BLUES) as f64).ln()));
-        }
-        Some(out)
     }
 
     /// What cannot be: a negative dye, a colour past any real surface's under every light, and, for the second, a layer
