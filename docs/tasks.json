@@ -729,6 +729,20 @@
   },
   {
     "id": 6326,
+    "type": "feature",
+    "title": "The generic colour negative stands on what a camera reads, not on its sheets",
+    "status": "done",
+    "detail": "The generic C-41 film stood on its nine sheets' Status M spans, which a camera under a white LED reads otherwise: red fell short of its white and prints turned cyan or green. Its file now states its proportions, red 0.783 and blue 1.12 over green, Gold 200's as a drawn camera and LED read its dyes, nearest to neutral to the owner's eye (docs/research/white-light). A roll already laid keeps its spans, and an older sidecar migrates on the sheets' as before.",
+    "files": [
+      "crates/oni-settings/src/stocks/file.rs",
+      "crates/oni-settings/src/stocks/catalogue.rs",
+      "crates/oni-settings/src/virtual_film.rs",
+      "crates/oni-settings/stocks/generic-color-negative.json",
+      "crates/oni-settings/src/migrate/whites.rs"
+    ]
+  },
+  {
+    "id": 6327,
     "type": "fix",
     "title": "On the phone, a digital photo zoomed ends sharp, and the films beside its own are made ahead",
     "status": "done",
