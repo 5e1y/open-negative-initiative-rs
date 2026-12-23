@@ -45,6 +45,8 @@ fn kept_in(place: Option<(PathBuf, u64)>, path: &Path, reading: Reading) -> Resu
     let (Some((dir, cap)), Some(key), None) = (place, key, &reading.passes) else {
         return decode_for(path, reading, PREVIEW_SIDE);
     };
+    // The same photo asked by two threads is decoded by the first, the other reading back what it kept.
+    let _flight = oni_decode::cache::Flight::take(&key);
     if let Some(kept) = read(&dir, &key) {
         return Ok(kept);
     }
@@ -155,6 +157,32 @@ mod tests {
         let whole = std::fs::read(file(&dir, "photo|a")).unwrap();
         std::fs::write(file(&dir, "photo|a"), &whole[..whole.len() - 2]).unwrap();
         assert!(read(&dir, "photo|a").is_none());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A photo asked while another thread decodes it waits for that decode and reads back what it kept.
+    #[test]
+    fn a_photo_being_decoded_is_waited_for() {
+        let dir = folder("flight");
+        std::fs::create_dir_all(&dir).unwrap();
+        let photo = dir.join("photo.tif");
+        oni_fixtures::tiff::pixels_tiff(&photo, 60, 40, |_, _| [0.21; 3]);
+        let key = |reading: &Reading| oni_decode::cache::key(&photo, &format!("{reading:?}")).unwrap();
+        let ask = |reading: Reading| {
+            let (photo, kept) = (photo.clone(), dir.join("kept"));
+            let (said, heard) = std::sync::mpsc::channel();
+            std::thread::spawn(move || said.send(kept_in(Some((kept, 1 << 30)), &photo, reading).unwrap().full_width));
+            heard
+        };
+        let flight = oni_decode::cache::Flight::take(&key(&Reading::default()));
+        let waits = ask(Reading::default());
+        // Twin: the same photo read another way waits for nothing.
+        let other = ask(Reading { slide: true, ..Reading::default() });
+        assert_eq!(other.recv_timeout(std::time::Duration::from_secs(5)), Ok(60.0));
+        assert!(waits.recv_timeout(std::time::Duration::from_millis(200)).is_err());
+        store(&dir.join("kept"), &key(&Reading::default()), &decoded()).unwrap();
+        drop(flight);
+        assert_eq!(waits.recv_timeout(std::time::Duration::from_secs(5)), Ok(8368.0), "read back, never decoded again");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

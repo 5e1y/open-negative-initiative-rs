@@ -807,5 +807,12 @@
     "title": "oni-mobile-ffi: a photo has no place before a canvas is laid",
     "status": "done",
     "detail": "A photo open before the phone's surface was laid was told at a stamp 120 pixels wide past the top left corner, where the app opened again on a photo made it fly. Look::displayed answers none until a canvas stands, and attach tells the place as soon as it is laid."
+  },
+  {
+    "id": 6340,
+    "type": "perf",
+    "title": "A roll is decoded while its film is chosen, so its Prepare finds it read",
+    "status": "done",
+    "detail": "On the phone a roll prepared waited for each RAW with no copy yet to be decoded once its film was chosen: 12 s for twelve 47 MP photos on software rendering. prepare_ahead now makes the reduced copies on a thread of its own as the film step opens, one photo at a time behind the hand's decodes, none held in memory: 2 s of tiles once read. A photo asked by two threads is decoded once (render::copies takes a flight), and a photo's lights are read behind its tile, no longer before the next one."
   }
 ]
