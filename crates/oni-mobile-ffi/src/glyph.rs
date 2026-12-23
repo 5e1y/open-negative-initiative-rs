@@ -38,6 +38,7 @@ pub enum Glyph {
     Lens,
     Scan,
     Ceiling,
+    Field,
 }
 
 /// The pictogram of parameter `id`'s tile.
@@ -83,6 +84,7 @@ pub(crate) fn glyph_of(id: &str) -> Glyph {
         "lens.distortion" | "lens.red" | "lens.blue" => Lens,
         "scan.encoding" => Scan,
         "highlights.ceiling" => Ceiling,
+        crate::panel::FIELD => Field,
         _ => None,
     }
 }
@@ -109,6 +111,9 @@ pub enum BlockGlyph {
 /// The pictogram of the category parameter `id` is laid in: the phone asks by a control's id, never by a block's name.
 #[uniffi::export]
 pub fn block_glyph(id: String) -> BlockGlyph {
+    if id == crate::panel::FIELD {
+        return BlockGlyph::Colour;
+    }
     oni_params::get(&id).map_or(BlockGlyph::None, |p| block_glyph_of(p.block))
 }
 
@@ -158,6 +163,7 @@ mod tests {
         assert_eq!(glyph("film.stock".into()), Glyph::Canister);
         // Twin: the stock is not drawn as any other kind.
         assert_ne!(glyph("film.stock".into()), Glyph::Grain);
+        assert_eq!(glyph(crate::panel::FIELD.into()), Glyph::Field);
     }
 
     /// The parameters of one block that `of` draws alike, side by side in the phone's row.
