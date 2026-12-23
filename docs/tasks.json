@@ -780,5 +780,12 @@
     "title": "oni-mobile-ffi: one black for every photo of a roll",
     "status": "done",
     "detail": "On the phone a pick, a conversion or a film reached only the photos the store had found on the open photo's reference: one joined after an earlier pick, or left on a reference of its own, kept its old black. The step now lands on every prepared photo of the folder of the same film type (store::Reach::Frames), and measure_photo has the store find the roll's frames again. A photo opened alone and the desktop go by the reference as before."
+  },
+  {
+    "id": 6337,
+    "type": "fix",
+    "title": "A roll whose reference names no stock takes the one its folder's marker names",
+    "status": "todo",
+    "detail": "A roll laid with no frame read before its reference kept its stock (20 December, #6283) names none there, while its marker does: the format 100 step left it on the generic film, so a roll shown as Kodak Gold 200 printed on the generic proportions. Its reference takes the marker's stock as it is read, then that film's proportions, its base, its lights and the hand's moves kept (format 101); a single photo left unnamed stays so. Held off the main branch until Gold 200 has proportions for a film scanner's TIFF: the camera's would print these scans yellow-green."
   }
 ]

@@ -9,8 +9,13 @@ use crate::virtual_film::StockReference;
 use crate::{ConversionMode, PipelineSettings};
 
 /// `settings` of `version` on today's film, those of this format as stored.
-pub fn caught_up(version: i64, mut settings: PipelineSettings) -> PipelineSettings {
-    if version >= ONE_FILM_VERSION || settings.mode != ConversionMode::Negative {
+pub fn caught_up(version: i64, settings: PipelineSettings) -> PipelineSettings {
+    if version >= ONE_FILM_VERSION { settings } else { today(settings) }
+}
+
+/// A colour negative on today's spans of the stock its reference names.
+pub(super) fn today(mut settings: PipelineSettings) -> PipelineSettings {
+    if settings.mode != ConversionMode::Negative {
         return settings;
     }
     let Some(stood) = settings.roll_reference.take() else { return settings };

@@ -160,7 +160,9 @@ settings: PipelineSettings {
             awaiting_base: false,
             camera_channels: false,
             generic: false,
-            stock: None,
+            stock: Some(
+                "ilford-hp5",
+            ),
             kept: None,
         },
     ),

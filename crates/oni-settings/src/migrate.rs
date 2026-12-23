@@ -55,6 +55,7 @@ pub mod slide_on_chain;
 pub mod reversal_unshipped;
 pub mod whites;
 pub mod one_film;
+mod named_film;
 mod own_channels;
 
 #[cfg(test)]
@@ -134,6 +135,11 @@ pub(crate) fn asked<R>(original: &Path, mosaic: Option<bool>, then: impl Fn(&Fac
         Some(m) => then(&Facts::bare(m)),
         None => then(&Facts { mosaic: Mosaic::Asked(&|| Err(Refusal::CameraUnknown)), ..Facts::bare(false) }),
     })
+}
+
+/// `settings` of format `from` with what `original`'s folder says of its roll and its sidecar does not hold.
+pub(crate) fn marked(from: i64, settings: PipelineSettings, original: &Path) -> PipelineSettings {
+    named_film::marked(from, measured_dyes::marked(from, settings, original), original)
 }
 
 /// Where a stored sidecar stands against this format.
