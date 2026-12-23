@@ -12,6 +12,14 @@ pub struct CopiedSettings {
     pub sealed: String,
 }
 
+impl CopiedSettings {
+    /// The look it carries, on a new photo's settings.
+    pub(crate) fn donor(&self) -> Done<PipelineSettings> {
+        let read = oni_settings::migrate::document(self.sealed.as_bytes()).map_err(|e| failed(e.to_string()))?;
+        Ok(look_of(&read.document.settings))
+    }
+}
+
 /// `s`'s look on a new photo's settings, every other field at rest.
 fn look_of(s: &PipelineSettings) -> PipelineSettings {
     look_settings::copied(s, &PipelineSettings::default())
@@ -30,8 +38,8 @@ impl Core {
     /// `settings` laid on the photos at `indices`, else on every frame of the roll, each keeping its framing and
     /// flat-field, as one step; how many photos it changed.
     pub fn paste_settings(&self, settings: CopiedSettings, indices: Option<Vec<u32>>) -> Done<u32> {
-        let donor = oni_settings::migrate::document(settings.sealed.as_bytes()).map_err(|e| failed(e.to_string()))?.document.settings;
-        self.laid(indices, |store, targets| store.paste_look(targets, look_of(&donor)))
+        let donor = settings.donor()?;
+        self.laid(indices, |store, targets| store.paste_look(targets, donor))
     }
 
     /// Every frame of the roll back to what its Prepare laid, as `reset` takes the open photo's, as one step; how many
@@ -103,6 +111,27 @@ mod tests {
         assert_eq!((look_of(&at(1)), look_of(&at(2))), before);
         assert_eq!(look_of(core.lock().settings()), look_of(&open));
         assert_eq!(core.paste_settings(copied, None).expect("a paste on the roll"), 2, "the open photo already holds it");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_tile_shown_under_the_hand_is_the_one_its_paste_leaves_and_writes_nothing() {
+        let Some((root, core)) = roll("pasted-tile", 2, None) else { return crate::skipped("SKIPPED the pasted tile: no device") };
+        let at = |i: usize| kept(&root.join("roll").join(format!("P{i}.png")).to_string_lossy());
+        opened(&core, &root);
+        core.set_slider("lighting.exposure".into(), 0.8).expect("a slider");
+        core.flush();
+        let copied = core.copy_settings().expect("a copy");
+        let (before, was) = (at(1), core.thumbnail(1, 0).expect("the tile before"));
+        let shown = core.pasted_tile(1, copied.clone()).expect("the tile under the hand");
+        assert_eq!(at(1), before, "the hand still down, nothing is written");
+        // Twin: the look moves the picture, so a tile drawn without it is seen.
+        assert_ne!(shown.rgba, was.rgba);
+        core.paste_settings(copied, Some(vec![1])).expect("a paste");
+        assert_eq!(core.thumbnail(1, 0).expect("the tile pasted").rgba, shown.rgba);
+        core.undo();
+        core.flush();
+        assert_eq!(core.thumbnail(1, 0).expect("the tile taken back").rgba, was.rgba);
         let _ = std::fs::remove_dir_all(&root);
     }
 
