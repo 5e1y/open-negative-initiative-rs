@@ -133,7 +133,6 @@ fn generic(path: String, film: ConversionMode) -> Vec<oni_core::store::roll::Wri
         modes: Modes::current(),
         open: None,
         whites: oni_settings::frame::Whites::Film,
-        on: None,
     };
     roll_measure::generic(asked).written.unwrap_or_default()
 }

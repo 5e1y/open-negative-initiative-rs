@@ -49,7 +49,7 @@ fn a_night_photo_s_window_clears_the_holder_and_a_lit_room_in_it_is_no_edge() {
     let (w, h) = (640, 430);
     let lit = |from: f32| scan(w, h, 12, 16, move |x, y| if (from..1.0 - from).contains(&x) && (from..1.0 - from).contains(&y) { [1.0; 3] } else { [0.0; 3] });
     let found = edges(picture(&lit(0.25), w, h).expect("a film's edges"));
-    assert!(found.iter().zip([w, h, w, h]).all(|(got, all)| *got > 13.0 / all as f64 && *got < 0.08), "{found:?}");
+    assert!(found.iter().zip([w, h, w, h]).all(|(got, all)| *got > 13.0 / all as f64 && *got < 0.09), "{found:?}");
     // Twin: the same room up to the picture's edge is its edge.
     let edge = edges(picture(&lit(0.0), w, h).unwrap());
     assert!(edge.iter().zip(&found).all(|(a, b)| a >= b) && edge[0] > 28.0 / w as f64, "{edge:?}");
@@ -136,4 +136,48 @@ fn a_clear_wall_round_a_painting_parts_no_frames() {
     let parted = |x: f32, _: f32| if (0.24..0.27).contains(&x) || (0.73..0.76).contains(&x) { [0.0; 3] } else { [0.8, 0.7, 0.6] };
     let one = picture(&scan(w, h, 12, 16, parted), w, h).expect("a film's edges");
     assert!(one.width < 0.5, "{one:?}");
+}
+
+/// A 35 mm film scanned with its whole border, its middle frame `off` millimetres from the scan's top, eighteen pixels a
+/// millimetre: perforations along both edges, the maker's print outside them, a neighbour each side, `round` past the film.
+fn whole_film((w, h): (usize, usize), off: f32, round: [f32; 3]) -> Vec<[f32; 3]> {
+    const FILM: [f32; 3] = [0.6, 0.26, 0.18];
+    const MM: f32 = 18.0;
+    (0..w * h)
+        .map(|i| {
+            let (x, y) = ((i % w) as f32 / MM - w as f32 / MM / 2.0, (i / w) as f32 / MM - off);
+            if !(0.0..35.0).contains(&y) {
+                return round;
+            }
+            let (edge, along) = (y.min(35.0 - y), (x + 19.0).rem_euclid(38.0));
+            if (2.0..4.8).contains(&edge) && x.rem_euclid(4.75) < 2.0 {
+                return [1.0; 3];
+            }
+            let printed = edge < 1.6 && edge > 0.5 && x.rem_euclid(9.5) < 5.0 && x.rem_euclid(0.8) < 0.4;
+            let shown = (5.5..29.5).contains(&y) && (1.0..37.0).contains(&along);
+            let d = match (shown, printed) {
+                (true, _) => [0.3 + along / 60.0, 0.35 + y / 60.0, 0.5 + along * y / 2000.0],
+                (_, true) => [0.9; 3],
+                _ => [0.0; 3],
+            };
+            [0, 1, 2].map(|c| FILM[c] * 10f32.powf(-d[c]))
+        })
+        .collect()
+}
+
+/// A film scanned with its border whole gives the picture alone: no perforation, no print of its edge and no neighbour, on
+/// a bare lamp, in a holder, or with its perforations cut by the scan's edge.
+#[test]
+fn a_whole_35_mm_border_leaves_the_window_on_the_picture() {
+    let lamp = [1.0; 3];
+    for (h, off, round) in [(690, 1.7, lamp), (690, 1.7, [0.001; 3]), (560, -1.9, lamp), (530, -2.8, lamp)] {
+        let (w, scan) = (760, whole_film((760, h), off, round));
+        let r = edges(picture(&scan, w, h).expect("the picture"));
+        // The picture's own edges, shares of the scan from its left, its bottom, its right and its top.
+        let (side, low, high) = ((w as f32 / 18.0 - 36.0) / 2.0, h as f32 / 18.0 - off - 29.5, off + 5.5);
+        let own = [side * 18.0 / w as f32, low * 18.0 / h as f32, side * 18.0 / w as f32, high * 18.0 / h as f32].map(f64::from);
+        assert!(r.iter().zip(own).all(|(got, own)| *got >= own - 1e-3 && *got < own + 0.06), "{r:?} for {own:?}, {h} lines, {round:?}");
+        // Twin: a window clear of the scan's edges alone holds the perforations of a border scanned whole.
+        assert!(h < 690 || edges(proposal(Rect::UNIT, false))[3] < own[3], "{own:?}");
+    }
 }

@@ -129,6 +129,13 @@ pub fn balance_fingerprint(s: &PipelineSettings, facts: &str) -> String {
     fnv(format!("{}\n{facts}\n{:?}", env!("ONI_READING_CODE"), balance_inputs(s)).as_bytes())
 }
 
+/// `balance_fingerprint` for a frame's part in its roll (`roll_measured`): its look and the reference it stands on move
+/// no print, as neither is read.
+pub fn roll_fingerprint(s: &PipelineSettings, facts: &str) -> String {
+    let read = truncated(&balance_inputs(s), Stage::Levels);
+    fnv(format!("roll\n{}\n{facts}\n{read:?}", env!("ONI_READING_CODE")).as_bytes())
+}
+
 /// The automatic key's outcome: on a sheet standing on its roll, each frame read alone through its own
 /// window and the mean laid, as a press over the whole roll averaged would.
 pub fn outcome(r: &mut Reader, copy: Copy, path: &str, s: &PipelineSettings) -> Option<Outcome> {

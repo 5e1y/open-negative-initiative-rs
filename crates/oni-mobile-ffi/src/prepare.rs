@@ -1,15 +1,14 @@
 //! Prepare the Roll: every frame measured with the state free, then the roll written from what was read.
 
 use crate::exports::Record;
-use crate::roll::{Film, Whites, Window, filmed, kept};
+use crate::roll::{Film, Window, kept};
 use crate::{Core, Done, failed};
 use oni_core::auto::Modes;
 use oni_engine::prepare::roll_measure;
 use oni_i18n::tr;
 use oni_library::history::Marker;
 use oni_settings::cg::Rect;
-use oni_settings::frame::{FlatField, RollReference};
-use oni_settings::{ConversionMode, PipelineSettings};
+use oni_settings::ConversionMode;
 use std::sync::atomic::Ordering;
 
 /// Why Prepare wrote no roll: nothing could be measured (no frame read, or the window holds nothing to balance), or
@@ -39,47 +38,20 @@ impl Core {
     /// PREPARE ROLL: every photo but the flat-field measured on `film` and `stock` inside `window`, then written as one
     /// roll; the number of photos written. Blocks until done: `progress` counts it, `stop` ends it.
     pub fn prepare(&self, film: Film, stock: String, window: Window) -> Done<u32> {
-        self.prepared(Asking::Afresh { film: film.mode(), stock, window: Some(window) })
+        self.prepared(film.mode(), stock, Some(window))
     }
 
     /// A colour negative roll prepared with no frame read: every photo but the flat-field written on the generic colour
     /// negative and `stock`, each waiting on its base's pick; the number of photos written.
     pub fn prepare_generic(&self, stock: String) -> Done<u32> {
-        self.prepared(Asking::Afresh { film: ConversionMode::Negative, stock, window: None })
+        self.prepared(ConversionMode::Negative, stock, None)
     }
-
-    /// The roll already prepared measured inside `window` for its lights, its whites then standing as `whites` says: the
-    /// base picked, every photo's edits and its decode stay; the number of photos written. Blocks as `prepare` does.
-    pub fn measure_roll(&self, window: Window, whites: Whites) -> Done<u32> {
-        let (on, mode) = {
-            let mut st = self.lock();
-            st.store.flush();
-            let stands = |s: &PipelineSettings| filmed(s).map(|r| (r.clone(), s.mode));
-            let open = st.open.and_then(|_| stands(st.settings()));
-            open.or_else(|| st.photos.iter().find_map(|p| stands(&kept(p)))).ok_or_else(|| failed(tr("This roll was never prepared.")))?
-        };
-        self.prepared(Asking::Lights { on: Box::new(on), film: mode, window, whites: whites.into() })
-    }
-}
-
-/// What a Prepare is asked: a roll written anew, laid with no frame read where no window is given, or the lights of the one
-/// it stands `on`.
-enum Asking {
-    Afresh { film: ConversionMode, stock: String, window: Option<Window> },
-    Lights { on: Box<RollReference>, film: ConversionMode, window: Window, whites: oni_settings::frame::Whites },
 }
 
 impl Core {
-    /// The roll measured or laid as `asking` says, then written.
-    fn prepared(&self, asking: Asking) -> Done<u32> {
-        // An export counts its frames on the same counter: a Prepare waits for its end.
-        if self.counter.exporting.load(Ordering::Acquire) {
-            return Err(failed(tr("An export is running.")));
-        }
-        if self.counter.preparing.swap(true, Ordering::AcqRel) {
-            return Err(failed(tr("Prepare the Roll is already running.")));
-        }
-        let _preparing = Preparing(&self.counter);
+    /// The roll measured inside `window`, or laid with no frame read where none is given, then written on `film` and `stock`.
+    fn prepared(&self, film: ConversionMode, stock: String, window: Option<Window>) -> Done<u32> {
+        let _preparing = self.preparing()?;
         // The roll is measured with the state free, so the screen's calls answer meanwhile; it is written under it.
         let (folder, flat, frames, photos) = {
             let mut st = self.lock();
@@ -87,11 +59,7 @@ impl Core {
                 .folder
                 .clone()
                 .ok_or_else(|| failed(tr("No roll is open.")))?;
-            // A roll read for its lights keeps the flat-field its photos hold, the one chosen since left for a Prepare.
-            let flat = match &asking {
-                Asking::Afresh { .. } => st.flat.clone(),
-                Asking::Lights { .. } => self.flat_field(&st).map(|i| (Some(i), FlatField::default())),
-            };
+            let flat = st.flat.clone();
             let frames: Vec<String> = st
                 .photos
                 .iter()
@@ -121,29 +89,16 @@ impl Core {
         self.counter.begin(frames.len());
         let area = crate::window::area;
         let whole = Rect { x: 0.0, y: 0.0, width: 1.0, height: 1.0 };
-        let (measured, stock, asked) = match asking {
-            Asking::Afresh { film, stock, window } => (window.is_some(), Some(stock.clone()), roll_measure::Asked {
-                frames: frames.clone(),
-                film,
-                window: window.as_ref().map_or(whole, area),
-                mask: flat.map(|(_, f)| f),
-                stock: Some(stock),
-                modes: Modes::current(),
-                open: None,
-                whites: oni_settings::frame::Whites::Extremes,
-                on: None,
-            }),
-            Asking::Lights { on, film, window, whites } => (true, None, roll_measure::Asked {
-                frames: frames.clone(),
-                film,
-                window: area(&window),
-                mask: None,
-                stock: on.stock.clone(),
-                modes: Modes::current(),
-                open: None,
-                whites,
-                on: Some(*on),
-            }),
+        let measured = window.is_some();
+        let asked = roll_measure::Asked {
+            frames: frames.clone(),
+            film,
+            window: window.as_ref().map_or(whole, area),
+            mask: flat.map(|(_, f)| f),
+            stock: Some(stock.clone()),
+            modes: Modes::current(),
+            open: None,
+            whites: oni_settings::frame::Whites::Extremes,
         };
         let counter = &self.counter;
         let ended = if !measured {
@@ -196,15 +151,13 @@ impl Core {
         }
         let roll = folder.clone();
         let folder = folder.to_string_lossy().into_owned();
-        let marker = stock.clone().map(|stock| {
-            let before = oni_library::folders::roll(&folder);
-            let mut after = before.clone().unwrap_or_else(|| oni_settings::Film::new(&oni_library::paths::name(&folder)));
-            after.stock = Some(stock);
-            Marker { folder, before, after: Some(after) }
-        });
+        let before = oni_library::folders::roll(&folder);
+        let mut after = before.clone().unwrap_or_else(|| oni_settings::Film::new(&oni_library::paths::name(&folder)));
+        after.stock = Some(stock);
+        let marker = Marker { folder, before, after: Some(after) };
         let count = st
             .store
-            .land_roll(&written, marker, None)
+            .land_roll(&written, Some(marker), None)
             .map_err(|_| {
                 failing(
                     PrepareFault::Unwritten,
@@ -231,11 +184,6 @@ impl Core {
                 ),
             ));
         }
-        if stock.is_none() {
-            let before: Vec<(String, PipelineSettings)> = written.iter().map(|(p, before, _)| (p.clone(), before.clone())).collect();
-            self.followed(&st, &before, |p| Some(kept(p)));
-            return count.map(|c| c as u32);
-        }
         // Each frame's look as Prepare wrote it, which the strip's edited mark reads against.
         let mut record = Record::load(&self.support, &roll);
         record.prepared(written.iter().map(|(p, _, _)| (p.clone(), kept(p))));
@@ -243,6 +191,20 @@ impl Core {
             oni_engine::timing::line(&format!("prepare: the export record is not kept: {e}"));
         }
         count.map(|c| c as u32)
+    }
+}
+
+impl Core {
+    /// The counter taken for a step that reads a roll, until dropped: an export counts its frames on the same one, so
+    /// either waits for the other's end.
+    pub(crate) fn preparing(&self) -> Done<Preparing<'_>> {
+        if self.counter.exporting.load(Ordering::Acquire) {
+            return Err(failed(tr("An export is running.")));
+        }
+        if self.counter.preparing.swap(true, Ordering::AcqRel) {
+            return Err(failed(tr("Prepare the Roll is already running.")));
+        }
+        Ok(Preparing(&self.counter))
     }
 }
 

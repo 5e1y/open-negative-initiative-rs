@@ -780,5 +780,18 @@
     "title": "oni-mobile-ffi: one black for every photo of a roll",
     "status": "done",
     "detail": "On the phone a pick, a conversion or a film reached only the photos the store had found on the open photo's reference: one joined after an earlier pick, or left on a reference of its own, kept its old black. The step now lands on every prepared photo of the folder of the same film type (store::Reach::Frames), and measure_photo has the store find the roll's frames again. A photo opened alone and the desktop go by the reference as before."
+  },
+  {
+    "id": 6337,
+    "type": "perf",
+    "title": "A roll is measured at once from what its photos said as they were decoded",
+    "status": "done",
+    "detail": "On the phone a measure decoded every RAW of the roll again, 25 s for twelve 47 MP photos on software rendering, and every tile after it once more. A photo's first decode now leaves a copy at the measure's size (render::copies) and its lights read in its own window (prepare::lights): measure_roll combines them, asks no window, and lands as one undo step on the photo open; a window moved on a measured roll moves the roll. A step on the roll reads the balance only where one is laid. The measuring window is found on a 35 mm film scanned with its whole border, by its perforations: 89 of 90 drawn borders, 22 before.",
+    "files": [
+      "crates/oni-engine/src/render/copies.rs",
+      "crates/oni-engine/src/prepare/lights.rs",
+      "crates/oni-engine/src/prepare/window_found.rs",
+      "crates/oni-mobile-ffi/src/roll/lights.rs"
+    ]
   }
 ]

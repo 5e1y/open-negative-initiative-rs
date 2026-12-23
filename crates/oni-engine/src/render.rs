@@ -16,6 +16,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 
+pub mod copies;
 mod decode;
 mod engine;
 mod view;

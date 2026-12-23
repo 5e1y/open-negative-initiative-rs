@@ -10,7 +10,11 @@ pub(super) fn answered(s: &PipelineSettings) -> Option<&RollReference> {
 /// The settings the roll was measured from, which a pick reads on, on the decode the photo's levels apply to.
 pub(crate) fn start(s: &PipelineSettings) -> PipelineSettings {
     // Clear of the frame's edges where no window was drawn: the holder, opaque, would read as the photo's lights.
-    let window = s.geometry.measure_window.unwrap_or_else(|| proposal(s.geometry.crop, false));
+    start_in(s, s.geometry.measure_window.unwrap_or_else(|| proposal(s.geometry.crop, false)))
+}
+
+/// `start`, measured inside `window`.
+pub(super) fn start_in(s: &PipelineSettings, window: oni_settings::cg::Rect) -> PipelineSettings {
     let mut start = oni_measure::roll::start(s, s.mode, window, None, s.capture_stops);
     start.camera_channels = s.camera_channels;
     start.inverted_source = false;
@@ -38,9 +42,8 @@ impl State {
         if !self.stands_alone() || matches!(r.lights, Some(Lights::Over(_))) {
             return Ok(r);
         }
-        let measurer = oni_engine::measuring::measurer().ok_or_else(|| failed(tr("The reader is not ready.")))?;
         // A photo with nothing to place its lights on keeps its film's spans as they are.
-        Ok(RollReference { lights: measurer.tails(&self.path()?, &start(s)).map(Lights::At), ..r })
+        Ok(RollReference { lights: lights::tails(&self.path()?, s).map(Lights::At), ..r })
     }
 
     /// The bare film read at `x`, `y`, fractions of the photo shown from its top left, as a pick reads it: the disc,
@@ -138,13 +141,12 @@ impl Core {
         let mut indices: Vec<usize> = with.into_iter().map(|i| i as usize).chain([open]).collect();
         indices.sort_unstable();
         indices.dedup();
-        let measurer = oni_engine::measuring::measurer().ok_or_else(|| failed(tr("The reader is not ready.")))?;
         let mut ones: Vec<(usize, String, RollReference, [f32; 3])> = Vec::new();
         for i in indices {
             let Some(path) = st.photos.get(i).cloned() else { continue };
             let s = if i == open { st.settings().clone() } else { kept(&path) };
             let Some(r) = answered(&s).cloned() else { continue };
-            if let Some(lights) = measurer.tails(&path, &start(&s)) {
+            if let Some(lights) = lights::tails(&path, &s) {
                 ones.push((i, path, r, lights));
             }
         }
