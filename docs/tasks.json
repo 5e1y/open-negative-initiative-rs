@@ -838,14 +838,10 @@
   },
   {
     "id": 6339,
-    "type": "perf",
-    "title": "A step on the roll makes its photos ready again behind the hand",
+    "type": "fix",
+    "title": "oni-mobile-ffi: a photo has no place before a canvas is laid",
     "status": "done",
-    "detail": "Every step laid on a whole roll (base, conversion, measure, window) asks the read-ahead again from the open photo, which had read the roll as it stood before. The read-ahead also reads each photo's lights, so a roll whose tiles were drawn long ago is measured at once too. A tile drawn again reads its kept copy and decodes no RAW.",
-    "files": [
-      "crates/oni-mobile-ffi/src/roll.rs",
-      "crates/oni-mobile-ffi/src/screen/ahead.rs"
-    ]
+    "detail": "A photo open before the phone's surface was laid was told at a stamp 120 pixels wide past the top left corner, where the app opened again on a photo made it fly. Look::displayed answers none until a canvas stands, and attach tells the place as soon as it is laid."
   },
   {
     "id": 6340,
@@ -880,6 +876,17 @@
       "crates/oni-decode/src/heads.rs",
       "crates/oni-decode/src/branch.rs",
       "crates/oni-decode/src/size.rs"
+    ]
+  },
+  {
+    "id": 6343,
+    "type": "perf",
+    "title": "A step on the roll makes its photos ready again behind the hand",
+    "status": "done",
+    "detail": "Every step laid on a whole roll (base, conversion, measure, window) asks the read-ahead again from the open photo, which had read the roll as it stood before. The read-ahead also reads each photo's lights, so a roll whose tiles were drawn long ago is measured at once too. A tile drawn again reads its kept copy and decodes no RAW.",
+    "files": [
+      "crates/oni-mobile-ffi/src/roll.rs",
+      "crates/oni-mobile-ffi/src/screen/ahead.rs"
     ]
   }
 ]

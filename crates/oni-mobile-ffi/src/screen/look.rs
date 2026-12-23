@@ -83,9 +83,10 @@ impl Look {
         })?
     }
 
-    /// The view as the screen lays it; none while the image's size is unknown.
+    /// The view as the screen lays it; none while the image's size is unknown or no canvas is laid: fitted in nothing, the
+    /// photo would be told as a stamp half past the top left corner.
     pub(super) fn displayed(&self) -> Option<Displayed> {
-        (self.full.0 > 0.0).then(|| Displayed::of(&self.viewport, &self.framing(), self.turn))
+        (self.full.0 > 0.0 && self.canvas.0 > 0.0 && self.canvas.1 > 0.0).then(|| Displayed::of(&self.viewport, &self.framing(), self.turn))
     }
 
     /// A pinch of `zoom` about `at` and a drag of `by`, in surface pixels, as the hand feels them: past Fit or near the
