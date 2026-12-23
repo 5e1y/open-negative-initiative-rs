@@ -14,9 +14,11 @@ Read before touching Prepare the Roll, a roll's or a single photo's reference, t
   films' mean (`StockReference::generic_colour`), red at 0.778 of green and blue at 0.905, as white furniture
   under a flash reads there on one scan the owner chose: the sheets' 0.95 and 1.09 left every scan green, and a blue of 1.12,
   drawn from the sheets, yellow (owner's call, 2026-12-23, `docs/research/white-light`).
-  Every named film lies on it too, Portra 800 and Gold 200 included, whose own sheets left the same cast (owner's call, 2026-12-23).
+  Every named film lies on it too, Portra 800 included, whose own sheets left the same cast (owner's call, 2026-12-23), but one whose
+  file states its own `proportions`: Kodak Gold 200, red at 0.98 and blue at 1.16, which the generic film prints magenta on a camera
+  as on a film scanner (owner's call, 2026-12-23, on two of their scans, format 100). Naming the film brings them, no control added.
   A roll laid before takes it on its own as it is read, its base, its lights and the hand's moves kept, and nothing lays the sheets'
-  spans any more (owner's call, 2026-12-23, `migrate::one_film`, format 98, then 99 with the matrix gone). The studio's Prepare still measures.
+  spans any more (owner's call, 2026-12-23, `migrate::one_film`, format 98, then 99 with the matrix gone, then 100). The studio's Prepare still measures.
 - **A negative is converted one of two ways, on a roll as on a photo alone** (owner's call, 2026-12-22, `frame::Whites`): on its film,
   the film's spans above the picked black, fitted to the channel its lights reach furthest on where those are read; or on its extremes,
   each channel's white on its own light. The picked black alone, a third way for two days, is gone, a photo on it moved to its film

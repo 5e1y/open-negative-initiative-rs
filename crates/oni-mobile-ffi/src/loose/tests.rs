@@ -63,9 +63,9 @@ fn loose_photos_lay_each_on_its_film_and_keep_their_sidecars_apart() {
     let film = |core: &crate::Core| core.lock().settings().roll_reference.as_ref().and_then(|r| r.film);
     let laid = film(&core);
     let on = core.set_stock("kodak-gold200".into()).expect("a film named");
-    assert!(!on.awaiting_base && film(&core) == laid && on.stock.as_deref() == Some("kodak-gold200"), "the base and the film kept");
+    assert!(!on.awaiting_base && film(&core) != laid && on.stock.as_deref() == Some("kodak-gold200"), "the base kept, on its own proportions");
     let generic = core.set_stock("kodak-portra400".into()).expect("another film");
-    assert!(film(&core) == laid && !generic.awaiting_base);
+    assert!(film(&core) == laid && !generic.awaiting_base, "a film stating none is back on the generic one's");
     let _ = std::fs::remove_dir_all(&root);
 }
 

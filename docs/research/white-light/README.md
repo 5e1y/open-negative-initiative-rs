@@ -10,6 +10,7 @@ The generic colour negative averaged nine data sheets read in Status M, a labora
 | **White furniture under a flash, one real scan, through the camera's matrix** | 0.783 | 0.86 |
 | The same furniture in the camera's own channels, computed | 0.778 | 0.905 |
 | The generic film ONI ships, no matrix | 0.778 | 0.905 |
+| Gold 200 as ONI ships it, no matrix | 0.98 | 1.16 |
 
 ## What was measured
 
@@ -34,6 +35,10 @@ What the table of that 47 MP body does, against LibRaw's for fourteen others (Pa
 | Blue against green | 1.23 | 1.48 to 1.98 |
 
 So it holds no correction of a magenta sensor: it is the mildest of the fifteen, and softens red alone. On orange film every table takes a share of green off blue, which is what deepens a cast there. Each body's own channels then differ: drawn back through their tables, the same grey asks 2 to 8 % more red and 2 to 6 % more blue than that body's, a cast the white balance takes. Digital photos keep the matrix: without it a colour chart lands 4.7 to 6.6 of ΔE2000 away on average, a fifth duller on most bodies, against 0.3 to 1.3 through it.
+
+## Gold 200 on its own
+
+The generic film prints Gold 200 magenta, on the owner's camera and, they report, on a Plustek film scanner, while Portra 800 and Candido 400 print clean on it: the film parts them, not the scan. Two RAWs read in the camera's own channels, each over its own bare film, place their whites at 0.967 and 1.22 (white cotton in a street) and 1.017 and 1.113 (a landscape, whose film the owner once doubted). 0.98 and 1.16, between the two, prints both without the cast, judged by the owner on the engine's own renders (owner's call, 2026-12-23). NordicLab's 0.90 and 1.19 leans the same way. It turns the white furniture above green, so it stays on Gold 200 alone. A third Gold 200 scan, off the film scanner, is still to be read.
 
 ## Whether one proportion a channel is the right model
 
