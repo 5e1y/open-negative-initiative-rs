@@ -99,7 +99,7 @@ fn the_first_pick_fits_the_whites_on_the_photos_own_lights() {
         [0, 1, 2].map(|c| w[c].white - w[c].black)
     };
     let film = oni_settings::virtual_film::StockReference::laid_roll(None, false).expect("the generic film");
-    let preset = film.0.spans();
+    let preset = film.spans();
     let proportion = |v: [f32; 3]| [v[0] / v[1], v[2] / v[1]];
     let picked = core.pick_base(0.1, 0.5).expect("a pick");
     assert_eq!((picked.whites, picked.measured), (Some(Whites::Film), true), "the first pick places the whites the film's way");

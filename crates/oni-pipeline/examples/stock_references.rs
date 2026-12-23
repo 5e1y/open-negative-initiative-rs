@@ -21,7 +21,7 @@ fn main() {
             }
             .unwrap_or_else(|e| panic!("{path}: {e}"));
             let mut laid = json!({"stops": r.stops, "black": r.black, "white": r.white});
-            if b.rolls_on_sheet {
+            if b.roll_reference.is_some() {
                 let s = film::derive_sheet(b.profile.get()).unwrap_or_else(|e| panic!("{path}: {e}"));
                 laid["roll"] = json!({"stops": s.stops, "black": s.black, "white": s.white});
             }

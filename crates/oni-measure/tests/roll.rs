@@ -230,23 +230,15 @@ fn a_decode_turned_back_finds_the_pick_and_the_lights_it_left() {
     assert!(on_decode(&RollReference { kept: None, ..chosen }, true).base.is_none());
 }
 
-/// A roll laid on a stock whose file sends it to its sheet carries that sheet's spans; any other stock, or none, the
-/// generic film's.
+/// A colour roll laid on any stock, or none, carries the generic film's spans: a named film's sheet is never a scan's.
 #[test]
-fn a_roll_laid_on_a_sheet_s_stock_carries_its_spans_and_another_the_generic_s() {
+fn a_roll_laid_on_any_colour_stock_carries_the_generic_film_s_spans() {
     let span = |r: &RollReference| [0, 1, 2].map(|c| r.white[c] - r.black[c]);
     let generic = oni_measure::roll::generic(None, NEGATIVE).unwrap();
-    for (stock, want) in [("kodak-portra800", [0.3258f32, 0.354, 0.3823]), ("kodak-gold200", [0.3448, 0.3658, 0.3882])] {
-        let laid = rebased(&oni_measure::roll::generic(Some(stock), NEGATIVE).unwrap(), [0.2, 0.25, 0.3], NEGATIVE);
-        assert!(laid.generic && laid.sheet, "{stock}");
-        let got = span(&laid);
-        assert!((0..3).all(|c| (got[c] - want[c]).abs() < 0.002), "{stock}: {got:?}");
-        // Twin: the sheet's spans are not the generic film's.
-        assert!((0..3).any(|c| (got[c] - span(&generic)[c]).abs() > 0.01), "{stock}");
-    }
-    for stock in [None, Some("kodak-portra400"), Some("kodak-ultramax400"), Some("no-such-stock")] {
+    for stock in [None, Some("kodak-portra800"), Some("kodak-gold200"), Some("kodak-portra400"), Some("no-such-stock")] {
         let laid = oni_measure::roll::generic(stock, NEGATIVE).unwrap();
         assert!(!laid.sheet && laid.stops == generic.stops && span(&laid) == span(&generic), "{stock:?}");
+        assert_eq!(laid.stock.as_deref(), stock, "its name kept");
     }
     // A black and white roll stands on the black and white films' mean, whatever colour stock it names.
     let silver = oni_measure::roll::generic(Some("kodak-portra800"), oni_settings::ConversionMode::Monochrome).unwrap();
@@ -273,7 +265,7 @@ fn the_generic_film_stands_on_a_camera_s_proportions() {
 /// A reference laid with no frame read carries no gain: its film's own is folded into the black, its span staying.
 #[test]
 fn a_reference_laid_with_no_frame_read_folds_its_gains_into_its_black() {
-    let (film, _) = oni_settings::virtual_film::StockReference::laid_roll(None, false).unwrap();
+    let film = oni_settings::virtual_film::StockReference::laid_roll(None, false).unwrap();
     let laid = oni_measure::roll::generic(None, NEGATIVE).unwrap();
     assert_eq!(laid.stops, [0.0; 3]);
     let by = film.stops.map(|s| shift(s, NEGATIVE));
