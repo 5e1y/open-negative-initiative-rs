@@ -10,13 +10,13 @@ Read before touching Prepare the Roll, a roll's or a single photo's reference, t
   prepared opens nothing: from the gallery a notice says to prepare the roll first, from the editor it returns to the gallery, the photo
   selected, its column on the film step.
 - **A colour roll can stand on its film with no photo read** (owner's call, 2026-12-19, the phone): `prepare_generic` lays every
-  photo on the generic film, through the camera's matrix, its base picked as any roll's: the black and the green span of the C-41
-  films' mean (`StockReference::generic_colour`), red at 0.783 of green and blue at 0.86, as white furniture
-  under a flash reads through that matrix on one scan the owner chose: the sheets' 0.95 and 1.09 left every scan green, and a blue of 1.12,
+  photo on the generic film, in the camera's own channels, its base picked as any roll's: the black and the green span of the C-41
+  films' mean (`StockReference::generic_colour`), red at 0.778 of green and blue at 0.905, as white furniture
+  under a flash reads there on one scan the owner chose: the sheets' 0.95 and 1.09 left every scan green, and a blue of 1.12,
   drawn from the sheets, yellow (owner's call, 2026-12-23, `docs/research/white-light`).
   Every named film lies on it too, Portra 800 and Gold 200 included, whose own sheets left the same cast (owner's call, 2026-12-23).
   A roll laid before takes it on its own as it is read, its base, its lights and the hand's moves kept, and nothing lays the sheets'
-  spans any more (owner's call, 2026-12-23, `migrate::one_film`, format 98). The studio's Prepare still measures.
+  spans any more (owner's call, 2026-12-23, `migrate::one_film`, format 98, then 99 with the matrix gone). The studio's Prepare still measures.
 - **A negative is converted one of two ways, on a roll as on a photo alone** (owner's call, 2026-12-22, `frame::Whites`): on its film,
   the film's spans above the picked black, fitted to the channel its lights reach furthest on where those are read; or on its extremes,
   each channel's white on its own light. The picked black alone, a third way for two days, is gone, a photo on it moved to its film
@@ -44,8 +44,10 @@ Read before touching Prepare the Roll, a roll's or a single photo's reference, t
 - **One measure serves both ways**: `measure_roll` reads a prepared roll's lights and leaves its base, its decode and its photos' edits;
   `set_whites` then turns the roll either way, reading nothing. The hand's own moves (black, stretch, gains) are kept as moves off the
   reference, whatever becomes of it (`oni_core::balance::carried`), and a pick on one photo carries nothing of it to the others.
-- **The camera's matrix, on or off, is a roll's two decodes** (`set_camera_matrix`, owner's call, 2026-12-20), each with its own pick
-  (`RollReference::kept`): one never picked asks its base, one picked finds it again.
+- **No negative goes through a colour matrix, and no switch offers one** (owner's call, 2026-12-23): it bent an orange negative's
+  tints, and a body's own rendering is its own. A roll or a photo laid through one is read off it (`migrate::own_channels`, format 99):
+  the pick it once had in the own channels, else its base and its lights carried back through the matrix read off its RAW's header, the
+  hand's stretch kept; a file away waits, as stored. A roll an older Mac measured through one keeps its picture until measured again.
 - **No reference carries a gain** (owner's call, 2026-12-20): a gain is a translation the black follows, so it is folded into the black
   and Prepare moves no channel onto another's.
 - **Single photos stand on no roll** (owner's call, 2026-12-20, the phone): `open_photos` keeps them listed in a folder of the app's own,

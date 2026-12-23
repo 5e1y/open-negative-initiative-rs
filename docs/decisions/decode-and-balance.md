@@ -7,9 +7,8 @@ Read before touching `oni-decode`, `oni-libraw`, `oni-measure` or an automatic k
   through its gains (`migrate::matrices`, sidecar format 20) until its roll is measured again. Linear TIFF
   and DNG renders must not move. A film's RAW, negative, slide or black and white, rests in its camera's own channels,
   balanced at its decode's white, no colour matrix; a digital photo's RAW rests on its camera's matrix, the scene its
-  virtual films were tuned on (owner's calls, 2026-12-08), and so does a roll or a single photo laid on the generic
-  film (owner's calls, 2026-12-19 and 20: `rolls-and-files.md`); Camera Matrix turns it on one photo, a film type changed
-  carries the rest, and a photo already edited keeps the reading it has.
+  virtual films were tuned on (owner's calls, 2026-12-08). Nothing turns it on a film or off a digital photo (owner's call,
+  2026-12-23, `rolls-and-files.md`): without it a colour chart lands 5 to 7 of ΔE2000 away (`docs/research/white-light`).
 - **The balance is 5000 K / tint 0** (Planckian; a slide's RAW 5500 K, `neutral::SLIDE_KELVIN`), derived from the camera's own matrix
   and adapted to D65 by Bradford; never the as-shot one or `pre_mul`. LibRaw's highlight mode 1 keeps
   every channel under the 16-bit ceiling. The exposure is 2^BaselineExposure, 0.48 stop when absent.

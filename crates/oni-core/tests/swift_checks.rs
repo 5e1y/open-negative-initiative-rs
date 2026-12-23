@@ -250,7 +250,7 @@ fn presets_live_one_file_each_and_a_damaged_one_takes_none_down() {
     assert!(holed.settings.sharpen == PipelineSettings::default().sharpen && holed.settings.gains == source.gains);
 
     let future = folder.join("future-00000000.json");
-    std::fs::write(&future, br#"{"version": 99, "preset": {"name": "x", "groups": ["convert"]}}"#).unwrap();
+    std::fs::write(&future, br#"{"version": 999, "preset": {"name": "x", "groups": ["convert"]}}"#).unwrap();
     assert!(!presets::load(&folder).iter().any(|p| p.name == "x"), "a preset from a future version is ignored");
     std::fs::remove_file(&future).unwrap();
 

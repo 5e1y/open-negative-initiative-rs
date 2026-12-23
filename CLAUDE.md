@@ -81,8 +81,7 @@ the code; a costly trap keeps its constraint and its number in two lines.
 Each looks like a mistake and is not; the file named in the table above says why.
 
 - **Two readings of a RAW.** A film's RAW (negative, slide, black and white) is read in its camera's own channels, no
-  colour matrix; a digital photo's through its camera's matrix, and so are a roll or a photo laid on the generic film until
-  `set_camera_matrix` turns it off. The balance is 5000 K / tint 0 (a slide's 5500 K), never the as-shot one.
+  colour matrix, whatever lays it; a digital photo's through its camera's matrix, its films being tuned on it. The balance is 5000 K / tint 0 (a slide's 5500 K), never the as-shot one.
 - **A digital photo has no pipeline of its own**: it is shot on a virtual film, and the negative pipeline reads that scan
   unchanged. A stock chosen for a scan moves no pixel.
 - **The render is the pure inversion**; a paper is a choice laid over it, never its reader. ONI Flat is no paper. Lighting

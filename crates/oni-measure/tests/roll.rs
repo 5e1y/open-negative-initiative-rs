@@ -209,27 +209,6 @@ fn a_measure_gives_the_roll_its_lights_and_leaves_its_base_and_its_film() {
     assert!(skipped.awaiting_base && (skipped.black[0] - (0.1 + shift(-0.2, NEGATIVE))).abs() < 1e-6);
 }
 
-/// The matrix turned asks the base again on the decode it lays, and turned back finds the pick and the lights it left; the
-/// choice of whites follows the hand.
-#[test]
-fn a_decode_turned_back_finds_the_pick_and_the_lights_it_left() {
-    use oni_measure::roll::on_decode;
-    let on = RollReference { lights: Some(Lights::At([0.6, 0.7, 0.8])), ..rebased(&oni_measure::roll::generic(None, NEGATIVE).unwrap(), [0.2, 0.25, 0.3], NEGATIVE) };
-    let on = oni_measure::span::placed(on);
-    let off = on_decode(&on, true);
-    assert!(off.camera_channels && off.awaiting_base && off.base.is_none() && off.lights.is_none() && off.film == on.film);
-    let picked = rebased(&off, [0.3, 0.2, 0.1], NEGATIVE);
-    let back = on_decode(&picked, false);
-    assert_eq!(RollReference { kept: None, ..back.clone() }, on);
-    let again = on_decode(&back, true);
-    assert_eq!(RollReference { kept: None, ..again }, RollReference { kept: None, ..picked.clone() });
-    assert_eq!(on_decode(&on, false), on, "already there");
-    let chosen = on_decode(&oni_measure::span::placed(RollReference { whites: Whites::Extremes, ..picked }), false);
-    assert_eq!((chosen.whites, chosen.white), (Whites::Extremes, [0.6, 0.7, 0.8]));
-    // Twin: a decode with nothing kept starts from no pick.
-    assert!(on_decode(&RollReference { kept: None, ..chosen }, true).base.is_none());
-}
-
 /// A colour roll laid on any stock, or none, carries the generic film's spans: a named film's sheet is never a scan's.
 #[test]
 fn a_roll_laid_on_any_colour_stock_carries_the_generic_film_s_spans() {
@@ -252,7 +231,7 @@ fn a_roll_laid_on_any_colour_stock_carries_the_generic_film_s_spans() {
 #[test]
 fn the_generic_film_stands_on_a_camera_s_proportions() {
     let span = |r: &RollReference| [0, 1, 2].map(|c| r.white[c] - r.black[c]);
-    let held = |s: [f32; 3]| (s[0] / s[1] - 0.783).abs() < 1e-4 && (s[2] / s[1] - 0.86).abs() < 1e-4;
+    let held = |s: [f32; 3]| (s[0] / s[1] - 0.778).abs() < 1e-4 && (s[2] / s[1] - 0.905).abs() < 1e-4;
     let sheets = oni_settings::virtual_film::StockReference::generic_colour().unwrap().spans();
     let laid = oni_measure::roll::generic(None, NEGATIVE).unwrap();
     assert!(held(span(&laid)) && (span(&laid)[1] - sheets[1]).abs() < 1e-6, "{:?}", span(&laid));

@@ -1,4 +1,4 @@
-//! A single photo's base and whites: picked again, on either decode, on its own lights, the picture kept.
+//! A single photo's base and whites: picked again, on its own lights, the picture kept.
 
 use super::*;
 
@@ -37,41 +37,6 @@ fn a_base_picked_again_keeps_the_gains_in_hand_and_the_picture() {
     (same.print, same.balance_filters) = (first.print, first.balance_filters);
     let again = core.lock().developed(&same, 96).expect("a render");
     assert!(near(&again.rgba, &shown.rgba) <= 2, "picked at its gains, the picture is the one it was: {}", near(&again.rgba, &shown.rgba));
-    let _ = std::fs::remove_dir_all(&root);
-}
-
-/// The camera's matrix turned off lays the photo on the RAW's own channels and asks the base again, the pick keeping the
-/// decode; turned on, the matrix is back with the pick made on it.
-#[test]
-fn the_camera_matrix_turned_asks_the_base_again_on_the_decode_it_lays() {
-    let Some((root, core)) = roll("loose-matrix", 0, None) else { return crate::skipped("SKIPPED the camera matrix: no device") };
-    let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
-    let (scans, apart) = (root.join("dcim"), root.join("support").join("Photos"));
-    std::fs::create_dir_all(&scans).unwrap();
-    let negative = scans.join("M.png");
-    image::RgbImage::from_fn(300, 200, |x, y| match x < 60 {
-        true => image::Rgb([214, 140, 96]),
-        false => image::Rgb([(200 - (x + y) / 3) as u8, (60 + x / 3) as u8, (40 + y / 2) as u8]),
-    })
-    .save(&negative)
-    .unwrap();
-    core.open_photos(path(&apart), vec![path(&negative)]).expect("a loose negative");
-    core.ask_photo(0);
-    core.open_photo(0).expect("opened");
-    let picked = core.pick_base(0.1, 0.5).expect("a pick");
-    assert!(!picked.awaiting_base && !core.lock().settings().camera_channels);
-    let off = core.set_camera_matrix(false).expect("the matrix off");
-    assert!(off.awaiting_base, "the base is asked again");
-    assert!(core.lock().settings().camera_channels, "the frame reads the RAW's own channels");
-    let again = core.pick_base(0.1, 0.5).expect("the pick again");
-    assert!(!again.awaiting_base && core.lock().settings().camera_channels, "the pick keeps the decode");
-    let reference = core.lock().settings().roll_reference.clone().expect("the reference");
-    assert!(reference.camera_channels && reference.generic);
-    // Turned back, each decode finds its own pick.
-    let on = core.set_camera_matrix(true).expect("the matrix on");
-    assert!(!on.awaiting_base && !core.lock().settings().camera_channels, "the first pick found again");
-    let off = core.set_camera_matrix(false).expect("the matrix off again");
-    assert!(!off.awaiting_base && core.lock().settings().camera_channels);
     let _ = std::fs::remove_dir_all(&root);
 }
 
@@ -194,9 +159,6 @@ fn a_base_picked_where_it_was_lays_the_same_picture_whatever_came_between() {
         // Twin: the densest film picked lays another picture, so the first one found again is laid anew.
         assert!((ends(&core).0.0[1] - first.0.0[1]).abs() > 0.1);
         core.set_whites(Whites::Film).unwrap();
-        core.set_camera_matrix(false).expect("the other decode");
-        core.pick_base(dense.0, dense.1).expect("the densest there");
-        core.set_camera_matrix(true).expect("back");
         core.pick_base(film.0, film.1).expect("bare film again");
         let again = ends(&core);
         assert_eq!(again.0, first.0, "on its film");
@@ -347,5 +309,59 @@ fn a_photo_kept_on_a_former_film_takes_todays_as_it_is_read() {
     // Twin: the same sidecar of today's format stays on the film it names.
     let kept = reopened(version);
     assert!(near(spans(&kept), was) && !near(was, laid), "{:?} for {was:?}", spans(&kept));
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A RAW laid while its base was read through the camera's matrix is read in its own channels, its base where the sensor
+/// sees the film: the phone asks the file its camera.
+#[test]
+fn a_raw_kept_on_the_matrix_comes_off_it_as_it_is_read_with_its_base() {
+    use oni_settings::axis::{density_axis, graduation};
+    let Some((root, core)) = roll("loose-own-channels", 0, None) else { return crate::skipped("SKIPPED the own channels: no device") };
+    let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
+    let (scans, apart) = (root.join("dcim"), root.join("support").join("Photos"));
+    std::fs::create_dir_all(&scans).unwrap();
+    let raw = scans.join("R.dng");
+    oni_fixtures::dng::mosaic_dng(&raw);
+    core.open_photos(path(&apart), vec![path(&raw)]).expect("a single RAW");
+    core.ask_photo(0);
+    core.open_photo(0).expect("opened");
+    core.set_film(crate::roll::Film::Colour).expect("a colour negative");
+    core.pick_base(0.8, 0.8).expect("a pick");
+    let today = core.lock().settings().clone();
+    let r = today.roll_reference.clone().expect("the reference");
+    assert!(today.camera_channels && r.camera_channels && r.base.is_some());
+    // The base as the former build read it: the same film's light through the camera's matrix.
+    let m = oni_decode::colour_matrix(&raw, oni_decode::Neutral::Negative).unwrap();
+    let pedestal = f64::from(density_axis::pedestal(today.density_ceiling));
+    let through = |read: [f32; 3]| {
+        let light = read.map(|f| 10f64.powf(-f64::from(graduation::value(f, today.mode))) - pedestal);
+        [0, 1, 2].map(|r| graduation::fraction(-((0..3).map(|c| m[r][c] * light[c]).sum::<f64>() + pedestal).log10() as f32, today.mode))
+    };
+    let base = through(r.base.unwrap());
+    let sidecar = std::fs::read_dir(&apart).unwrap().map(|e| e.unwrap().path()).find(|p| path(p).ends_with("R.dng.json")).expect("its sidecar");
+    let reopened = |version: i64| {
+        core.lock().store.flush();
+        let mut d: serde_json::Value = serde_json::from_slice(&std::fs::read(&sidecar).unwrap()).unwrap();
+        d["version"] = version.into();
+        let s = &mut d["settings"];
+        s["cameraChannels"] = false.into();
+        let kept = &mut s["rollReference"];
+        (kept["cameraChannels"], kept["base"], kept["black"]) = (false.into(), serde_json::json!(base), serde_json::json!(base));
+        std::fs::write(&sidecar, serde_json::to_vec(&d).unwrap()).unwrap();
+        core.open_photos(path(&apart), vec![]).expect("the single photos again");
+        core.ask_photo(0);
+        core.open_photo(0).expect("opened again");
+        core.lock().settings().clone()
+    };
+    let off = |s: &oni_settings::PipelineSettings| {
+        let (now, was) = (s.roll_reference.as_ref().unwrap().base.unwrap(), r.base.unwrap());
+        (0..3).map(|c| (now[c] - was[c]).abs()).fold(0.0, f32::max)
+    };
+    let read = reopened(oni_settings::migrate::chain::OWN_CHANNELS_VERSION - 1);
+    assert!(read.camera_channels && off(&read) < 1e-3, "{}", off(&read));
+    // Twin: the same sidecar of today's format stays as stored, on the matrix.
+    let kept = reopened(oni_settings::document::VERSION);
+    assert!(!kept.camera_channels && off(&kept) > 1e-3, "{}", off(&kept));
     let _ = std::fs::remove_dir_all(&root);
 }

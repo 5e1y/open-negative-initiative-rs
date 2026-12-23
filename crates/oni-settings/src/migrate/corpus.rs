@@ -16,6 +16,9 @@ use std::path::{Path, PathBuf};
 pub(super) struct Kept {
     pub mosaic: bool,
     pub matrix: Option<M3>,
+    /// What carries the original's own channels into the working space; a corpus file says none.
+    #[serde(default)]
+    pub decode: Option<M3>,
     pub scan: Option<(f64, f64)>,
     /// The scan's own EXIF facts; a corpus file says none, so its line stays as it was kept.
     #[serde(default)]
@@ -25,9 +28,10 @@ pub(super) struct Kept {
 impl Kept {
     pub fn facts<R>(&self, then: impl FnOnce(&Facts) -> R) -> R {
         let matrix = || Ok(self.matrix);
+        let decode = || Ok(self.decode);
         let scan = |_: &crate::PipelineSettings| -> Result<Size, Refusal> { self.scan.ok_or(Refusal::ScanUnknown) };
         let exif = || self.exif.clone();
-        then(&Facts { mosaic: super::Mosaic::Known(self.mosaic), matrix: &matrix, scan: &scan, exif: &exif })
+        then(&Facts { mosaic: super::Mosaic::Known(self.mosaic), matrix: &matrix, decode: &decode, scan: &scan, exif: &exif })
     }
 }
 
@@ -149,7 +153,7 @@ fn every_broken_or_newer_corpus_file_is_refused_with_its_reason() {
         let (_, outcome, _) = migrated(&dir, &path, &source, &facts(&path));
         match outcome {
             Err(Refusal::Unreadable(_)) => seen.push("unreadable"),
-            Err(Refusal::Newer(v)) if v == crate::document::VERSION + 1 => seen.push("newer"),
+            Err(Refusal::Newer(v)) if v > crate::document::VERSION => seen.push("newer"),
             Ok(Outcome::Migrated { .. }) => seen.push("migrated"),
             other => panic!("{}: {other:?}", path.display()),
         }

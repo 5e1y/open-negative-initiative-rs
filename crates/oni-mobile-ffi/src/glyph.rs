@@ -36,7 +36,6 @@ pub enum Glyph {
     Bloom,
     Light,
     Lens,
-    Matrix,
     Scan,
     Ceiling,
 }
@@ -82,7 +81,6 @@ pub(crate) fn glyph_of(id: &str) -> Glyph {
         "film.bloom" => Bloom,
         "flat.amount" => Light,
         "lens.distortion" | "lens.red" | "lens.blue" => Lens,
-        "camera.matrix" => Matrix,
         "scan.encoding" => Scan,
         "highlights.ceiling" => Ceiling,
         _ => None,
@@ -105,7 +103,6 @@ pub enum BlockGlyph {
     Lens,
     Filtration,
     HighlightDetail,
-    CameraMatrix,
     ScanProfile,
 }
 
@@ -129,7 +126,6 @@ pub(crate) fn block_glyph_of(block: &str) -> BlockGlyph {
         "Lens Corrections" => Lens,
         "Filtration" | "Stretch" => Filtration,
         "Highlight Detail" => HighlightDetail,
-        "Camera Matrix" => CameraMatrix,
         "Scan Profile" => ScanProfile,
         _ => None,
     }

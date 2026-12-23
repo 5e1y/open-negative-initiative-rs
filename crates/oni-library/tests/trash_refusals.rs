@@ -19,7 +19,7 @@ fn a_mark_that_fails_on_one_sidecar_names_it_beside_a_refused_one() {
     let dir = scratch("trash-refused");
     let newer = dir.join("A.NEF");
     std::fs::write(&newer, b"").unwrap();
-    std::fs::write(url_for(&newer), br#"{"version": 99, "settings": {}}"#).unwrap();
+    std::fs::write(url_for(&newer), br#"{"version": 999, "settings": {}}"#).unwrap();
     let locked = dir.join("Card");
     std::fs::create_dir(&locked).unwrap();
     let blocked = locked.join("B.NEF");
@@ -69,7 +69,7 @@ fn a_photo_held_back_in_an_earlier_format_says_its_own_reason() {
     s.print.exposure = 0.4;
     let old = serde_json::to_vec(&reshape::as_stored(&Document::of(s), chain::MATRICES_RETIRED_VERSION - 1)).unwrap();
     std::fs::write(url_for(&held), &old).unwrap();
-    std::fs::write(url_for(&newer), br#"{"version": 99, "settings": {}}"#).unwrap();
+    std::fs::write(url_for(&newer), br#"{"version": 999, "settings": {}}"#).unwrap();
     let files: Vec<String> = [&held, &newer].iter().map(|p| p.to_string_lossy().into_owned()).collect();
     let outcome = trash::mark(&files, None, &|_| true);
     assert_eq!(outcome.refused, [files[1].clone()], "only the newer one reads as newer");

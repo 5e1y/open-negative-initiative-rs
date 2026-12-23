@@ -172,15 +172,6 @@ pub enum Control {
         /// A value the option lays moved by hand since: taking the option again would change the photo.
         retouched: bool,
     },
-    Switch {
-        id: String,
-        label: String,
-        on: bool,
-        idle: bool,
-        idle_reason: Option<Idle>,
-        at_rest: bool,
-        departed: bool,
-    },
     Keys {
         id: String,
         label: String,

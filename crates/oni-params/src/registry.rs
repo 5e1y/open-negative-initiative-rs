@@ -1,7 +1,7 @@
 //! The registry: every parameter declared once, tab by tab, in the panel's order.
 
 use crate::automation::{Automation, Balance, WhitePoint};
-use crate::control::{Bend, Choice, Control, Drawing, Drawn, Entry, Fill, Hue, Notches, Slider, Switch};
+use crate::control::{Bend, Choice, Control, Drawing, Drawn, Entry, Fill, Hue, Notches, Slider};
 use crate::readout::{Axis, Quantity, Readout};
 use crate::{Formula, Param, Prefs, Rest, Stage, Tab, Unlock, Why};
 use oni_core::knob::{Channel, Knob};
@@ -75,11 +75,6 @@ fn slider(id: &'static str, label: &'static str, at: (Tab, &'static str), stage:
 /// A choice laid as a menu.
 fn choice(id: &'static str, label: &'static str, at: (Tab, &'static str), stage: Stage, formula: Formula, choice: Choice) -> Param {
     param(id, label, at, stage, formula, Control::Choice(choice))
-}
-
-/// A switch, shown on every photo.
-fn switch(id: &'static str, label: &'static str, at: (Tab, &'static str), stage: Stage, formula: Formula, switch: Switch) -> Param {
-    param(id, label, at, stage, formula, Control::Switch(switch))
 }
 
 /// A plot of several values, its rest laid by `rest`.

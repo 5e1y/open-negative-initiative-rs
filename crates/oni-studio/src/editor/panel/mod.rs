@@ -202,12 +202,6 @@ impl Studio {
             Control::Choice(_) => self.choice(p, cx),
             Control::Keys => self.keys(p, cx),
             Control::Drawn(d) => self.drawn(d.drawing, cx),
-            // Photos standing apart show it neither on nor off, and a press turns every one on.
-            Control::Switch(w) => {
-                let on = p.on_over(&self.store.lives()).and_then(Shown::same);
-                let row = ds::switch(p.id, tr(p.label), on).text_size(px(theme::LABEL_SIZE));
-                row.on_click(cx.listener(move |this, _e, _w, cx| this.command(w.turned(on != Some(true)), cx))).into_any_element()
-            }
         }
     }
 

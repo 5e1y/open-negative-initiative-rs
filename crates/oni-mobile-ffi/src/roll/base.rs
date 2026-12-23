@@ -167,20 +167,4 @@ impl Core {
         self.draw();
         photo
     }
-
-    /// The roll read through the camera's colour matrix or on the RAW's own channels, every frame of it: its base and its
-    /// lights read otherwise there, so its first turn asks the base again, and turned back it finds what it left.
-    pub fn set_camera_matrix(&self, on: bool) -> Done<Photo> {
-        let mut st = self.lock();
-        let s = st.settings().clone();
-        let r = filmed(&s).filter(|_| s.mode == ConversionMode::Negative).ok_or_else(|| failed(tr("This photo has no camera matrix to choose.")))?;
-        let to = oni_measure::roll::on_decode(r, !on);
-        if to != *r {
-            self.laid_on_roll(&mut st, |st| st.lay_carried(r.id, &to, None, oni_i18n::marked("Camera Matrix")))?;
-        }
-        let photo = st.photo();
-        drop(st);
-        self.draw();
-        photo
-    }
 }

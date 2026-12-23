@@ -64,9 +64,10 @@ pub(crate) fn file_through(original: &Path, facts: &Facts, rename: &dyn Fn(&Path
     let ours = || if *foreign.get_or_init(|| identity::foreign_bytes(&old, original)) { Err(Refusal::Foreign) } else { Ok(()) };
     let mosaic = || ours().and_then(|()| facts.mosaic.get());
     let matrix = || ours().and_then(|()| (facts.matrix)());
+    let decode = || ours().and_then(|()| (facts.decode)());
     let scan = |s: &crate::PipelineSettings| ours().and_then(|()| (facts.scan)(s));
     let exif = || ours().ok().and_then(|()| (facts.exif)());
-    let guarded = Facts { mosaic: Mosaic::Asked(&mosaic), matrix: &matrix, scan: &scan, exif: &exif };
+    let guarded = Facts { mosaic: Mosaic::Asked(&mosaic), matrix: &matrix, decode: &decode, scan: &scan, exif: &exif };
     let mut converted = converted(&old, &guarded)?;
     converted.document.settings = super::measured_dyes::marked(converted.from, std::mem::take(&mut converted.document.settings), original);
     if let (Some(stored), Some(folder), Some(name)) = (&converted.draft, path.parent(), original.file_name().and_then(|n| n.to_str())) {

@@ -56,7 +56,7 @@ fn laid(dir: &Path, bytes: &[u8]) -> PathBuf {
 }
 
 fn answering(exif: &dyn Fn() -> Option<ExifMetadata>, then: impl FnOnce(&Facts)) {
-    then(&Facts { mosaic: Mosaic::Known(true), matrix: &|| Ok(None), scan: &|_| Err(Refusal::ScanUnknown), exif });
+    then(&Facts { mosaic: Mosaic::Known(true), matrix: &|| Ok(None), decode: &|| Ok(None), scan: &|_| Err(Refusal::ScanUnknown), exif });
 }
 
 #[test]
