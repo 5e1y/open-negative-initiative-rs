@@ -134,6 +134,19 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
+    /// A photo opened with no copy kept is decoded once, for the hand's picture, and that decode leaves its copy.
+    #[test]
+    fn a_photo_s_own_decode_leaves_the_copy_its_opening_reads() {
+        let Some((root, core)) = roll("one-decode", 2, None) else { return crate::skipped("SKIPPED the opening's one decode: no device") };
+        let reading = oni_engine::render::Reading::default();
+        let holds = |i: u32| oni_engine::render::copies::holds(std::path::Path::new(&core.path_of(i).expect("a photo")), &reading);
+        let kept = [holds(0), holds(1)];
+        core.negatives.of(&core.engine, &core.path_of(0).expect("a photo"), reading.clone()).expect("decoded");
+        // Twin: the photo beside it, never decoded, stands as it stood.
+        assert_eq!((kept[0], holds(0), holds(1)), (false, true, kept[1]));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     /// The photo asked last to be read for its roll goes before the copies waiting, and a roll left leaves nothing to do.
     #[test]
     fn a_photo_shown_is_read_before_the_copies_waiting_and_a_roll_left_calls_them_off() {

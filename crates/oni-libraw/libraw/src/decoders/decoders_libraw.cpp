@@ -470,23 +470,51 @@ void LibRaw::panasonicC6_load_raw()
   const unsigned pixelbase_compare = _12bit ? 0x800 : 0x2000;
   const unsigned spix_compare = _12bit ? 0x3fff : 0xffff;
   const unsigned pixel_mask = _12bit ? 0xfff : 0x3fff;
+  // ONI: each band of rows stands alone, so the cores unpack them; the file is read in its own order, a band at a time
+  // under the lock, and an exception is kept for the end, as none may leave a parallel region.
+  const int lastrow = imgdata.sizes.raw_height - rowstep;
+  int nextrow = 0;
+  bool failed = false;
+  LibRaw_exceptions failure = LIBRAW_EXCEPTION_NONE;
+#ifdef LIBRAW_USE_OPENMP
+#pragma omp parallel
+#endif
+  {
   std::vector<unsigned char> iobuf;
+  for (;;)
+  {
+  int row = 0;
+  bool done = false;
+#ifdef LIBRAW_USE_OPENMP
+#pragma omp critical(pana_cs6_read)
+#endif
+  {
+    done = failed || nextrow > lastrow;
+    if (!done)
+    {
+      row = nextrow;
+      nextrow += rowstep;
+      LibRaw_exceptions wrong = LIBRAW_EXCEPTION_NONE;
+      try
+      {
+        iobuf.resize(rowbytes * rowstep);
+        if (libraw_internal_data.internal_data.input->read(iobuf.data(), rowbytes, rowstep) != rowstep)
+          wrong = LIBRAW_EXCEPTION_IO_EOF;
+      }
+      catch (const LibRaw_exceptions &e) { wrong = e; }
+      catch (...) { wrong = LIBRAW_EXCEPTION_ALLOC; }
+      if (wrong != LIBRAW_EXCEPTION_NONE)
+      {
+        failed = done = true;
+        failure = wrong;
+      }
+    }
+  }
+  if (done)
+    break;
   try
   {
-      iobuf.resize(rowbytes * rowstep);
-  }
-  catch (...)
-  {
-    throw LIBRAW_EXCEPTION_ALLOC;
-  }
-
-  for (int row = 0; row < imgdata.sizes.raw_height - rowstep + 1;
-       row += rowstep)
-  {
-    int rowstoread = MIN(rowstep, imgdata.sizes.raw_height - row);
-    if (libraw_internal_data.internal_data.input->read(
-            iobuf.data(), rowbytes, rowstoread) != rowstoread)
-      throw LIBRAW_EXCEPTION_IO_EOF;
+    const int rowstoread = rowstep;
     pana_cs6_page_decoder page(iobuf.data(), rowbytes * rowstoread);
     for (int crow = 0, col = 0; crow < rowstoread; crow++, col = 0)
     {
@@ -542,6 +570,20 @@ void LibRaw::panasonicC6_load_raw()
       }
     }
   }
+  catch (const LibRaw_exceptions &e)
+  {
+#ifdef LIBRAW_USE_OPENMP
+#pragma omp critical(pana_cs6_read)
+#endif
+    {
+      failed = true;
+      failure = e;
+    }
+  }
+  }
+  }
+  if (failed)
+    throw failure;
 }
 
 

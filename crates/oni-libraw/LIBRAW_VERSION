@@ -1,1 +1,2 @@
-LibRaw 0.23.0-Snapshot202611 (master 4ebe3c74), vendored unmodified: src/, libraw/, internal/ and the licences.
+LibRaw 0.23.0-Snapshot202611 (master 4ebe3c74), vendored: src/, libraw/, internal/ and the licences.
+Changed in seven files, each place under an `ONI:` comment: the loops LibRaw runs on one core run on all, the pixels the same.

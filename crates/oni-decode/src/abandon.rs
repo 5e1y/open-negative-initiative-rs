@@ -18,6 +18,11 @@ impl Abandon {
         self.0.load(Ordering::Relaxed) != 0
     }
 
+    /// Whether `other` is this very flag.
+    pub fn same(&self, other: &Abandon) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+
     pub(crate) fn as_ptr(&self) -> *const c_int {
         self.0.as_ptr()
     }
@@ -32,6 +37,7 @@ pub fn watched_by(flag: Option<Abandon>) {
     WATCHED.with(|w| *w.borrow_mut() = flag);
 }
 
-pub(crate) fn watching() -> Option<Abandon> {
+/// The flag the calling thread's decodes are called off by, if any.
+pub fn watching() -> Option<Abandon> {
     WATCHED.with(|w| w.borrow().clone())
 }

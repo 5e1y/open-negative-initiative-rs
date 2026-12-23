@@ -35,6 +35,15 @@ impl Flight {
         Flight(key.to_string())
     }
 
+    /// `take`, or none while another thread holds `key`.
+    pub fn free(key: &str) -> Option<Flight> {
+        let mut flying = FLYING.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        (!flying.iter().any(|k| k == key)).then(|| {
+            flying.push(key.to_string());
+            Flight(key.to_string())
+        })
+    }
+
     /// Returns once no thread runs `key`'s decode, taking nothing.
     pub(crate) fn landed(key: &str) -> std::sync::MutexGuard<'static, Vec<String>> {
         let (lock, turn) = &FLYING;

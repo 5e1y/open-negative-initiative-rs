@@ -96,6 +96,11 @@ impl Core {
                 drop(st);
                 let read = {
                     let _watched = crate::asked::Watched::by(&asked);
+                    // The decode the photo is shown from, made first, gives the copy this read asks: one decode serves both.
+                    let reading = oni_engine::render::Reading::of(&s);
+                    if !oni_engine::render::copies::holds(Path::new(&path), &reading) {
+                        let _ = self.negatives.of(&self.engine, &path, reading);
+                    }
                     a.read(&Reader, &path, &s)
                 };
                 st = self.lock();

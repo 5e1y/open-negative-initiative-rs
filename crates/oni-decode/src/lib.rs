@@ -7,7 +7,7 @@ pub mod embedded;
 pub mod plain;
 pub mod cache;
 mod abandon;
-pub use abandon::{Abandon, watched_by};
+pub use abandon::{Abandon, watched_by, watching};
 mod heads;
 mod heif;
 mod linear;
@@ -150,13 +150,28 @@ fn called_off() -> Result<(), DecodeError> {
     }
 }
 
-/// LibRaw's window in its own buffer, three samples a pixel, and how it is turned and converted.
-struct Window<'a> {
-    raw: &'a [c_ushort],
+/// LibRaw's image in its own buffer, three samples a pixel, the window of it handed out, and how it is turned and converted.
+struct Developed {
+    session: Session,
     stride: usize,
     at: (usize, usize, usize, usize),
-    flip: i32,
     matrix: [[f32; 3]; 3],
+    factor: usize,
+}
+
+impl Developed {
+    fn samples(&self) -> &[c_ushort] {
+        let d = &self.session.0;
+        // SAFETY: LibRaw's image holds these samples until the session that owns it is dropped.
+        unsafe { std::slice::from_raw_parts(d.pixels, self.stride * d.height as usize * 3) }
+    }
+
+    /// The window written to disk under `key`.
+    fn kept(&self, key: &str) {
+        let (raw, w, (x, y, width, height)) = (self.samples(), self.stride, self.at);
+        let head = cache::Kept { width, height, flip: self.session.0.flip, factor: self.factor, matrix: self.matrix, raw: Vec::new() };
+        cache::write(key, &head, (y..y + height).map(|row| &raw[(row * w + x) * 3..(row * w + x + width) * 3]));
+    }
 }
 
 fn decoded_by(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, route: Route, converted: bool, demosaicing: &dyn Fn()) -> Result<(Linear, usize), DecodeError> {
@@ -166,7 +181,7 @@ fn decoded_by(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, ro
     called_off()?;
     // The same decode running on another thread, a photo's ahead of its opening, is waited for and read back; a shorter
     // copy, which keeps nothing, waits for the `HALF` one under way that serves it.
-    let _flight = key.as_deref().map(cache::Flight::take);
+    let flight = key.as_deref().map(cache::Flight::take);
     if let Some(half) = half.as_deref() {
         drop(cache::Flight::landed(half));
     }
@@ -176,11 +191,18 @@ fn decoded_by(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, ro
         let (width, height) = linear::upright(k.flip, (k.width, k.height));
         return Ok((Linear { width, height, pixels }, k.factor));
     }
-    demosaiced(path, exposure_gain, side, neutral, route, key.as_deref(), demosaicing, |w| {
-        let pixels = linear::converted(w.raw, w.stride, w.at, w.flip, &laid(w.matrix));
-        let (width, height) = linear::upright(w.flip, (w.at.2, w.at.3));
-        Linear { width, height, pixels }
-    })
+    let made = developed(path, exposure_gain, side, neutral, route, demosaicing)?;
+    let flip = made.session.0.flip;
+    let pixels = linear::converted(made.samples(), made.stride, made.at, flip, &laid(made.matrix));
+    let ((width, height), factor) = (linear::upright(flip, (made.at.2, made.at.3)), made.factor);
+    // Written behind the caller, whose picture waits on no disk; its flight lasts until it is, so another asking reads it.
+    if let Some(key) = key {
+        let _ = std::thread::Builder::new().name("decode-kept".into()).spawn(move || {
+            let _flight = flight;
+            made.kept(&key);
+        });
+    }
+    Ok((Linear { width, height, pixels }, factor))
 }
 
 /// `decode_with`'s decode kept on disk for its opening to read back, nothing turned into floats; one kept already is only
@@ -192,7 +214,8 @@ pub fn keep(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral) -> R
     if cache::holds(&key) {
         return Ok(());
     }
-    demosaiced(path, exposure_gain, side, neutral, Route::PLATFORM, Some(&key), &|| {}, |_| ()).map(drop)
+    developed(path, exposure_gain, side, neutral, Route::PLATFORM, &|| {})?.kept(&key);
+    Ok(())
 }
 
 /// Whether `keep`'s decode is on disk already, dated as used; none of its pixels is read.
@@ -200,10 +223,9 @@ pub fn is_kept(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral) -
     keys(path, exposure_gain, side, neutral).0.is_some_and(|key| cache::holds(&key))
 }
 
-/// LibRaw's decode of `path`, kept under `key` when one is given, its window handed to `then` while LibRaw holds it.
-#[allow(clippy::too_many_arguments)]
-fn demosaiced<T>(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, route: Route, key: Option<&str>, demosaicing: &dyn Fn(), then: impl FnOnce(&Window) -> T) -> Result<(T, usize), DecodeError> {
-    // The flag outlives the session: `watch` is held to the end of this function.
+/// LibRaw's decode of `path`.
+fn developed(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, route: Route, demosaicing: &dyn Fn()) -> Result<Developed, DecodeError> {
+    // The flag outlives LibRaw's work, the last of it in this function.
     let watch = abandon::watching();
     let mut source = Source::open(path, route)?;
     let mut s = Session(unsafe { std::mem::zeroed() });
@@ -233,27 +255,20 @@ fn demosaiced<T>(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral,
     }
     let d = &s.0;
     let (w, h) = (d.width as usize, d.height as usize);
-    let raw = unsafe { std::slice::from_raw_parts(d.pixels, w * h * 3) };
     // The maker's default crop, the frame `CIRAWFilter` hands out: 6048 × 4032 of a D750's 6064 × 4040,
     // so a sidecar's fractions fall on the same pixels in either app.
     let mut inset = [0 as c_int; 4];
     unsafe { oni_inset(d, inset.as_mut_ptr()) };
     let factor = if d.half != 0 { 2 } else { 1 };
     let [cx, cy, cw, ch] = inset.map(|v| v.max(0) as usize / factor);
-    let (x0, y0, w_out, h_out) = if cw > 0 && ch > 0 && cx + cw <= w && cy + ch <= h { (cx, cy, cw, ch) } else { (0, 0, w, h) };
-    let matrix = conv.matrix;
-    if let Some(key) = key {
-        let head = cache::Kept { width: w_out, height: h_out, flip: d.flip, factor, matrix, raw: Vec::new() };
-        cache::write(key, &head, (y0..y0 + h_out).map(|row| &raw[(row * w + x0) * 3..(row * w + x0 + w_out) * 3]));
-    }
-    let made = then(&Window { raw, stride: w, at: (x0, y0, w_out, h_out), flip: d.flip, matrix });
+    let at = if cw > 0 && ch > 0 && cx + cw <= w && cy + ch <= h { (cx, cy, cw, ch) } else { (0, 0, w, h) };
     if std::env::var_os("ONI_DECODE_TRACE").is_some() {
         eprintln!(
             "mul {:?} baseline {} cam_xyz {:?}\nmatrix {:?}",
             conv.mul, d.baseline_exposure, d.cam_xyz, conv.matrix
         );
     }
-    Ok((made, factor))
+    Ok(Developed { session: s, stride: w, at, matrix: conv.matrix, factor })
 }
 
 #[cfg(test)]

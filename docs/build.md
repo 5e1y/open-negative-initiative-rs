@@ -14,6 +14,8 @@ arrives by updating that copy, never from the system.
 On Android LLVM's `libomp` is linked in whole, and such a copy dismantles itself when the last thread that called it ends, freeing the locks
 of LibRaw's `omp critical`: the phone crashed at launch on its second file. `csrc/openmp.cpp` keeps one sleeping thread among its callers;
 never remove it, nor make a LibRaw handle outside `oni_init`.
+LibRaw's copy is changed in seven files, each place under an `ONI:` comment (#6365): the loops it runs on one core run on all of them. Lay
+them again on a new version; `oni-decode`'s `every_core_gives_the_pixels_one_gave` holds the prints of the untouched one.
 
 - **`scripts/lint`** runs clippy on every target with warnings denied (`[workspace.lints.clippy]`); it is outside `scripts/check`. A lint is
   allowed once at workspace level with its reason, never per site, and no fix may rewrite arithmetic in the render, pipeline, colour or

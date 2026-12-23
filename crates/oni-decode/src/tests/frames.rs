@@ -177,9 +177,11 @@ fn mosaic(path: &Path) {
     dng(path, (W, H), 1, &(0..W * H).map(|i| at(i % W, i / W)).collect::<Vec<_>>(), crop((8, 4), (W - 16, H - 8)));
 }
 
-/// The bytes kept in `dir` for `path`'s decode at `gain`, `side` and `neutral`, if any.
+/// The bytes kept in `dir` for `path`'s decode at `gain`, `side` and `neutral`, if any, once none is being written.
 fn kept(dir: &Path, path: &Path, gain: f32, side: usize, neutral: Neutral) -> Option<Vec<u8>> {
-    std::fs::read(crate::cache::file(dir, &crate::keys(path, gain, side, neutral).0?)).ok()
+    let key = crate::keys(path, gain, side, neutral).0?;
+    drop(crate::cache::Flight::landed(&key));
+    std::fs::read(crate::cache::file(dir, &key)).ok()
 }
 
 /// A kept file past its key: its sides, turn, matrix and samples.

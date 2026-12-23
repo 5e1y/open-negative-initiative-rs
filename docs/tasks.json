@@ -916,5 +916,27 @@
       "crates/oni-mobile-ffi/src/roll.rs",
       "crates/oni-mobile-ffi/src/screen/ahead.rs"
     ]
+  },
+  {
+    "id": 6365,
+    "type": "perf",
+    "title": "A RAW is decoded on every core",
+    "status": "done",
+    "detail": "LibRaw unpacked Panasonic's RawFormat 6, filled zeros, subtracted black, scaled, averaged the greens and handed out its image on one core. Those loops run on all, the histogram nobody reads is no longer counted, and the cache file is written behind the picture. A synthetic 47 MP S1R file at half size on four cores: 720 ms to 225; a 24 MP DNG 250 to 140. Same pixels: prints of the untouched LibRaw held by a test. OpenMP's threads no longer spin after a loop on Android.",
+    "files": [
+      "crates/oni-libraw/libraw",
+      "crates/oni-decode/src/lib.rs"
+    ]
+  },
+  {
+    "id": 6366,
+    "type": "perf",
+    "title": "A photo opened for the first time is decoded once",
+    "status": "done",
+    "detail": "Its opening decoded it for the copy the automatic modes read, then again for the picture. The picture's decode now comes first and gives the copy. A decode running behind for another photo is called off when the hand's starts, and begins again after it. From the tap to the picture, synthetic S1R files on the container's software GPU: 2.1 to 2.7 s before, 1.0 to 1.6 s after.",
+    "files": [
+      "crates/oni-engine/src/decode_gate.rs",
+      "crates/oni-engine/src/render/copies.rs"
+    ]
   }
 ]

@@ -34,6 +34,12 @@ Read before touching what is decoded when, what the canvas shows while it waits,
   run in its columns' own pass: a notch writes the frame one time less and computes no `erf` a pixel.
 - **The phone says its own times** (`Core::waited`): the median and the 95th percentile of an opening, an edit, a tile, a photo decoded
   ahead and a file read from its card. A speed is claimed on those, read on a phone, never on the cloud container's software GPU.
+- **A RAW is unpacked, scaled and handed out on every core** (2026-12-23, #6365): LibRaw ran all but one of its loops on one. A 47 MP Lumix
+  file at half size went from 720 to 225 ms on four cores, a 24 MP one from 250 to 140, the pixels the same. Its cache file is written behind
+  the picture, which waits on no disk (`decode_time <raw>` in `oni-decode`'s examples times it).
+- **A photo opened for the first time is decoded once** (2026-12-23, #6366): the decode it is shown from gives the copy its automatic modes
+  read (`copies::keep_of`), where each made its own. A decode running behind for another photo is called off as the hand's starts and begins
+  again after it (`decode_gate::placed`): two at once took twice as long each.
 - **The film base is read on a frame made before the hand asks** (`Measurer::prepare_base`, 2026-12-23): the open photo's bare frame is
   rendered once behind the hand and kept in memory, so each probe and pick reads a disc of pixels, waiting on no other reading. The
   phone's gestures are timed by `cargo run -p oni-mobile-ffi --profile app --example roll_steps -- <empty folder>`.

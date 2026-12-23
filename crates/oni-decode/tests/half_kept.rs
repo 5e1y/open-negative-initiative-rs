@@ -28,6 +28,8 @@ fn the_half_decode_kept_serves_a_half_size_copy_as_libraw_reads_it() {
 
     // The editor's half decode kept, the copy is read from it, the same pixels as LibRaw's.
     oni_decode::decode_for(&raw, 1.0, HALF).expect("LibRaw");
+    // Written behind the decode handed back, it is waited for.
+    oni_decode::keep(&raw, 1.0, HALF, oni_decode::Neutral::Negative).expect("kept");
     assert_eq!(kept(&dir), 1);
     let started = std::time::Instant::now();
     let (served, two) = oni_decode::decode_for(&raw, 1.0, 2000).expect("kept");

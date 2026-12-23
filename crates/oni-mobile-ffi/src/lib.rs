@@ -151,6 +151,7 @@ impl Negatives {
             .get_or_init(|| {
                 mine = true;
                 let decoded = render::decode(Path::new(path), reading.clone()).map_err(|e| e.to_string())?;
+                render::copies::keep_of(Path::new(path), &reading, &decoded);
                 engine.prepare(decoded).map(Arc::new).map_err(|e| e.to_string())
             })
             .clone();

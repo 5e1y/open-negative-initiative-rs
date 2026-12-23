@@ -221,16 +221,21 @@ int LibRaw::copy_mem_image(void *scan0, int stride, int bgr)
 
   if (S.flip & 4)
     SWAP(S.height, S.width);
-  uchar *ppm;
-  ushort *ppm2;
-  int c, row, col, soff, rstep, cstep;
+  int rstep, cstep;
 
-  soff = flip_index(0, 0);
-  cstep = flip_index(0, 1) - soff;
+  const int first = flip_index(0, 0);
+  cstep = flip_index(0, 1) - first;
   rstep = flip_index(1, 0) - flip_index(0, S.width);
 
-  for (row = 0; row < S.height; row++, soff += rstep)
+// ONI: each row starts from its own place, so the cores share them.
+#ifdef LIBRAW_USE_OPENMP
+#pragma omp parallel for schedule(guided)
+#endif
+  for (int row = 0; row < S.height; row++)
   {
+    uchar *ppm;
+    ushort *ppm2;
+    int c, col, soff = first + row * (S.width * cstep + rstep);
     uchar *bufp = ((uchar *)scan0) + size_t(row) * size_t(stride);
     ppm2 = (ushort *)(ppm = bufp);
     // keep trivial decisions in the outer loop for speed

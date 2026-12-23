@@ -1,6 +1,7 @@
 //! Decoding a frame: the RAW engine, a linear scan, a plain file, RGB passes laid as one, and the reduced preview.
 
 use super::*;
+use crate::decode_gate::{Wanted, placed};
 use oni_i18n::tr;
 
 /// The editor's RAWs decoded whole as they open (the Settings' choice); off, at LibRaw's half size.
@@ -64,7 +65,7 @@ pub fn alone(path: &Path, reading: Reading) -> Result<Decoded, String> {
 }
 
 /// The side an opening decodes a RAW at: whole when the Settings ask it, else LibRaw's half size.
-fn opening_side() -> usize {
+pub(super) fn opening_side() -> usize {
     if FULL_DECODE.load(std::sync::atomic::Ordering::Relaxed) { 0 } else { oni_decode::HALF }
 }
 
@@ -76,8 +77,8 @@ pub fn keep(path: &Path, reading: &Reading) {
             return;
         }
         // The place before the decode's flight, as `mosaic` takes them: a hand holding a place may wait on that flight.
-        let Ok(_slot) = place() else { return };
-        let _ = oni_decode::keep(p, 1.0, opening_side(), neutral(reading));
+        let wanted = Wanted { path: p.to_path_buf(), kept: true, read_back: false };
+        let _ = placed(&wanted, || oni_decode::keep(p, 1.0, opening_side(), neutral(reading)));
     };
     match &reading.passes {
         Some(passes) => [&passes.green, &passes.red, &passes.blue].into_iter().for_each(|n| one(&beside(path, n))),
@@ -121,21 +122,25 @@ pub fn decode_full_heard(path: &Path, reading: Reading, demosaicing: &dyn Fn()) 
     }
 }
 
-/// What a RAW whose file ends before its pixels do says, as a copy interrupted or still running leaves it.
-pub fn cut_short() -> String {
-    tr("the file ends before its picture does: an interrupted copy? Copy it again from its source.").into()
-}
-
 /// A place among the decodes; a thread whose work was superseded meanwhile gets an empty error, said nowhere.
 fn place() -> Result<crate::decode_gate::Slot<'static>, String> {
     crate::decode_gate::slot().ok_or_else(String::new)
 }
 
+/// What a RAW whose file ends before its pixels do says, as a copy interrupted or still running leaves it.
+pub fn cut_short() -> String {
+    tr("the file ends before its picture does: an interrupted copy? Copy it again from its source.").into()
+}
+
 /// A RAW through LibRaw, at half size when `side` (0: whole) fits in half the sensor, in its camera's own channels where
 /// `reading` asks it.
 fn mosaic(path: &Path, side: usize, reading: &Reading, demosaicing: &dyn Fn()) -> Result<Decoded, String> {
-    let _slot = place()?;
-    let (d, factor) = oni_decode::decode_with(path, 1.0, side, neutral(reading), !reading.camera_channels, demosaicing).map_err(|e| match e {
+    let kept = side <= oni_decode::HALF;
+    let read_back = oni_decode::is_kept(path, 1.0, side.min(oni_decode::HALF), neutral(reading));
+    let wanted = Wanted { path: path.to_path_buf(), kept, read_back };
+    let read = || oni_decode::decode_with(path, 1.0, side, neutral(reading), !reading.camera_channels, demosaicing);
+    // Superseded while it waited for its place: said nowhere.
+    let (d, factor) = placed(&wanted, read).ok_or_else(String::new)?.map_err(|e| match e {
         e if e.is_cut_short() => cut_short(),
         // Called off as its frame was left: said nowhere, as a decode superseded in its queue is.
         e if e.is_abandoned() => String::new(),

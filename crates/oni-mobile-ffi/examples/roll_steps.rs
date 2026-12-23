@@ -30,6 +30,7 @@ fn main() {
     timed("laid on its film", &mut || drop(core.prepare_generic("kodak-gold200".into()).expect("a roll")));
     core.ask_photo(1);
     timed("a photo opened, nothing kept", &mut || drop(core.open_photo(1).expect("a photo")));
+    timed("its picture, developed", &mut || drop(core.render(1200, false).expect("a picture")));
     // A hand looks at the photo before it reaches for the base.
     std::thread::sleep(std::time::Duration::from_secs(2));
     timed("the base probed", &mut || drop(core.probe_base(0.5, 0.5)));
@@ -41,8 +42,10 @@ fn main() {
     timed("the pick redone", &mut || drop(core.redo()));
     core.ask_photo(2);
     timed("the next photo opened", &mut || drop(core.open_photo(2).expect("a photo")));
+    timed("its picture, developed", &mut || drop(core.render(1200, false).expect("a picture")));
     core.ask_photo(3);
     timed("the one after", &mut || drop(core.open_photo(3).expect("a photo")));
+    timed("its picture, developed", &mut || drop(core.render(1200, false).expect("a picture")));
     timed("a slider moved", &mut || drop(core.set_slider("lighting.exposure".into(), 0.6)));
     timed("the hand off it", &mut || core.end_gesture());
     timed("the roll measured", &mut || drop(core.measure_roll(Whites::Extremes).expect("its lights")));
