@@ -204,9 +204,8 @@ fn tone() -> Vec<Param> {
     let proof = Formula::Kernel { kernel: "stage47", equation: "each print channel × 2^EV, the proof's gains" };
     // The gains act only where the picture is proofed on a paper.
     let proofing = |_: &PipelineSettings, p: Prefs| p.proofing_paper;
-    let effect = |kernel, equation| Formula::Kernel { kernel, equation };
-    let vignette = effect("vignette", "the corners darkened by its stops, falling off from the centre");
-    let chrome = effect("saturation_curve", "the saturation curve's sauce, neutral at 0 up to the double curve");
+    let vignette = negative("Exposure's own gain on the odds, its stops whole at the corners, falling to none toward the centre");
+    let chrome = Formula::Kernel { kernel: "saturation_curve", equation: "the saturation curve's sauce, neutral at 0 up to the double curve" };
     vec![
         choice("tone.paper", oni_i18n::marked("Paper"), TONE, Stage::Paper, paper, papers),
         slider("tone.compression", oni_i18n::marked("Colour compression"), TONE, Stage::Finish, compression, Slider::on(Knob::ColourCompression, Print::COMPRESSION_RANGE, Readout::Decimal)).rest(Rest::Paper),
@@ -215,7 +214,7 @@ fn tone() -> Vec<Param> {
         slider("proof.red", oni_i18n::marked("Red"), PROOF, Stage::Paper, proof, gain(Channel::Red)).shown(proofing),
         slider("proof.green", "Green", PROOF, Stage::Paper, proof, gain(Channel::Green)).shown(proofing),
         slider("proof.blue", oni_i18n::marked("Blue"), PROOF, Stage::Paper, proof, gain(Channel::Blue)).shown(proofing),
-        slider("effects.vignette", "Vignette", EFFECTS, Stage::Effects, vignette, Slider::on(Knob::Vignette, Vignette::RANGE, Readout::Stops)),
+        slider("effects.vignette", "Vignette", EFFECTS, Stage::Negative, vignette, Slider::on(Knob::Vignette, Vignette::RANGE, Readout::Stops)),
         slider("effects.chrome", "Chrome", EFFECTS, Stage::Effects, chrome, Slider { fill: Fill::Metal, ..Slider::on(Knob::Chrome, SAUCE_RANGE, Readout::Percent) }).shown(coloured),
     ]
 }

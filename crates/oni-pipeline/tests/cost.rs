@@ -63,7 +63,7 @@ fn texture_s_gpu_time_on_the_preview() {
             stages::saturation(&finishing::saturation(&finishing::sauce(0.6)).unwrap()),
             stages::saturation(&finishing::saturation(&finishing::sauce(0.8)).unwrap()),
             stages::saturation(&finishing::saturation(&finishing::sauce(1.2)).unwrap()),
-            stages::vignette(Rect::new(0, 0, w, h), -0.5, 0.5),
+            stages::optical_vignette(Rect::new(0, 0, w, h), -0.5),
             stages::saturation(&finishing::saturation(&finishing::sauce(1.4)).unwrap()),
             stages::output_clip(),
         ]

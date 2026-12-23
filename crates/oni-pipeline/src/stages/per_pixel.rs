@@ -33,8 +33,8 @@ impl Stage for PerPixel {
 }
 
 kernel!(STAGE47, wgsl::STAGE47, call "stage47_px(v)");
-kernel!(NEGATIVE, wgsl::NEGATIVE, call "negative_px(v)");
-kernel!(NEGATIVE_COLOURED, wgsl::NEGATIVE_COLOURED, call "negative_px(v)");
+kernel!(NEGATIVE, wgsl::NEGATIVE, call "negative_px(v, vec2<f32>(p) + 0.5)");
+kernel!(NEGATIVE_COLOURED, wgsl::NEGATIVE_COLOURED, call "negative_px(v, vec2<f32>(p) + 0.5)");
 kernel!(PAPER, wgsl::PAPER, call "paper_px(v)");
 kernel!(INVERSION, wgsl::INVERSION, call "inversion_px(v)");
 kernel!(SHOULDER, wgsl::SHOULDER, call "shoulder_px(v)");
@@ -86,7 +86,8 @@ pub fn finish(k: &Finish) -> PerPixel {
 /// Stages 4 to 7 on `image` as `cpu::stage47` runs them, in one pass: Lighting on the negative, the windows, Secret
 /// Sauce, then the pure inversion or the paper; a measure's shares in the windows' own kernel.
 pub fn converted(image: Image, k: &Stage47) -> Image {
-    let lit = k.negative.as_ref().map(negative);
+    let e = image.extent();
+    let lit = k.negative.map(|n| negative(&n.on_extent([e.x as f32, e.y as f32], [e.w as f32, e.h as f32])));
     let shown = match &k.shown {
         Shown::Inversion => Some(inversion()),
         Shown::Paper(p) => Some(paper(p)),
@@ -147,28 +148,10 @@ pub fn texture(gain: f32) -> PerPixel {
     PerPixel { name: "texture", kernel: &TEXTURE, params: uniform(HEAD, &[[gain, 0.0, 0.0, 0.0]]) }
 }
 
-/// The vignette on `extent`, centred on it; coordinates are the graph's, which only the radius reads.
-pub fn vignette(extent: Rect, stops: f32, hunt: f32) -> PerPixel {
-    let k = Vignette {
-        centre: [extent.x as f32 + extent.w as f32 / 2.0, extent.y as f32 + extent.h as f32 / 2.0],
-        half_side: [extent.w as f32 / 2.0, extent.h as f32 / 2.0],
-        dose: [stops, oni_render::VIGNETTE_MIDPOINT],
-        hunt,
-    };
-    PerPixel { name: "vignette", kernel: &VIGNETTE, params: uniform(HEAD, &[vec![[0.0; 4]], k.rows()].concat()) }
-}
-
-/// A lens's optical vignetting on the scan of `extent`: the vignette circular in pixels, its radius 1 at
-/// the corner, from its centre on, so a gain of `2^(−stops·r²)`.
-pub(crate) fn optical_vignette(extent: Rect, stops: f32) -> PerPixel {
-    let half = (f64::from(extent.w).hypot(f64::from(extent.h)) / 2.0 / std::f64::consts::SQRT_2) as f32;
-    let k = Vignette {
-        centre: [extent.x as f32 + extent.w as f32 / 2.0, extent.y as f32 + extent.h as f32 / 2.0],
-        half_side: [half, half],
-        dose: [stops, 0.0],
-        hunt: 0.0,
-    };
-    PerPixel { name: "optical-vignette", kernel: &VIGNETTE, params: uniform(HEAD, &[vec![[0.0; 4]], k.rows()].concat()) }
+/// A lens's optical vignetting on the scan of `extent`; coordinates are the graph's, which only the radius reads.
+pub fn optical_vignette(extent: Rect, stops: f32) -> PerPixel {
+    let k = Vignette::on_extent([extent.x as f32, extent.y as f32], extent.w as usize, extent.h as usize, stops);
+    PerPixel { name: "optical-vignette", kernel: &VIGNETTE, params: uniform(HEAD, &k.rows()) }
 }
 
 /// The halation's glow: its light spread by its three Gaussians, the narrowest the input, the others the auxiliary images.

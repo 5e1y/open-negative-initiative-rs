@@ -1,14 +1,14 @@
 //! Each kernel's body as a function a render-graph stage calls, reading a uniform `P: Params` and the
 //! accessors its caller defines; the graph built-ins read `load`.
 
-/// Shared by every kernel: luminance, the display gamma, the contrast family.
+/// Shared by every kernel: luminance, a dose's fall toward the corners.
 pub const PRELUDE: &str = include_str!("wgsl/prelude.wgsl");
 /// The detail stage's Gaussian taps, which the blur built-in shares.
 pub const DETAIL_TAPS: &str = include_str!("wgsl/detail_taps.wgsl");
 
-/// `negative_px(s)`.
+/// `negative_px(s, at)`.
 pub const NEGATIVE: &str = concat!(include_str!("wgsl/negative.wgsl"), include_str!("wgsl/negative_plain.wgsl"));
-/// `negative_px(s)` with the colour tools on its scene.
+/// `negative_px(s, at)` with the colour tools on its scene.
 pub const NEGATIVE_COLOURED: &str = concat!(include_str!("wgsl/negative.wgsl"), include_str!("wgsl/negative_colour.wgsl"));
 /// `paper_px(t)`, on the window's shares.
 pub const PAPER: &str = include_str!("wgsl/paper.wgsl");

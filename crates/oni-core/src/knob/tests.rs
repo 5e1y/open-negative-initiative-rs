@@ -129,16 +129,17 @@ fn c_m_and_y_move_one_band_each_and_together_the_light() {
     assert!(warmer[0] != before[0] && warmer[2] != before[2]);
 }
 
-/// Temperature, Tint, the three filters and Vignette reach ±4: a value inside the track holds, one past it is held at
+/// Temperature, Tint and the three filters reach ±4, Vignette ±8: a value inside the track holds, one past it is held at
 /// its end.
 #[test]
-fn the_colour_filters_and_the_vignette_reach_four_stops() {
+fn the_colour_filters_reach_four_stops_and_the_vignette_eight() {
     let s = PipelineSettings::default();
     for knob in [Knob::Temperature, Knob::Tint, Knob::Filtration(Channel::Red), Knob::Filtration(Channel::Blue), Knob::Vignette] {
-        assert_eq!(knob.range(&s), Some((-4.0, 4.0)), "{knob:?}");
+        let end = if knob == Knob::Vignette { 8.0 } else { 4.0 };
+        assert_eq!(knob.range(&s), Some((-end, end)), "{knob:?}");
         let near = |a: f32, b: f32| (a - b).abs() < 1e-5;
-        assert!(near(knob.get(&knob.set(&s, 3.5)), 3.5) && near(knob.get(&knob.set(&s, -3.5)), -3.5), "{knob:?} holds 3.5");
-        assert!(near(knob.get(&knob.set(&s, 4.5)), 4.0) && near(knob.get(&knob.set(&s, -4.5)), -4.0), "{knob:?} held at 4");
+        assert!(near(knob.get(&knob.set(&s, end - 0.5)), end - 0.5) && near(knob.get(&knob.set(&s, 0.5 - end)), 0.5 - end), "{knob:?} holds half a stop under its end");
+        assert!(near(knob.get(&knob.set(&s, end + 0.5)), end) && near(knob.get(&knob.set(&s, -end - 0.5)), -end), "{knob:?} held at its end");
     }
     // Twin: the former tracks, ±2 and ±1.5, would have held 3.5 at their end.
     assert!(3.5_f32.clamp(-2.0, 2.0) != 3.5 && 3.5_f32.clamp(-1.5, 1.5) != 3.5);

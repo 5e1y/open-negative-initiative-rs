@@ -828,5 +828,12 @@
     "title": "oni-mobile-ffi: a tile drawn as a paste would leave it",
     "status": "done",
     "detail": "pasted_tile draws a photo's strip tile with the copied look laid over its settings, its sidecar untouched, and keeps it as the photo's tile: the phone's grid shows each photo a hand passes with the copied look at once, and the one paste that follows finds the tile drawn. CopiedSettings::donor reads the sealed look for both."
+  },
+  {
+    "id": 6343,
+    "type": "feature",
+    "title": "The vignette is Exposure on the corners, from -8 to +8 stops",
+    "status": "done",
+    "detail": "The vignette darkened the finished print by a gain of light with a colour correction of its own, above 0, over 4 stops. It is now Exposure's own gain on the odds, laid in Exposure's pass (Negative::at): its stops whole at the corner, none toward the centre, above 0 lightening and below darkening, the photo's black and white held, over 8 stops either way (owner's call, 2026-12-23). Format 101 turns the sign of a vignette stored before, so dark corners stay dark; how deep a given stop goes follows Exposure's scale now. The kernel left serves the lens's optical vignetting alone."
   }
 ]

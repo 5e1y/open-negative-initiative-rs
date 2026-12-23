@@ -4658,8 +4658,8 @@ msgid "Red, Green and Blue gains for the paper the picture is proofed on; in any
 msgstr "Ganancias de rojo, verde y azul para el papel en el que se prueba la imagen; en cualquier otro espacio de trabajo no hacen nada. La corrección ICC automática las ajusta según el perfil del papel para que un gris se imprima gris."
 
 #: crates/oni-studio/src/help/notes.rs
-msgid "Vignette darkens the corners, or lightens them below zero. Chrome greys the colour of the darks and the lights, keeping the mids'."
-msgstr "Viñeta oscurece las esquinas, o las aclara por debajo de cero. Chrome agrisa el color de las sombras y las luces, y conserva el de los medios tonos."
+msgid "Vignette is Exposure on the corners alone: they lighten above zero and darken below. Chrome greys the colour of the darks and the lights, keeping the mids'."
+msgstr "Viñeta es la Exposición solo en las esquinas: las aclara por encima de cero y las oscurece por debajo. Chrome agrisa el color de las sombras y las luces, y conserva el de los medios tonos."
 
 #: crates/oni-studio/src/help/notes.rs
 msgid "Draw a curve point by point. A channel's own curve tints its highlights or its shadows."

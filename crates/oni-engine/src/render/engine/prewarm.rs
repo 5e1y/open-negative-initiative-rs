@@ -42,8 +42,6 @@ fn variants() -> Vec<PipelineSettings> {
     variants.push(PipelineSettings { mode: ConversionMode::Monochrome, ..busy.clone() });
     // The finishing's fused passes are one shader per set of kernels on: the usual sets too.
     let mut plain = busy.clone();
-    plain.vignette.stops = 0.0;
-    variants.push(plain.clone());
     plain.spectrogram = Default::default();
     variants.push(plain.clone());
     plain.secret_sauce = 0.0;

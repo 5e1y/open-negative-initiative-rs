@@ -1,5 +1,5 @@
 //! The finishing stages' arguments: the curves' tables, the saturation curves (the hand's, Chrome's), the colour
-//! mixer's packed doses, the vignette, the dosed detail radii and Texture's band.
+//! mixer's packed doses, the dosed detail radii and Texture's band.
 
 use oni_render::{Curves, Detail, LUT_SIZE, SaturationCurve as SaturationArgs, Spectrogram as SpectrogramArgs};
 use oni_settings::blocks::{ChromaDenoise, Sharpen, Texture};
