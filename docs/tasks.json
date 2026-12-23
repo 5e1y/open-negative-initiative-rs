@@ -704,7 +704,7 @@
     "type": "feature",
     "title": "A generic colour negative for scans under white light",
     "status": "done",
-    "detail": "The generic C-41 film stands on its sheets' Status M spans, which a camera under a white LED reads otherwise: red falls short of its white and the print turns cyan or green. A second generic stock beside it states its own proportions (red 0.82, blue 1.17 over green), the mean of the same nine films' dyes read through a drawn camera and LED (docs/research/white-light). A stock's file may now state its proportions; the generic film, every other stock and every roll already prepared stay as they were.",
+    "detail": "The generic C-41 film stands on its sheets' Status M spans, which a camera under a white LED reads otherwise: red falls short of its white and the print turns cyan or green. A second generic stock beside it states its own proportions (red 0.783, blue 1.12 over green), Gold 200's as a drawn camera and LED read its dyes, which the owner found nearest to neutral on a picture meant to be white, over the nine films' mean (docs/research/white-light). A stock's file may now state its proportions; the generic film, every other stock and every roll already prepared stay as they were.",
     "files": [
       "crates/oni-settings/src/stocks/file.rs",
       "crates/oni-settings/src/stocks/catalogue.rs",
