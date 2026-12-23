@@ -252,7 +252,7 @@ fn a_roll_laid_on_any_colour_stock_carries_the_generic_film_s_spans() {
 #[test]
 fn the_generic_film_stands_on_a_camera_s_proportions() {
     let span = |r: &RollReference| [0, 1, 2].map(|c| r.white[c] - r.black[c]);
-    let held = |s: [f32; 3]| (s[0] / s[1] - 0.783).abs() < 1e-4 && (s[2] / s[1] - 0.88).abs() < 1e-4;
+    let held = |s: [f32; 3]| (s[0] / s[1] - 0.783).abs() < 1e-4 && (s[2] / s[1] - 0.86).abs() < 1e-4;
     let sheets = oni_settings::virtual_film::StockReference::generic_colour().unwrap().spans();
     let laid = oni_measure::roll::generic(None, NEGATIVE).unwrap();
     assert!(held(span(&laid)) && (span(&laid)[1] - sheets[1]).abs() < 1e-6, "{:?}", span(&laid));

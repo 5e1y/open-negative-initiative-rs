@@ -11,9 +11,9 @@ Read before touching Prepare the Roll, a roll's or a single photo's reference, t
   selected, its column on the film step.
 - **A colour roll can stand on its film with no photo read** (owner's call, 2026-12-19, the phone): `prepare_generic` lays every
   photo on the generic film, through the camera's matrix, its base picked as any roll's: the black and the green span of the C-41
-  films' mean (`StockReference::generic_colour`), red at 0.783 of green and blue at 0.88, as white places read
-  through that matrix on the owner's own scans: the sheets' 0.95 and 1.09 left every scan green, and a blue of 1.12, drawn from the sheets,
-  yellow (owner's call, 2026-12-23, `docs/research/white-light`).
+  films' mean (`StockReference::generic_colour`), red at 0.783 of green and blue at 0.86, as white furniture
+  under a flash reads through that matrix on one scan the owner chose: the sheets' 0.95 and 1.09 left every scan green, and a blue of 1.12,
+  drawn from the sheets, yellow (owner's call, 2026-12-23, `docs/research/white-light`).
   Every named film lies on it too, Portra 800 and Gold 200 included, whose own sheets left the same cast (owner's call, 2026-12-23).
   A roll laid before takes it on its own as it is read, its base, its lights and the hand's moves kept, and nothing lays the sheets'
   spans any more (owner's call, 2026-12-23, `migrate::one_film`, format 98). The studio's Prepare still measures.
