@@ -169,7 +169,7 @@ impl State {
         let based = oni_core::balance::rebased(reference, self.settings());
         let followed = self.balanced_on(&based, None)?;
         self.store.lay_base(reach, reference, step, followed);
-        self.flushed()
+        Ok(())
     }
 
     /// The roll `from` carried onto another reference of its own, its whites, its film or its decode chosen otherwise, its
@@ -183,7 +183,7 @@ impl State {
         let based = oni_core::balance::carried(reference, moved);
         let followed = self.balanced_on(&based, stock)?;
         self.store.lay_carried(self.reach(from), reference, step, followed);
-        self.flushed()
+        Ok(())
     }
 
     /// What a step on the roll lays on each frame after it: `stock`'s dyes where one is named, and on the open photo,
@@ -305,16 +305,32 @@ impl Core {
         }
     }
 
+    /// `step` laid on the open photo and asked of the screen, then on the photos it reaches on the disk, `between` read
+    /// before they are written: the hand sees its step at once, however long its roll takes to write.
+    pub(crate) fn seen_first<T, B>(&self, st: &mut State, step: impl FnOnce(&mut State) -> T, between: impl FnOnce() -> B) -> (T, B) {
+        st.store.defer_rewrites(true);
+        let laid = step(st);
+        st.store.defer_rewrites(false);
+        self.draw_as(st, |s| s.clone());
+        let read = between();
+        if let Some(others) = st.store.parked() {
+            let done = others.run();
+            st.store.land_rewrite(done);
+        }
+        (laid, read)
+    }
+
     /// `lay` laying a roll on every frame of it, each untouched frame's new look taken as its own.
     pub(crate) fn laid_on_roll(&self, st: &mut State, lay: impl FnOnce(&mut State) -> Done<()>) -> Done<()> {
         let open = st.open.and_then(|i| st.photos.get(i).cloned()).map(|p| (p, st.settings().clone()));
         let photos = st.photos.clone();
-        let before = kept_all(&photos, open.as_ref().map(|(p, s)| (p.as_str(), s)));
-        lay(st)?;
-        let path = st.path().ok();
-        let live = st.settings().clone();
+        let (laid, before) = self.seen_first(st, lay, || kept_all(&photos, open.as_ref().map(|(p, s)| (p.as_str(), s))));
+        laid?;
+        st.flushed()?;
+        let live = st.path().ok().map(|p| (p, st.settings().clone()));
+        let after: std::collections::HashMap<String, PipelineSettings> = photos.iter().cloned().zip(kept_all(&photos, live.as_ref().map(|(p, s)| (p.as_str(), s)))).collect();
         let pairs: Vec<(String, PipelineSettings)> = photos.into_iter().zip(before).collect();
-        self.followed(st, &pairs, |p| Some(if path.as_deref() == Some(p) { live.clone() } else { kept(p) }));
+        self.followed(st, &pairs, |p| after.get(p).cloned());
         // What was read ahead read the roll as it stood before.
         if let Some(i) = st.open {
             self.screens.read_ahead(self.around(st, i));

@@ -858,5 +858,16 @@
       "crates/oni-mobile-ffi/src/screen/ahead.rs",
       "crates/oni-mobile-ffi/examples/roll_steps.rs"
     ]
+  },
+  {
+    "id": 6341,
+    "type": "perf",
+    "title": "A step on the roll is seen before its roll is written",
+    "status": "done",
+    "detail": "A base picked, whites, a film, an undo or a redo were drawn once every sidecar of the roll was written and synced: the open photo's frame is now asked first, the others read and written behind it, in the same call, their refusals still told by it. The sidecars read after the step are read side by side.",
+    "files": [
+      "crates/oni-mobile-ffi/src/roll.rs",
+      "crates/oni-mobile-ffi/src/panel.rs"
+    ]
   }
 ]

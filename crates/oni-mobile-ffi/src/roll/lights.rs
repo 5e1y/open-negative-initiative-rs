@@ -40,10 +40,7 @@ impl Core {
         let on = filmed(&live).filter(|r| r.id == id).ok_or_else(left)?;
         let to = oni_measure::roll::measured_on(on, &read, whites.into(), live.mode);
         self.laid_on_roll(&mut st, |st| st.lay_carried(id, &to, None, oni_i18n::marked("Conversion")))?;
-        let photo = st.photo();
-        drop(st);
-        self.draw();
-        photo
+        st.photo()
     }
 }
 

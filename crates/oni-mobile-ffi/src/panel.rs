@@ -298,7 +298,7 @@ impl Core {
     fn command(&self, c: Command) {
         let refused = {
             let mut st = self.lock();
-            st.store.apply(c);
+            self.seen_first(&mut st, |st| st.store.apply(c), || ());
             // A command under a held hand joins its step as it lifts; the file is written by the host's next flush,
             // never before the frame.
             if !st.store.holding() {
@@ -306,7 +306,6 @@ impl Core {
             }
             st.store.failure.take()
         };
-        self.draw();
         if let Some(why) = refused {
             self.screens.refuse(why);
         }

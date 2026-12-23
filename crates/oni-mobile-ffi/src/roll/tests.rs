@@ -109,6 +109,32 @@ fn a_roll_measured_for_its_lights_keeps_its_base_and_its_photos_edits() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+/// A step on the roll stands on the open photo before one other sidecar is written, and on every photo once it returns; an
+/// undo walks both back.
+#[test]
+fn a_step_on_the_roll_is_seen_before_the_other_photos_are_written() {
+    let Some((root, core)) = negatives("seen-first") else { return crate::skipped("SKIPPED the step seen first: no device") };
+    core.prepare_generic("kodak-gold200".into()).expect("a roll on its film");
+    core.ask_photo(1);
+    core.open_photo(1).expect("a prepared photo");
+    let other = core.path_of(0).expect("a photo");
+    let base = |s: &PipelineSettings| s.roll_reference.as_ref().and_then(|r| r.base);
+    let was = base(&kept(&other));
+    let mut st = core.lock();
+    let picked = RollReference { base: Some([0.6, 0.5, 0.4]), ..reference(st.settings()).expect("a roll").clone() };
+    let reach = st.reach(picked.id);
+    let (laid, between) = core.seen_first(&mut st, |st| st.lay_roll(reach, &picked, "A step"), || base(&kept(&other)));
+    laid.expect("a step");
+    assert_eq!((base(st.settings()), between), (picked.base, was), "on the open photo alone while its frame is asked");
+    // Twin: the other photo is written by the time the step returns.
+    assert_eq!(base(&kept(&other)), picked.base);
+    assert_ne!(was, picked.base);
+    drop(st);
+    core.undo();
+    assert_eq!((base(core.lock().settings()), base(&kept(&other))), (was, was));
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 /// A measured roll's lights are its photos', each read in its own window: one window moved moves the whole roll's, in one
 /// step with it, and a roll never measured is left as it was.
 #[test]

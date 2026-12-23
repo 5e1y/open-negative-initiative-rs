@@ -70,10 +70,7 @@ impl Core {
         let (read, r, s) = st.base_at(x, y)?;
         let rebased = oni_measure::roll::rebased(&st.lit(r, &s)?, read.fractions, s.mode);
         self.laid_on_roll(&mut st, |st| st.lay_roll(st.reach(rebased.id), &rebased, oni_i18n::marked("Pick the Film Base")))?;
-        let photo = st.photo();
-        drop(st);
-        self.draw();
-        photo
+        st.photo()
     }
 
     /// What a pick at `x`, `y` would read, fractions of the photo shown from its top left, laid nowhere: the bare film's
@@ -97,10 +94,7 @@ impl Core {
         if let Some(r) = r {
             self.laid_on_roll(&mut st, |st| st.lay_roll(Reach::Measured(r.id), &r, oni_i18n::marked("Skip the Film Base")))?;
         }
-        let photo = st.photo();
-        drop(st);
-        self.draw();
-        photo
+        st.photo()
     }
 
     /// The open photo's whites, and its whole roll's, on its film's proportions or on their own lights, the base, the hand's
@@ -117,10 +111,7 @@ impl Core {
         if to != r {
             self.laid_on_roll(&mut st, |st| st.lay_carried(r.id, &to, None, oni_i18n::marked("Conversion")))?;
         }
-        let photo = st.photo();
-        drop(st);
-        self.draw();
-        photo
+        st.photo()
     }
 
     /// The photos of the pile whose base is answered, which `read_together` may take along: each on a reference of its own.
@@ -166,9 +157,6 @@ impl Core {
                 oni_settings::sidecar::update(file, oni_decode::decodes_via_mosaic(file), |loaded| oni_core::balance::carried(&to, loaded)).map_err(|e| failed(e.to_string()))?;
             }
         }
-        let photo = st.photo();
-        drop(st);
-        self.draw();
-        photo
+        st.photo()
     }
 }

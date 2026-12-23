@@ -115,10 +115,7 @@ impl Core {
         if to != *r {
             self.laid_on_roll(&mut st, |st| st.lay_carried(r.id, &to, Some(stock), oni_i18n::marked("Film")))?;
         }
-        let photo = st.photo();
-        drop(st);
-        self.draw();
-        photo
+        st.photo()
     }
 }
 
@@ -156,9 +153,6 @@ impl Core {
             _ => st.store.land_roll(&generic(path, film.mode()), None, None).map(|_| ()),
         };
         laid.map_err(|_| failed(tr("The photos could not be written.")))?;
-        let photo = st.photo();
-        drop(st);
-        self.draw();
-        photo
+        st.photo()
     }
 }
