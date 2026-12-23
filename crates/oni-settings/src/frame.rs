@@ -329,7 +329,7 @@ pub enum Lights {
 }
 
 /// The per-channel window a whole roll was measured on, kept by every frame measured with it. `white` is what `whites`
-/// lays from the black, the film and the lights (`oni_measure::span::placed`), never read back to place it again.
+/// lays from the black, the film and the lights (`crate::span::placed`), never read back to place it again.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct RollReference {
     pub id: Id,
@@ -342,7 +342,7 @@ pub struct RollReference {
     pub median: Option<[f32; 3]>,
     #[serde(skip_serializing_if = "Whites::is_film", default)]
     pub whites: Whites,
-    /// Its film's spans, each channel's white over its black: its stock's own sheet's or the generic film's.
+    /// Its film's spans, each channel's white over its black (`StockReference::laid_roll`).
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub film: Option<[f32; 3]>,
     /// None while no frame was read for them: the film's spans then stand as they are.
@@ -358,9 +358,6 @@ pub struct RollReference {
     /// Laid on its film's spans before any frame was read, its frames on the decode it names; a measure keeps it so.
     #[serde(skip_serializing_if = "std::ops::Not::not", default)]
     pub generic: bool,
-    /// Its film's spans are its stock's own sheet's rather than the generic film's.
-    #[serde(skip_serializing_if = "std::ops::Not::not", default)]
-    pub sheet: bool,
     /// The stock whose film it stands on, by its catalogue key; none for a roll that named none.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub stock: Option<String>,

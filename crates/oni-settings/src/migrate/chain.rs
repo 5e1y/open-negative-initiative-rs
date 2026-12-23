@@ -183,6 +183,9 @@ pub const REVERSAL_UNSHIPPED_VERSION: i64 = 94;
 /// The version a roll's reference came to keep its film's spans and the lights read for it, and its whites their choice of
 /// the two: a build before it would drop them, and one that laid the picked black alone, no film, reads on its film.
 pub const WHITES_VERSION: i64 = 97;
+/// The version every colour roll came to stand on the one film a camera reads, whatever film it was laid on before: a
+/// build before it would lay the older film's proportions again.
+pub const ONE_FILM_VERSION: i64 = 98;
 
 /// `document` aged to this format's names and units; `mosaic` is `None` for a document of no file.
 pub(super) fn aged(document: Object, version: i64, mosaic: Option<bool>) -> Object {

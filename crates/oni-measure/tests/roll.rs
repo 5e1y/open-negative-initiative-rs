@@ -237,12 +237,12 @@ fn a_roll_laid_on_any_colour_stock_carries_the_generic_film_s_spans() {
     let generic = oni_measure::roll::generic(None, NEGATIVE).unwrap();
     for stock in [None, Some("kodak-portra800"), Some("kodak-gold200"), Some("kodak-portra400"), Some("no-such-stock")] {
         let laid = oni_measure::roll::generic(stock, NEGATIVE).unwrap();
-        assert!(!laid.sheet && laid.stops == generic.stops && span(&laid) == span(&generic), "{stock:?}");
+        assert!(laid.stops == generic.stops && span(&laid) == span(&generic), "{stock:?}");
         assert_eq!(laid.stock.as_deref(), stock, "its name kept");
     }
     // A black and white roll stands on the black and white films' mean, whatever colour stock it names.
     let silver = oni_measure::roll::generic(Some("kodak-portra800"), oni_settings::ConversionMode::Monochrome).unwrap();
-    assert!(silver.generic && !silver.sheet);
+    assert!(silver.generic);
     // Twin: its spans are not the colour negative's.
     assert!((0..3).any(|c| (span(&silver)[c] - span(&generic)[c]).abs() > 0.01), "{:?}", span(&silver));
 }

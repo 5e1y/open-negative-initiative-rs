@@ -235,29 +235,6 @@ pub fn derive_neutral(profile: &str) -> Result<StockReference, String> {
     Ok(derived_on(|scene| cpu::neutral_negative([scene, scene, scene, 1.0], &k)))
 }
 
-/// The reference a colour negative's sheet gives a roll laid on it, read off the sheet's own Status M curves over its
-/// D-min, a neutral exposed at the same log H on each layer: no virtual film, fitted curve or coupler between.
-pub fn derive_sheet(profile: &str) -> Result<StockReference, String> {
-    let p = Profile::read(profile.as_bytes())?;
-    let (base, veil) = (status::read(&p.base_density), density_axis::pedestal(CEILING));
-    let le = &p.log_exposure;
-    let above = |c: usize, log_h: f64| {
-        let k = le.partition_point(|x| *x <= log_h).clamp(1, le.len() - 1);
-        let t = ((log_h - le[k - 1]) / (le[k] - le[k - 1])).clamp(0.0, 1.0);
-        p.sheet_density_curves[k - 1][c] + t * (p.sheet_density_curves[k][c] - p.sheet_density_curves[k - 1][c])
-    };
-    let r = derived_on(|scene| {
-        // The bare film is its D-min itself: the sheet's curves are densities above it.
-        let log_h = (scene > 0.0).then(|| (f64::from(scene) / f64::from(GREY)).log10());
-        let scan = |c: usize| (10f64.powf(-(base[c] + log_h.map_or(0.0, |h| above(c, h)))) as f32 - veil).max(0.0);
-        [scan(0), scan(1), scan(2), 1.0]
-    });
-    match r.stops.iter().chain(&r.black).chain(&r.white).all(|v| v.is_finite()) {
-        true => Ok(r),
-        false => Err("its sheet gives a reference that is not finite".into()),
-    }
-}
-
 /// A scan's density on the negative's axis at `stops` of gain, as stage 4 reads it.
 pub fn density(scan: f32, stops: f32) -> f32 {
     -((scan + density_axis::pedestal(CEILING)) * stops.exp2()).max(density_axis::log_guard(CEILING)).log10()
@@ -330,27 +307,6 @@ mod tests {
     /// The densities a reference's black and white are apart, each channel, on the negative's axis.
     fn rise(r: &StockReference) -> [f32; 3] {
         std::array::from_fn(|c| graduation::value(r.white[c], ConversionMode::Negative) - graduation::value(r.black[c], ConversionMode::Negative))
-    }
-
-    #[test]
-    fn a_roll_on_its_sheet_stands_on_the_sheets_printed_curves_not_on_the_virtual_film() {
-        let log_h = (f64::from(saturation()) / f64::from(GREY)).log10();
-        let (mut sheet_off, mut virtual_off) = (0.0f32, 0.0f32);
-        for kind in VirtualStock::all().into_iter().filter(|k| k.entry().roll_reference.is_some()) {
-            let entry = kind.entry();
-            let held = entry.roll_reference.expect("filtered on it");
-            assert!(close(derive_sheet(&entry.profile).unwrap().white, held.white), "{kind:?}: its file holds what its sheet derives");
-            // The sheet's own rise at the saturation, read off the printed curves.
-            let p = Profile::read(entry.profile.as_bytes()).unwrap();
-            let k = p.log_exposure.partition_point(|x| *x <= log_h);
-            let t = (log_h - p.log_exposure[k - 1]) / (p.log_exposure[k] - p.log_exposure[k - 1]);
-            let printed: [f32; 3] = std::array::from_fn(|c| (p.sheet_density_curves[k - 1][c] + t * (p.sheet_density_curves[k][c] - p.sheet_density_curves[k - 1][c])) as f32);
-            let off = |r: &StockReference| rise(r).iter().zip(printed).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max);
-            assert!(off(&held) < 0.005, "{kind:?}: {:?} against {printed:?}", rise(&held));
-            (sheet_off, virtual_off) = (sheet_off.max(off(&held)), virtual_off.max(off(&entry.reference)));
-        }
-        // Twin: the virtual film's reference lies further from the printed curves than the roll's does.
-        assert!(virtual_off > 0.05 && sheet_off < 0.005, "{virtual_off} against {sheet_off}");
     }
 
     #[test]

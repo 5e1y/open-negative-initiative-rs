@@ -7,9 +7,7 @@ use oni_settings::axis::graduation;
 use oni_settings::levels::LevelsChannel;
 use oni_settings::ConversionMode;
 
-/// The narrowest span a suggestion may propose, a share of the measured window: below it the
-/// channel is flat and the honest answer is none.
-pub const MINIMUM_SPAN: f32 = 0.02;
+pub use oni_settings::span::MINIMUM_SPAN;
 
 /// Green, the channel the other two are brought onto.
 pub const REFERENCE: usize = 1;

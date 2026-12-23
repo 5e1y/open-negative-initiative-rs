@@ -24,8 +24,6 @@ pub struct VirtualEntry {
     pub balance: Balance,
     pub dyes: DyeSet,
     pub reference: StockReference,
-    /// Where a colour roll on this stock stood before format 97, on its sheet's curves; none for one on the generic film.
-    pub roll_reference: Option<StockReference>,
     pub profile: Arc<str>,
     pub silver: bool,
     /// A colour reversal film: its curves fall, and its slide reads as a positive.

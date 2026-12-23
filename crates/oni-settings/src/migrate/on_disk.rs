@@ -8,6 +8,16 @@ use crate::sidecar::{self, Error, held, identity};
 use std::io;
 use std::path::{Path, PathBuf};
 
+/// The settings an older sidecar of `original` holds, no step run: the photo as the build that wrote it knew it, for what
+/// that build kept of it. None for one of this format, a newer one or one whose shape has moved since.
+pub fn before(original: &Path) -> Option<crate::PipelineSettings> {
+    let bytes = std::fs::read(sidecar::url_for(original)).ok()?;
+    match standing(&bytes) {
+        Standing::Older(version) if version >= super::chain::WHITES_VERSION => document::typed(&bytes).ok().map(|d| d.settings),
+        _ => None,
+    }
+}
+
 /// What `file` found.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Outcome {

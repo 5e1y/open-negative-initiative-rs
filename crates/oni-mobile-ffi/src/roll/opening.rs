@@ -182,6 +182,10 @@ impl Core {
         st.negatives.clear();
         self.screens.release();
         self.unlooked();
+        // A format's change moves a photo's look by no hand: what it lays is the roll's own, never an edit.
+        let before = |p: &String| oni_settings::migrate::before(Path::new(p)).map(|s| (p.clone(), s));
+        let older: Vec<(String, PipelineSettings)> = oni_engine::across::each(&st.photos, before).into_iter().flatten().collect();
+        self.followed(&st, &older, |p| Some(kept(p)));
         let film = st.photos.iter().zip(&prepared).find(|(_, ready)| **ready).and_then(|(p, _)| Film::of(kept(p).mode));
         let stock = film.and(oni_library::folders::roll(&folder.to_string_lossy()).and_then(|f| f.stock));
         let stock_name = stock.as_deref().and_then(stock_named);
