@@ -869,5 +869,17 @@
       "crates/oni-mobile-ffi/src/roll.rs",
       "crates/oni-mobile-ffi/src/panel.rs"
     ]
+  },
+  {
+    "id": 6342,
+    "type": "perf",
+    "title": "A photo's head is read once",
+    "status": "done",
+    "detail": "Whether a file is a mosaic and how large it is were read from the file at each sidecar read, three opens a photo for every step on a roll; the answers are now kept while the file stays the same (size, dates, number).",
+    "files": [
+      "crates/oni-decode/src/heads.rs",
+      "crates/oni-decode/src/branch.rs",
+      "crates/oni-decode/src/size.rs"
+    ]
   }
 ]

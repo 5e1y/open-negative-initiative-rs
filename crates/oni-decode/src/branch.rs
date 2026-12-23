@@ -1,5 +1,6 @@
 //! The branch a file decodes through, sorted on its bytes, and what its name and depth say of it.
 
+use crate::heads::Heads;
 use crate::{container, plain};
 use std::path::Path;
 
@@ -29,13 +30,14 @@ pub fn is_raw(path: &Path) -> bool {
 /// Sorted on the bytes: a CFA is a mosaic, LinearRaw a linear scan; a file neither claims falls back
 /// on the extension, so the probe only ever adds files to the linear branch.
 pub fn route(path: &Path) -> Branch {
+    static ROUTES: Heads<Branch> = Heads::new();
     let _wait = oni_settings::waits::wait("oni_decode::route");
-    match container::probe(path) {
+    ROUTES.of(path, || match container::probe(path) {
         Some(container::Kind::Mosaic) => Branch::Mosaic,
         Some(container::Kind::LinearRgb) => Branch::LinearRgb,
         _ if is_raw(path) => Branch::Mosaic,
         _ => Branch::Plain,
-    }
+    })
 }
 
 /// The format no reader takes of a file `route` already sorted on `branch`, by its extension in capitals.
