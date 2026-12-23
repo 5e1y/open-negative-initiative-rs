@@ -263,20 +263,19 @@ fn a_probe_reads_the_bare_film_a_pick_lays_and_lays_nothing() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
-/// A colour roll prepared with no window stands on its stock's sheet or the generic film, its base asked, one pick
+/// A colour roll prepared with no window stands on the generic film under its stock's name, its base asked, one pick
 /// answering for every photo.
 #[test]
 fn a_roll_prepared_with_no_window_stands_on_its_film_and_one_pick_answers_for_it() {
     let Some((root, core)) = negatives("on-film") else { return crate::skipped("SKIPPED the roll on its film: no device") };
-    let sheet = |core: &Core| core.lock().settings().roll_reference.as_ref().is_some_and(|r| r.sheet && r.generic);
+    let film = |core: &Core| core.lock().settings().roll_reference.as_ref().filter(|r| r.generic).and_then(|r| r.film);
     assert_eq!(core.prepare_generic("kodak-portra400".into()).expect("a generic roll"), 3);
     core.open_photo(1).expect("a prepared photo");
-    // Twin: a stock whose file keeps no sheet for rolls stands on the generic film.
-    assert!(!sheet(&core));
-    assert_eq!(core.prepare_generic("kodak-gold200".into()).expect("a roll on its sheet"), 3);
+    let laid = film(&core);
+    assert_eq!(core.prepare_generic("kodak-gold200".into()).expect("a roll on another stock"), 3);
     core.ask_photo(1);
     let photo = core.open_photo(1).expect("a prepared photo");
-    assert!(photo.awaiting_base && sheet(&core) && photo.stock.as_deref() == Some("kodak-gold200"));
+    assert!(photo.awaiting_base && laid.is_some() && film(&core) == laid && photo.stock.as_deref() == Some("kodak-gold200"));
     assert!(!core.pick_base(0.05, 0.05).expect("a pick").awaiting_base);
     core.ask_photo(2);
     assert!(!core.open_photo(2).expect("another photo").awaiting_base, "the whole roll answered");

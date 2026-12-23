@@ -24,9 +24,7 @@ pub struct VirtualEntry {
     pub balance: Balance,
     pub dyes: DyeSet,
     pub reference: StockReference,
-    /// A colour roll laid with no frame read on this stock stands on `reference` rather than the generic film's.
-    pub rolls_on_sheet: bool,
-    /// Where such a roll stands, read off the sheet's curves; `reference` where its file gives none.
+    /// Where a colour roll on this stock stood before format 97, on its sheet's curves; none for one on the generic film.
     pub roll_reference: Option<StockReference>,
     pub profile: Arc<str>,
     pub silver: bool,

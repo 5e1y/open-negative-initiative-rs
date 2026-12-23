@@ -70,7 +70,7 @@ pub fn measure_until(
     }
 }
 
-/// A colour negative roll laid with no frame read, on its stock's sheet or the generic film: every writable frame on the
+/// A colour negative roll laid with no frame read, on the generic film: every writable frame on the
 /// camera's matrix, its black waiting on the base's pick and its white that film's span above; `asked`'s window not read.
 pub fn generic(asked: Asked) -> Ended {
     let Asked { frames: paths, film, window, mask, stock, open, .. } = asked;
