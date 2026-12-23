@@ -101,8 +101,8 @@ impl Core {
         Ok(roll)
     }
 
-    /// The open photo's film named `stock`: a digital photo shot on its virtual film; a negative laid on its sheet where its
-    /// file keeps one for rolls, else on the generic film, its base kept, every photo sharing its reference following.
+    /// The open photo's film named `stock`: a digital photo shot on its virtual film; a negative on the generic
+    /// film under that name, its base kept, every photo sharing its reference following.
     pub fn set_stock(&self, stock: String) -> Done<Photo> {
         if self.lock().settings().mode == ConversionMode::Digital {
             self.choose("film.stock".into(), Some(oni_engine::prepare::digital_base(Some(&stock)).key().to_string()))?;

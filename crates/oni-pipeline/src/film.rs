@@ -336,9 +336,9 @@ mod tests {
     fn a_roll_on_its_sheet_stands_on_the_sheets_printed_curves_not_on_the_virtual_film() {
         let log_h = (f64::from(saturation()) / f64::from(GREY)).log10();
         let (mut sheet_off, mut virtual_off) = (0.0f32, 0.0f32);
-        for kind in VirtualStock::all().into_iter().filter(|k| k.entry().rolls_on_sheet) {
+        for kind in VirtualStock::all().into_iter().filter(|k| k.entry().roll_reference.is_some()) {
             let entry = kind.entry();
-            let held = entry.roll_reference.expect("a film rolling on its sheet holds its roll reference");
+            let held = entry.roll_reference.expect("filtered on it");
             assert!(close(derive_sheet(&entry.profile).unwrap().white, held.white), "{kind:?}: its file holds what its sheet derives");
             // The sheet's own rise at the saturation, read off the printed curves.
             let p = Profile::read(entry.profile.as_bytes()).unwrap();

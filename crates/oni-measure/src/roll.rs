@@ -161,18 +161,18 @@ pub fn rebased(reference: &RollReference, picked: [f32; 3], mode: ConversionMode
     placed(RollReference { black, base: Some(base), awaiting_base: false, ..reference.clone() })
 }
 
-/// A negative roll laid with no frame read on `stock`'s sheet, else on the generic film of its `mode`: its base waits on
-/// the pick, through the camera's matrix, with no gain, which would only move that black. None while neither film ships.
+/// A negative roll laid with no frame read on the generic film of its `mode`, `stock` kept as its name: its base waits on
+/// the pick, through the camera's matrix, with no gain, which would only move that black. None while no film ships.
 pub fn generic(stock: Option<&str>, mode: ConversionMode) -> Option<RollReference> {
-    let (g, _) = StockReference::laid_roll(stock, mode == ConversionMode::Monochrome)?;
+    let g = StockReference::laid_roll(stock, mode == ConversionMode::Monochrome)?;
     let black = [0, 1, 2].map(|c| g.black[c] - auto_levels::shift(g.stops[c], mode));
     filmed(RollReference { id: Id::new(), black, awaiting_base: true, generic: true, ..Default::default() }, stock, mode)
 }
 
 /// `reference` on the film of `stock`, its black and the lights read for it kept; none while no film ships.
 pub fn filmed(reference: RollReference, stock: Option<&str>, mode: ConversionMode) -> Option<RollReference> {
-    let (g, sheet) = StockReference::laid_roll(stock, mode == ConversionMode::Monochrome)?;
-    Some(placed(RollReference { film: Some(g.spans()), sheet, stock: stock.map(str::to_string), ..reference }))
+    let g = StockReference::laid_roll(stock, mode == ConversionMode::Monochrome)?;
+    Some(placed(RollReference { film: Some(g.spans()), sheet: false, stock: stock.map(str::to_string), ..reference }))
 }
 
 /// The roll standing on `on` given what a measure of its frames `read` on the same decode: the lights and the median, and

@@ -54,11 +54,7 @@ pub fn caught_up(version: i64, mut settings: PipelineSettings, raw: Option<&Valu
 
 /// `r` with its film's spans, its lights where its frames were measured, and the choice its whites show.
 fn filmed(r: RollReference, silver: bool) -> RollReference {
-    let Some((mut film, sheet)) = StockReference::laid_roll(r.stock.as_deref(), silver) else { return r };
-    // Such a roll was laid on the sheets' own spans, before the generic film took a camera's proportions.
-    if !silver && !sheet {
-        film = StockReference::generic_colour().unwrap_or(film);
-    }
+    let Some((film, sheet)) = StockReference::formerly_laid(r.stock.as_deref(), silver) else { return r };
     let (film, own) = (film.spans(), spans(&r));
     let on_film = (0..3).all(|c| (own[c] * film[1] - film[c] * own[1]).abs() < SAME * own[1] * film[1]);
     let whites = if on_film { Whites::Film } else { Whites::Extremes };
@@ -125,9 +121,24 @@ mod tests {
             assert_eq!((on.whites, on.lights, on.film), (whites, lights, Some(film)));
             assert_eq!((read.levels, on.white), (s.levels, r.white), "the picture as it was");
             // Twin: the film a roll is laid on today is not the one it stood on.
-            assert_ne!(StockReference::laid_roll(None, false).unwrap().0.spans(), film);
+            assert_ne!(StockReference::laid_roll(None, false).unwrap().spans(), film);
             // Twin: a photo of this format stays as stored.
             assert_eq!(caught_up(WHITES_VERSION, s.clone(), Some(&raw)), s);
+        }
+    }
+
+    /// A roll laid on its stock's sheet reads as on its film, its picture as it was, though none is laid there today.
+    #[test]
+    fn an_older_roll_on_its_stock_s_sheet_stays_on_it() {
+        for stock in ["kodak-portra800", "kodak-gold200"] {
+            let (sheet, own) = StockReference::formerly_laid(Some(stock), false).unwrap();
+            assert!(own, "{stock}");
+            let (s, raw) = stored(&RollReference { stock: Some(stock.into()), ..generic(sheet.spans()) }, false);
+            let read = caught_up(WHITES_VERSION - 1, s.clone(), Some(&raw));
+            let on = read.roll_reference.unwrap();
+            assert_eq!((on.whites, on.sheet, on.film, read.levels), (Whites::Film, true, Some(sheet.spans()), s.levels), "{stock}");
+            // Twin: the film the stock lays a roll on today is another.
+            assert_ne!(StockReference::laid_roll(Some(stock), false).unwrap().spans(), sheet.spans(), "{stock}");
         }
     }
 

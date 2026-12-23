@@ -747,5 +747,19 @@
     "title": "On the phone, a digital photo zoomed ends sharp, and the films beside its own are made ahead",
     "status": "done",
     "detail": "The phone's render thread never ran the full scan of a digital photo (Engine::scan_band), so past fit it stayed on its preview's scan: the thread now makes it a band at a time while no frame is asked, then lays the last frame again. While the row of films is on the screen (Core::films_shown), the two films each side of the photo's own are scanned ahead once the hand has rested 150 ms (screen/rest.rs), so the next one tried lands at once. Test: rested.rs."
+  },
+  {
+    "id": 6328,
+    "type": "change",
+    "title": "Portra 800 and Gold 200 rolls stand on the generic film",
+    "status": "done",
+    "detail": "Named, these two films laid a colour roll on their own sheets' Status M spans, which a camera reads otherwise: the cyan or green cast the generic film no longer has. Every colour roll now stands on the generic film's camera proportions. The rolls_on_sheet choice of a stock file goes, read and left aside; the two files keep the reference older sidecars migrate on, and a roll already laid keeps its spans.",
+    "files": [
+      "crates/oni-settings/src/virtual_film.rs",
+      "crates/oni-settings/src/migrate/whites.rs",
+      "crates/oni-settings/stocks/kodak-portra800.json",
+      "crates/oni-settings/stocks/kodak-gold200.json",
+      "crates/oni-measure/src/roll.rs"
+    ]
   }
 ]

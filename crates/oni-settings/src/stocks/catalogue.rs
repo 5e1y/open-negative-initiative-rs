@@ -237,7 +237,6 @@ fn assemble(files: &[Loaded]) -> Result<Catalogue, (usize, String)> {
                             balance: b.balance,
                             dyes: DyeSet::of(set),
                             reference,
-                            rolls_on_sheet: b.rolls_on_sheet,
                             roll_reference: b.roll_reference,
                             profile: profile.clone(),
                             silver: f.kind == FilmType::BlackAndWhite,
