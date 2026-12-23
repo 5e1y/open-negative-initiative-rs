@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::roll::pictures::frame_size;
+use oni_core::balance::Auto;
 
 #[test]
 fn an_open_overtaken_before_its_reading_lands_lays_nothing_and_the_later_one_opens() {
@@ -251,5 +252,69 @@ fn a_roll_laid_on_the_former_film_opens_on_todays_and_reads_as_no_edit() {
     }
     // Twin: the photo a hand moved before stays an edit.
     assert_eq!(core.frames().iter().map(|f| f.edited).collect::<Vec<_>>(), [false, false, true]);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A photo opens with no balance laid, its own White point read all the same, on the choice a rest goes back to.
+#[test]
+fn a_new_photo_opens_on_no_balance_and_keeps_its_auto_white_point() {
+    let Some((root, core)) = prepared("no-balance") else { return crate::skipped("SKIPPED the opening: no device or nothing read") };
+    core.open_photo(0).expect("a prepared photo");
+    core.skip_base().expect("the roll goes on");
+    core.flush();
+    let s = kept(&core.path_of(0).expect("a photo"));
+    assert_eq!((s.auto_balance_mode(), s.print.filters()), (Some(Auto::Original), [0.0; 3]));
+    assert!(s.auto_white_point.is_some_and(|w| w == s.print.white_point), "{:?} at {}", s.auto_white_point, s.print.white_point);
+    // Twin: a balance asked by the hand is laid.
+    core.press("balance.soft".into()).expect("Soft");
+    core.flush();
+    assert_eq!(kept(&core.path_of(0).expect("a photo")).auto_balance_mode(), Some(Auto::Soft));
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A roll whose photos opened on Soft by default comes back on no balance, once: Warm, a filter moved and every other edit
+/// stay, a photo no hand moved is still no edit, and Soft chosen afterwards stays.
+#[test]
+fn a_roll_opened_on_soft_by_default_loses_it_once_and_no_other_choice() {
+    let Some((root, core)) = prepared("soft-once") else { return crate::skipped("SKIPPED the default taken off: no device or nothing read") };
+    let folder = root.join("roll");
+    let support = root.join("support");
+    let paths: Vec<String> = (0..3).map(|i| core.path_of(i).expect("a photo")).collect();
+    let pressed = |s: &PipelineSettings, auto: Auto| {
+        let outcome = oni_core::balance::Outcome { reference: s.roll_reference.clone(), filters: [0.3, 0.0, -0.2] };
+        oni_core::balance::pressed(&outcome, s, auto)
+    };
+    let lay = |path: &str, to: &dyn Fn(&PipelineSettings) -> PipelineSettings| {
+        oni_settings::sidecar::update(Path::new(path), false, to).expect("a write");
+    };
+    // As the build before left them: Soft on a photo no hand moved, Soft under an exposure, Warm chosen.
+    lay(&paths[0], &|s| pressed(s, Auto::Soft));
+    lay(&paths[1], &|s| oni_core::knob::Knob::Exposure.set(&pressed(s, Auto::Soft), 0.5));
+    lay(&paths[2], &|s| pressed(s, Auto::Warm));
+    let mut record = Record::load(&support, &folder);
+    record.prepared([(paths[0].clone(), kept(&paths[0]))]);
+    record.unbalanced = false;
+    record.save(&support, &folder).unwrap();
+    let before: Vec<PipelineSettings> = paths.iter().map(|p| kept(p)).collect();
+
+    let open = || core.open_roll(folder.to_string_lossy().into_owned()).expect("opened again");
+    open();
+    let after: Vec<PipelineSettings> = paths.iter().map(|p| kept(p)).collect();
+    assert_eq!(after[0], oni_core::balance::original(&before[0]));
+    assert_eq!(after[1], oni_core::balance::original(&before[1]), "the balance alone leaves an edited photo");
+    assert_eq!(after[1].print.exposure, before[1].print.exposure);
+    assert_eq!(after[2], before[2], "Warm is a hand's choice");
+    let marks = core.frames();
+    assert!(!marks[0].edited && marks[1].edited, "{marks:?}");
+
+    // Twin: Soft chosen since stays through the next opening.
+    lay(&paths[0], &|s| pressed(s, Auto::Soft));
+    open();
+    assert_eq!(kept(&paths[0]).auto_balance_mode(), Some(Auto::Soft));
+
+    // A roll the phone never prepared keeps the choices it came with.
+    std::fs::remove_file(support.join("exports").read_dir().unwrap().next().unwrap().unwrap().path()).unwrap();
+    open();
+    assert_eq!(kept(&paths[0]).auto_balance_mode(), Some(Auto::Soft));
     let _ = std::fs::remove_dir_all(&root);
 }
