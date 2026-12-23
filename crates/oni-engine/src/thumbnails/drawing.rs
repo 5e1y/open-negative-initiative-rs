@@ -64,9 +64,7 @@ pub fn drawn_on(
     (support, key): (&Path, &str),
 ) -> Result<Drawn, String> {
     let asked = Instant::now();
-    if super::depicted(support, key).is_some_and(|held| super::current(&held, settings))
-        && let Some(tile) = super::load(support, key, screen)
-    {
+    if let Some(tile) = super::kept_tile(support, key, settings, screen) {
         return Ok((None, tile));
     }
     let made = |jpeg: Vec<u8>, depicts: String, pipeline: Duration| -> Result<Drawn, String> {
