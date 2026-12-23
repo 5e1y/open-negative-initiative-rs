@@ -131,9 +131,9 @@ settings: PipelineSettings {
             whites: Extremes,
             film: Some(
                 [
-                    0.34538358,
+                    0.28502876,
                     0.36402142,
-                    0.39840227,
+                    0.407704,
                 ],
             ),
             lights: Some(
@@ -148,7 +148,6 @@ settings: PipelineSettings {
             awaiting_base: false,
             camera_channels: false,
             generic: false,
-            sheet: false,
             stock: None,
             kept: None,
         },

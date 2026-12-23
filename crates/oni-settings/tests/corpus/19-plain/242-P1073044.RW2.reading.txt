@@ -160,7 +160,6 @@ settings: PipelineSettings {
             awaiting_base: false,
             camera_channels: false,
             generic: false,
-            sheet: false,
             stock: None,
             kept: None,
         },

@@ -26,6 +26,7 @@ pub mod prepare;
 mod reading;
 pub mod settings;
 pub mod sidecar;
+pub mod span;
 pub mod spectrogram;
 pub mod stocks;
 pub mod tolerant;

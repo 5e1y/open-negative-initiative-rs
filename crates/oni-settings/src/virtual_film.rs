@@ -105,18 +105,6 @@ impl StockReference {
         let green = g.spans()[1];
         Some(StockReference { white: [0, 1, 2].map(|c| g.black[c] + green * over_green[c]), ..g })
     }
-
-    /// What a roll on `stock` stood on before format 97, and whether it was its own sheet's: the sheets' Status M spans,
-    /// before the generic film took a camera's proportions.
-    pub(crate) fn formerly_laid(stock: Option<&str>, silver: bool) -> Option<(StockReference, bool)> {
-        if silver {
-            return Self::generic_silver().map(|g| (g, false));
-        }
-        let catalogue = crate::stocks::current();
-        let film = stock.and_then(|k| catalogue.film(k)).and_then(|k| k.film).and_then(|v| catalogue.virtual_film(v));
-        let own = film.filter(|v| !v.silver).and_then(|v| v.roll_reference);
-        own.map(|r| (r, true)).or_else(|| Self::generic_colour().map(|g| (g, false)))
-    }
 }
 
 /// The rests of a digital photo's film effects on a stock: its halation, its emulsion's blur and its grain.

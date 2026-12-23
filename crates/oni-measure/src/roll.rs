@@ -172,7 +172,7 @@ pub fn generic(stock: Option<&str>, mode: ConversionMode) -> Option<RollReferenc
 /// `reference` on the film of `stock`, its black and the lights read for it kept; none while no film ships.
 pub fn filmed(reference: RollReference, stock: Option<&str>, mode: ConversionMode) -> Option<RollReference> {
     let g = StockReference::laid_roll(stock, mode == ConversionMode::Monochrome)?;
-    Some(placed(RollReference { film: Some(g.spans()), sheet: false, stock: stock.map(str::to_string), ..reference }))
+    Some(placed(RollReference { film: Some(g.spans()), stock: stock.map(str::to_string), ..reference }))
 }
 
 /// The roll standing on `on` given what a measure of its frames `read` on the same decode: the lights and the median, and
