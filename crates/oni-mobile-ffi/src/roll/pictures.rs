@@ -124,9 +124,9 @@ impl Core {
             oni_engine::timing::line(&format!("strip: a tile is not kept: {e}"));
         }
         self.screens.waits.took(crate::pace::Wait::Tile, began.elapsed());
-        // A photo decoded is measured at once, on the copy that decode left: its roll's measure then reads no photo.
+        // A photo decoded is measured on the copy that decode left, behind its tile: its roll's measure then reads no photo.
         if drawn && reference(settings).is_some() {
-            lights::of(path, settings);
+            self.behind.lights(path);
         }
         Ok(Picture::of(tile))
     }

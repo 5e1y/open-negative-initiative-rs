@@ -186,6 +186,10 @@ impl Core {
         st.store.set_archive_paths(photos.clone());
         let prepared: Vec<bool> = oni_engine::across::each(&photos, |p| oni_engine::prepare::prepared(p));
         let names = photos.iter().map(|p| name_of(p)).collect();
+        // What was asked behind the hand was the roll left's; the same roll opened again, a Prepare written, keeps it.
+        if st.folder.as_ref() != Some(&folder) {
+            self.behind.clear();
+        }
         *self.paths.lock().unwrap_or_else(|e| e.into_inner()) = photos.clone();
         (st.folder, st.photos, st.open, st.flat) = (Some(folder.clone()), photos, None, None);
         *self.loose.lock().unwrap_or_else(|e| e.into_inner()) = apart.then(|| folder.clone());

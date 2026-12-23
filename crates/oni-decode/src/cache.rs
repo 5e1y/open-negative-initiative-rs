@@ -26,10 +26,10 @@ pub fn keep_in(dir: PathBuf, cap: u64) {
 static FLYING: (std::sync::Mutex<Vec<String>>, std::sync::Condvar) = (std::sync::Mutex::new(Vec::new()), std::sync::Condvar::new());
 
 /// `key`'s decode held as this thread's until dropped, once no other thread's runs.
-pub(crate) struct Flight(String);
+pub struct Flight(String);
 
 impl Flight {
-    pub(crate) fn take(key: &str) -> Flight {
+    pub fn take(key: &str) -> Flight {
         let mut flying = Flight::landed(key);
         flying.push(key.to_string());
         Flight(key.to_string())

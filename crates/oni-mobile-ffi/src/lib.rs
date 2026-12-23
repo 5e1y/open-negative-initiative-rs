@@ -4,6 +4,7 @@
 uniffi::setup_scaffolding!();
 
 mod asked;
+mod behind;
 mod canister;
 mod counter;
 mod export;
@@ -186,6 +187,7 @@ pub struct Core {
     support: PathBuf,
     counter: Counter,
     screens: screen::Screens,
+    behind: behind::Behind,
     /// The launch's compiling of every kernel, until `warmed` waits on it.
     warming: Mutex<Option<std::thread::JoinHandle<()>>>,
     /// The open photo's whole decode laid on `apart` while its export is chosen.
@@ -261,6 +263,7 @@ impl Core {
             support,
             counter: Counter::default(),
             screens,
+            behind: behind::Behind::started(),
             warming: Mutex::new(warming.ok()),
             laid: Arc::default(),
             prepare_failure: Mutex::default(),
