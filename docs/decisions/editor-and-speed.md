@@ -34,6 +34,9 @@ Read before touching what is decoded when, what the canvas shows while it waits,
   run in its columns' own pass: a notch writes the frame one time less and computes no `erf` a pixel.
 - **The phone says its own times** (`Core::waited`): the median and the 95th percentile of an opening, an edit, a tile, a photo decoded
   ahead and a file read from its card. A speed is claimed on those, read on a phone, never on the cloud container's software GPU.
+- **The film base is read on a frame made before the hand asks** (`Measurer::prepare_base`, 2026-12-23): the open photo's bare frame is
+  rendered once behind the hand and kept in memory, so each probe and pick reads a disc of pixels, waiting on no other reading. The
+  phone's gestures are timed by `cargo run -p oni-mobile-ffi --profile app --example roll_steps -- <empty folder>`.
 - **No empty frame between two photos, and never another photo** (owner's calls, 2026-11-29, 30 and 2026-12-13): an opening stands on its
   preview, the file's picture as it holds it (a RAW's embedded JPEG, any other file read small, a negative shown as the negative it is),
   framed as the photo is (`geometry::scan_from`), read ahead for the neighbours and for the photo a press selects in the gallery; never on its

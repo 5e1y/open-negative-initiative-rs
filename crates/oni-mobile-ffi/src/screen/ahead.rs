@@ -46,7 +46,11 @@ impl Reader {
             // The measuring copy a pick of the film base and each automatic key read, made before their press.
             let copied = || {
                 if let (Some(open), Some(m)) = (&open, oni_engine::measuring::measurer()) {
-                    step(&|| m.prepare(&open.path, &crate::roll::kept(&open.path)));
+                    let s = crate::roll::kept(&open.path);
+                    step(&|| m.prepare(&open.path, &s));
+                    if crate::roll::reference(&s).is_some() {
+                        step(&|| m.prepare_base(&open.path, &crate::roll::start(&s)));
+                    }
                 }
             };
             let others = within(&others, crate::DECODES_KEPT);

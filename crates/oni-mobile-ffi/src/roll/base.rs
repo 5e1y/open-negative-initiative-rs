@@ -65,6 +65,7 @@ impl State {
 impl Core {
     /// The bare film read at `x`, `y`, fractions of the photo shown from its top left, and the roll rebased on it.
     pub fn pick_base(&self, x: f64, y: f64) -> Done<Photo> {
+        let _first = self.screens.viewing.opening();
         let mut st = self.lock();
         let (read, r, s) = st.base_at(x, y)?;
         let rebased = oni_measure::roll::rebased(&st.lit(r, &s)?, read.fractions, s.mode);
@@ -78,6 +79,7 @@ impl Core {
     /// What a pick at `x`, `y` would read, fractions of the photo shown from its top left, laid nowhere: the bare film's
     /// colour, whether the disc holds film unevenly (grain, dust or the image), and its radius; none where nothing reads.
     pub fn probe_base(&self, x: f64, y: f64) -> Option<BaseProbe> {
+        let _first = self.screens.viewing.opening();
         let mut st = self.lock();
         let (read, _, s) = st.base_at(x, y).ok()?;
         let negative = st.negative().ok()?;

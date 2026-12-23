@@ -25,7 +25,6 @@ pub(crate) use opening::is_photo;
 #[cfg(test)]
 pub(crate) mod tests;
 
-#[cfg(test)]
 pub(crate) use base::start;
 use base::start_in;
 pub use kinds::*;

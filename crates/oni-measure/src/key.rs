@@ -169,11 +169,9 @@ pub fn bare(start: &PipelineSettings) -> PipelineSettings {
     bare
 }
 
-/// The bare film under the pick, read before the levels.
-fn base(r: &mut Reader, copy: Copy, start: &PipelineSettings, unit: Point, radius: f64) -> Option<pipette::Reading> {
-    let graduated = r.plane(copy, &bare(start), Stage::Levels)?;
-    pipette::read(&graduated, unit, radius)
-}
+/// A frame as a pick of the bare film reads it, before the levels, under the key that names its file, its decode and the
+/// settings it was rendered on.
+type Picked = (String, std::sync::Arc<crate::plane::Plane>);
 
 /// A file decoded on the CPU: linear Rec. 2020 pixels, and the full width of the frame they came from.
 pub struct Decoded {
@@ -204,6 +202,8 @@ pub const BASE_FOUND: f32 = 0.001;
 /// measuring side, then read on a graph of its own.
 pub struct Measurer {
     engine: Mutex<Engine>,
+    /// Apart from the engine: a pick on a frame already read never waits on a reading under way.
+    picked: Mutex<Option<Picked>>,
     decode: Box<Decode>,
     reading: Box<Reading>,
 }
@@ -218,7 +218,7 @@ struct Engine {
 
 impl Measurer {
     pub fn new(graph: Graph, decode: Box<Decode>, reading: Box<Reading>) -> Measurer {
-        Measurer { engine: Mutex::new(Engine { graph, pipeline: Pipeline::new(), kept: Vec::new(), resident: Resident::default() }), decode, reading }
+        Measurer { engine: Mutex::new(Engine { graph, pipeline: Pipeline::new(), kept: Vec::new(), resident: Resident::default() }), picked: Mutex::new(None), decode, reading }
     }
 
     /// Every reading laid with the custom mask and dust patches its frame names, read from `files`.
@@ -303,7 +303,6 @@ impl Measurer {
         graph.purge();
         out
     }
-
 }
 
 impl Measurer {
@@ -315,9 +314,27 @@ impl Measurer {
 
     /// The disc `base` reads, with how unevenly it holds (`pipette::Reading::spread`).
     pub fn base_reading(&self, path: &str, start: &PipelineSettings, unit: Point, radius: f64) -> Option<pipette::Reading> {
-        self.with(path, start, |r, copy| base(r, copy, start, unit, radius))
+        let plane = self.picked(path, start)?;
+        pipette::read(&plane, unit, radius)
     }
 
+    /// The frame a pick reads made ahead of the hand, so each reading under it is a disc of pixels and waits on no other.
+    pub fn prepare_base(&self, path: &str, start: &PipelineSettings) {
+        self.picked(path, start);
+    }
+
+    /// The frame a pick reads on `start`: the one kept, else rendered and kept in its place.
+    fn picked(&self, path: &str, start: &PipelineSettings) -> Option<std::sync::Arc<crate::plane::Plane>> {
+        let bare = truncated(&bare(start), Stage::Levels);
+        let key = format!("{path}\u{0}{}\u{0}{bare:?}", (self.reading)(Path::new(path), start));
+        let held = || self.picked.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some((_, plane)) = held().as_ref().filter(|(of, _)| *of == key) {
+            return Some(plane.clone());
+        }
+        let plane = std::sync::Arc::new(self.with(path, start, |r, copy| r.plane(copy, &bare, Stage::Levels))?);
+        *held() = Some((key, plane.clone()));
+        Some(plane)
+    }
 }
 
 impl Measurer {

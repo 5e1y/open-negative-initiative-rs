@@ -846,5 +846,17 @@
       "crates/oni-mobile-ffi/src/roll.rs",
       "crates/oni-mobile-ffi/src/screen/ahead.rs"
     ]
+  },
+  {
+    "id": 6340,
+    "type": "perf",
+    "title": "The film base is read at once",
+    "status": "done",
+    "detail": "The frame a base pick reads was rendered whole for every probe and pick, behind whatever the roll read ahead held: it is now rendered once, ahead of the hand, and kept apart from the engine's lock. A probe goes from 190 ms to under 1 ms and a pick from 97 to 25 ms on a 38-photo roll (software GPU); roll_steps times each gesture of a roll.",
+    "files": [
+      "crates/oni-measure/src/key.rs",
+      "crates/oni-mobile-ffi/src/screen/ahead.rs",
+      "crates/oni-mobile-ffi/examples/roll_steps.rs"
+    ]
   }
 ]
