@@ -4,6 +4,14 @@ use super::*;
 use oni_library::history::Medals;
 use oni_settings::Medal;
 
+/// The frames a roll's new reference is laid on.
+pub enum Reach {
+    /// Those measured with the roll, beside the open frame.
+    Measured(Id),
+    /// Those of a list held as one roll, whichever reference each stands on, on the open frame's film type.
+    Frames(Vec<String>),
+}
+
 impl EditorStore {
     /// Each target back to its imported state, one step for the gesture.
     pub fn reset_frames(&mut self, targets: &[String]) -> usize {
@@ -34,45 +42,62 @@ impl EditorStore {
         self.lay_on(targets, move |_, s| rested(s), |n| trn("Reset {n} photo", "Reset {n} photos", n as u64))
     }
 
-    /// The bare film picked or passed on the open frame: every frame measured with its roll laid on `reference`, then
-    /// `then` on each, what the roll's automatic modes read on it, one step named `label`.
+    /// The bare film picked or passed on the open frame: every frame `reach` names laid on `reference`, then `then` on
+    /// each, what the roll's automatic modes read on it, one step named `label`.
     pub fn lay_base(
         &mut self,
+        reach: Reach,
         reference: &oni_settings::frame::RollReference,
         label: &str,
         then: impl Fn(&str, PipelineSettings) -> PipelineSettings + Send + Sync + 'static,
     ) -> usize {
         let on = self.path().map(str::to_string);
-        self.lay_reference(reference.id, reference, move |p| if on.as_deref() == Some(p) { balance::rebased } else { balance::carried }, label, then)
+        self.lay_reference(reach, reference, move |p| if on.as_deref() == Some(p) { balance::rebased } else { balance::carried }, label, then)
     }
 
-    /// The roll `from` carried onto `reference`, its whites, its film or its decode chosen otherwise, one step named `label`.
+    /// The frames `reach` names carried onto `reference`, their whites, film or decode chosen otherwise, one step
+    /// named `label`.
     pub fn lay_carried(
         &mut self,
-        from: oni_settings::Id,
+        reach: Reach,
         reference: &oni_settings::frame::RollReference,
         label: &str,
         then: impl Fn(&str, PipelineSettings) -> PipelineSettings + Send + Sync + 'static,
     ) -> usize {
-        self.lay_reference(from, reference, |_| balance::carried, label, then)
+        self.lay_reference(reach, reference, |_| balance::carried, label, then)
     }
 
-    /// Every frame measured with roll `from` laid on `reference` as `lay` says of each, then `then`, one step named `label`.
+    /// Every frame `reach` names laid on `reference` as `lay` says of each, then `then`, one step named `label`.
     fn lay_reference(
         &mut self,
-        from: oni_settings::Id,
+        reach: Reach,
         reference: &oni_settings::frame::RollReference,
         lay: impl Fn(&str) -> fn(&oni_settings::frame::RollReference, &PipelineSettings) -> PipelineSettings + Send + Sync + 'static,
         label: &str,
         then: impl Fn(&str, PipelineSettings) -> PipelineSettings + Send + Sync + 'static,
     ) -> usize {
-        let members: Vec<String> = self.measured_with(from).into_iter().collect();
-        let (reference, label) = (reference.clone(), label.to_string());
-        let based = move |p: &str, s: &PipelineSettings| {
-            let on_roll = s.roll_reference.as_ref().is_some_and(|r| r.id == from);
-            if on_roll { then(p, lay(p)(&reference, s)) } else { s.clone() }
+        self.settle_under_way();
+        if self.deferring() {
+            return 0;
+        }
+        let (members, from): (Vec<String>, _) = match reach {
+            Reach::Measured(id) => (self.measured_with(id).into_iter().collect(), Some(id)),
+            Reach::Frames(frames) => (frames, None),
         };
-        self.lay_on(&members, based, move |_| label.clone())
+        let (reference, label, mode) = (reference.clone(), label.to_string(), self.settings().mode);
+        let based = move |p: &str, s: &PipelineSettings| {
+            let on_roll = s.roll_reference.as_ref().is_some_and(|r| from.map_or(s.mode == mode && s.sheet.is_none(), |id| r.id == id));
+            on_roll.then(|| then(p, lay(p)(&reference, s)))
+        };
+        let step = self.lay_open(&members, &based);
+        let deferred = self.deferred(step, &members, Finish::named(move |_| label.clone(), members.clone()), based);
+        if from.is_some() {
+            return self.launched(deferred);
+        }
+        // Frames of other rolls join this one: each roll's frames are found again.
+        let laid = self.launched(deferred.candidates());
+        self.measured.clear();
+        laid
     }
 
     /// The conversion mode on every target; the frames open, every one targeted, take it as their own edit.

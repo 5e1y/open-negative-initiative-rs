@@ -281,3 +281,45 @@ fn a_roll_prepared_with_no_window_stands_on_its_film_and_one_pick_answers_for_it
     assert!(!core.open_photo(2).expect("another photo").awaiting_base, "the whole roll answered");
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// One pick lays one black on the whole folder: on a photo joined after an earlier pick, and on one left on a reference
+/// and a black of its own, whose hand's moves stay.
+#[test]
+fn a_pick_lays_one_black_on_every_photo_of_the_folder() {
+    let Some((root, core)) = negatives("one-black") else { return crate::skipped("SKIPPED the one black: no device") };
+    let folder = root.join("roll");
+    core.prepare_generic("kodak-portra400".into()).expect("a generic roll");
+    let late = folder.join("N3.png");
+    image::RgbImage::from_fn(300, 200, |x, y| image::Rgb([(190 - (x + y) / 4) as u8, (130 - (x + 2 * y) / 8) as u8, (95 - y / 4) as u8])).save(&late).unwrap();
+    core.open_roll(folder.to_string_lossy().into_owned()).expect("the roll");
+    let references = |core: &Core| -> Vec<RollReference> {
+        core.lock().store.flush();
+        (0..4).map(|i| kept(&core.path_of(i).expect("a photo")).roll_reference.expect("a prepared photo")).collect()
+    };
+    let one = |r: &[RollReference]| r.iter().all(|o| o == &r[0]);
+    let pick = |i: u32, x: f64, y: f64| {
+        core.ask_photo(i);
+        core.open_photo(i).expect("a prepared photo");
+        assert!(!core.pick_base(x, y).expect("a pick").awaiting_base);
+    };
+    pick(0, 0.05, 0.05);
+    core.measure_photo(3).expect("a photo joined");
+    pick(0, 0.9, 0.9);
+    let joined = references(&core);
+    assert!(one(&joined), "{joined:?}");
+
+    let apart = core.path_of(1).expect("a photo");
+    let exposure = oni_params::get("lighting.exposure").and_then(oni_params::Param::slider).unwrap().knob;
+    let own = RollReference { id: oni_settings::Id::new(), black: joined[0].black.map(|b| b * 0.5), ..joined[0].clone() };
+    oni_settings::sidecar::update(Path::new(&apart), false, |s| exposure.set(&oni_core::balance::carried(&own, s), 0.7)).expect("a black of its own");
+    core.open_roll(folder.to_string_lossy().into_owned()).expect("the roll");
+    // Twin: the photo left on its own black is told apart before the pick.
+    assert!(!one(&references(&core)));
+    pick(2, 0.05, 0.05);
+    let picked = references(&core);
+    assert!(one(&picked) && picked[0].black != joined[0].black, "{picked:?}");
+    assert_eq!(exposure.get(&kept(&apart)), 0.7, "the hand's move kept");
+    core.lock().store.undo();
+    assert_eq!(references(&core)[1], own, "one undo gives each photo its black back");
+    let _ = std::fs::remove_dir_all(&root);
+}

@@ -3,6 +3,7 @@
 use crate::exports::{ExportRecord, FrameMark, Record, fnv, kept_all};
 use crate::{Core, Done, Picture, State, failed};
 use oni_core::auto::Modes;
+use oni_core::store::Reach;
 use oni_engine::display::{Params, Screen};
 use oni_engine::masks::{self, MaskLine};
 use oni_engine::prepare::prepared_on;
@@ -144,11 +145,17 @@ impl State {
         })
     }
 
-    /// The roll laid on `reference` on every frame of it, a base picked or passed on the open photo, one step.
-    fn lay_roll(&mut self, reference: &RollReference, step: &str) -> Done<()> {
+    /// The photos a step on the open photo's reference reaches: every photo of the folder, which is one roll whatever
+    /// reference each was left on, or those sharing its own where it stands alone.
+    fn reach(&self, from: oni_settings::Id) -> Reach {
+        if self.stands_alone() { Reach::Measured(from) } else { Reach::Frames(self.photos.clone()) }
+    }
+
+    /// `reference` laid on every photo `reach` names, a base picked or passed on the open photo, one step.
+    fn lay_roll(&mut self, reach: Reach, reference: &RollReference, step: &str) -> Done<()> {
         let based = oni_core::balance::rebased(reference, self.settings());
         let followed = self.balanced_on(&based, None)?;
-        self.store.lay_base(reference, step, followed);
+        self.store.lay_base(reach, reference, step, followed);
         self.flushed()
     }
 
@@ -157,7 +164,7 @@ impl State {
     pub(crate) fn lay_carried(&mut self, from: oni_settings::Id, reference: &RollReference, stock: Option<String>, step: &str) -> Done<()> {
         let based = oni_core::balance::carried(reference, self.settings());
         let followed = self.balanced_on(&based, stock)?;
-        self.store.lay_carried(from, reference, step, followed);
+        self.store.lay_carried(self.reach(from), reference, step, followed);
         self.flushed()
     }
 
