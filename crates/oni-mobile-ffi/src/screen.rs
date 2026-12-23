@@ -138,6 +138,7 @@ impl Core {
         *held = Some(Canvas { surface, config, srgb, configured: false, fresh: true, _window: window });
         drop(held);
         s.view(|look| look.stage_on((f64::from(width), f64::from(height)), look.bands));
+        s.tell();
         // The photo on show is drawn again on the new surface, its first frame awaited as a photo's just opened.
         if let Some(photo) = s.last.lock().ok().and_then(|l| l.as_ref().map(|j| j.photo)) {
             s.awaited.store(photo + 1, Ordering::Release);
