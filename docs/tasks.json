@@ -858,6 +858,13 @@
     "detail": "The phone's own folder picker shows the photos of folders ONI never opened. Core::file_picture answers the tile kept of a photo while it still depicts it, else the picture its file holds, reduced to the side asked, with no lock on the open roll, so several are read at once."
   },
   {
+    "id": 6342,
+    "type": "feature",
+    "title": "oni-mobile-ffi: a tile drawn as a paste would leave it",
+    "status": "done",
+    "detail": "pasted_tile draws a photo's strip tile with the copied look laid over its settings, its sidecar untouched, and keeps it as the photo's tile: the phone's grid shows each photo a hand passes with the copied look at once, and the one paste that follows finds the tile drawn. CopiedSettings::donor reads the sealed look for both."
+  },
+  {
     "id": 6361,
     "type": "perf",
     "title": "The film base is read at once",

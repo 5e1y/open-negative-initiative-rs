@@ -1,24 +1,23 @@
 //! A photo's pictures: its tile, its preview, its glimpse in Prepare and its render.
 
 use super::*;
+use crate::paste::CopiedSettings;
 use crate::screen::Neighbour;
+use oni_settings::settings::look_settings;
 
 #[uniffi::export]
 impl Core {
     /// Photo `index` of the strip, as developed once prepared, else as its file holds it: the gallery's tile, kept on
     /// disk and drawn again only once the photo's sidecar no longer depicts it, so a roll reopens on its tiles at once.
     pub fn thumbnail(&self, index: u32, _side: u32) -> Done<Picture> {
-        let (path, key) = {
-            let mut st = self.lock();
-            if st.open == Some(index as usize) {
-                st.store.flush();
-            }
-            let path = st.photos.get(index as usize).cloned().ok_or_else(|| failed(tr("No such photo.")))?;
-            let key = tile_key(&path, st.folder.as_deref().filter(|_| st.stands_alone()));
-            (path, key)
-        };
-        let read = oni_settings::sidecar::read(Path::new(&path), oni_decode::decodes_via_mosaic(Path::new(&path)));
-        self.tile(&path, &key, &read.map_err(|_| failed(tr("The photo cannot be read.")))?.settings, oni_engine::thumbnails::SIDE)
+        self.strip_tile(index, |s| s)
+    }
+
+    /// Photo `index`'s tile as `paste_settings` would leave it, its sidecar untouched: what the grid shows under a hand
+    /// still choosing photos. It is kept as the photo's tile, so the paste that follows finds it drawn.
+    pub fn pasted_tile(&self, index: u32, settings: CopiedSettings) -> Done<Picture> {
+        let donor = settings.donor()?;
+        self.strip_tile(index, |s| look_settings::copied(&donor, &s))
     }
 
     /// Each photo's size as its tile shows it, cut and turned, in full-resolution pixels: read from its file's header and
@@ -116,6 +115,22 @@ impl Core {
 }
 
 impl Core {
+    /// Photo `index`'s tile, `dressed` laid over the settings its sidecar holds.
+    fn strip_tile(&self, index: u32, dressed: impl FnOnce(PipelineSettings) -> PipelineSettings) -> Done<Picture> {
+        let (path, key) = {
+            let mut st = self.lock();
+            if st.open == Some(index as usize) {
+                st.store.flush();
+            }
+            let path = st.photos.get(index as usize).cloned().ok_or_else(|| failed(tr("No such photo.")))?;
+            let key = tile_key(&path, st.folder.as_deref().filter(|_| st.stands_alone()));
+            (path, key)
+        };
+        let read = oni_settings::sidecar::read(Path::new(&path), oni_decode::decodes_via_mosaic(Path::new(&path)));
+        let settings = read.map_err(|_| failed(tr("The photo cannot be read.")))?.settings;
+        self.tile(&path, &key, &dressed(settings), oni_engine::thumbnails::SIDE)
+    }
+
     /// The tile of `path` as `settings` develop it, `side` on its long side, read back from the file `key` names while that
     /// still depicts it.
     pub(crate) fn tile(&self, path: &str, key: &str, settings: &PipelineSettings, side: usize) -> Done<Picture> {
