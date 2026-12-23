@@ -1,0 +1,111 @@
+//! A roll whose photos share their black alone, then read together, and a photo put back on its own reading.
+
+use super::*;
+use oni_settings::frame::RollReference;
+
+fn references(core: &Core) -> Vec<RollReference> {
+    core.lock().store.flush();
+    (0..3).map(|i| kept(&core.path_of(i).expect("a photo")).roll_reference.expect("on the roll")).collect()
+}
+
+/// The spans of a reference over green's.
+fn proportions(r: &RollReference) -> [f32; 2] {
+    let span = [0, 1, 2].map(|c| r.white[c] - r.black[c]);
+    [span[0] / span[1], span[2] / span[1]]
+}
+
+fn near(a: [f32; 2], b: [f32; 2]) -> bool {
+    (0..2).all(|c| (a[c] - b[c]).abs() < 1e-3)
+}
+
+/// A pick lays one black on every photo, each then read for itself; read together they stand on one set of proportions,
+/// each on its own lights, and the photo put back alone finds its first picture, the others left on the roll's.
+#[test]
+fn photos_share_their_black_alone_until_their_roll_is_read_together() {
+    let Some((root, core)) = negatives("own") else { return crate::skipped("SKIPPED the photos read alone: no device") };
+    core.prepare_generic("kodak-portra400".into()).expect("a roll laid");
+    core.ask_photo(1);
+    core.open_photo(1).expect("a prepared photo");
+    let picked = core.pick_base(0.05, 0.05).expect("a pick");
+    assert_eq!((picked.whites, picked.linked), (Some(Whites::Camps), None));
+    core.behind.idle();
+    let one_by_one = references(&core);
+    assert!(one_by_one.iter().all(|r| r.black == one_by_one[0].black && r.own.is_some_and(|o| o.black == r.black)), "{one_by_one:?}");
+    assert!(one_by_one[0].white != one_by_one[1].white && one_by_one[1].white != one_by_one[2].white, "each on its own lights");
+    let looks: Vec<Vec<u8>> = (0..3).map(|i| core.thumbnail(i, 0).expect("a tile").rgba).collect();
+
+    let together = core.measure_roll(Whites::Camps).expect("read together");
+    assert_eq!((together.whites, together.linked), (Some(Whites::Camps), Some(true)));
+    let linked = references(&core);
+    assert!(linked.iter().all(|r| near(proportions(r), proportions(&linked[0])) && r.spreads.is_some()), "one film for the roll: {linked:?}");
+    // Twin: read one by one they differed.
+    assert!(!one_by_one.iter().all(|r| near(proportions(r), proportions(&one_by_one[0]))));
+    assert!(linked[0].white != linked[2].white, "each reaches its own light");
+    assert!(linked.iter().zip(&one_by_one).all(|(a, b)| a.own == b.own), "each keeps what it read of itself");
+
+    assert_eq!(core.set_linked(false).expect("put back alone").linked, Some(false));
+    let parted = references(&core);
+    assert_eq!(parted[1].white, one_by_one[1].white);
+    // Twin: the others stay on the roll's white.
+    assert!(parted[0].white == linked[0].white && parted[2].white == linked[2].white);
+    assert_eq!(core.thumbnail(1, 0).expect("a tile").rgba, looks[1], "its first picture");
+    let turned = core.set_whites(Whites::Extremes).expect("another choice for the roll");
+    assert_eq!(turned.linked, Some(false), "a choice of whites links no photo again");
+    core.undo();
+    assert_eq!(core.set_linked(true).expect("linked again").linked, Some(true));
+    assert_eq!(references(&core)[1].white, linked[1].white);
+    core.undo();
+    assert_eq!(references(&core)[1].white, parted[1].white, "one step");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A window moved on one photo reads that photo alone again, one step, its roll not read together.
+#[test]
+fn a_window_moved_reads_its_photo_alone_again() {
+    let Some((root, core)) = negatives("own-window") else { return crate::skipped("SKIPPED the photo's window: no device") };
+    core.prepare_generic("kodak-portra400".into()).expect("a roll laid");
+    core.ask_photo(1);
+    core.open_photo(1).expect("a prepared photo");
+    core.pick_base(0.05, 0.05).expect("a pick");
+    core.behind.idle();
+    let before = references(&core);
+    core.set_window(Window { x: 0.05, y: 0.05, width: 0.4, height: 0.4 }).expect("moved");
+    let after = references(&core);
+    assert!(after[1].own != before[1].own && after[1].white != before[1].white && after[1].black == before[1].black);
+    // Twin: the photos beside it read nothing again.
+    assert_eq!((&after[0], &after[2]), (&before[0], &before[2]));
+    core.undo();
+    assert_eq!(references(&core)[1], before[1]);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A photo never read for itself is as it is shown: its tile and its opening read it over the roll's black, whatever its
+/// sidecar still says, and a roll nothing read together has no link to break.
+#[test]
+fn a_photo_is_read_before_it_is_shown() {
+    let Some((root, core)) = negatives("own-shown") else { return crate::skipped("SKIPPED the photo shown: no device") };
+    core.prepare_generic("kodak-portra400".into()).expect("a roll laid");
+    core.ask_photo(0);
+    core.open_photo(0).expect("a prepared photo");
+    core.pick_base(0.05, 0.05).expect("a pick");
+    assert!(core.set_linked(false).is_err() && core.set_linked(true).is_err());
+    core.behind.idle();
+    let path = core.path_of(2).expect("a photo");
+    let read = kept(&path);
+    let tile = core.thumbnail(2, 0).expect("a tile").rgba;
+    let forgotten = |s: &PipelineSettings| {
+        let r = s.roll_reference.clone().unwrap();
+        oni_core::balance::carried(&oni_settings::span::placed(RollReference { own: None, ..r }), s)
+    };
+    oni_settings::sidecar::update(Path::new(&path), false, forgotten).expect("written");
+    let waiting = kept(&path);
+    // Twin: before it is read, its sidecar stands on its film's proportions.
+    assert!(waiting.roll_reference.as_ref().unwrap().unread() && waiting.levels != read.levels);
+    assert_eq!(core.thumbnail(2, 0).expect("a tile").rgba, tile);
+    core.ask_photo(2);
+    core.open_photo(2).expect("opened");
+    let shown = core.lock().settings().clone();
+    assert_eq!(shown.roll_reference, read.roll_reference);
+    assert!(!core.photo().unwrap().can_undo || core.lock().settings().levels == shown.levels, "a reading is no step");
+    let _ = std::fs::remove_dir_all(&root);
+}

@@ -19,12 +19,24 @@ Read before touching Prepare the Roll, a roll's or a single photo's reference, t
   as on a film scanner (owner's call, 2026-12-23, on two of their scans, format 100). Naming the film brings them, no control added.
   A roll laid before takes it on its own as it is read, its base, its lights and the hand's moves kept, and nothing lays the sheets'
   spans any more (owner's call, 2026-12-23, `migrate::one_film`, format 98, then 99 with the matrix gone, then 100). The studio's Prepare still measures.
-- **A negative is converted one of two ways, on a roll as on a photo alone** (owner's call, 2026-12-22, `frame::Whites`): on its film,
-  the film's spans above the picked black, fitted to the channel its lights reach furthest on where those are read; or on its extremes,
-  each channel's white on its own light. The picked black alone, a third way for two days, is gone, a photo on it moved to its film
-  with its pick (`migrate::whites`, format 97).
+- **A colour negative is converted on what the photo itself shows** (owner's call, 2026-12-23, `frame::Whites`), three ways in the place
+  of its film's proportions: Two camps (what its whites say against what its contrasts say), Three views (the contrast of layers evenly
+  exposed beside them), Grand jury (every reading melted into one). Each gives red's and blue's spread over green's above the picked black
+  (`oni-spreads`, twenty readings, half a second a photo on software), the photo reaching its own light. No other photo, no preset
+  fitted on photos, no white balance: a coloured light moves a layer, the film and the scanner stretch it, and only the stretch is undone.
+  The port says what the owner judged on 222 pictures: a median 0.0009 to 0.003 apart in natural log. The fourth way stays, each
+  channel on its own extremes. A roll laid before on its film keeps its picture and that choice until a hand leaves it (format 102);
+  black and white keeps its film's spans and its extremes. Two camps is where a new roll or photo rests, its best liked by the owner's hand.
+- **A roll is converted photo by photo first, its black alone shared; read together on a hand's word** (owner's call, 2026-12-23,
+  `Core::measure_roll`): each reading takes its median over the roll before they are combined (`oni_spreads::over_roll`), and the roll
+  shares those proportions, each photo still reaching its own light, so no photo darkens as its roll is read. Over 74 photos of two films
+  the badly read ones go from 30 % off to 5 %, and twelve photos are enough. The reference keeps both what the roll says (`lights`, `spreads`) and what the
+  photo says alone (`own`), so a photo is put back on its own (`alone`, `Core::set_linked`), or tied again, reading nothing. On its extremes
+  or its film a roll read together shares its lights, as before.
+- **A photo's own reading is made behind the hand** (`roll/own.rs`, `behind::Task::Own`): before it is shown, else in the background, kept with
+  the measure's copies; a black picked anew asks for it again, since the readings stand on it.
 - **A reference's whites are a function of what was read, never of the whites already laid** (`oni_measure::span::placed`): its black,
-  its film's spans (`film`), the lights read (`lights`) and the choice. A width read back off a window a pick had already moved would
+  its film's spans (`film`), what the roll and the photo itself read (`lights`, `spreads`, `own`) and the choice. A width read back off a window a pick had already moved would
   narrow it at each change, until no pick could bring the photo back.
 - **The measuring window is found on the scan** (owner's call, 2026-12-22, the phone, `prepare::window_found`): read off the file's
   own preview at 640 pixels (some 20 ms), from each side inward past the opaque holder, then the bare film, the lightest colour three sides
@@ -59,9 +71,9 @@ Read before touching Prepare the Roll, a roll's or a single photo's reference, t
   memory. A photo two threads ask is decoded by the first alone. The photo the roll opens on keeps its opening's decode as well, and a
   tile no longer waits for its photo's lights, read behind it. Another roll opened calls it off; leaving Prepare does not.
   Twelve 47 MP photos with no copy yet, on software rendering: 12 s of tiles before, 2 s once read ahead, no more memory at the peak.
-- **One measure serves both ways**: `measure_roll` reads a prepared roll's lights, each photo in its own window, never one shared: a window
+- **One measure serves every way**: `measure_roll` reads a prepared roll's lights, each photo in its own window, never one shared: a window
   misplaced on one photo is one voice in the median. It leaves its base, its decode and its photos' edits;
-  `set_whites` then turns the roll either way, reading nothing. The hand's own moves (black, stretch, gains) are kept as moves off the
+  `set_whites` then turns the roll any way, reading nothing. The hand's own moves (black, stretch, gains) are kept as moves off the
   reference, whatever becomes of it (`oni_core::balance::carried`), and a pick on one photo carries nothing of it to the others.
 - **No negative goes through a colour matrix, and no switch offers one** (owner's call, 2026-12-23): it bent an orange negative's
   tints, and a body's own rendering is its own. A roll or a photo laid through one is read off it (`migrate::own_channels`, format 99):

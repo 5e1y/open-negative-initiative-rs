@@ -8,6 +8,7 @@ use oni_engine::prepare::window_found;
 use oni_i18n::tr;
 use oni_settings::PipelineSettings;
 use oni_settings::cg::Rect;
+use oni_settings::frame::RollReference;
 use oni_settings::geometry::{absolute, relative};
 use std::path::Path;
 use std::sync::MutexGuard;
@@ -78,19 +79,22 @@ impl Core {
         let keys: Vec<_> = oni_params::automations().filter(|a| a.serves(&s) && a.shown(&s)).collect();
         let mut roll = None;
         if let Some(r) = filmed(&s).filter(|r| !r.awaiting_base).cloned() {
+            // Read through the window left, the photo's own reading is made again.
+            let mut to = RollReference { own: None, ..r.clone() };
             if st.stands_alone() {
-                s = oni_core::balance::carried(&oni_measure::span::placed(st.lit(r.clone(), &s)?), &s);
+                to = st.lit(to, &s)?;
             } else if r.lights.is_some() {
                 // A measured roll's lights are its photos' own: the photo moved, they are combined again.
-                let (again, read) = self.roll_read(st, &s, |_| (), || true)?;
+                let (again, read) = self.roll_read(st, &s, r.spreads.is_some(), |_| (), || true)?;
                 st = again;
                 if st.path()? != path {
                     return st.photo();
                 }
-                let to = oni_measure::roll::measured_on(&r, &read, r.whites, s.mode);
-                s = oni_core::balance::carried(&to, &s);
-                roll = Some(to);
+                to = oni_measure::roll::measured_on(&RollReference { spreads: read.spreads, ..to }, &read, r.whites, s.mode);
             }
+            let to = oni_measure::span::placed(crate::roll::own::read(path, &s, to));
+            s = oni_core::balance::carried(&to, &s);
+            roll = (!st.stands_alone() && r.lights.is_some()).then_some(to);
         }
         for key in keys {
             if let Some(found) = key.read(&Reader, path, &s) {

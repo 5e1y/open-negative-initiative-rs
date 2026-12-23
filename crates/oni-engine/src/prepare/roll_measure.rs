@@ -19,7 +19,7 @@ pub struct Asked {
     pub stock: Option<String>,
     pub modes: Modes,
     pub open: Option<(String, PipelineSettings)>,
-    /// Where a negative roll's whites stand, on its film's spans or on its own lights.
+    /// Where a negative roll's whites stand.
     pub whites: Whites,
 }
 
@@ -70,9 +70,10 @@ pub fn measure_until(
 /// A colour negative roll laid with no frame read, on the generic film: every writable frame on the
 /// camera's matrix, its black waiting on the base's pick and its white that film's span above; `asked`'s window not read.
 pub fn generic(asked: Asked) -> Ended {
-    let Asked { frames: paths, film, window, mask, stock, open, .. } = asked;
+    let Asked { frames: paths, film, window, mask, stock, open, whites, .. } = asked;
     let unwritten = Ended { written: None, blank: Vec::new(), stopped: false };
     let Some(reference) = oni_measure::roll::generic(stock.as_deref(), film) else { return unwritten };
+    let reference = RollReference { whites, ..reference };
     let stops = stops_of(&paths);
     let written = paths
         .iter()

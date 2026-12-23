@@ -20,6 +20,7 @@ mod base;
 mod kinds;
 pub(crate) mod lights;
 mod opening;
+pub(crate) mod own;
 mod pictures;
 pub(crate) use opening::is_photo;
 #[cfg(test)]
@@ -134,9 +135,10 @@ impl State {
             quarter_turns: s.geometry.quarter_turns.rem_euclid(4) as u32,
             mirrored: s.geometry.mirrored,
             has_base: reference(s).is_some(),
-            // A roll never measured stands on its film's spans, whichever it is to stand on once its lights are read.
-            whites: filmed(s).map(|r| if r.lights.is_none() && !self.stands_alone() { Whites::Film } else { r.whites.into() }),
-            measured: filmed(s).is_some_and(|r| r.lights.is_some()),
+            whites: filmed(s).map(|r| r.whites.into()),
+            conversions: filmed(s).map(|r| Whites::offered(s.mode, r.whites.into())).unwrap_or_default(),
+            // A single photo's lights are its own until it is read with others.
+            linked: filmed(s).filter(|r| !self.stands_alone() || matches!(r.lights, Some(Lights::Over(_)))).and_then(RollReference::linked),
             stock: stock_of(s),
             stock_name: stock_of(s).as_deref().and_then(stock_named),
             laid_film: match s.mode {
@@ -169,9 +171,14 @@ impl State {
 
     /// `lay_carried`, the open photo standing on `moved`, its own settings changed by the same step.
     pub(crate) fn lay_moved(&mut self, from: oni_settings::Id, reference: &RollReference, moved: &PipelineSettings, stock: Option<String>, step: &str) -> Done<()> {
+        self.lay_reaching(self.reach(from), reference, moved, stock, step)
+    }
+
+    /// `lay_moved` on the photos `reach` names.
+    fn lay_reaching(&mut self, reach: Reach, reference: &RollReference, moved: &PipelineSettings, stock: Option<String>, step: &str) -> Done<()> {
         let based = oni_core::balance::carried(reference, moved);
         let followed = self.balanced_on(&based, stock)?;
-        self.store.lay_carried(self.reach(from), reference, step, followed);
+        self.store.lay_carried(reach, reference, step, followed);
         self.flushed()
     }
 
@@ -276,6 +283,18 @@ impl Core {
     }
 }
 
+/// `photos` of the roll in `folder`, each from the settings given, moved by an automatic step to what `after` reads: an
+/// untouched one takes its new look too, so the step reads as no edit.
+fn follow(support: &Path, folder: &Path, photos: &[(String, PipelineSettings)], after: impl Fn(&str) -> Option<PipelineSettings>) {
+    let mut record = Record::load(support, folder);
+    let moved = photos.iter().filter(|(p, before)| after(p).is_some_and(|a| record.followed(p, before, &a))).count();
+    if moved > 0
+        && let Err(e) = record.save(support, folder)
+    {
+        oni_engine::timing::line(&format!("the export record is not kept: {e}"));
+    }
+}
+
 impl Core {
     /// The open roll's folder, photos and each one's settings, the open photo's live.
     fn roll_settings(&self) -> Option<(PathBuf, Vec<String>, Vec<PipelineSettings>)> {
@@ -288,16 +307,10 @@ impl Core {
         Some((folder, photos, settings))
     }
 
-    /// `photos`, each from the settings given, moved by an automatic step to what `after` reads: an untouched one
-    /// takes its new look too, so the step reads as no edit.
+    /// `follow` on the open roll.
     pub(crate) fn followed(&self, st: &State, photos: &[(String, PipelineSettings)], after: impl Fn(&str) -> Option<PipelineSettings>) {
-        let Some(folder) = st.folder.clone() else { return };
-        let mut record = Record::load(&self.support, &folder);
-        let moved = photos.iter().filter(|(p, before)| after(p).is_some_and(|a| record.followed(p, before, &a))).count();
-        if moved > 0
-            && let Err(e) = record.save(&self.support, &folder)
-        {
-            oni_engine::timing::line(&format!("the export record is not kept: {e}"));
+        if let Some(folder) = &st.folder {
+            follow(&self.support, folder, photos, after);
         }
     }
 

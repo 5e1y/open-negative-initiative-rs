@@ -134,6 +134,7 @@ impl Core {
     pub(crate) fn tile(&self, path: &str, key: &str, settings: &PipelineSettings, side: usize) -> Done<Picture> {
         // A tile drawn while a hand moves the photo or a control would share its GPU queue: it waits for a still frame.
         self.screens.viewing.yielded(TILE_YIELD);
+        let settings = &own::settled(path, settings.clone());
         let (jpeg, tile) = oni_engine::thumbnails::drawn_on(&self.apart, &self.previews, path, (settings, side), Screen::Srgb, 0, (&self.support, key))
             .map_err(|_| failed(tr("The photo cannot be read.")))?;
         let drawn = jpeg.is_some();

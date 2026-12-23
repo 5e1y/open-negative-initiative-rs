@@ -260,6 +260,7 @@ fn a_roll_laid_on_the_former_film_opens_on_todays_and_reads_as_no_edit() {
         let mut stored: serde_json::Value = serde_json::from_slice(&std::fs::read(&side).unwrap()).unwrap();
         stored["version"] = 97.into();
         let s = &mut stored["settings"];
+        s["rollReference"].as_object_mut().unwrap().remove("whites");
         let (black, white) = (s["rollReference"]["black"][0].as_f64().unwrap(), s["levels"]["red"]["black"].as_f64().unwrap());
         s["rollReference"]["film"][0] = 0.345.into();
         s["rollReference"]["white"][0] = (black + 0.345).into();

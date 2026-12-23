@@ -29,6 +29,7 @@ oni-library = { path = "../oni-library" }
 oni-measure = { path = "../oni-measure" }
 oni-pipeline = { path = "../oni-pipeline" }
 oni-settings.workspace = true
+oni-spreads = { path = "../oni-spreads" }
 serde = { version = "1", features = ["derive"] }
 serde_json.workspace = true
 sha2 = "0.11"

@@ -30,13 +30,14 @@ fn laid(mut r: RollReference) -> RollReference {
     let Some(film) = StockReference::laid_roll(r.stock.as_deref(), false).map(|g| g.spans()).filter(|film| *film != was) else { return r };
     let on = RollReference { film: Some(film), ..r };
     match (on.whites, on.lights) {
-        (Whites::Extremes, _) => on,
         (Whites::Film, Some(_)) => placed(on),
         // Its lights unread, it keeps the reach green had on it, which a fitted photo's own lights gave.
         (Whites::Film, None) => {
             let reach = spans(&on)[1] / film[1];
             RollReference { white: [0, 1, 2].map(|c| (on.black[c] + film[c] * reach).min(1.0)), ..on }
         }
+        // Whites on lights stand on no film, and those read off a photo came later.
+        _ => on,
     }
 }
 
@@ -138,7 +139,7 @@ mod tests {
         let r = RollReference { kept: Some(Box::new(kept)), ..stood(FORMER, Whites::Film, None) };
         let on = caught_up(ONE_FILM_VERSION - 1, photo(&r, [1.0; 3])).roll_reference.unwrap();
         let other = on.kept.as_deref().unwrap();
-        assert!(other.camera_channels && other.film == on.film && near(spans(&other), spans(&on)));
+        assert!(other.camera_channels && other.film == on.film && near(spans(other), spans(&on)));
         // Twin: the reference it kept stood elsewhere.
         assert_ne!(other.film, Some(FORMER));
     }

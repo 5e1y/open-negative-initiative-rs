@@ -1,0 +1,15 @@
+[package]
+name = "oni-spreads"
+description = "How far each layer of a colour negative spreads, read on the photo alone: twenty readings of its densities, and the three ways ONI combines them"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+oni-hack = { version = "0.1", path = "../oni-hack" }
+
+[lib]
+doctest = false

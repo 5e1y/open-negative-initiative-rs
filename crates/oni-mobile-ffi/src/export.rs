@@ -139,7 +139,7 @@ impl Core {
             .map(|((_, p), destination)| Job {
                 target: oni_engine::export::Target {
                     path: PathBuf::from(p),
-                    settings: kept(p),
+                    settings: crate::roll::own::settled(p, kept(p)),
                 },
                 destination,
                 metadata: oni_export::ExifMetadata::default(),

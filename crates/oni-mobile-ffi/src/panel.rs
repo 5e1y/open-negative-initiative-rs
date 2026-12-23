@@ -284,6 +284,8 @@ impl Core {
             (st.store.history().undo_mark(), st.path().ok().map(|_| st.settings().clone()))
         };
         self.command(c);
+        // A photo laid back as it stood before it read itself reads itself again.
+        self.read_behind();
         let st = self.lock();
         let history = st.store.history();
         if history.undo_mark() == mark {
