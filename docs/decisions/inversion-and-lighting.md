@@ -25,6 +25,11 @@ Read before touching what turns a scan into a picture: the inversion, Lighting, 
   Shadows then hold those ends, so no tone passes the photo's white. Exposure gains every tone share's odds `u / (1 − u)` by what the film's
   own stop lays on the grey's, the same on the three channels, any travel monotone; the automatic White point reads the frame's lights
   before every Lighting move.
+- **The vignette is Exposure on the corners** (owner's call, 2026-12-23): its stops, −8 to +8, are laid on the odds in Exposure's own pass
+  and at its gain a stop (`Negative::at`), whole at the corner, falling to none 30 % of the way out, on the frame's ellipse. So the corners
+  lighten above 0 and darken below, the photo's black and white hold, and a light on that white stays white however far it is taken. Format
+  101 turns the sign of every vignette stored before, which darkened above 0 (`migrate::exposed_corners`). A lens's optical vignetting
+  stays a gain on the scene.
 - **Secret Sauce bends the shares into a dome and lays the print lower** (owner's calls, 2026-11-29): Lighting's slider from −50 to +50
   (`print.shoulder`), each window share moved |g|/50 of the way to a bend x + x³((1 − x) S(x) + W − 1), between the windows and the paper or
   the pure inversion (`kernel::shoulder`): right of rest the lights rise in a dome to a white laid down to 0.77, flat there, and the print's

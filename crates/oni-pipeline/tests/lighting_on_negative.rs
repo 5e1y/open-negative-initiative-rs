@@ -198,6 +198,30 @@ fn exposure_holds_prepares_black_and_white_and_moves_the_grey_as_the_films_stop(
     }
 }
 
+#[test]
+fn the_vignette_is_exposure_whole_at_the_corner_and_none_at_the_centre() {
+    const SIZE: [f32; 2] = [600.0, 400.0];
+    let pixels = pixels();
+    for (label, s) in pipes() {
+        for (base, stops) in [(0.0f32, -8.0f32), (0.0, -1.0), (0.5, 2.0), (-1.0, 8.0)] {
+            let exposed = |by: f32| conversion::stage47(&lit(&s, |p| p.exposure += base + by));
+            let mut vignetted = lit(&s, |p| p.exposure += base);
+            vignetted.vignette.stops = stops;
+            let k = conversion::stage47(&vignetted);
+            let n = k.negative.expect("a vignette lays on the negative").on_extent([0.0; 2], SIZE);
+            let seen = |at| printed(&pixels, &Stage47 { negative: Some(n.at(at)), ..k });
+            let off = |a: &[[f32; 3]], b: &[[f32; 3]]| a.iter().zip(b).flat_map(|(a, b)| (0..3).map(|c| (a[c] - b[c]).abs())).fold(0.0f32, f32::max);
+            let (rest, whole) = (printed(&pixels, &exposed(0.0)), printed(&pixels, &exposed(stops)));
+            for corner in [[0.0, 0.0], [600.0, 0.0], [0.0, 400.0], SIZE] {
+                assert!(off(&seen(corner), &whole) < 2e-3, "{label}, {stops}: the corner {} off Exposure's", off(&seen(corner), &whole));
+            }
+            assert!(off(&seen([300.0, 200.0]), &rest) < 1e-5, "{label}, {stops}: the centre moved");
+            // Twins: Exposure the other way at the corner, and the corner itself against the rest.
+            assert!(off(&seen(SIZE), &printed(&pixels, &exposed(-stops))) > 0.02 && off(&seen(SIZE), &rest) > 0.02, "{label}, {stops}");
+        }
+    }
+}
+
 fn luma(v: [f32; 3]) -> f32 {
     0.2627 * v[0] + 0.678 * v[1] + 0.0593 * v[2]
 }

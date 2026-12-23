@@ -83,7 +83,7 @@ pub mod filter_balance {
     }
 }
 
-/// A radial darkening of the print, in stops; 0 is the identity.
+/// Exposure laid on the corners, in its stops: above 0 they lighten, below they darken; 0 is the identity.
 #[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Vignette {
@@ -91,7 +91,8 @@ pub struct Vignette {
 }
 
 impl Vignette {
-    pub const RANGE: (f32, f32) = (-4.0, 4.0);
+    /// Twice Exposure's reach either way, so a corner Exposure lifts whole is still taken down.
+    pub const RANGE: (f32, f32) = (-8.0, 8.0);
 }
 
 /// The light a film's base sends back into its layers, before their development: its dose, the share of a clipped

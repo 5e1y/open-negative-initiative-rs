@@ -21,8 +21,10 @@ struct Params {
     own_slope: vec4<f32>,
     own_shift: vec4<f32>,
     scale: vec4<f32>,
-    // Exposure's gain on each channel's odds, `e^odds`, in x.
+    // Exposure's gain on each channel's odds, `e^odds`, in x; the odds the vignette lays at the
+    // corner in y, none of them inside the share of the half-diagonal in z.
     odds: vec4<f32>,
+    centre_half_side: vec4<f32>,
     colour: vec4<f32>,
     hue_low: vec4<f32>,
     hue_high: vec4<f32>,
@@ -183,13 +185,13 @@ fn negative_toned(density: vec3<f32>) -> vec3<f32> {
 }
 
 // Exposure on the tone share, its odds `u / (1 - u)` times `e^odds`: the window's ends stay; past them, none.
-fn negative_exposed(density: vec3<f32>) -> vec3<f32> {
-    if (P.odds.x == 1.0) { return density; }
+fn negative_exposed(density: vec3<f32>, gain: f32) -> vec3<f32> {
+    if (gain == 1.0) { return density; }
     let sense = P.pivot_sense.w;
     let span = P.span_origin.xyz;
     let origin = P.span_origin.w;
     let u = vec3<f32>(origin) + sense * density / span;
-    let k = vec3<f32>(P.odds.x);
+    let k = vec3<f32>(gain);
     let lit = sense * (k * u / (vec3<f32>(1.0) + (k - vec3<f32>(1.0)) * u) - vec3<f32>(origin)) * span;
     return select(density, lit, u > vec3<f32>(0.0) & u < vec3<f32>(1.0));
 }
@@ -220,7 +222,14 @@ fn negative_share_moved(own: vec3<f32>, pivot: vec3<f32>, slope: vec3<f32>, shif
     return vec3<f32>(negative_turned(b.x, grey.x, s.x), negative_turned(b.y, grey.y, s.y), negative_turned(b.z, grey.z, s.z));
 }
 
-fn negative_px(s: vec4<f32>) -> vec4<f32> {
+// Exposure's gain on the odds at `at`, the vignette's share of its own there with it.
+fn negative_gain(at: vec2<f32>) -> f32 {
+    if (P.odds.y == 0.0) { return P.odds.x; }
+    return P.odds.x * exp(P.odds.y * radial_falloff(at, P.centre_half_side.xy, P.centre_half_side.zw, P.odds.z));
+}
+
+// `at` is the pixel's centre in the frame `centre_half_side` is written in.
+fn negative_px(s: vec4<f32>, at: vec2<f32>) -> vec4<f32> {
     let sense = P.pivot_sense.w;
     let guard = P.black_guard.w;
     var density = negative_pointed(sense * (-log(max((s.rgb + P.gain_pedestal.w) * P.gain_pedestal.xyz, vec3<f32>(guard))) * LOG10_E - P.black_guard.xyz));
@@ -244,6 +253,6 @@ fn negative_px(s: vec4<f32>) -> vec4<f32> {
             density = (own_density + share * (developed - read)) * scale;
         }
     }
-    let printed = negative_toned(sense * negative_exposed(density)) + P.black_guard.xyz;
+    let printed = negative_toned(sense * negative_exposed(density, negative_gain(at))) + P.black_guard.xyz;
     return vec4<f32>(exp2(-3.3219280948873623 * printed), s.a);
 }

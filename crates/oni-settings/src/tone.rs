@@ -223,7 +223,6 @@ impl Print {
     pub const CHANNEL_BLACK_RANGE: (f32, f32) = (-0.2, 0.2);
     pub const MINIMUM_SPAN: f32 = 0.02;
     pub const RESTING_BLACK_POINT: f32 = 0.0;
-    pub const HUNT_EXPONENT: f32 = 0.19;
 
     pub fn filters(&self) -> V3 {
         [self.red.exposure, self.green.exposure, self.blue.exposure]

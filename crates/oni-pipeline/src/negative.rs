@@ -7,7 +7,7 @@
 use crate::finishing;
 use crate::paper::{self, bisected, spanned};
 use oni_render::{Development, LIGHTNESS_HIGH, LIGHTNESS_LOW, LIGHTNESS_NODES, LUMA, NEGATIVE_CURVE_NODES};
-use oni_render::{Negative, Stage47, cpu};
+use oni_render::{Corners, Negative, Stage47, cpu};
 use oni_settings::tone::color_density;
 use oni_settings::PipelineSettings;
 use std::sync::LazyLock;
@@ -42,10 +42,10 @@ pub fn development() -> &'static Development {
     &SHARE
 }
 
-/// Whether nothing lays on `s`'s negative: its print bypassed, or Lighting there and every colour tool at rest; a black
+/// Whether nothing lays on `s`'s negative: its print bypassed, or Lighting, the vignette and every colour tool at rest; a black
 /// and white print has no colour for the tools to move.
 pub fn rests(s: &PipelineSettings) -> bool {
-    s.print.bypassed || (s.print.rests_on_negative() && (s.is_monochrome() || colour_rests(s)))
+    s.print.bypassed || (s.print.rests_on_negative() && s.vignette.stops == 0.0 && (s.is_monochrome() || colour_rests(s)))
 }
 
 fn colour_rests(s: &PipelineSettings) -> bool {
@@ -122,7 +122,7 @@ fn moved(s: &PipelineSettings, r: Read) -> Option<Negative> {
     let mono = s.is_monochrome();
     let Read { development, scale, pivot, .. } = r;
     let own = |v: V3| if mono { [0.0; 3] } else { v };
-    let stops = print.exposure;
+    let (stops, vignette) = (print.exposure, s.vignette.stops);
     let shift = |hold: f32| [hold; 3];
     let slope = [GRADE_BASE.powf(print.contrast); 3];
     // Each channel's own moves turn about the grey as its layer develops it under the neutral ones.
@@ -146,6 +146,7 @@ fn moved(s: &PipelineSettings, r: Read) -> Option<Negative> {
         own_slope,
         own_shift,
         odds: 0.0,
+        corners: Corners::NONE,
         spread: if mono { 1.0 } else { color_density::factor(s.density) },
         mixer: finishing::spectrogram(&s.spectrogram).filter(|_| !mono),
         curve: finishing::saturation(&s.saturation).filter(|_| !mono),
@@ -158,7 +159,7 @@ fn moved(s: &PipelineSettings, r: Read) -> Option<Negative> {
         mids: own(print.channel_mid),
     };
     // Moves a black and white print reads none of lay nothing.
-    if !at.moves() && !at.tones() && !at.colours() && stops == 0.0 {
+    if !at.moves() && !at.tones() && !at.colours() && stops == 0.0 && vignette == 0.0 {
         return None;
     }
     let hold = if filters == [0.0; 3] {
@@ -173,7 +174,7 @@ fn moved(s: &PipelineSettings, r: Read) -> Option<Negative> {
         bisected(-2.0, 2.0, target, |h| grey(&Negative { shift: shift(h), ..at }))
     };
     let lit = Negative { shift: shift(hold), ..at };
-    if stops == 0.0 {
+    if stops == 0.0 && vignette == 0.0 {
         return Some(lit);
     }
     let grey = r.grey;
@@ -186,7 +187,8 @@ fn moved(s: &PipelineSettings, r: Read) -> Option<Negative> {
         (u / (1.0 - u)).ln()
     };
     let per_stop = 0.5 * (at_stop(1.0) - at_stop(-1.0));
-    Some(Negative { odds: stops * per_stop, ..lit })
+    // The vignette is that same exposure, its stops whole at the corner.
+    Some(Negative { odds: stops * per_stop, corners: Corners { odds: vignette * per_stop, ..Corners::NONE }, ..lit })
 }
 
 /// The least tone share, from either end, a stop's odds are read at: a grey a stop pushes onto an end stays inside.

@@ -302,7 +302,7 @@ settings: PipelineSettings {
         ],
     },
     vignette: Vignette {
-        stops: 0.3,
+        stops: -0.3,
     },
     secret_sauce: 0.4,
     paper_correction: PaperCorrection {

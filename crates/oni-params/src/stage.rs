@@ -15,7 +15,7 @@ pub enum Stage {
     Frame,
     /// Each channel's window: Prepare's black and white, the gains, the density ceiling.
     Window,
-    /// Lighting and colour moving the negative's odds.
+    /// Lighting, the vignette and colour moving the negative's odds.
     Negative,
     /// Secret Sauce's dome on the window's shares.
     Shoulder,
@@ -23,7 +23,7 @@ pub enum Stage {
     Paper,
     /// The print finished: its saturated colours eased.
     Finish,
-    /// Curves, vignette, denoise, sharpening, texture and Chrome.
+    /// Curves, denoise, sharpening, texture and Chrome.
     Effects,
     /// The output clip and the lifts past it.
     Ends,

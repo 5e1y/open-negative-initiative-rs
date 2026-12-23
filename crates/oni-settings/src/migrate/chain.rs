@@ -189,6 +189,8 @@ pub const ONE_FILM_VERSION: i64 = 100;
 /// The version a negative laid on its film came to be read in its camera's own channels, no colour matrix: a build before
 /// it would read its base through the matrix.
 pub const OWN_CHANNELS_VERSION: i64 = 99;
+/// The version the vignette became Exposure on the corners, above 0 lightening them: a build before it would darken them.
+pub const EXPOSED_CORNERS_VERSION: i64 = 101;
 
 /// `document` aged to this format's names and units; `mosaic` is `None` for a document of no file.
 pub(super) fn aged(document: Object, version: i64, mosaic: Option<bool>) -> Object {
