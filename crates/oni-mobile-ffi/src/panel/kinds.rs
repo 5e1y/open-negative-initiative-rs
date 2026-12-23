@@ -139,6 +139,33 @@ pub struct Idle {
     pub prepare: Option<PrepareStep>,
 }
 
+/// A tick of a ruler: where it stands from 0 to 1, whether on a whole value.
+#[derive(uniffi::Record)]
+pub struct Tick {
+    pub at: f32,
+    pub whole: bool,
+}
+
+/// One side of a square: where its value stands from 0 to 1, its zero in the middle, its two ends' hues, its ruler.
+#[derive(uniffi::Record)]
+pub struct Axis {
+    pub label: String,
+    pub at: f32,
+    pub readout: Readout,
+    pub low: Ink,
+    pub high: Ink,
+    pub ticks: Vec<Tick>,
+}
+
+/// Where key `key` lays a square's point, both from 0 to 1, and the key it departs `from`; none for the one at rest.
+#[derive(uniffi::Record, Debug, PartialEq)]
+pub struct Place {
+    pub key: String,
+    pub across: f32,
+    pub up: f32,
+    pub from: Option<String>,
+}
+
 #[derive(uniffi::Enum)]
 pub enum Control {
     /// A value on its track: where it stands and where it rests, from 0 to 1, its notches there, its readout.
@@ -175,6 +202,16 @@ pub enum Control {
     Keys {
         id: String,
         label: String,
+        keys: Vec<Key>,
+        at_rest: bool,
+        departed: bool,
+    },
+    /// Two values as one point on a square, the keys that lay it named beside it.
+    Field {
+        id: String,
+        label: String,
+        across: Axis,
+        up: Axis,
         keys: Vec<Key>,
         at_rest: bool,
         departed: bool,

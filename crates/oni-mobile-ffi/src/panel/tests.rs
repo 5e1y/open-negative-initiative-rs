@@ -10,11 +10,9 @@ fn an_undo_names_each_control_it_moved_in_the_panels_order() {
     let s = PipelineSettings::default();
     let warmer = moved("colour.temperature", &moved("lighting.exposure", &s, 0.35), 0.2);
     let ids = |c: Vec<Change>| c.into_iter().map(|c| c.id).collect::<Vec<_>>();
+    // Temperature takes the balance's name with it: the square that holds both is told once, before Lighting.
     let taken = ids(changes(Some(&warmer), Some(&s), None));
-    let (temperature, exposure) = (Some("colour.temperature".to_string()), Some("lighting.exposure".to_string()));
-    assert!(taken.contains(&temperature) && taken.contains(&exposure), "{taken:?}");
-    let order = |id| oni_params::all().iter().position(|p| Some(p.id.to_string()) == id);
-    assert!(order(taken[0].clone()) < order(taken[1].clone()), "the panel's order");
+    assert_eq!(taken, [Some(FIELD.to_string()), Some("lighting.exposure".to_string())]);
     // Twin: the same settings on both sides moved nothing a control shows.
     assert_eq!(changes(Some(&s), Some(&s), None), vec![Change { id: None, label: tr("Edits").to_string() }]);
 }
@@ -111,7 +109,7 @@ fn departures(core: &Core) -> Vec<(String, bool)> {
                 all.extend(keys.into_iter().map(|k| (k.id, k.departed)));
             }
             Control::Choice { id, departed, .. } => all.push((id, departed)),
-            Control::Keys { id, departed, keys, .. } => {
+            Control::Keys { id, departed, keys, .. } | Control::Field { id, departed, keys, .. } => {
                 all.push((id, departed));
                 all.extend(keys.into_iter().map(|k| (k.id, k.departed)));
             }
@@ -156,7 +154,9 @@ fn every_control_departs_by_its_own_command_and_comes_back_with_the_undo() {
     assert!(!departed(&core, &id), "{id} after the undo");
     // A key the fresh frame leaves unpressed, pressed.
     let key = controls.iter().find_map(|c| match c {
-        Control::Keys { keys, .. } | Control::Slider { keys, .. } => keys.iter().find(|k| !k.pressed).map(|k| k.id.clone()),
+        Control::Keys { keys, .. } | Control::Slider { keys, .. } | Control::Field { keys, .. } => {
+            keys.iter().find(|k| !k.pressed).map(|k| k.id.clone())
+        }
         _ => None,
     });
     let id = key.expect("a key the fresh frame leaves unpressed");
@@ -304,4 +304,51 @@ fn an_undo_that_moved_no_control_says_its_step() {
     assert_eq!(named[0].label, "Prepare", "a step's own name first");
     // Twin: a turn read as a mirror would name the other key.
     assert_ne!(changes(Some(&turned), Some(&s), None)[0].label, tr("Mirror Horizontally"));
+}
+
+#[test]
+fn the_square_is_one_step_a_gesture_and_its_keys_lie_where_a_press_lays_them() {
+    let Some((root, core)) = crate::roll::tests::prepared("square") else {
+        return crate::skipped("SKIPPED square: no device or nothing read");
+    };
+    core.open_photo(0).expect("a prepared photo");
+    core.reset();
+    let at = |core: &Core| {
+        let controls = core.panel().expect("a panel").into_iter().flat_map(|b| b.controls);
+        controls
+            .into_iter()
+            .find_map(|c| if let Control::Field { across, up, .. } = c { Some((across.at, up.at)) } else { None })
+            .expect("a square")
+    };
+    let near = |a: (f32, f32), b: (f32, f32)| (a.0 - b.0).abs() < 1e-3 && (a.1 - b.1).abs() < 1e-3;
+    assert!(near(at(&core), (0.5, 0.5)));
+    core.begin_gesture();
+    core.set_field(0.6, 0.45).expect("a square");
+    core.set_field(0.7, 0.4).expect("a square");
+    core.end_gesture();
+    assert!(near(at(&core), (0.7, 0.4)) && departed(&core, FIELD));
+    let undone = core.undo();
+    assert_eq!(undone.first().and_then(|c| c.id.clone()), Some(FIELD.to_string()));
+    assert!(near(at(&core), (0.5, 0.5)) && !departed(&core, FIELD), "one undo takes the whole gesture back");
+    // Every key read lies where its press then lays the point, and asking lays nothing.
+    let places = core.field_places().expect("the places");
+    assert!(near(at(&core), (0.5, 0.5)) && places.iter().any(|p| p.key == "balance.original"));
+    for p in &places {
+        core.press(p.key.clone()).expect("a press");
+        assert!(near(at(&core), (p.across, p.up)), "{p:?}");
+        assert!(p.from.as_ref().is_none_or(|from| places.iter().any(|q| q.key == *from)), "{p:?}");
+    }
+    assert_eq!(places.iter().filter(|p| p.from.is_none()).count(), 1, "the one at rest alone departs from none");
+    core.rest_control(FIELD.into()).expect("a rest");
+    assert!(near(at(&core), (0.5, 0.5)) && !departed(&core, FIELD));
+    // A drag let go on a key's place ends on that key, in the drag's own step.
+    let last = places.last().expect("a place");
+    core.begin_gesture();
+    core.set_field(0.7, 0.4).expect("a square");
+    core.press(last.key.clone()).expect("a press");
+    core.end_gesture();
+    assert!(near(at(&core), (last.across, last.up)));
+    core.undo();
+    assert!(near(at(&core), (0.5, 0.5)), "one undo takes the drag and its key back");
+    let _ = std::fs::remove_dir_all(&root);
 }
