@@ -135,3 +135,33 @@ fn a_pick_finds_its_photo_read_while_the_hand_aimed() {
     assert!(held() != Some(aimed));
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// Each conversion's picture is the photo as that conversion shows it once chosen, on a roll read one by one or together,
+/// and drawing it lays nothing.
+#[test]
+fn each_conversion_is_pictured_as_it_would_be_laid() {
+    let Some((root, core)) = negatives("own-pictured") else { return crate::skipped("SKIPPED the conversions pictured: no device") };
+    core.prepare_generic("kodak-portra400".into()).expect("a roll laid");
+    core.ask_photo(1);
+    core.open_photo(1).expect("a prepared photo");
+    core.pick_base(0.05, 0.05).expect("a pick");
+    core.behind.idle();
+    for together in [false, true] {
+        if together {
+            core.measure_roll(Whites::Camps).expect("read together");
+        }
+        let before = references(&core);
+        let offered = core.photo().unwrap().conversions;
+        let pictured: Vec<Vec<u8>> = offered.iter().map(|w| core.whites_picture(1, *w, 96).expect("a picture").expect("the open photo").rgba).collect();
+        assert_eq!(references(&core), before, "nothing laid");
+        for (w, seen) in offered.iter().zip(&pictured) {
+            core.set_whites(*w).expect("chosen");
+            assert!(core.render(96, false).expect("a render").rgba == *seen, "{w:?} as pictured");
+        }
+        // Twin: the conversions differ, so a picture of another one would be told.
+        assert!(pictured[0] != pictured[3]);
+        core.set_whites(Whites::Camps).expect("back");
+    }
+    assert!(core.whites_picture(0, Whites::Camps, 96).expect("no fault").is_none(), "another photo's is not drawn on this one");
+    let _ = std::fs::remove_dir_all(&root);
+}

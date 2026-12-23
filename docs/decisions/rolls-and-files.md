@@ -73,10 +73,11 @@ Read before touching Prepare the Roll, a roll's or a single photo's reference, t
   memory. A photo two threads ask is decoded by the first alone. The photo the roll opens on keeps its opening's decode as well, and a
   tile no longer waits for its photo's lights, read behind it. Another roll opened calls it off; leaving Prepare does not.
   Twelve 47 MP photos with no copy yet, on software rendering: 12 s of tiles before, 2 s once read ahead, no more memory at the peak.
-- **One measure serves every way**: `measure_roll` reads a prepared roll's lights, each photo in its own window, never one shared: a window
-  misplaced on one photo is one voice in the median. It leaves its base, its decode and its photos' edits;
-  `set_whites` then turns the roll any way, reading nothing. The hand's own moves (black, stretch, gains) are kept as moves off the
-  reference, whatever becomes of it (`oni_core::balance::carried`), and a pick on one photo carries nothing of it to the others.
+- **One measure serves every way**: `measure_roll` reads a prepared roll's lights, each photo in its own window, never one shared: a
+  window misplaced on one photo is one voice in the median. It leaves its base, its decode and its photos' edits; `set_whites` then turns
+  the roll any way, reading nothing, and `whites_picture` draws the open photo on any of them, laying nothing. The hand's own moves
+  (black, stretch, gains) are kept as moves off the reference, whatever becomes of it (`oni_core::balance::carried`), and a pick on one
+  photo carries nothing of it to the others.
 - **No negative goes through a colour matrix, and no switch offers one** (owner's call, 2026-12-23): it bent an orange negative's
   tints, and a body's own rendering is its own. A roll or a photo laid through one is read off it (`migrate::own_channels`, format 99):
   the pick it once had in the own channels, else its base and its lights carried back through the matrix read off its RAW's header, the

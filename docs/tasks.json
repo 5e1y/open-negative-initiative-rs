@@ -886,6 +886,13 @@
     "detail": "Pure moves, no calculation touched: oni_settings::frame::roll, migrate::facts, oni_spreads::physics::{simulated, shades} and steps::{patches, waves}."
   },
   {
+    "id": 6346,
+    "type": "feature",
+    "title": "Each conversion pictured on the open photo",
+    "status": "done",
+    "detail": "Core::whites_picture draws the open photo as set_whites would leave it on a conversion, laying nothing: the phone's Conversion becomes a row of swatches, the photo in each."
+  },
+  {
     "id": 6361,
     "type": "perf",
     "title": "The film base is read at once",
