@@ -1,23 +1,32 @@
 # A colour negative's proportions on a camera scan under white light
 
-The generic colour negative averaged nine data sheets read in Status M, a laboratory densitometer's bands: along a grey, red stands at 0.95 of green's density and blue at 1.09. A camera's broader channels read the same dyes otherwise, red shallower and blue deeper, so on the sheets' spans red never reaches its white and the print turns cyan or green.
-
-`ratios.py` reads the nine films' own dyes through three drawn Bayer channels under a drawn high-CRI LED near 6000 K:
+The generic colour negative averaged nine data sheets read in Status M, a laboratory densitometer's bands: along a grey, red stands at 0.95 of green's density and blue at 1.09. A camera reads the same dyes otherwise, and on the sheets' spans its scans print green.
 
 | Proportions over green | Red | Blue |
 |---|---|---|
 | The nine sheets' mean, Status M | 0.95 | 1.09 |
 | OptiScan 135's Gold 200 (NordicLab, MIT), fitted on a Plustek 135's scans | 0.90 | 1.19 |
-| The nine films on a camera under a white LED, mean | 0.82 | 1.16 to 1.18 |
-| Gold 200 alone, same reading | 0.79 to 0.81 | 1.12 to 1.13 |
-| The generic film ONI ships | 0.783 | 1.12 |
+| Gold 200 drawn on a camera under a white LED (`ratios.py`) | 0.79 to 0.81 | 1.12 to 1.13 |
+| **Neutral places of real scans, through the camera's matrix** | 0.76 to 0.82 | 0.84 to 0.95 |
+| The generic film ONI ships | 0.783 | 0.88 |
 
-`generic-color-negative.json` holds 0.783 and 1.12 as its `proportions`: Stretch at red +21 % and blue -3 % over the sheets' mean. The nine films' mean on a camera came first (red +16 %, blue -7 %); on a picture meant to be white, the owner still saw a little green on it and the nearest neutral on Gold 200's own figures. The mean is drawn off by the Fujifilm sheets, whose red stands at 0.87 where Kodak's stands at 0.79.
+## What was measured
+
+Two scans of the owner's, of two scenes under two lights, on a full-frame camera under a white LED of CRI 95 near 6000 K, the camera's matrix on, printed on 0.783 and 1.12 with the white balance as shot. The print was taken back through the tone curve to each channel's density over its bare film.
+
+| Place that is white or grey | Red | Blue |
+|---|---|---|
+| A white wall in daylight, five places | 0.76 to 0.79 | 0.84 to 0.88 |
+| A white cotton in daylight, four places | 0.80 to 0.82 | 0.89 to 0.95 |
+| White furniture under a flash at night, nine places | 0.77 to 0.80 | 0.85 to 0.88 |
+
+The first scan was also printed with the matrix off. The matrix table of its camera, laid on that print, gives the print with the matrix on to 0.002 of the window: the matrix is laid as it should be. It leaves a neutral where it was, within 2 %, and moves colours away from it by a quarter: it deepens a cast and makes none.
+
+The drawn figures had red right and blue 27 % too long: `ratios.py` reads the sheets' dyes through channels and a light nobody measured. A blue of 1.12 shipped on them and printed every scan yellow.
 
 ## Limits
 
-- A film scanner reads otherwise: on a Plustek 135, NordicLab's red of 0.90 says the shipped 0.783 lays red too far, a warm print Stretch brings back.
-- The camera's channels and the LED are drawn, not measured, and the figures shipped rest on one judgement by eye, not on a measure.
-- The films spread by 0.04 in red and 0.09 in blue: Kodak's stand near 0.79 and 1.21, Fujifilm's near 0.87 and 1.07.
-- The figures are the sensor's own channels; a camera's matrix moves them by about 0.02.
+- One camera and one light. The profile is one for every body, laid after its matrix, but no measure says yet how another body reads on it. Rolls measured before, on a Nikon and on other lights, stood near 0.87 and 1.2 to 1.3 on their extremes, a reading of the lights of a roll and of an earlier decode, not of a white place: a white place on such a roll is the check to make.
+- The furniture and the wall weigh most in 0.88: cotton is often whitened to shine blue in daylight, which would read as its higher blue.
+- A film scanner reads otherwise: Stretch brings it back.
 - A measured profile takes a bare film and greys of one roll scanned on the camera and the light themselves.

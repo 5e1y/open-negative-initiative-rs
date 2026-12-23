@@ -738,5 +738,12 @@
       "crates/oni-settings/src/span.rs",
       "crates/oni-mobile-ffi/src/roll/opening.rs"
     ]
+  },
+  {
+    "id": 6331,
+    "type": "fix",
+    "title": "The generic colour film's blue is what real scans read, not a drawing",
+    "status": "done",
+    "detail": "Blue goes from 1.12 to 0.88 of green, red staying at 0.783 (owner's ask, 2026-12-23): 1.12 came from drawn sensor channels and printed every scan yellow. A white wall and white furniture under a flash, on two of the owner's scans through the camera's matrix, read 0.84 to 0.88. Rolls below format 98 take it as they are read, format 98 having shipped in no build."
   }
 ]
