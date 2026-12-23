@@ -95,7 +95,7 @@ fn kernels_in_one_pass_are_the_kernels_one_after_the_other() {
         vec![
             stages::saturation(&finishing::saturation(&finishing::sauce(0.6)).unwrap()),
             stages::saturation(&finishing::saturation(&finishing::sauce(0.8)).unwrap()),
-            stages::vignette(extent, -0.6, 0.5),
+            stages::optical_vignette(extent, -0.6),
             stages::exposure(0.3),
             stages::saturation(&finishing::saturation(&finishing::sauce(1.4)).unwrap()),
             stages::luma_only(),
@@ -105,7 +105,7 @@ fn kernels_in_one_pass_are_the_kernels_one_after_the_other() {
     let one_by_one = |order: Vec<stages::PerPixel>| order.into_iter().fold(Image::new(&input), |i, k| i.then(k));
     let fused = whole(&mut g, &stages::laid(Image::new(&input), kernels()));
     let mut swapped = kernels();
-    swapped.swap(0, 3);
+    swapped.swap(3, 6);
     judge("seven kernels in one pass", &fused, &whole(&mut g, &one_by_one(kernels())), &whole(&mut g, &one_by_one(swapped)));
 }
 

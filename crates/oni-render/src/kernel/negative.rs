@@ -7,6 +7,9 @@ use super::*;
 use super::saturation_curve::SaturationCurve;
 use super::spectrogram::Spectrogram;
 use super::stage47::{midded, quartered};
+use super::vignette::VIGNETTE_MIDPOINT;
+
+pub use corners::Corners;
 
 /// The nodes of each layer's development, on a uniform log exposure axis.
 pub const NEGATIVE_CURVE_NODES: usize = 256;
@@ -180,6 +183,7 @@ pub struct Negative {
     /// Exposure on each channel's tone share once developed again, held at the window's black and white: the share's
     /// odds `u / (1 − u)` taken by `e^odds` on the three, so a neutral stays one; 0 at rest.
     pub odds: f32,
+    pub corners: Corners,
     /// The colour tools on each layer's density read as the log exposure a grey develops it at, about `pivot`, Lighting's
     /// moves and filters laid: its neutral the luma's weight of the three, its chroma the rest. Saturation spreads the
     /// chroma by `spread`, the mixer turns, spreads and lights it by hue, the curve spreads it by the print's
@@ -231,7 +235,8 @@ impl Negative {
             v3(self.own_slope, 0.0),
             v3(self.own_shift, 0.0),
             v3(self.scale, 0.0),
-            [self.odds.exp(), 0.0, 0.0, 0.0],
+            [self.odds.exp(), self.corners.odds, VIGNETTE_MIDPOINT, 0.0],
+            v22(self.corners.centre, self.corners.half_side),
             [self.spread, flag(self.curve.is_some()), flag(self.mixer.is_some()), 0.0],
         ];
         rows.extend(mixer);
@@ -379,11 +384,12 @@ impl Negative {
     }
 }
 
-/// One pixel's negative under Lighting, its density on the bare film's own as the light the window reads; alpha kept.
+/// One pixel's negative under Lighting, the vignette aside, which `Negative::at` lays, its density on the bare film's own as the light the window reads; alpha kept.
 pub fn negative(s: V4, k: &Negative) -> V4 {
     with_alpha(map(k.lit(s), |c, v| (-LOG2_10 * (v + k.black[c])).exp2()), s[3])
 }
 
+mod corners;
 mod share;
 mod tones;
 

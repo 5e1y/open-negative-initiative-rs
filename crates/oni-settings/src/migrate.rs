@@ -56,6 +56,7 @@ pub mod reversal_unshipped;
 pub mod whites;
 pub mod one_film;
 mod own_channels;
+mod exposed_corners;
 
 #[cfg(test)]
 mod checks;
@@ -107,8 +108,7 @@ impl Facts<'static> {
     }
 }
 
-/// What every sidecar read asks of an original, given how the caller knows it decodes (`None` when
-/// it does not): the facts handed to the closure it is given.
+/// What every sidecar read asks of an original, given how the caller knows it decodes, if it does: its facts, to a closure.
 pub(crate) type Lookup = dyn Fn(&Path, Option<bool>, &mut dyn FnMut(&Facts)) + Send + Sync;
 
 static LOOKUP: RwLock<Option<Arc<Lookup>>> = RwLock::new(None);
@@ -357,7 +357,8 @@ fn typed_steps(
     let s = finish::caught_up(version, auto_mode::caught_up(version, wide_filters::caught_up(version, s), raw), raw);
     let s = silver_share::caught_up(version, auto_choices::caught_up(version, s, raw));
     let s = slide_on_chain::caught_up(version, sixteen::caught_up(version, s, scanner, raw));
-    one_film::caught_up(version, whites::caught_up(version, reversal_unshipped::caught_up(version, s), raw))
+    let s = whites::caught_up(version, reversal_unshipped::caught_up(version, s), raw);
+    exposed_corners::caught_up(version, one_film::caught_up(version, s))
 }
 
 fn stored(bytes: &[u8]) -> Result<Object, Refusal> {

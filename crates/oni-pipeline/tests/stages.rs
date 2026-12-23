@@ -151,18 +151,33 @@ fn tables_are_read_whole_whatever_region_is_asked() {
 }
 
 #[test]
-fn the_vignette_centres_on_its_extent() {
-    let Some(mut g) = graph("the_vignette_centres_on_its_extent") else { return };
+fn a_vignette_centres_on_its_extent() {
+    let Some(mut g) = graph("a_vignette_centres_on_its_extent") else { return };
     let extent = Rect::new(40, 10, 51, 33);
     let pixels = noise(extent.w, extent.h, 9, 0.0, 1.4);
     let input = g.upload_at(extent, &pixels).unwrap();
     let picture = oni_render::Image::new(extent.w as usize, extent.h as usize, pixels.clone());
-    for (stops, hunt) in [(-1.2, 1.0), (0.8, 0.0)] {
-        let out = whole(&mut g, &Image::new(&input).then(stages::vignette(extent, stops, hunt)));
-        let k = |stops| Vignette::on_extent([0.0; 2], picture.width, picture.height, stops, hunt);
+    for stops in [-1.2, 0.8] {
+        let out = whole(&mut g, &Image::new(&input).then(stages::optical_vignette(extent, stops)));
+        let k = |stops| Vignette::on_extent([0.0; 2], picture.width, picture.height, stops);
         let reference = cpu::vignette(&picture, &k(stops)).pixels;
         let twin = cpu::vignette(&picture, &k(stops * 1.05)).pixels;
-        judge(&format!("vignette {stops} stops, hunt {hunt}"), &out, &reference, &twin);
+        judge(&format!("optical vignette {stops} stops"), &out, &reference, &twin);
+    }
+    // The creative one, on the negative: each pixel read with its own share of the corner's exposure, in either pass.
+    let film: Vec<V4> = noise(extent.w, extent.h, 10, 0.002, 0.9);
+    let input = g.upload_at(extent, &film).unwrap();
+    for (stops, exposure, density) in [(-8.0, 0.0, 0.0), (1.5, 0.4, 0.0), (-2.0, -0.3, 0.3)] {
+        let mut s = unpapered(ConversionMode::Negative);
+        (s.vignette.stops, s.print.exposure, s.density) = (stops, exposure, density);
+        let k = conversion::stage47(&s);
+        let laid = k.negative.expect("a vignette lays on the negative").on_extent([40.0, 10.0], [51.0, 33.0]);
+        let printed = |n: &oni_render::Negative| -> Vec<V4> {
+            let centre = |i: usize| [40.5 + (i % 51) as f32, 10.5 + (i / 51) as f32];
+            film.iter().enumerate().map(|(i, p)| cpu::stage47(*p, &oni_render::Stage47 { negative: Some(n.at(centre(i))), ..k })).collect()
+        };
+        let out = whole(&mut g, &stages::converted(Image::new(&input), &k));
+        judge(&format!("vignette {stops} stops"), &out, &printed(&laid), &printed(&laid.on_extent([42.0, 10.0], [51.0, 33.0])));
     }
 }
 

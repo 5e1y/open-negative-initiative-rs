@@ -1,53 +1,44 @@
-//! The vignette (`chroma.metal`).
+//! A gain falling off from the frame's centre: a lens's optical vignetting, and the fall the creative vignette lays its
+//! exposure on (`negative`).
 
 use super::*;
 
-/// Flat inside this share of the half-diagonal.
+/// The creative vignette is flat inside this share of the half-diagonal.
 pub const VIGNETTE_MIDPOINT: f32 = 0.3;
 
-/// `vignette(s, centre, halfSide, dose, hunt)`, in Core Image coordinates; `dose` is (stops, midpoint).
+/// The share of a corner's dose `at` takes, on an ellipse of `half_side` about `centre`: none inside `midpoint`, all of it
+/// at the corner, on a square's curve.
+pub fn falloff(at: V2, centre: V2, half_side: V2, midpoint: f32) -> f32 {
+    let d = [(at[0] - centre[0]) / half_side[0], (at[1] - centre[1]) / half_side[1]];
+    let r = (d[0] * d[0] + d[1] * d[1]).sqrt() * 0.707_106_77;
+    let t = ((r - midpoint) / (1.0 - midpoint)).max(0.0);
+    t * t
+}
+
+/// A lens's optical vignetting: a gain of `2^(−stops·r²)`, circular in pixels, `r` 1 at the corner.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Vignette {
     pub centre: V2,
-    pub half_side: V2,
-    pub dose: V2,
-    pub hunt: f32,
+    /// The half side of the square whose corner lies as far as the frame's.
+    pub half_side: f32,
+    pub stops: f32,
 }
 
 impl Vignette {
-    /// `Pipeline.applyVignette` on an extent: centred, the half sides its own, hunt 0 in monochrome.
-    pub fn on_extent(origin: V2, width: usize, height: usize, stops: f32, hunt: f32) -> Self {
+    pub fn on_extent(origin: V2, width: usize, height: usize, stops: f32) -> Self {
         let (w, h) = (width as f32, height as f32);
-        Self {
-            centre: [origin[0] + w / 2.0, origin[1] + h / 2.0],
-            half_side: [w / 2.0, h / 2.0],
-            dose: [stops, VIGNETTE_MIDPOINT],
-            hunt,
-        }
+        let half_side = (f64::from(w).hypot(f64::from(h)) / 2.0 / std::f64::consts::SQRT_2) as f32;
+        Self { centre: [origin[0] + w / 2.0, origin[1] + h / 2.0], half_side, stops }
     }
 
     pub fn rows(&self) -> Vec<V4> {
-        vec![v22(self.centre, self.half_side), [self.dose[0], self.dose[1], self.hunt, 0.0]]
+        vec![[self.centre[0], self.centre[1], self.half_side, self.stops]]
     }
 }
 
 pub fn vignette(image: &Image, k: &Vignette) -> Image {
     image_map(image, |x, y, s| {
-        let at = image.ci_coord(x, y);
-        let d = [(at[0] - k.centre[0]) / k.half_side[0], (at[1] - k.centre[1]) / k.half_side[1]];
-        let r = (d[0] * d[0] + d[1] * d[1]).sqrt() * 0.707_106_77;
-        let t = ((r - k.dose[1]) / (1.0 - k.dose[1])).max(0.0);
-        let f = (-k.dose[0] * t * t).exp2();
-        let mut e = map(rgb(s), |_, v| v * f);
-        let m = clamp(f, 0.25, 4.0).powf(-k.hunt);
-        if m != 1.0 {
-            let p = map(e, |_, v| v.max(0.0).powf(m));
-            let yl = dot(p, LUMA);
-            if yl > 1e-12 {
-                let g = yl.powf(1.0 / m - 1.0);
-                e = map(p, |_, v| v * g);
-            }
-        }
-        with_alpha(e, s[3])
+        let gain = (-k.stops * falloff(image.ci_coord(x, y), k.centre, [k.half_side; 2], 0.0)).exp2();
+        with_alpha(map(rgb(s), |_, v| v * gain), s[3])
     })
 }

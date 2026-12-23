@@ -164,9 +164,8 @@ fn the_optical_vignetting_lights_the_scan_radially_and_a_patch_takes_its_gain() 
     let (right, below) = (at(&lit, 299 + 150, 199), at(&lit, 299, 199 + 150));
     assert!((right - below).abs() < 1e-5, "{right} against {below}");
     // Twin: the creative vignette's ellipse, on the frame's own sides, lights them apart.
-    let creative = Image::new(&flat).then(stages::vignette(Rect::new(0, 0, w, h), -2.0, 0.0));
-    let (_, elliptic) = whole(&mut g, &creative);
-    assert!((at(&elliptic, 299 + 150, 199) - at(&elliptic, 299, 199 + 150)).abs() > 1e-2);
+    let elliptic = |at| oni_render::falloff(at, [300.0, 200.0], [300.0, 200.0], 0.0);
+    assert!((elliptic([449.5, 199.5]) - elliptic([299.5, 349.5])).abs() > 1e-2);
 
     // A patch over a speck takes the gain of where it lies, as the ground around it.
     let specked = scan(&mut g, 1);

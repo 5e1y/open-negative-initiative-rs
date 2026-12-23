@@ -44,6 +44,7 @@ fn at_rest() -> Negative {
         own_slope: [1.0; 3],
         own_shift: [0.0; 3],
         odds: 0.0,
+        corners: Corners::NONE,
         spread: 1.0,
         mixer: None,
         curve: None,

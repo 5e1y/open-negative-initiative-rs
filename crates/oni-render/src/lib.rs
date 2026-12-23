@@ -18,7 +18,7 @@ pub use kernel::flat_field::FlatField;
 pub use kernel::gaussian::Gaussian;
 pub use kernel::grain::{Grain, GrainedNegative};
 pub use kernel::halation::{HALATION_TAIL, Halation};
-pub use kernel::negative::{LIGHTNESS_HIGH, LIGHTNESS_LOW, LIGHTNESS_NODES, NEGATIVE_CURVE_NODES, Development, Negative};
+pub use kernel::negative::{LIGHTNESS_HIGH, LIGHTNESS_LOW, LIGHTNESS_NODES, NEGATIVE_CURVE_NODES, Corners, Development, Negative};
 pub use kernel::neutral_negative::{NEUTRAL_NODES, NeutralNegative};
 pub use kernel::orient::Orient;
 pub use kernel::paper::{PAPER_CURVE_NODES, Paper};
@@ -28,7 +28,7 @@ pub use kernel::spectrogram::Spectrogram;
 pub use kernel::stage47::{Shown, Stage47};
 pub use kernel::stroke_mask::StrokeMask;
 pub use kernel::texture::{TextureCoeff, Texture};
-pub use kernel::vignette::{VIGNETTE_MIDPOINT, Vignette};
+pub use kernel::vignette::{VIGNETTE_MIDPOINT, Vignette, falloff};
 pub use kernel::virtual_negative::VirtualNegative;
 pub use prelude::{LUMA, uniform};
 

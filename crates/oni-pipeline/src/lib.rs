@@ -25,7 +25,6 @@ use oni_settings::axis::pipeline::BLUR_FLOOR;
 use oni_settings::curves::{CurveSet, SaturationCurve};
 use oni_settings::frame::FlatFieldMask;
 use oni_settings::id::Id;
-use oni_settings::tone::Print;
 use oni_settings::PipelineSettings;
 use stages::{Before, OnGround};
 use std::collections::HashMap;
@@ -207,17 +206,13 @@ impl Pipeline {
         let sheet = s.sheet.is_some();
         let mono = s.is_monochrome();
         let graded = self.curves(graph, toned, &s.manual_curves)?;
-        let extent = graded.extent();
-        let hunt = if mono { 0.0 } else { Print::HUNT_EXPONENT };
-        let run: Vec<_> = (s.vignette.stops != 0.0).then(|| stages::vignette(extent, s.vignette.stops, hunt)).into_iter().collect();
-        let vignetted = stages::laid(graded, run);
         // One two-pass stage when Texture rests between them, else denoise and sharpening on either side.
         let (ahead, last) = match (sheet, s.texture.amount == 0.0) {
             (true, _) => (None, None),
             (_, true) => (None, finishing::detail(Some(&s.chroma), Some(&s.sharpen), scale)),
             _ => (finishing::detail(Some(&s.chroma), None, scale), finishing::detail(None, Some(&s.sharpen), scale)),
         };
-        let textured = texture(detail(vignetted, ahead, Vec::new()), s, reference);
+        let textured = texture(detail(graded, ahead, Vec::new()), s, reference);
         // The sauce, the monochrome luma and the output clip in the last detail's own pass.
         let mut run: Vec<_> = saturation(&finishing::sauce(s.secret_sauce.min(finishing::SAUCE_TOP))).into_iter().collect();
         // A black and white film keeps its luminance alone.
