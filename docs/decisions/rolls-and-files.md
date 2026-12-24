@@ -103,6 +103,14 @@ Read before touching Prepare the Roll, a roll's or a single photo's reference, t
 - **On the phone a folder is one roll, and one black holds for all of it** (owner's call, 2026-12-23): a pick, a conversion or a film chosen
   lands on every prepared photo of the folder of the open one's type, whatever reference each was left on (`store::Reach::Frames`), so one
   pick brings back together photos left on different blacks. A photo opened alone keeps its own; the desktop goes by the reference.
+- **A scan of several pictures stands as as many photos, on the phone** (owner's call, 2026-12-24): each is a small file, `<scan>-<n>.oniframe`,
+  beside the sidecars, naming its scan and the part it takes (`oni_settings::cut`). Every reader opens it as a photo and is given that part of
+  the scan's own decode (`oni_decode::cut`); the scan is never copied nor rewritten, and leaves the roll while a cut of it stands. Cut again,
+  a picture lying over most of one before keeps its file, so its settings. The desktop lists none of them yet: it shows the whole scan.
+- **Strips are found on the embedded preview** (`prepare::strips`), never on a decode, by the bare film between pictures, its scans' formats read together:
+  of 168 borrowed scans of one picture, 167 stayed whole and the other does show two; of 28 strips, 19 were given the right count and 15 every
+  edge within 5 %. So the hand always sees the parting before a file is written. Nothing is straightened: a leaning strip's pictures are drawn in to stay
+  on the picture. A flat-field shot for the whole scan does not fit a cut, and a tight one leaves little bare film to pick the base on.
 - **The sidecar format is ONI's to change** (`oni-frame`, plain `serde_json` of `oni_settings::document`): every older file migrates on its
   own (`oni_settings::migrate`, the launch's sweep or its first read), never lost; an older build opens it read-only.
 - **A dust stroke is kept on the scan, not on the frame** (sidecar format 21): the corrections are laid before the crop,

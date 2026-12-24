@@ -924,5 +924,12 @@
     "title": "A digital photo is shot on CineStill 800T, 50D and BwXX",
     "status": "done",
     "detail": "A stock file names another film's emulsion and states only the effects that part from it: Vision3 500T, 50D and Double-X, 800T's halation high. A family's mean counts the emulsion once."
+  },
+  {
+    "id": 6387,
+    "type": "feat",
+    "title": "A scan of several pictures stands as as many photos, on the phone",
+    "status": "done",
+    "detail": "A strip of film, a sheet of strips or two half frames on one scan are found as a roll or a photo is added; each picture becomes a photo of its own (.oniframe, naming the scan and the part it takes), read out of the scan's own decode, which is never copied nor rewritten."
   }
 ]

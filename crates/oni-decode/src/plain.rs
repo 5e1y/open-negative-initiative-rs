@@ -24,10 +24,23 @@ pub struct Encoded {
 /// sampled on its code values as ImageIO reduces before Core Image linearises; Catmull-Rom is the
 /// filter nearest ImageIO's, 0.002 to 0.005 off on three scans, where a triangle is 0.002 to 0.006.
 pub fn read(path: &Path, longest_side: Option<f64>) -> Option<Encoded> {
-    if heif::claims(path) {
-        return heif::read(path, longest_side);
+    if let Some(part) = heif_part(path, longest_side) {
+        return part;
     }
     read_within(path, longest_side, ALLOWED)
+}
+
+/// A HEIF read no longer than `longest_side`, a picture cut from one taken out of its scan; none for another file.
+fn heif_part(path: &Path, longest_side: Option<f64>) -> Option<Option<Encoded>> {
+    let Some(cut) = oni_settings::cut::of(path) else { return heif::claims(path).then(|| heif::read(path, longest_side)) };
+    heif::claims(&cut.scan).then(|| {
+        let whole = heif::size(&cut.scan)?;
+        let mut e = heif::read(&cut.scan, longest_side.map(|s| crate::cut::side(&cut, whole, s)))?;
+        let window = cut.frame.pixels((e.width, e.height));
+        e.pixels = crate::cut::part(&e.pixels, e.width, window);
+        (e.width, e.height, e.full) = (window.2, window.3, crate::cut::size(&cut, whole));
+        Some(e)
+    })
 }
 
 /// What one read may allocate: the reader's own 512 MB refuse a 45 Mpx 16-bit TIFF in one strip,
@@ -43,8 +56,8 @@ fn read_within(path: &Path, longest_side: Option<f64>, allowed: u64) -> Option<E
 /// The file read no longer than `longest_side` for a glance, boxed on its own samples before any float, as a picture
 /// shown in 8 bits allows: the frame is never held in floats, a 20 Mpx scan's 320 MB.
 pub fn read_small(path: &Path, longest_side: f64) -> Option<Encoded> {
-    if heif::claims(path) {
-        return heif::read(path, Some(longest_side));
+    if let Some(part) = heif_part(path, Some(longest_side)) {
+        return part;
     }
     let (image, icc, grey) = decoded(path, ALLOWED)?;
     let full = (image.width() as usize, image.height() as usize);
@@ -65,6 +78,8 @@ pub fn read_small(path: &Path, longest_side: f64) -> Option<Encoded> {
 
 /// The file decoded upright, its profile and whether it holds one grey channel, allocating at most `allowed` bytes.
 fn decoded(path: &Path, allowed: u64) -> Option<(DynamicImage, Option<Vec<u8>>, bool)> {
+    let cut = oni_settings::cut::of(path);
+    let path = cut.as_ref().map_or(path, |c| &c.scan);
     let mut reader = ImageReader::open(path).ok()?.with_guessed_format().ok()?;
     let mut limits = Limits::default();
     limits.max_alloc = Some(allowed);
@@ -80,6 +95,10 @@ fn decoded(path: &Path, allowed: u64) -> Option<(DynamicImage, Option<Vec<u8>>, 
     let mut image = DynamicImage::from_decoder(decoder).ok()?;
     if let Some(o) = orientation {
         image.apply_orientation(o);
+    }
+    if let Some(cut) = cut {
+        let (x, y, w, h) = cut.frame.pixels((image.width() as usize, image.height() as usize));
+        image = image.crop_imm(x as u32, y as u32, w as u32, h as u32);
     }
     Some((image, icc, grey))
 }
@@ -105,6 +124,9 @@ pub(crate) fn encoded(rgba: Rgba32FImage, longest_side: Option<f64>, icc: Option
 /// The upright file's own size from its header, no sample read.
 pub fn size(path: &Path) -> Option<(usize, usize)> {
     use image::metadata::Orientation;
+    if let Some(cut) = oni_settings::cut::of(path) {
+        return size(&cut.scan).map(|whole| crate::cut::size(&cut, whole));
+    }
     if heif::claims(path) {
         return heif::size(path);
     }

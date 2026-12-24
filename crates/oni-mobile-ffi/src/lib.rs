@@ -20,6 +20,7 @@ mod prepare;
 mod roll;
 mod screen;
 mod sheet;
+mod strips;
 mod weight;
 mod window;
 
@@ -34,6 +35,7 @@ pub use roll::{BaseProbe, Brand, Extent, Film, Photo, Roll, Stock, Whites, Windo
 pub use hand::{Detent, Felt};
 pub use orient::Orientation;
 pub use paste::CopiedSettings;
+pub use strips::Strip;
 pub use weight::Weights;
 pub use screen::{Bands, Bounds, Displayed, Mat, View, Watcher, Zoom};
 

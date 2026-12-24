@@ -6,6 +6,9 @@ use oni_core::balance::Auto;
 /// Whether the file at `path` is a photo by its name. A hidden file is none: a Mac lays a `._` twin of each file on a
 /// card, a photo's extension on it and no picture in it.
 pub(crate) fn is_photo(path: &Path) -> bool {
+    if let Some(cut) = oni_settings::cut::of(path) {
+        return cut.scan.is_file();
+    }
     let hidden = path.file_name().is_some_and(|n| n.to_string_lossy().starts_with('.'));
     !hidden && path.is_file() && oni_library::library::is_importable(path)
 }
@@ -22,6 +25,7 @@ fn photos_in(folder: &Path) -> Done<Vec<String>> {
     photos.sort();
     oni_engine::adobe_dng::superseded(&mut photos);
     oni_library::folders::paired(&mut photos, |p| oni_settings::sidecar::url_for(Path::new(p)).exists());
+    oni_settings::cut::standing(&mut photos);
     Ok(photos)
 }
 

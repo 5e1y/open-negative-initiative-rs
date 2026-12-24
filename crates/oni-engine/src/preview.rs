@@ -14,18 +14,37 @@ pub fn preview(path: &Path, side: usize, screen: Screen, geometry: &Geometry) ->
     if !oni_decode::decodes_via_mosaic(path) {
         return read_small(path, side, screen, geometry);
     }
-    let e = embedded::embedded(path)?;
-    let (rgb, w, h) = match e.preview {
-        embedded::Preview::Jpeg(bytes) => rgb_of(&bytes, side)?,
-        embedded::Preview::Rgb { width, height, pixels } => (pixels, width, height),
-    };
+    let (rgb, (w, h), flip) = camera_s(path, side)?;
     // A photo framed as its file holds it reads the JPEG as decoded, the canvas scaling it.
     let framing = if geometry.is_neutral() {
         None
     } else {
-        Some(Framing::new(geometry, embedded::upright(e.flip, (w, h)), oni_decode::full_size(path)?.0 as f64, side))
+        Some(Framing::new(geometry, embedded::upright(flip, (w, h)), oni_decode::full_size(path)?.0 as f64, side))
     };
-    Some(laid(&rgb, (w, h), e.flip, framing.as_ref(), &ToScreen::new(screen)))
+    Some(laid(&rgb, (w, h), flip, framing.as_ref(), &ToScreen::new(screen)))
+}
+
+/// The preview a RAW's camera left in it as RGB rows, decoded no smaller than `side` needs, its sides and the `flip` that
+/// turns it upright; a picture cut from a scan takes its part of the scan's.
+pub(crate) fn camera_s(path: &Path, side: usize) -> Option<(Vec<u8>, (usize, usize), i32)> {
+    let cut = oni_settings::cut::of(path);
+    let scan = cut.as_ref().map_or(path, |c| &c.scan);
+    let wanted = match cut {
+        Some(_) => {
+            let long = |p: &Path| oni_decode::full_size(p).map(|(w, h)| w.max(h));
+            side * long(scan)? / long(path)?.max(1)
+        }
+        None => side,
+    };
+    let e = embedded::embedded(scan)?;
+    let (rgb, w, h) = match e.preview {
+        embedded::Preview::Jpeg(bytes) => rgb_of(&bytes, wanted)?,
+        embedded::Preview::Rgb { width, height, pixels } => (pixels, width, height),
+    };
+    let Some(cut) = cut else { return Some((rgb, (w, h), e.flip)) };
+    let (x, y, wide, high) = oni_decode::under(&cut.frame, (0, 0, w, h), e.flip);
+    let part = rgb.chunks_exact(w * 3).skip(y).take(high).flat_map(|row| &row[x * 3..(x + wide) * 3]).copied().collect();
+    Some((part, (wide, high), e.flip))
 }
 
 /// A file carrying no JPEG read no longer than `side`, its codes as it holds them carried to `screen`, then framed.

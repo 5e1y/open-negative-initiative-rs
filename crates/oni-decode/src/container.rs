@@ -241,25 +241,26 @@ fn classify(r: &Reader) -> Option<Kind> {
 
 /// The header alone decides: only the directories are read, never the samples.
 pub fn probe(path: &Path) -> Option<Kind> {
-    classify(&of_file(path)?)
+    classify(&of_file(&oni_settings::cut::source(path))?)
 }
 
 /// The main image's full size, without reading its samples.
 pub fn pixel_size(path: &Path) -> Option<(usize, usize)> {
-    let d = main_directory(&of_file(path)?)?;
-    Some((d.width, d.height))
+    let d = main_directory(&of_file(&oni_settings::cut::source(path))?)?;
+    let whole = (d.width, d.height);
+    Some(oni_settings::cut::of(path).map_or(whole, |c| crate::cut::size(&c, whole)))
 }
 
 /// The main image's ColorMatrix1 (XYZ to its RGB, by rows) and CalibrationIlluminant1, 0 when unnamed;
 /// an empty matrix when the file states none, read as the working space's own.
 pub fn calibration(path: &Path) -> Option<(Vec<f64>, i64)> {
-    let d = main_directory(&of_file(path)?)?;
+    let d = main_directory(&of_file(&oni_settings::cut::source(path))?)?;
     Some((d.color_matrix, d.illuminant))
 }
 
 /// The main image's bits per sample, without reading its samples.
 pub fn bits_per_sample(path: &Path) -> Option<usize> {
-    Some(main_directory(&of_file(path)?)?.bits_per_sample)
+    Some(main_directory(&of_file(&oni_settings::cut::source(path))?)?.bits_per_sample)
 }
 
 /// Where one output pixel's taps land inside its step: at most four, on the centres of equal
@@ -272,20 +273,27 @@ pub fn comb_offsets(step: usize) -> Vec<usize> {
 /// The file's own linear channels, normalised by its table, black and white; `longest_side`
 /// subsamples while reading, a comb mean per step so grain does not fold into colour noise.
 pub fn linear(path: &Path, longest_side: Option<f64>) -> Option<Linear> {
-    let bytes = std::fs::read(path).ok()?;
-    decode(&bytes, longest_side)
+    let cut = oni_settings::cut::of(path);
+    let bytes = std::fs::read(cut.as_ref().map_or(path, |c| &c.scan)).ok()?;
+    decode_part(&bytes, longest_side, cut.map(|c| c.frame))
 }
 
 /// `linear` on bytes already read.
 pub fn decode(bytes: &[u8], longest_side: Option<f64>) -> Option<Linear> {
+    decode_part(bytes, longest_side, None)
+}
+
+/// `decode` of the image's part `frame` alone, no sample read outside it.
+fn decode_part(bytes: &[u8], longest_side: Option<f64>, frame: Option<oni_settings::cut::Frame>) -> Option<Linear> {
     let r = reader(Bytes::Slice(bytes))?;
     if classify(&r)? != Kind::LinearRgb {
         return None;
     }
     let d = main_directory(&r)?;
     // Rounded up, so the result never exceeds the side asked for.
-    let step = longest_side.map_or(1, |s| ((d.width.max(d.height) as f64 / s).ceil() as usize).max(1));
-    let (out_w, out_h) = ((d.width / step).max(1), (d.height / step).max(1));
+    let (left, top, wide, high) = frame.map_or((0, 0, d.width, d.height), |f| f.pixels((d.width, d.height)));
+    let step = longest_side.map_or(1, |s| ((wide.max(high) as f64 / s).ceil() as usize).max(1));
+    let (out_w, out_h) = ((wide / step).max(1), (high / step).max(1));
     let spp = d.samples_per_pixel;
     let bps = d.bits_per_sample / 8;
     let row_bytes = d.width.checked_mul(spp)?.checked_mul(bps)?;
@@ -331,11 +339,11 @@ pub fn decode(bytes: &[u8], longest_side: Option<f64>) -> Option<Linear> {
         Some(if d.sample_format == 3 && table.is_none() { raw } else { (raw - black[c]) / (white[c] - black[c]).max(1.0) })
     };
     let offsets = comb_offsets(step);
-    let cols: Vec<usize> = (0..out_w).flat_map(|ox| offsets.iter().map(move |&o| (ox * step + o).min(d.width - 1) * spp * bps)).collect();
+    let cols: Vec<usize> = (0..out_w).flat_map(|ox| offsets.iter().map(move |&o| (left + (ox * step + o).min(wide - 1)) * spp * bps)).collect();
     let mut pixels = vec![[0.0f32; 4]; out_w * out_h];
     let mut wrote = false;
     for oy in 0..out_h {
-        let rows: Vec<usize> = offsets.iter().filter_map(|&o| row_offset((oy * step + o).min(d.height - 1))).collect();
+        let rows: Vec<usize> = offsets.iter().filter_map(|&o| row_offset(top + (oy * step + o).min(high - 1))).collect();
         for ox in 0..out_w {
             let (mut s, mut taken) = ([0.0f64; 3], 0usize);
             for &base in &rows {

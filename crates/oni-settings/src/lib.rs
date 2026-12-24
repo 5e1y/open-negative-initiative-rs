@@ -7,6 +7,7 @@ pub mod axis;
 pub mod blocks;
 pub mod cg;
 pub mod curves;
+pub mod cut;
 pub mod date;
 pub mod document;
 pub mod dyes;
