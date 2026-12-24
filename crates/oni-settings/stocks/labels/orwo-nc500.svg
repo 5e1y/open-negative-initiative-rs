@@ -1,11 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
-  <rect x="-20" y="-20" width="420" height="408" fill="#f3f3f0"/>
-  <rect x="-20" y="236" width="420" height="140" fill="#2aa0c8"/>
-  <text x="190" y="62" text-anchor="middle" font-family="Montserrat" font-weight="600" font-size="15" letter-spacing="5" fill="#222">ORIGINAL</text>
-  <text x="190" y="98" text-anchor="middle" font-family="Montserrat" font-weight="800" font-size="34" letter-spacing="5" fill="#111">WOLFEN</text>
-  <text x="190" y="186" text-anchor="middle" font-family="Montserrat" font-weight="800" font-size="62" fill="#111">NC500</text>
-  <text x="190" y="224" text-anchor="middle" font-family="Montserrat" font-weight="500" font-size="22" letter-spacing="10" fill="#222">COLOR</text>
-  <text x="190" y="282" text-anchor="middle" font-family="Montserrat" font-weight="600" font-size="22" fill="#fff">Color Negative Film</text>
-  <text x="190" y="316" text-anchor="middle" font-family="Montserrat" font-weight="500" font-size="17" letter-spacing="1" fill="#e6f4fa">ISO 500/28°</text>
-  <text x="190" y="342" text-anchor="middle" font-family="Montserrat" font-weight="500" font-size="17" letter-spacing="1" fill="#e6f4fa">135-36</text>
+  <rect x="-20" y="-20" width="420" height="408" fill="#fbfbf8"/>
+  <rect x="-20" y="-20" width="127" height="408" fill="#3592e0"/>
+  <text transform="translate(71 197) rotate(-90) scale(0.336 0.218)" font-family="Archivo" font-weight="800" font-size="100" fill="#fff">36</text>
+  <text transform="translate(94 343) rotate(-90) scale(0.249 0.248)" font-family="Archivo" font-weight="600" font-size="100" fill="#fff">ISO 400/27°</text>
+  <text transform="translate(94 199) rotate(-90) scale(0.219 0.247)" font-family="Archivo" font-weight="900" stroke="#fff" stroke-width="5" font-size="100" fill="#fff">NC500</text>
+  <text transform="translate(94 112) rotate(-90) scale(0.251 0.248)" font-family="Archivo" font-weight="600" font-size="100" fill="#fff">36 EXP</text>
+  <text transform="translate(211 320) rotate(-90) scale(0.854 0.698)" font-family="Anton" font-weight="400" stroke="#0d0d0d" stroke-width="3" font-size="100" fill="#0d0d0d">NC</text>
+  <text transform="translate(264 320) rotate(-90) scale(0.56 0.547)" font-family="Anton" font-weight="400" stroke="#0d0d0d" stroke-width="3" font-size="100" fill="#0d0d0d">500</text>
+  <text transform="translate(165 200) rotate(-90) scale(0.266 0.276)" font-family="Archivo" font-weight="900" stroke="#0d0d0d" stroke-width="3" font-size="100" fill="#0d0d0d">WOLFEN</text>
+  <g transform="translate(166 211) rotate(-90) scale(1 1.045)">
+    <ellipse cx="15.5" cy="43.5" rx="15.5" ry="43.5" fill="#0d0d0d"/>
+    <ellipse cx="15.5" cy="43.5" rx="9" ry="33.5" fill="#fbe20a"/>
+    <path fill="#fbfbf8" fill-rule="evenodd" stroke="#fbfbf8" stroke-width="1.4" d="M24.500 34H32V53H24.500Z"/>
+    <path fill="#fbe20a" fill-rule="evenodd" stroke="#fbe20a" stroke-width="1.4" d="M22 34H23.800V53H22Z"/>
+    <ellipse cx="48.5" cy="43.5" rx="16" ry="43.5" fill="#0d0d0d"/>
+    <ellipse cx="48.5" cy="43.5" rx="9.5" ry="33.5" fill="#c22a1a"/>
+    <path fill="#0d0d0d" fill-rule="evenodd" stroke="#0d0d0d" stroke-width="1.4" d="M66 0H75.500V77H94V87H66Z"/>
+    <ellipse cx="110" cy="43.5" rx="16.5" ry="43.5" fill="#0d0d0d"/>
+    <ellipse cx="110" cy="43.5" rx="10" ry="33.5" fill="#1c80cf"/>
+    <path fill="#0d0d0d" fill-rule="evenodd" stroke="#0d0d0d" stroke-width="1.4" d="M0 0H15Q29 0 29 23Q29 39 22 44Q28 48 28 60V80Q28 85 30 87H20Q18.500 83 18.500 77V60Q18.500 50 12 50H9.500V87H0ZM9.500 10V40H13Q19.500 40 19.500 25Q19.500 10 13 10Z" transform="translate(128.5 0)"/>
+  </g>
+  <text transform="translate(273 194) rotate(-90) scale(0.177 0.203)" font-family="Archivo" font-weight="900" font-size="100" fill="#0d0d0d">Limited Edition</text>
+  <text transform="translate(330 301) rotate(-90) scale(0.349 0.266)" font-family="Zalando Sans Expanded" font-weight="900" font-size="100" fill="#0d0d0d">InovisCoat</text>
+  <text transform="translate(347 272) rotate(-90) scale(0.214 0.146)" font-family="Archivo" font-weight="600" font-size="100" fill="#333">Made in Germany</text>
 </svg>

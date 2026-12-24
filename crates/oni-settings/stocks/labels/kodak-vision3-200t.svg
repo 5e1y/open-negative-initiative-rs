@@ -1,126 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#efc766"/>
-  <rect x="-20" y="-20" width="420" height="136" fill="#0c0a06"/>
-  <text x="96" y="46" font-family="Barlow" font-weight="800" font-size="24" fill="#e33c3c">Kodak</text>
-  <text x="96" y="90" font-family="Jost" font-weight="300" font-size="48" letter-spacing="2" fill="#e4e2dc">VISION</text>
-  <text x="254" y="90" font-family="Jost" font-weight="400" font-size="74" fill="#e4e2dc">3</text>
-  <text x="108" y="108" font-family="Barlow" font-weight="700" font-size="11" letter-spacing="1.5" fill="#ededea">Color Negative Film</text>
-  <rect x="240" y="99" width="10" height="10" fill="#cfcdc7"/>
-  <rect x="254" y="99" width="10" height="10" fill="#cfcdc7"/>
-  <rect x="268" y="99" width="10" height="10" fill="#cfcdc7"/>
-  <text x="190" y="166" font-family="Archivo" font-weight="800" font-size="37" text-anchor="middle" fill="#1a1408">200T/5213</text>
-  <text x="96" y="196" font-family="Barlow" font-weight="500" font-size="9" letter-spacing="0.6" fill="#1a1408">Process ECN - 2</text>
-  <text x="228" y="192" font-family="Barlow" font-weight="500" font-size="6.5" fill="#1a1408">5213 023 023.01 5.1</text>
-  <rect x="94" y="200" width="196" height="36" fill="none" stroke="#1a1408" stroke-width="1.2"/>
-  <line x1="94" y1="218" x2="290" y2="218" stroke="#1a1408" stroke-width="1"/>
-  <line x1="153" y1="200" x2="153" y2="236" stroke="#1a1408" stroke-width="1"/>
-  <line x1="225" y1="200" x2="225" y2="236" stroke="#1a1408" stroke-width="1"/>
-  <text x="114" y="213" font-family="Barlow" font-weight="600" font-size="8" fill="#1a1408">3200 K</text>
-  <text x="234" y="211" font-family="Barlow" font-weight="600" font-size="6.5" fill="#1a1408">EI 200/24</text>
-  <text x="234" y="229" font-family="Barlow" font-weight="600" font-size="6.5" fill="#1a1408">EI 125/22</text>
-  <text x="166" y="231" font-family="Barlow" font-weight="600" font-size="7" fill="#1a1408">Filter No. 85</text>
-  <circle cx="102" cy="208" r="3" fill="none" stroke="#1a1408" stroke-width="1"/>
-  <rect x="100" y="211" width="4" height="2.5" fill="#1a1408"/>
-  <circle cx="102" cy="227" r="2" fill="none" stroke="#1a1408" stroke-width="0.9"/>
-  <path d="M102 222 V232 M97 227 H107 M98.5 223.5 L105.5 230.5 M105.5 223.5 L98.5 230.5" stroke="#1a1408" stroke-width="0.7" fill="none"/>
-  <rect x="298" y="198" width="22" height="2" fill="#1a1408"/><rect x="298" y="203" width="22" height="2" fill="#1a1408"/><rect x="298" y="208" width="22" height="2" fill="#1a1408"/>
-  <circle cx="68" cy="207" r="4" fill="none" stroke="#1a1408" stroke-width="1.6"/>
-  <rect x="73" y="205.5" width="16" height="3" rx="1.5" fill="#1a1408"/>
-  <text x="74" y="215" font-family="Barlow" font-weight="500" font-size="3" fill="#1a1408">KEYKODE</text>
-  <polyline points="60,228 72,240" fill="none" stroke="#1a1408" stroke-width="0.9" stroke-dasharray="2 2"/>
-  <ellipse cx="66" cy="238" rx="3" ry="4" fill="none" stroke="#1a1408" stroke-width="0.9"/>
-  <text x="84" y="268" font-family="Barlow Semi Condensed" font-weight="500" font-size="9.5" fill="#1a1408">35 N4740(1866) EI</text>
-  <text x="84" y="280" font-family="Barlow Semi Condensed" font-weight="500" font-size="9.5" fill="#1a1408">5213 023 023.01 5.1</text>
-  <text x="84" y="292" font-family="Barlow Semi Condensed" font-weight="500" font-size="9.5" fill="#1a1408">305 m (1000 ft)</text>
-  <text x="84" y="304" font-family="Barlow Semi Condensed" font-weight="500" font-size="9.5" fill="#1a1408">SP 710</text>
-  <rect x="168.0" y="254" width="2" height="22" fill="#1a1408"/>
-  <rect x="172.5" y="254" width="2" height="22" fill="#1a1408"/>
-  <rect x="177.0" y="254" width="1" height="22" fill="#1a1408"/>
-  <rect x="179.5" y="254" width="1" height="22" fill="#1a1408"/>
-  <rect x="183.0" y="254" width="1" height="22" fill="#1a1408"/>
-  <rect x="185.0" y="254" width="1" height="22" fill="#1a1408"/>
-  <rect x="187.5" y="254" width="3" height="22" fill="#1a1408"/>
-  <rect x="191.5" y="254" width="3" height="22" fill="#1a1408"/>
-  <rect x="197.0" y="254" width="1" height="22" fill="#1a1408"/>
-  <rect x="200.5" y="254" width="1" height="22" fill="#1a1408"/>
-  <rect x="202.5" y="254" width="1" height="22" fill="#1a1408"/>
-  <rect x="205.0" y="254" width="2" height="22" fill="#1a1408"/>
-  <rect x="208.0" y="254" width="3" height="22" fill="#1a1408"/>
-  <rect x="212.0" y="254" width="1" height="22" fill="#1a1408"/>
-  <rect x="214.0" y="254" width="3" height="22" fill="#1a1408"/>
-  <rect x="218.0" y="254" width="1" height="22" fill="#1a1408"/>
-  <rect x="220.0" y="254" width="1" height="22" fill="#1a1408"/>
-  <rect x="222.0" y="254" width="1" height="22" fill="#1a1408"/>
-  <rect x="224.0" y="254" width="1" height="22" fill="#1a1408"/>
-  <rect x="226.5" y="254" width="2" height="22" fill="#1a1408"/>
-  <rect x="229.5" y="254" width="1" height="22" fill="#1a1408"/>
-  <rect x="231.5" y="254" width="1" height="22" fill="#1a1408"/>
-  <rect x="234.0" y="254" width="2" height="22" fill="#1a1408"/>
-  <rect x="237.0" y="254" width="2" height="22" fill="#1a1408"/>
-  <rect x="240.5" y="254" width="1" height="22" fill="#1a1408"/>
-  <rect x="242.5" y="254" width="2" height="22" fill="#1a1408"/>
-  <rect x="245.5" y="254" width="2" height="22" fill="#1a1408"/>
-  <rect x="249.0" y="254" width="1" height="22" fill="#1a1408"/>
-  <rect x="252.5" y="254" width="2" height="22" fill="#1a1408"/>
-  <rect x="255.5" y="254" width="2" height="22" fill="#1a1408"/>
-  <rect x="259.0" y="254" width="2" height="22" fill="#1a1408"/>
-  <rect x="262.5" y="254" width="2" height="22" fill="#1a1408"/>
-  <rect x="265.5" y="254" width="3" height="22" fill="#1a1408"/>
-  <rect x="270.0" y="254" width="1" height="22" fill="#1a1408"/>
-  <rect x="272.0" y="254" width="2" height="22" fill="#1a1408"/>
-  <rect x="275.0" y="254" width="2" height="22" fill="#1a1408"/>
-  <rect x="278.5" y="254" width="1" height="22" fill="#1a1408"/>
-  <rect x="282.0" y="254" width="3" height="22" fill="#1a1408"/>
-  <rect x="286.5" y="254" width="3" height="22" fill="#1a1408"/>
-  <rect x="292.0" y="254" width="1" height="22" fill="#1a1408"/>
-  <rect x="294.5" y="254" width="1" height="22" fill="#1a1408"/>
-  <rect x="298.0" y="254" width="1" height="22" fill="#1a1408"/>
-  <rect x="168.0" y="282" width="1" height="22" fill="#1a1408"/>
-  <rect x="170.0" y="282" width="1" height="22" fill="#1a1408"/>
-  <rect x="172.5" y="282" width="2" height="22" fill="#1a1408"/>
-  <rect x="177.0" y="282" width="2" height="22" fill="#1a1408"/>
-  <rect x="181.5" y="282" width="2" height="22" fill="#1a1408"/>
-  <rect x="185.0" y="282" width="1" height="22" fill="#1a1408"/>
-  <rect x="188.5" y="282" width="2" height="22" fill="#1a1408"/>
-  <rect x="192.0" y="282" width="1" height="22" fill="#1a1408"/>
-  <rect x="194.5" y="282" width="1" height="22" fill="#1a1408"/>
-  <rect x="196.5" y="282" width="2" height="22" fill="#1a1408"/>
-  <rect x="201.0" y="282" width="2" height="22" fill="#1a1408"/>
-  <rect x="204.0" y="282" width="2" height="22" fill="#1a1408"/>
-  <rect x="207.5" y="282" width="1" height="22" fill="#1a1408"/>
-  <rect x="210.0" y="282" width="2" height="22" fill="#1a1408"/>
-  <rect x="213.5" y="282" width="1" height="22" fill="#1a1408"/>
-  <rect x="215.5" y="282" width="1" height="22" fill="#1a1408"/>
-  <rect x="219.0" y="282" width="2" height="22" fill="#1a1408"/>
-  <rect x="222.5" y="282" width="1" height="22" fill="#1a1408"/>
-  <rect x="226.0" y="282" width="1" height="22" fill="#1a1408"/>
-  <rect x="228.0" y="282" width="3" height="22" fill="#1a1408"/>
-  <rect x="232.0" y="282" width="1" height="22" fill="#1a1408"/>
-  <rect x="235.5" y="282" width="2" height="22" fill="#1a1408"/>
-  <rect x="239.0" y="282" width="3" height="22" fill="#1a1408"/>
-  <rect x="244.5" y="282" width="3" height="22" fill="#1a1408"/>
-  <rect x="248.5" y="282" width="1" height="22" fill="#1a1408"/>
-  <rect x="252.0" y="282" width="1" height="22" fill="#1a1408"/>
-  <rect x="254.5" y="282" width="2" height="22" fill="#1a1408"/>
-  <rect x="257.5" y="282" width="1" height="22" fill="#1a1408"/>
-  <rect x="261.0" y="282" width="1" height="22" fill="#1a1408"/>
-  <rect x="264.5" y="282" width="3" height="22" fill="#1a1408"/>
-  <rect x="268.5" y="282" width="1" height="22" fill="#1a1408"/>
-  <rect x="271.0" y="282" width="2" height="22" fill="#1a1408"/>
-  <rect x="274.0" y="282" width="1" height="22" fill="#1a1408"/>
-  <rect x="276.5" y="282" width="2" height="22" fill="#1a1408"/>
-  <rect x="279.5" y="282" width="3" height="22" fill="#1a1408"/>
-  <rect x="285.0" y="282" width="1" height="22" fill="#1a1408"/>
-  <rect x="288.5" y="282" width="3" height="22" fill="#1a1408"/>
-  <rect x="293.0" y="282" width="2" height="22" fill="#1a1408"/>
-  <rect x="296.5" y="282" width="2" height="22" fill="#1a1408"/>
-  <rect x="300.0" y="282" width="3" height="22" fill="#1a1408"/>
-  <rect x="304.5" y="282" width="1" height="22" fill="#1a1408"/>
-  <rect x="306.5" y="282" width="3" height="22" fill="#1a1408"/>
-  <text x="168" y="281" font-family="Barlow" font-weight="500" font-size="4.6" fill="#1a1408">(01)40041778181384(30)01</text>
-  <text x="168" y="313" font-family="Barlow" font-weight="500" font-size="4.6" fill="#1a1408">(3220)001000(10)5213023023010501</text>
-  <text x="190" y="326" font-family="Archivo" font-weight="700" font-size="17" text-anchor="middle" fill="#1a1408">CAT 818 1380</text>
-  <text x="190" y="337" font-family="Barlow" font-weight="500" font-size="4.8" text-anchor="middle" fill="#1a1408">XP127101  www.kodak.com/go/motion</text>
-  <text x="190" y="344" font-family="Barlow" font-weight="500" font-size="4.8" text-anchor="middle" fill="#1a1408">TM/MC/MR Kodak, Keykode, Vision</text>
-  <text x="190" y="351" font-family="Barlow" font-weight="500" font-size="4.8" text-anchor="middle" fill="#1a1408">©Kodak, 2007</text>
+  <rect x="-20" y="-20" width="420" height="408" fill="#f0bf5c"/>
+  <rect x="-20" y="-20" width="420" height="134" fill="#141414"/>
+  <text transform="translate(92 42) scale(0.203 0.243)" font-family="Barlow Semi Condensed" font-weight="800" font-size="100" fill="#e2392f">Kodak</text>
+  <text transform="translate(92 86) scale(0.46 0.5)" font-family="Jost" font-weight="400" font-size="100" fill="#ededea">VISION</text>
+  <text transform="translate(248 86) scale(0.714 0.843)" font-family="Jost" font-weight="400" font-size="100" fill="#ededea">3</text>
+  <text transform="translate(93 104) scale(0.17 0.129)" font-family="Barlow" font-weight="600" font-size="100" fill="#ededea">Color Negative Film</text>
+  <rect x="252" y="95" width="9" height="9" fill="#ededea"/>
+  <rect x="265" y="95" width="9" height="9" fill="#ededea"/>
+  <rect x="278" y="95" width="9" height="9" fill="#ededea"/>
+  <text transform="translate(92 172) scale(0.449 0.643)" font-family="Barlow Semi Condensed" font-weight="800" font-size="100" fill="#141414">200T/5213</text>
+  <text transform="translate(92 194) scale(0.094 0.1)" font-family="Barlow" font-weight="600" font-size="100" fill="#141414">Process ECN-2</text>
+  <path d="M92 201H288V237H92ZM92 219H288M164 201V237M226 201V237" fill="none" stroke="#141414" stroke-width="1.2"/>
+  <text x="98" y="213.3" font-family="Barlow" font-weight="600" font-size="9" fill="#141414">Tungsten</text>
+  <text x="170" y="213.3" font-family="Barlow" font-weight="600" font-size="9" fill="#141414">No filter</text>
+  <text x="232" y="213.3" font-family="Barlow" font-weight="600" font-size="9" fill="#141414">EI 200/24°</text>
+  <text x="98" y="231.3" font-family="Barlow" font-weight="600" font-size="9" fill="#141414">Daylight</text>
+  <text x="170" y="231.3" font-family="Barlow" font-weight="600" font-size="9" fill="#141414">Filter 85</text>
+  <text x="232" y="231.3" font-family="Barlow" font-weight="600" font-size="9" fill="#141414">EI 125/22°</text>
+  <path fill="#141414" fill-rule="evenodd" d="M92 255h2v24h-2zM95.4 255h3v24h-3zM99.8 255h1.2v24h-1.2zM102.4 255h2v24h-2zM105.8 255h1.2v24h-1.2zM108.4 255h1.2v24h-1.2zM112.6 255h3v24h-3zM117 255h1.2v24h-1.2zM119.6 255h3v24h-3zM124 255h1.2v24h-1.2zM126.6 255h1.2v24h-1.2zM130.8 255h1.2v24h-1.2zM133.4 255h1.2v24h-1.2zM136 255h2v24h-2zM141 255h1.2v24h-1.2zM143.6 255h2v24h-2zM147 255h1.2v24h-1.2zM149.6 255h2v24h-2zM153 255h1.2v24h-1.2zM155.6 255h1.2v24h-1.2zM159.8 255h3v24h-3zM165.2 255h3v24h-3zM171.2 255h2v24h-2zM175.6 255h1.2v24h-1.2zM178.2 255h1.2v24h-1.2zM180.8 255h2v24h-2zM185.8 255h2v24h-2zM190.8 255h2v24h-2zM194.2 255h1.2v24h-1.2zM198.4 255h1.2v24h-1.2zM202 255h1.2v24h-1.2zM206.2 255h3v24h-3zM210.6 255h1.2v24h-1.2zM214.2 255h2v24h-2zM218.6 255h3v24h-3zM224.6 255h1.2v24h-1.2zM227.2 255h2v24h-2zM232.2 255h1.2v24h-1.2zM234.8 255h2v24h-2zM239.8 255h2v24h-2zM244.8 255h2v24h-2zM248.2 255h3v24h-3zM253.6 255h1.2v24h-1.2zM256.2 255h3v24h-3zM260.6 255h1.2v24h-1.2zM264.2 255h1.2v24h-1.2zM266.8 255h3v24h-3zM272.8 255h3v24h-3zM277.2 255h1.2v24h-1.2zM281.4 255h3v24h-3zM286.5 255h1.5v24h-1.5z"/>
+  <path fill="#141414" fill-rule="evenodd" d="M92 287h1.2v24h-1.2zM95.6 287h3v24h-3zM100 287h1.2v24h-1.2zM102.6 287h1.2v24h-1.2zM105.2 287h1.2v24h-1.2zM107.8 287h3v24h-3zM112.2 287h3v24h-3zM118.2 287h3v24h-3zM124.2 287h3v24h-3zM128.6 287h3v24h-3zM133 287h3v24h-3zM137.4 287h1.2v24h-1.2zM141 287h3v24h-3zM147 287h3v24h-3zM151.4 287h2v24h-2zM154.8 287h1.2v24h-1.2zM159 287h3v24h-3zM163.4 287h1.2v24h-1.2zM167 287h1.2v24h-1.2zM169.6 287h3v24h-3zM174 287h1.2v24h-1.2zM176.6 287h1.2v24h-1.2zM180.8 287h1.2v24h-1.2zM183.4 287h3v24h-3zM189.4 287h2v24h-2zM193.8 287h3v24h-3zM198.2 287h1.2v24h-1.2zM200.8 287h2v24h-2zM205.2 287h3v24h-3zM209.6 287h2v24h-2zM213 287h2v24h-2zM217.4 287h1.2v24h-1.2zM220 287h2v24h-2zM223.4 287h1.2v24h-1.2zM227 287h2v24h-2zM230.4 287h2v24h-2zM233.8 287h3v24h-3zM239.2 287h3v24h-3zM244.6 287h3v24h-3zM249 287h3v24h-3zM253.4 287h1.2v24h-1.2zM256 287h1.2v24h-1.2zM258.6 287h2v24h-2zM262 287h1.2v24h-1.2zM266.2 287h2v24h-2zM269.6 287h3v24h-3zM274 287h1.2v24h-1.2zM278.2 287h3v24h-3zM284.2 287h3v24h-3zM286.5 287h1.5v24h-1.5z"/>
+  <text transform="translate(122 337) scale(0.146 0.157)" font-family="Barlow Semi Condensed" font-weight="700" font-size="100" fill="#141414">35 mm · 305 m (1000 ft)</text>
 </svg>

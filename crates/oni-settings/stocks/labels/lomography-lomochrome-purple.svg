@@ -1,11 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#7a46c4"/>
-  <rect x="86" y="44" width="126" height="32" rx="4" fill="#e2352d"/>
-  <text x="149" y="66" font-family="Barlow" font-weight="700" font-size="21" text-anchor="middle" fill="#fff">lomography</text>
-  <path transform="translate(52 8) scale(0.8)" d="M262 40 h22 v8 h-5 v36 q12 8 12 26 q0 16 -18 16 q-18 0 -18 -16 q0 -18 12 -26 v-36 h-5 z" fill="#d49aa8"/>
-  <text x="86" y="156" font-family="Barlow Semi Condensed" font-weight="700" font-size="34" fill="#f1e8fb">LOMO<tspan font-weight="300">CHROME</tspan></text>
-  <text x="86" y="220" font-family="Barlow Semi Condensed" font-weight="700" font-size="76" fill="#f1e8fb">Purple</text>
-  <text x="86" y="266" font-family="Barlow Semi Condensed" font-weight="300" font-size="36" fill="#f1e8fb">XR 100-400</text>
-  <text x="86" y="302" font-family="Playfair Display" font-weight="400" font-size="26" fill="#e5d6f7">Pétillant Edition</text>
-  <text x="86" y="336" font-family="Barlow" font-weight="600" font-size="14" letter-spacing="0.5" fill="#f1e8fb">COLOR NEGATIVE FILM · 35 MM</text>
+  <rect x="-20" y="-20" width="420" height="408" fill="#8553bd"/>
+  <path fill="#ff9dbb" fill-rule="evenodd" d="M288 44H316V51H312.500V79L334 122Q341 141 328 141H274Q260 141 267 122L291.500 79V51H288zM297.500 53V80L290 94Q302 100 314 94L306.500 80V53z"/>
+  <text transform="translate(276 118) scale(0.154 0.157)" font-family="Barlow Condensed" font-weight="600" font-size="100" fill="#ffffff">FORMULA</text>
+  <text transform="translate(287 132) scale(0.169 0.157)" font-family="Barlow Condensed" font-weight="700" font-size="100" fill="#ffffff">2021</text>
+  <path fill="#c23a34" d="M65 138H199.8L205 142.3V171H68.5L65 165.4z"/>
+  <rect x="65" y="138" width="134.8" height="27.4" fill="#f0503c"/>
+  <path fill="#ffffff" transform="translate(68.5 142.9) scale(2.351 2.351)" d="M0 0h2v1.05h-2zM0 1h2v1.05h-2zM0 2h2v1.05h-2zM0 3h2v1.05h-2zM0 4h2v1.05h-2zM0 5h2v1.05h-2zM0 6h3v1.05h-3zM4.4 2h3v1.05h-3zM3.4 3h2v1.05h-2zM6.4 3h2v1.05h-2zM3.4 4h2v1.05h-2zM6.4 4h2v1.05h-2zM3.4 5h2v1.05h-2zM6.4 5h2v1.05h-2zM4.4 6h3v1.05h-3zM8.8 2h7v1.05h-7zM8.8 3h2v1.05h-2zM11.8 3h2v1.05h-2zM14.8 3h2v1.05h-2zM8.8 4h2v1.05h-2zM11.8 4h2v1.05h-2zM14.8 4h2v1.05h-2zM8.8 5h2v1.05h-2zM11.8 5h2v1.05h-2zM14.8 5h2v1.05h-2zM8.8 6h2v1.05h-2zM11.8 6h2v1.05h-2zM14.8 6h2v1.05h-2zM18.2 2h3v1.05h-3zM17.2 3h2v1.05h-2zM20.2 3h2v1.05h-2zM17.2 4h2v1.05h-2zM20.2 4h2v1.05h-2zM17.2 5h2v1.05h-2zM20.2 5h2v1.05h-2zM18.2 6h3v1.05h-3zM23.6 2h4v1.05h-4zM22.6 3h2v1.05h-2zM25.6 3h2v1.05h-2zM22.6 4h2v1.05h-2zM25.6 4h2v1.05h-2zM23.6 5h4v1.05h-4zM25.6 6h2v1.05h-2zM22.6 7h4v1.05h-4zM28 2h4v1.05h-4zM28 3h2v1.05h-2zM28 4h2v1.05h-2zM28 5h2v1.05h-2zM28 6h2v1.05h-2zM33.4 2h4v1.05h-4zM32.4 3h2v1.05h-2zM35.4 3h2v1.05h-2zM32.4 4h2v1.05h-2zM35.4 4h2v1.05h-2zM32.4 5h2v1.05h-2zM35.4 5h2v1.05h-2zM33.4 6h4v1.05h-4zM37.8 2h4v1.05h-4zM37.8 3h2v1.05h-2zM40.8 3h2v1.05h-2zM37.8 4h2v1.05h-2zM40.8 4h2v1.05h-2zM37.8 5h2v1.05h-2zM40.8 5h2v1.05h-2zM37.8 6h4v1.05h-4zM37.8 7h2v1.05h-2zM43.2 0h2v1.05h-2zM43.2 1h2v1.05h-2zM43.2 2h4v1.05h-4zM43.2 3h2v1.05h-2zM46.2 3h2v1.05h-2zM43.2 4h2v1.05h-2zM46.2 4h2v1.05h-2zM43.2 5h2v1.05h-2zM46.2 5h2v1.05h-2zM43.2 6h2v1.05h-2zM46.2 6h2v1.05h-2zM48.6 2h2v1.05h-2zM51.6 2h2v1.05h-2zM48.6 3h2v1.05h-2zM51.6 3h2v1.05h-2zM48.6 4h2v1.05h-2zM51.6 4h2v1.05h-2zM49.6 5h4v1.05h-4zM51.6 6h2v1.05h-2zM48.6 7h4v1.05h-4z"/>
+  <text transform="translate(68 216) scale(0.401 0.429)" font-family="Barlow Semi Condensed" font-weight="700" font-size="100" fill="#ffffff">LOMO</text>
+  <text transform="translate(155.5 216) scale(0.428 0.429)" font-family="Barlow Semi Condensed" font-weight="300" font-size="100" fill="#ffffff">CHROME</text>
+  <text transform="translate(68 249) scale(0.262 0.257)" font-family="Barlow Condensed" font-weight="400" font-size="100" fill="#ffffff">Purple</text>
+  <text transform="translate(139 262) scale(0.465 0.414)" font-family="Barlow Condensed" font-weight="300" font-size="100" fill="#ffffff">XR 100-400</text>
+  <text transform="translate(68 292) scale(0.145 0.157)" font-family="Barlow" font-weight="700" font-size="100" fill="#ffffff">COLOR NEGATIVE FILM</text>
 </svg>

@@ -1,14 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#2a2a2a"/>
-  <rect x="-20" y="-20" width="420" height="190" fill="#1f9a4a"/>
-  <rect x="-20" y="150" width="420" height="20" fill="#f4f4f1"/>
-  <rect x="-20" y="170" width="420" height="4" fill="#d8232a"/>
-  <rect x="84" y="40" width="22" height="22" fill="#d8232a"/>
-  <text x="95" y="56" font-family="Archivo" font-weight="800" font-size="10" text-anchor="middle" fill="#f4f4f1">FUJI</text>
-  <text x="116" y="59" font-family="Archivo" font-weight="800" font-size="24" letter-spacing="1" fill="#f4f4f1">FUJIFILM</text>
-  <text x="190" y="128" font-family="Archivo" font-weight="800" font-size="50" text-anchor="middle" fill="#f4f4f1">NEOPAN</text>
-  <rect x="88" y="192" width="204" height="158" fill="none" stroke="#c9c9c4" stroke-width="2"/>
-  <text x="190" y="226" font-family="Playfair Display" font-weight="500" font-size="22" text-anchor="middle" fill="#e9e9e6">Professional</text>
-  <text x="190" y="280" font-family="Archivo" font-weight="700" font-size="40" text-anchor="middle" fill="#f4f4f1">ACROS</text>
-  <text x="190" y="332" font-family="Archivo" font-weight="800" font-size="44" text-anchor="middle" fill="#f4f4f1">100 II</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
+  <rect x="-20" y="-20" width="420" height="408" fill="#f4f4f2"/>
+  <!-- The lip's strip: white 36 on black, light green under it, the edge code on white. -->
+  <rect x="-20" y="-20" width="140" height="134" fill="#2b2926"/>
+  <text transform="translate(67 103) scale(0.548 1.064)" font-family="Archivo Narrow" font-weight="700" font-size="100" fill="#ffffff">36</text>
+  <rect x="-20" y="114" width="112" height="290" fill="#3fd45a"/>
+  <text transform="translate(66 141) scale(0.146 0.277)" font-family="Archivo Narrow" font-weight="600" font-size="100" fill="#ffffff">135</text>
+  <text transform="translate(66 334) scale(0.15 0.437)" font-family="Archivo" font-weight="800" font-size="100" fill="#1f8a37">DX</text>
+  <text transform="translate(110 264) rotate(-90) scale(0.16 0.131)" font-family="Archivo Narrow" font-weight="500" font-size="100" fill="#707075">ACROS·36·ISO 100/21°</text>
+  <!-- Green, white and black fields. -->
+  <rect x="120" y="-20" width="300" height="215" fill="#12b52c"/>
+  <rect x="120" y="286" width="300" height="120" fill="#1e1d1b"/>
+  <path transform="translate(133 30) scale(0.232 0.3)" fill="#ffffff" fill-rule="evenodd" d="M0 100V6Q0 0 6 0H70V11H36Q30 11 30 17V37H70V50H30V100ZM82 0H111V72Q111 87 127 87Q143 87 143 72V0H173V72Q173 103 127.5 103Q82 103 82 72ZM180 91H200Q217 91 217 76V0H246V72Q246 103 212 103H180ZM265 0H294.5V31L265 50ZM265 50H294.5V100H265ZM301 50L319 38V6Q319 0 325 0H386V11H355Q349 11 349 17V37H386V50H349V100H319V50ZM400 0H430V100H400ZM449 0H479V79Q479 87 487 87H515V100H466Q449 100 449 83ZM525 0H554L575 70L588 0H630V100H600V24L583 100H562L540 26V100H525Z"/>
+  <text transform="translate(133 111) scale(0.316 0.429)" font-family="Jost" font-weight="600" font-size="100" fill="#ffffff">NEOPAN</text>
+  <text transform="translate(134 181) scale(0.614 0.787)" font-family="Archivo" font-weight="500" font-size="100" fill="#ffffff">100</text>
+  <rect x="272" y="130" width="120" height="50" fill="#161615"/>
+  <text transform="translate(280 171) scale(0.351 0.466)" font-family="Archivo Narrow" font-weight="700" font-size="100" fill="#ffffff">B/W</text>
+  <!-- ACROS, its cut C and R drawn by hand. -->
+  <path transform="translate(131 212) scale(.555 .59)" fill="#161615" fill-rule="evenodd" d="M0 100L41 0H46L92 100H73L63 77H27L17 100ZM33 62H57L45 32Z M155 0L171 16H140Q104 16 104 50Q104 84 140 84H171L158 100H138Q86 100 86 50Q86 0 138 0Z M178 26H196V100H178Z M180 0H222Q254 0 254 30Q254 54 230 59L264 100H242L202 45H218Q236 45 236 30Q236 15 218 15H194Z M298 -2Q338 -2 338 50Q338 102 298 102Q258 102 258 50Q258 -2 298 -2ZM298 14Q276 14 276 50Q276 86 298 86Q320 86 320 50Q320 14 298 14Z M394 0V16H370Q360 16 360 27Q360 37 372 41Q398 50 398 72Q398 100 369 100H342V84H368Q380 84 380 73Q380 62 366 57Q342 49 342 28Q342 0 370 0Z"/>
+  <text transform="translate(132 310) scale(0.158 0.19)" font-family="Archivo Narrow" font-weight="500" font-size="100" fill="#ffffff">ULTRA FINE GRAIN</text>
+  <text transform="translate(132 329) scale(0.139 0.19)" font-family="Archivo Narrow" font-weight="500" font-size="100" fill="#ffffff">FILM FOR BLACK &amp; WHITE PRINTS</text>
+  <text transform="translate(132 348) scale(0.198 0.19)" font-family="Archivo Narrow" font-weight="600" font-size="100" fill="#ffffff">24×36mm</text>
+  <text transform="translate(224 348) scale(0.189 0.19)" font-family="Archivo Narrow" font-weight="600" font-size="100" fill="#ffffff">36EXPOSURES</text>
 </svg>

@@ -1,16 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#161616"/>
-  <rect x="40" y="-20" width="72" height="408" fill="#f5c41e"/>
-  <rect x="272" y="-20" width="90" height="408" fill="#f5c41e"/>
-  <rect x="118" y="-20" width="4" height="408" fill="#ecece8"/>
-  <rect x="129" y="-20" width="4" height="408" fill="#ecece8"/>
-  <rect x="140" y="-20" width="4" height="408" fill="#ecece8"/>
-  <rect x="151" y="-20" width="4" height="408" fill="#ecece8"/>
-  <rect x="162" y="-20" width="4" height="408" fill="#ecece8"/>
-  <text transform="translate(96 26) rotate(90)" font-family="Barlow" font-weight="700" font-size="19" textLength="190" lengthAdjust="spacing" fill="#161616">35mm FILM FOR</text>
-  <text transform="translate(68 26) rotate(90)" font-family="Barlow" font-weight="700" font-size="19" textLength="190" lengthAdjust="spacing" fill="#161616">COLOUR PRINTS</text>
-  <text transform="translate(92 340) rotate(-90)" font-family="Archivo" font-weight="900" font-size="52" textLength="80" lengthAdjust="spacingAndGlyphs" fill="#161616" stroke="#161616" stroke-width="2">DX</text>
-  <text transform="translate(186 33) rotate(90)" font-family="Archivo" font-weight="600" font-size="86" textLength="282" lengthAdjust="spacingAndGlyphs" fill="#efefea">GOLD</text>
-  <text transform="translate(173 364)" font-family="Barlow" font-weight="700" font-size="56" textLength="80" lengthAdjust="spacingAndGlyphs" fill="#efefea">100</text>
-  <text transform="translate(294 27) rotate(90)" font-family="Archivo Black" font-weight="400" font-size="38" textLength="172" lengthAdjust="spacingAndGlyphs" fill="#161616">Kodak</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
+  <rect x="-20" y="-20" width="420" height="408" fill="#fbdc2c"/>
+  <rect x="108" y="-20" width="166" height="408" fill="#1b1a17"/>
+  <rect x="112" y="-20" width="9.5" height="408" fill="#fbfbf7"/>
+  <rect x="125.5" y="-20" width="9" height="408" fill="#fbfbf7"/>
+  <rect x="138.5" y="-20" width="9" height="408" fill="#fbfbf7"/>
+  <rect x="151.5" y="-20" width="9.5" height="408" fill="#fbfbf7"/>
+  <rect x="274" y="-20" width="130" height="408" fill="#fdb71e"/>
+  <text transform="translate(83 19) rotate(90) scale(0.275 0.243)" font-family="Jost" font-weight="600" font-size="100" fill="#1b1a17">35mm FILM FOR</text>
+  <text transform="translate(62 18) rotate(90) scale(0.268 0.229)" font-family="Jost" font-weight="600" font-size="100" fill="#1b1a17">COLOUR PRINTS</text>
+  <path transform="translate(102 262) rotate(90) scale(0.4 0.38)" fill="#1b1a17" fill-rule="evenodd" d="M0 0H70L101 50L70 100H0Z M30 23V77H54L70 50L54 23Z M102 26L118 0H149L118 39Z M102 74L118 100H149L118 61Z M152 17H172L191 50V17H210V83H190L171 50V83H152Z"/>
+  <path transform="translate(246 0) rotate(90)" fill="#f4f4ef" fill-rule="evenodd" d="M88 3L85 17Q74 3.5 56 3.5C42 3.5 34 13 34 26C34 40 43 48.5 57 48.5Q68 48.5 74 45V31H57V27.5H97V31H87V51H74L73 49.5Q64 52 53 52C32 52 17 41 17 26C17 11 32 0 53 0Q70 0 84 6L86 3Z M135 0C157 0 174 11 174 26S157 52 135 52S96 41 96 26S113 0 135 0Z M135 4C121 4 112 13 112 26S121 48 135 48S157 39 157 26S149 4 135 4Z M180 1.5H202V4L198 5V47.5H214Q222 47.5 225 42H228L226 51H180V48.5L184 47.5V5L180 4Z M233 1.5H262C286 1.5 302 11 302 26S286 51 262 51H233V48.5L237 47.5V5L233 4Z M253 5V47.5H262C278 47.5 285 40 285 26S278 5 262 5Z"/>
+  <path fill="#f4f4ef" d="M172 311H185V348.5H176V318H172Z"/>
+  <ellipse cx="207.5" cy="330" rx="14" ry="15" fill="none" stroke="#f4f4ef" stroke-width="8.6"/>
+  <ellipse cx="247" cy="330" rx="14" ry="15" fill="none" stroke="#f4f4ef" stroke-width="8.6"/>
+  <text transform="translate(293 20) rotate(90) scale(0.482 0.509)" font-family="Archivo Black" font-weight="400" font-size="100" fill="#1b1a17">Kodak</text>
 </svg>

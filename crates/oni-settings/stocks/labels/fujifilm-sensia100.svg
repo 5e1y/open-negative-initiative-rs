@@ -1,11 +1,37 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#f1f1ee"/>
-  <rect x="-20" y="-20" width="420" height="250" fill="#2e9a4c"/>
-  <rect x="-20" y="222" width="420" height="52" fill="#d9791f"/>
-  <text x="190" y="84" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="32" letter-spacing="1" fill="#f6f6f2">FUJIFILM</text>
-  <text x="190" y="138" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="26" fill="#f6f6f2">FUJICHROME</text>
-  <text x="190" y="176" text-anchor="middle" font-family="Archivo Narrow" font-weight="500" font-size="16" letter-spacing="1.5" fill="#dff1e3">COLOR REVERSAL FILM</text>
-  <text x="190" y="261" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="40" letter-spacing="2" fill="#f6f6f2">ISO 100</text>
-  <text x="190" y="298" text-anchor="middle" font-family="Archivo Narrow" font-weight="600" font-size="16" letter-spacing="3" fill="#3a3a3a">DAYLIGHT  E-6</text>
-  <text x="190" y="343" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="42" textLength="210" lengthAdjust="spacingAndGlyphs" fill="#d9791f">SENSIA 100</text>
+  <!-- The lip's white strip: the count, the code, the format, the edge code. -->
+  <rect x="-20" y="-20" width="420" height="408" fill="#f4f4f2"/>
+  <text transform="translate(65 99) scale(0.548 1.108)" font-family="Archivo Narrow" font-weight="500" font-size="100" fill="#3a3a3c">36</text>
+  <!-- The lip's green column, the emblem at its foot, and the white strip beside it. -->
+  <rect x="-20" y="107" width="121" height="300" fill="#14b53f"/>
+  <text transform="translate(64 143) scale(0.171 0.277)" font-family="Archivo Narrow" font-weight="600" font-size="100" fill="#ffffff">RA</text>
+  <text transform="translate(64 170) scale(0.19 0.292)" font-family="Archivo Narrow" font-weight="600" font-size="100" fill="#ffffff">135</text>
+  <text transform="translate(64 214) scale(0.228 0.437)" font-family="Archivo Narrow" font-weight="600" font-size="100" fill="#ffffff">DX</text>
+  <path transform="translate(65 272) scale(0.233 0.37)" fill="#ffffff" fill-rule="evenodd" d="M0 5Q0 0 5 0H77L98 17H17V28H24V34H17V59H0Z M29 24H40V46Q40 50 44 50Q48 50 48 46V24H58V46Q58 60 43.5 60Q29 60 29 46Z M65 24H76V56Q76 79 54 79H22L10 69H52Q65 69 65 56Z M83 24H94V59H83Z M102 20L120 36V96Q120 100 116 100H51L34 86H102Z"/>
+  <path transform="translate(63 320) scale(0.065 0.12)" fill="#ffffff" fill-rule="evenodd" d="M0 100V0H60V18H29V40H56V57H29V100Z M68 0H96V68Q96 83 105.5 83Q115 83 115 68V0H143V64Q143 102 105.5 102Q68 102 68 64Z M151 82H169Q183 82 183 68V0H211V64Q211 102 177 102H151Z M219 0H247V100H219Z M255 100V0H315V18H284V40H311V57H284V100Z M323 0H351V100H323Z M359 0H387V81H416V100H359Z M424 0H458L474 64L490 0H524V100H498V32L482 100H466L450 32V100H424Z"/>
+  <text transform="translate(116 256) rotate(-90) scale(0.156 0.124)" font-family="Archivo Narrow" font-weight="500" font-size="100" fill="#444448">SENSIA 100·36·100/21°</text>
+  <!-- Blue, white, lavender, green, the green rising at the right. -->
+  <rect x="122" y="-20" width="300" height="131" fill="#3a41c6"/>
+  <rect x="122" y="186" width="300" height="37" fill="#cfd1ef"/>
+  <rect x="122" y="223" width="300" height="170" fill="#14b53f"/>
+  <path fill="#14b53f" d="M322 223Q346 205 358 150H400V230H322Z"/>
+  <text transform="translate(133 105) scale(0.799 1.152)" font-family="Archivo" font-weight="500" font-size="100" fill="#ffffff">100</text>
+  <text transform="translate(318.3 48) scale(0.184 0.16)" font-family="Archivo Narrow" font-weight="600" font-size="100" fill="#ffffff">PROCESS</text>
+  <rect x="318.3" y="53" width="80" height="44" fill="none" stroke="#ffffff" stroke-width="2"/>
+  <rect x="318.3" y="74" width="80" height="2" fill="#ffffff"/>
+  <text transform="translate(324.3 70) scale(0.298 0.19)" font-family="Archivo Narrow" font-weight="700" font-size="100" fill="#ffffff">CR-56</text>
+  <text transform="translate(332.3 93) scale(0.374 0.19)" font-family="Archivo Narrow" font-weight="700" font-size="100" fill="#ffffff">E-6</text>
+  <!-- The name drawn by hand. -->
+  <path transform="translate(134 128) scale(0.48 0.46)" fill="#47454a" fill-rule="evenodd" d="M66 1V9H24Q16 9 21 16L69 75Q76 84 72 92Q68 100 57 100H3V92H49Q56 92 51 85L5 28Q-2 18 2 9Q6 1 17 1Z"/>
+  <path transform="translate(134 128) scale(0.48 0.46)" fill="#47454a" fill-rule="evenodd" d="M143 63H97Q97 94 114 94Q126 94 136 86L141 91Q130 103 111 103Q79 103 79 66Q79 28 112 28Q141 28 143 63ZM128 56Q126 36 112 36Q98 36 97 56Z"/>
+  <path transform="translate(134 128) scale(0.48 0.46)" fill="#47454a" fill-rule="evenodd" d="M152 29H190Q203 29 206 41L217 82Q220 93 229 93H232V101H215Q203 101 200 88L189 46Q186 37 178 37H169V101H152Z"/>
+  <path transform="translate(134 128) scale(0.48 0.46)" fill="#47454a" fill-rule="evenodd" d="M275 28V36H240Q235 36 239 41L273 76Q281 85 277 93Q273 101 262 101H228V93H254Q260 93 255 87L223 53Q217 45 221 36Q225 28 236 28Z"/>
+  <path transform="translate(134 128) scale(0.48 0.46)" fill="#47454a" fill-rule="evenodd" d="M288 29H305V101H288ZM297 -1Q307 -1 307 10Q307 21 297 21Q287 21 287 10Q287 -1 297 -1Z"/>
+  <path transform="translate(134 128) scale(0.48 0.46)" fill="#47454a" fill-rule="evenodd" d="M372 27L380 82Q382 93 391 92V100Q372 105 366 92Q358 103 344 103Q317 103 317 68Q317 27 356 27ZM357 35Q335 35 335 68Q335 94 347 94Q358 94 364 80Z"/>
+  <text transform="translate(134 214) scale(0.178 0.248)" font-family="Archivo" font-weight="600" font-size="100" fill="#3a3a3e">DAYLIGHT</text>
+  <path transform="translate(134 234) scale(0.349 0.28)" fill="#ffffff" fill-rule="evenodd" d="M0 100V0H60V18H29V40H56V57H29V100Z M68 0H96V68Q96 83 105.5 83Q115 83 115 68V0H143V64Q143 102 105.5 102Q68 102 68 64Z M151 82H169Q183 82 183 68V0H211V64Q211 102 177 102H151Z M219 0H247V100H219Z M328 37H300Q300 17 292 17Q283 17 283 34V66Q283 83 292 83Q300 83 300 62H328Q328 102 292 102Q255 102 255 64V36Q255 -2 292 -2Q328 -2 328 37Z M336 0H364V39H384V0H412V100H384V59H364V100H336Z M420 0H462Q495 0 495 28Q495 48 478 53Q491 56 493 74L497 100H468L465 75Q463 61 453 61H448V100H420ZM448 18V44H455Q467 44 467 31Q467 18 455 18Z M544 -2Q583 -2 583 36V64Q583 102 544 102Q505 102 505 64V36Q505 -2 544 -2ZM544 17Q533 17 533 34V66Q533 83 544 83Q555 83 555 66V34Q555 17 544 17Z M591 0H625L641 64L657 0H691V100H665V32L649 100H633L617 32V100H591Z M699 0H755V18H727V40H752V58H727V82H756V100H699Z"/>
+  <text transform="translate(134 284) scale(0.18 0.204)" font-family="Archivo" font-weight="500" font-size="100" fill="#ffffff">FILM FOR COLOR SLIDES</text>
+  <rect x="133" y="298" width="280" height="38" rx="4" fill="#ffffff"/>
+  <text transform="translate(138 314) scale(0.182 0.16)" font-family="Archivo" font-weight="600" font-size="100" fill="#12a038">FILM PRICE DOES NOT INCLUDE</text>
+  <text transform="translate(138 331) scale(0.15 0.16)" font-family="Archivo" font-weight="600" font-size="100" fill="#12a038">PROCESSING</text>
 </svg>

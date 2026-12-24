@@ -1,10 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#14452c"/>
-  <rect x="-20" y="-20" width="170" height="408" fill="#f1f1ec"/>
-  <rect x="150" y="-20" width="8" height="408" fill="#e8c15a"/>
-  <text transform="translate(118 346) rotate(-90)" font-family="Archivo" font-weight="800" font-size="76" fill="#14452c">400</text>
-  <text transform="translate(143 346) rotate(-90)" font-family="Barlow" font-weight="600" font-size="13" letter-spacing="1.5" fill="#5a5a55">COLOR PRINT FILM</text>
-  <text transform="translate(294 346) rotate(-90)" font-family="Barlow" font-weight="500" font-size="20" letter-spacing="4" fill="#f1f1ec">FUJICOLOR</text>
-  <text transform="translate(262 346) rotate(-90)" font-family="Archivo" font-weight="800" font-size="60" fill="#f4f4f0">SUPERIA</text>
-  <text transform="translate(206 346) rotate(-90)" font-family="Archivo" font-weight="800" font-size="38" letter-spacing="2" fill="#e8c15a">PREMIUM</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
+  <rect x="-20" y="-20" width="420" height="408" fill="#9a4cab"/>
+  <!-- Black, white and green fields rising to the right. -->
+  <path d="M-20 116C-16.7 114.2 -12.7 109.7 0 105C12.7 100.3 36.3 95.5 56 88C75.7 80.5 96.8 70 118 60C139.2 50 161.7 36.5 183 28C204.3 19.5 221.5 13.5 246 9C270.5 4.5 304.3 3.5 330 1C355.7 -1.5 388.3 -4.8 400 -6V388H-20Z" fill="#38373a"/>
+  <path d="M-20 236C-16.7 234.3 -14.3 232.8 0 226C14.3 219.2 46.3 204.5 66 195C85.7 185.5 97.3 177.2 118 169C138.7 160.8 168.7 151.7 190 146C211.3 140.3 222.7 137.2 246 135C269.3 132.8 304.3 133.3 330 133C355.7 132.7 388.3 133 400 133V388H-20Z" fill="#fafaff"/>
+  <path d="M-20 278C-16.7 276 -14.3 273.3 0 266C14.3 258.7 46.3 242.8 66 234C85.7 225.2 97.3 220 118 213C138.7 206 164 198.3 190 192C216 185.7 250.7 178.3 274 175C297.3 171.7 309 172.5 330 172C351 171.5 388.3 172 400 172V388H-20Z" fill="#10c238"/>
+  <text transform="translate(150 76) scale(0.326 0.3) skewX(-12)" font-family="Barlow Semi Condensed" font-weight="600" font-size="100" fill="#ffffff">SUPERIA</text>
+  <text transform="translate(96 119) scale(0.495 0.578)" font-family="Cormorant Garamond" font-weight="600" stroke="#ffffff" stroke-width="2.4" stroke-linejoin="round" font-size="100" fill="#ffffff">PREMIUM</text>
+  <!-- The speed, white all round. -->
+  <text transform="translate(111 243) scale(0.883 0.932)" font-family="Bodoni Moda" font-weight="500" stroke="#ffffff" stroke-width="12" stroke-linejoin="round" font-size="100" fill="#7f3b92">400</text>
+  <path d="M156 180L118 224H156Z" fill="#ffffff"/>
+  <ellipse cx="193" cy="208" rx="20" ry="33.5" fill="#ffffff"/>
+  <ellipse cx="248.5" cy="208" rx="20" ry="33.5" fill="#ffffff"/>
+  <text transform="translate(111 243) scale(0.883 0.932)" font-family="Bodoni Moda" font-weight="500" font-size="100" fill="#7f3b92">400</text>
+  <path transform="translate(122 266) scale(0.222 0.21)" fill="#ffffff" fill-rule="evenodd" d="M0 100V6Q0 0 6 0H70V11H36Q30 11 30 17V37H70V50H30V100ZM82 0H111V72Q111 87 127 87Q143 87 143 72V0H173V72Q173 103 127.5 103Q82 103 82 72ZM180 91H200Q217 91 217 76V0H246V72Q246 103 212 103H180ZM265 0H294.5V31L265 50ZM265 50H294.5V100H265ZM301 50L319 38V6Q319 0 325 0H386V11H355Q349 11 349 17V37H386V50H349V100H319V50ZM400 0H430V100H400ZM449 0H479V79Q479 87 487 87H515V100H466Q449 100 449 83ZM525 0H554L575 70L588 0H630V100H600V24L583 100H562L540 26V100H525Z"/>
+  <path transform="translate(122 297) scale(0.212 0.17)" fill="#ffffff" fill-rule="evenodd" d="M0 100V0H60V18H29V40H56V57H29V100Z M68 0H96V68Q96 83 105.5 83Q115 83 115 68V0H143V64Q143 102 105.5 102Q68 102 68 64Z M151 82H169Q183 82 183 68V0H211V64Q211 102 177 102H151Z M219 0H247V100H219Z M328 37H300Q300 17 292 17Q283 17 283 34V66Q283 83 292 83Q300 83 300 62H328Q328 102 292 102Q255 102 255 64V36Q255 -2 292 -2Q328 -2 328 37Z M375 -2Q414 -2 414 36V64Q414 102 375 102Q336 102 336 64V36Q336 -2 375 -2ZM375 17Q364 17 364 34V66Q364 83 375 83Q386 83 386 66V34Q386 17 375 17Z M422 0H450V81H479V100H422Z M526 -2Q565 -2 565 36V64Q565 102 526 102Q487 102 487 64V36Q487 -2 526 -2ZM526 17Q515 17 515 34V66Q515 83 526 83Q537 83 537 66V34Q537 17 526 17Z M573 0H615Q648 0 648 28Q648 48 631 53Q644 56 646 74L650 100H621L618 75Q616 61 606 61H601V100H573ZM601 18V44H608Q620 44 620 31Q620 18 608 18Z"/>
+  <text transform="translate(93 338) scale(0.152 0.175)" font-family="Archivo" font-weight="600" font-size="100" fill="#ffffff">FILM FOR COLOR PRINTS</text>
 </svg>

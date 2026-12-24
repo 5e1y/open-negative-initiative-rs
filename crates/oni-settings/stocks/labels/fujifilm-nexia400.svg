@@ -1,13 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#1f9a45"/>
-  <rect x="-20" y="-20" width="92" height="408" fill="#f1f1ee"/>
-  <text x="196" y="66" text-anchor="middle" font-family="Montserrat" font-weight="800" font-size="25" letter-spacing="2" fill="#f4f4f2">FUJIFILM</text>
-  <text x="196" y="136" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="58" letter-spacing="1" fill="#f4f4f2">NEXIA</text>
-  <text x="196" y="170" text-anchor="middle" font-family="Barlow" font-weight="500" font-size="15" letter-spacing="1.5" fill="#dff0e2">COLOR NEGATIVE FILM</text>
-  <rect x="88" y="196" width="108" height="112" fill="#2f55e8"/>
-  <text x="142" y="268" text-anchor="middle" font-family="Archivo Narrow" font-weight="700" font-size="62" fill="#f4f4f2">400</text>
-  <rect x="208" y="196" width="92" height="112" fill="#1b1b1c"/>
-  <text x="254" y="226" text-anchor="middle" font-family="Barlow" font-weight="500" font-size="18" letter-spacing="2" fill="#e9e9e6">ISO</text>
-  <text x="254" y="272" text-anchor="middle" font-family="Archivo Narrow" font-weight="700" font-size="44" fill="#f4f4f2">400</text>
-  <text x="254" y="298" text-anchor="middle" font-family="Barlow" font-weight="500" font-size="16" fill="#b9b9b5">C-41</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
+  <rect x="-20" y="-20" width="420" height="408" fill="#02c43a"/>
+  <!-- The memo strip, its serial reading down. -->
+  <rect x="-20" y="-20" width="128" height="408" fill="#f6f6f4"/>
+  <text transform="translate(92 24) rotate(90) scale(0.095 0.102)" font-family="Archivo" font-weight="400" font-size="100" fill="#8a8a8c">MEMO</text>
+  <text transform="translate(68 56) rotate(90) scale(0.643 0.262)" font-family="Archivo" font-weight="400" font-size="100" fill="#55555a">735-446</text>
+  <!-- The green field, every word reading up. -->
+  <path transform="translate(113 273) rotate(-90) scale(0.292 0.24)" fill="#ffffff" fill-rule="evenodd" d="M0 5Q0 0 5 0H77L98 17H17V28H24V34H17V59H0Z M29 24H40V46Q40 50 44 50Q48 50 48 46V24H58V46Q58 60 43.5 60Q29 60 29 46Z M65 24H76V56Q76 79 54 79H22L10 69H52Q65 69 65 56Z M83 24H94V59H83Z M102 20L120 36V96Q120 100 116 100H51L34 86H102Z"/>
+  <path transform="translate(116 229) rotate(-90) scale(0.261 0.2)" fill="#ffffff" fill-rule="evenodd" d="M0 100V0H60V18H29V40H56V57H29V100Z M68 0H96V68Q96 83 105.5 83Q115 83 115 68V0H143V64Q143 102 105.5 102Q68 102 68 64Z M151 82H169Q183 82 183 68V0H211V64Q211 102 177 102H151Z M219 0H247V100H219Z M255 100V0H315V18H284V40H311V57H284V100Z M323 0H351V100H323Z M359 0H387V81H416V100H359Z M424 0H458L474 64L490 0H524V100H498V32L482 100H466L450 32V100H424Z"/>
+  <text transform="translate(177 323) rotate(-90) scale(0.459 0.458) skewX(-12)" font-family="Libre Franklin" font-weight="800" font-size="100" fill="#ffffff">ADVANCED</text>
+  <text transform="translate(197 280) rotate(-90) scale(0.226 0.195) skewX(-12)" font-family="Libre Franklin" font-weight="700" font-size="100" fill="#ffffff">PHOTO SYSTEM</text>
+  <!-- The column: the speed over nexia. -->
+  <rect x="204" y="-20" width="60" height="204" fill="#1c83ee"/>
+  <rect x="204" y="184" width="60" height="210" fill="#38393b"/>
+  <text transform="translate(251 140) rotate(-90) scale(0.411 0.499) skewX(-12)" font-family="Libre Franklin" font-weight="700" font-size="100" fill="#ffffff">400</text>
+  <g transform="translate(220 339) rotate(-90) scale(0.256 0.264)">
+    <path fill="none" stroke="#ffffff" stroke-width="25" stroke-linejoin="round" d="M12.500 110V0M12.500 12.500H88Q104 12.500 104 28V110M246 97.500H157Q143 97.500 143 84V27Q143 12.500 157 12.500H217Q232 12.500 232 27V37L205 58H176M382 110V12.500H362M423 12.500H491Q507 12.500 507 28V110M507 97.500H437Q423 97.500 423 85V66Q423 53 437 53H507"/>
+    <path fill="#ffffff" d="M246 0H277L305 38L333 0H364L321 54L364 110H333L305 71L277 110H246L289 54Z"/>
+    <ellipse cx="381" cy="-24" rx="19" ry="17" fill="#ffffff"/>
+  </g>
+  <!-- The count and the APS mark. -->
+  <text transform="translate(306 345) rotate(-90) scale(0.386 0.458) skewX(-12)" font-family="Libre Franklin" font-weight="700" font-size="100" fill="#ffffff">25</text>
+  <text transform="translate(306 290) rotate(-90) scale(0.171 0.162)" font-family="Libre Franklin" font-weight="600" font-size="100" fill="#ffffff">EXP.</text>
+  <g transform="translate(271 97) rotate(-90) scale(0.27 0.361)">
+    <path fill="#ffffff" d="M0 180L112 6Q120 -4 128 6L265 180Z"/>
+    <ellipse cx="160" cy="106" rx="77" ry="52" fill="#02c43a"/>
+    <path fill="#ffffff" d="M198 180L215 150L240 150L265 180Z"/>
+    <circle cx="216" cy="98" r="66" fill="#ffffff"/>
+  </g>
 </svg>

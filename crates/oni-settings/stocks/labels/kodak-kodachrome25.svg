@@ -1,37 +1,43 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-<rect x="-20" y="-20" width="420" height="408" fill="#ffe21a"/>
-<rect x="-20" y="104" width="420" height="104" fill="#f0502e"/>
-<rect x="-20" y="-20" width="420" height="54" fill="#ffe21a"/>
-<polygon points="-80,34 -59,34 -29,-20 -50,-20" fill="#f0502e"/>
-<polygon points="-38,34 -17,34 13,-20 -8,-20" fill="#f0502e"/>
-<polygon points="4,34 25,34 55,-20 34,-20" fill="#f0502e"/>
-<polygon points="46,34 67,34 97,-20 76,-20" fill="#f0502e"/>
-<polygon points="88,34 109,34 139,-20 118,-20" fill="#f0502e"/>
-<polygon points="130,34 151,34 181,-20 160,-20" fill="#f0502e"/>
-<polygon points="172,34 193,34 223,-20 202,-20" fill="#f0502e"/>
-<polygon points="214,34 235,34 265,-20 244,-20" fill="#f0502e"/>
-<polygon points="256,34 277,34 307,-20 286,-20" fill="#f0502e"/>
-<polygon points="298,34 319,34 349,-20 328,-20" fill="#f0502e"/>
-<polygon points="340,34 361,34 391,-20 370,-20" fill="#f0502e"/>
-<polygon points="382,34 403,34 433,-20 412,-20" fill="#f0502e"/>
-<rect x="-20" y="330" width="420" height="58" fill="#ffe21a"/>
-<polygon points="-80,388 -59,388 -29,330 -50,330" fill="#f0502e"/>
-<polygon points="-38,388 -17,388 13,330 -8,330" fill="#f0502e"/>
-<polygon points="4,388 25,388 55,330 34,330" fill="#f0502e"/>
-<polygon points="46,388 67,388 97,330 76,330" fill="#f0502e"/>
-<polygon points="88,388 109,388 139,330 118,330" fill="#f0502e"/>
-<polygon points="130,388 151,388 181,330 160,330" fill="#f0502e"/>
-<polygon points="172,388 193,388 223,330 202,330" fill="#f0502e"/>
-<polygon points="214,388 235,388 265,330 244,330" fill="#f0502e"/>
-<polygon points="256,388 277,388 307,330 286,330" fill="#f0502e"/>
-<polygon points="298,388 319,388 349,330 328,330" fill="#f0502e"/>
-<polygon points="340,388 361,388 391,330 370,330" fill="#f0502e"/>
-<polygon points="382,388 403,388 433,330 412,330" fill="#f0502e"/>
-<text x="190" y="69" font-family="Archivo" font-weight="600" font-size="15" letter-spacing="3.6" text-anchor="middle" fill="#ee4a26">FILM PRICE INCLUDES</text>
-<text x="190" y="94" font-family="Archivo" font-weight="600" font-size="15" letter-spacing="3.8" text-anchor="middle" fill="#ee4a26">PROCESSING BY KODAK</text>
-<text x="34" y="172" font-family="Archivo" font-weight="700" font-size="38" letter-spacing="-1.6" fill="#ffffff">Kodachrome</text>
-<text x="252" y="168" font-family="Archivo" font-weight="700" font-size="58" letter-spacing="-3" fill="#ffffff">25</text>
-<text x="34" y="201" font-family="Archivo" font-weight="700" font-size="21" letter-spacing="0.8" fill="#ffffff">FILM FOR COLOUR SLIDES</text>
-<text x="190" y="245" font-family="Archivo" font-weight="400" font-size="25" letter-spacing="4" text-anchor="middle" fill="#ee4a26">36 EXPOSURES</text>
-<text x="188" y="308" font-family="Archivo" font-weight="700" font-size="50" letter-spacing="-0.4" text-anchor="middle" fill="#ee4a26">KM135-36P</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
+  <rect x="-20" y="-20" width="420" height="408" fill="#ffe21a"/>
+  <rect x="-20" y="104" width="420" height="104" fill="#f0502e"/>
+<polygon points="-91,2 -71,2 -99,30 -119,30" fill="#f0502e"/>
+<polygon points="-49,2 -29,2 -57,30 -77,30" fill="#f0502e"/>
+<polygon points="-7,2 13,2 -15,30 -35,30" fill="#f0502e"/>
+<polygon points="35,2 55,2 27,30 7,30" fill="#f0502e"/>
+<polygon points="77,2 97,2 69,30 49,30" fill="#f0502e"/>
+<polygon points="119,2 139,2 111,30 91,30" fill="#f0502e"/>
+<polygon points="161,2 181,2 153,30 133,30" fill="#f0502e"/>
+<polygon points="203,2 223,2 195,30 175,30" fill="#f0502e"/>
+<polygon points="245,2 265,2 237,30 217,30" fill="#f0502e"/>
+<polygon points="287,2 307,2 279,30 259,30" fill="#f0502e"/>
+<polygon points="329,2 349,2 321,30 301,30" fill="#f0502e"/>
+<polygon points="371,2 391,2 363,30 343,30" fill="#f0502e"/>
+<polygon points="413,2 433,2 405,30 385,30" fill="#f0502e"/>
+<polygon points="455,2 475,2 447,30 427,30" fill="#f0502e"/>
+<polygon points="497,2 517,2 489,30 469,30" fill="#f0502e"/>
+<polygon points="539,2 559,2 531,30 511,30" fill="#f0502e"/>
+<polygon points="-119,341 -99,341 -71,369 -91,369" fill="#f0502e"/>
+<polygon points="-77,341 -57,341 -29,369 -49,369" fill="#f0502e"/>
+<polygon points="-35,341 -15,341 13,369 -7,369" fill="#f0502e"/>
+<polygon points="7,341 27,341 55,369 35,369" fill="#f0502e"/>
+<polygon points="49,341 69,341 97,369 77,369" fill="#f0502e"/>
+<polygon points="91,341 111,341 139,369 119,369" fill="#f0502e"/>
+<polygon points="133,341 153,341 181,369 161,369" fill="#f0502e"/>
+<polygon points="175,341 195,341 223,369 203,369" fill="#f0502e"/>
+<polygon points="217,341 237,341 265,369 245,369" fill="#f0502e"/>
+<polygon points="259,341 279,341 307,369 287,369" fill="#f0502e"/>
+<polygon points="301,341 321,341 349,369 329,369" fill="#f0502e"/>
+<polygon points="343,341 363,341 391,369 371,369" fill="#f0502e"/>
+<polygon points="385,341 405,341 433,369 413,369" fill="#f0502e"/>
+<polygon points="427,341 447,341 475,369 455,369" fill="#f0502e"/>
+<polygon points="469,341 489,341 517,369 497,369" fill="#f0502e"/>
+<polygon points="511,341 531,341 559,369 539,369" fill="#f0502e"/>
+  <text transform="translate(78 65) skewX(-12)" font-family="Archivo" font-weight="700" font-size="18" textLength="238" lengthAdjust="spacing" fill="#f0502e">FILM PRICE INCLUDES</text>
+  <text transform="translate(68 90) skewX(-12)" font-family="Archivo" font-weight="700" font-size="18" textLength="258" lengthAdjust="spacing" fill="#f0502e">PROCESSING BY KODAK</text>
+  <text transform="translate(47 174)" font-family="Archivo" font-weight="800" font-size="43" textLength="228" lengthAdjust="spacingAndGlyphs" fill="#ffffff">Kodachrome</text>
+  <text transform="translate(278 172)" font-family="Roboto Condensed" font-weight="800" font-size="83" textLength="76" lengthAdjust="spacingAndGlyphs" fill="#ffffff">25</text>
+  <text transform="translate(48 200)" font-family="Archivo" font-weight="700" font-size="23" textLength="322" lengthAdjust="spacingAndGlyphs" fill="#ffffff">FILM FOR COLOUR SLIDES</text>
+  <text transform="translate(84 249)" font-family="Archivo" font-weight="400" font-size="28" textLength="216" lengthAdjust="spacing" fill="#f0502e">36 EXPOSURES</text>
+  <text transform="translate(57 317)" font-family="Roboto Condensed" font-weight="800" font-size="65" textLength="276" lengthAdjust="spacingAndGlyphs" fill="#f0502e">KM135-36P</text>
 </svg>

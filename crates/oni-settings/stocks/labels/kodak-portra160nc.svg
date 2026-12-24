@@ -1,13 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#f8d03c"/>
-  <polygon points="114,296 260,253 260,388 114,388" fill="#b7a4dc"/>
-  <text x="114" y="35" font-family="Barlow Condensed" font-weight="700" font-size="30" text-anchor="middle" fill="#2b2422">C-41</text>
-  <text transform="translate(120 58) rotate(90)" font-family="Barlow" font-weight="500" font-size="10" letter-spacing="2" fill="#2b2422">NOTES</text>
-  <line x1="177" y1="50" x2="177" y2="268" stroke="#c07a1c" stroke-width="1"/>
-  <text transform="translate(168 56) rotate(90)" font-family="Barlow" font-weight="400" font-size="9" letter-spacing="1.6" fill="#7a4d1c">COLOUR NEGATIVE FILM</text>
-  <text transform="translate(184 58) rotate(90)" font-family="Cormorant Garamond" font-weight="500" font-size="46" letter-spacing="7.5" fill="#c9742a">PORTRA</text>
-  <text transform="translate(266 58) rotate(90)" font-family="Barlow Condensed" font-weight="700" font-size="22" textLength="62" lengthAdjust="spacingAndGlyphs" fill="#d02a20">Kodak</text>
-  <text transform="translate(266 128) rotate(90)" font-family="Cormorant Garamond" font-weight="400" font-size="23" letter-spacing="8" fill="#c9852a">Professional</text>
-  <text transform="translate(66 242) rotate(90)" font-family="Barlow Condensed" font-weight="700" font-size="50" textLength="100" lengthAdjust="spacingAndGlyphs" fill="#1d1b1c">160 NC</text>
-  <text x="188" y="347" font-family="Libre Baskerville" font-weight="400" font-size="46" text-anchor="middle" fill="#ffffff">160<tspan font-size="34">NC</tspan></text>
+  <rect x="-20" y="-20" width="420" height="408" fill="#fdd43a"/>
+  <rect x="-20" y="-20" width="420" height="77" fill="#17151a"/>
+  <rect x="297" y="50" width="140" height="338" fill="#17151a"/>
+  <rect x="319" y="42" width="90" height="50" fill="#efeeec"/>
+  <rect x="319" y="186" width="90" height="96" fill="#efeeec"/>
+  <text transform="translate(77 52) scale(0.254 0.299)" font-family="Libre Baskerville" font-weight="700" font-size="100" letter-spacing="7.316" fill="#fff">C-41</text>
+  <text transform="translate(121 69) rotate(90) scale(0.167 0.186)" font-family="Barlow" font-weight="500" font-size="100" letter-spacing="-5.851" fill="#6b4a1c">NOTES</text>
+  <text transform="translate(159 69) rotate(90) scale(0.157 0.157) skewX(-12)" font-family="Barlow Condensed" font-weight="600" font-size="100" letter-spacing="16.999" fill="#5a3a12">COLOR NEGATIVE FILM</text>
+  <rect x="176.2" y="57" width="1.8" height="215" fill="#7a4a14"/>
+  <text transform="translate(184 69) rotate(90) scale(0.39 0.514)" font-family="Cormorant Garamond" font-weight="700" font-size="100" letter-spacing="16.359" fill="#b0562e" stroke="#b0562e" stroke-width="0.973">PORTRA</text>
+  <text transform="translate(270 69) rotate(90) scale(0.273 0.3)" font-family="Barlow" font-weight="900" font-size="100" fill="#f0341a">Kodak</text>
+  <text transform="translate(269 158) rotate(90) scale(0.233 0.208)" font-family="Libre Baskerville" font-weight="600" font-size="100" letter-spacing="10.822" fill="#d68a1c">Professional</text>
+  <text transform="translate(60 240) rotate(90) scale(0.408 0.557)" font-family="Barlow Condensed" font-weight="800" font-size="100" fill="#17151a">160</text>
+  <text transform="translate(61 295) rotate(90) scale(0.363 0.479)" font-family="Barlow Condensed" font-weight="800" font-size="100" fill="#17151a">NC</text>
+  <polygon points="112,288 258,246 258,388 112,388" fill="#a48ce8"/>
+  <text transform="translate(120 334) scale(0.426 0.403)" font-family="Libre Baskerville" font-weight="500" font-size="100" fill="#fff">160</text>
+  <text transform="translate(204 334) scale(0.273 0.299)" font-family="Libre Baskerville" font-weight="500" font-size="100" fill="#fff">NC</text>
 </svg>

@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
-  <rect x="-20" y="-20" width="420" height="408" fill="#f3f3f1"/>
-  <rect x="113" y="52" width="114" height="307" fill="#f7b21c"/>
-  <text x="212" y="43" font-family="Archivo" font-weight="900" font-size="28" text-anchor="middle" fill="#111111">B&amp;W</text>
-  <text transform="translate(210 72) rotate(90)" font-family="Barlow" font-weight="400" font-size="15" textLength="56" lengthAdjust="spacing" fill="#c8700f">NOTES</text>
-  <text transform="translate(120 160) rotate(90)" font-family="Barlow" font-weight="400" font-size="12" textLength="96" lengthAdjust="spacing" fill="#8a5a0a">1000TMX • 36</text>
-  <text transform="translate(240 62) rotate(90)" font-family="Barlow" font-weight="300" font-size="15" textLength="250" lengthAdjust="spacing" fill="#222222">BLACK &amp; WHITE NEGATIVE FILM</text>
-  <text transform="translate(258 58) rotate(90)" font-family="Archivo Black" font-size="70" textLength="132" lengthAdjust="spacingAndGlyphs" fill="#111111">100</text>
-  <text transform="translate(258 196) rotate(90)" font-family="Archivo Black" font-size="70" textLength="40" lengthAdjust="spacingAndGlyphs" fill="#111111">T</text>
-  <text transform="translate(258 238) rotate(90)" font-family="Archivo Black" font-size="54" textLength="112" lengthAdjust="spacingAndGlyphs" fill="#111111">MAX</text>
-  <text transform="translate(52 58) rotate(90)" font-family="Archivo Black" font-size="70" textLength="132" lengthAdjust="spacingAndGlyphs" fill="#111111">100</text>
-  <text transform="translate(52 196) rotate(90)" font-family="Archivo Black" font-size="70" textLength="40" lengthAdjust="spacingAndGlyphs" fill="#111111">T</text>
-  <text transform="translate(52 238) rotate(90)" font-family="Archivo Black" font-size="54" textLength="112" lengthAdjust="spacingAndGlyphs" fill="#111111">MAX</text>
+  <rect x="-20" y="-20" width="420" height="408" fill="#f3f3f3"/>
+  <rect x="110" y="45" width="99" height="343" fill="#fdb515"/>
+  <text transform="translate(184 37)" font-family="Libre Franklin" font-weight="800" font-size="32" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#141414">B&amp;W</text>
+  <text transform="translate(193 56) rotate(90)" font-family="Barlow" font-weight="500" font-size="17" textLength="56" lengthAdjust="spacingAndGlyphs" fill="#4a2400">NOTES</text>
+  <text transform="translate(117 128) rotate(90)" font-family="Barlow" font-weight="500" font-size="13.5" textLength="92" lengthAdjust="spacingAndGlyphs" fill="#5a3200">100TMX • 36</text>
+  <text transform="translate(231 54) rotate(90)" font-family="Barlow" font-weight="500" font-size="19" textLength="268" lengthAdjust="spacingAndGlyphs" fill="#222222">BLACK &amp; WHITE NEGATIVE FILM</text>
+  <path transform="translate(93 54) rotate(90) scale(0.417 0.36)" fill="#141414" fill-rule="evenodd" d="M20 0L48 0C46 20 46 80 50 100L16 100C20 80 20 45 19 26L0 28L0 17C8 15 14 9 20 0ZM53 50C53 22 75 -1 103 -1C131 -1 153 22 153 50C153 78 131 101 103 101C75 101 53 78 53 50ZM75 50C75 72 87 87 103 87C119 87 131 72 131 50C131 28 119 13 103 13C87 13 75 28 75 50ZM159 50C159 22 181 -1 209 -1C237 -1 259 22 259 50C259 78 237 101 209 101C181 101 159 78 159 50ZM181 50C181 72 193 87 209 87C225 87 237 72 237 50C237 28 225 13 209 13C193 13 181 28 181 50Z"/>
+  <path transform="translate(112.604 158.0929) rotate(90) scale(0.1907 0.1782)" fill="#141414" d="M10 45H318V88H204L206 275L339 110H416L417 212L504 110H577L580 262L716 110H786L784 312H644L678 264H728L729 182L621 312H516L505 195L416 312H358L363 175L246 312H124L128 88H10ZM792 110H864L902 165L939 110H1022L941 208L1021 312H921L888 250L846 312H787L854 205Z"/>
+  <path transform="translate(296 54) rotate(90) scale(0.417 0.45)" fill="#141414" fill-rule="evenodd" d="M20 0L48 0C46 20 46 80 50 100L16 100C20 80 20 45 19 26L0 28L0 17C8 15 14 9 20 0ZM53 50C53 22 75 -1 103 -1C131 -1 153 22 153 50C153 78 131 101 103 101C75 101 53 78 53 50ZM75 50C75 72 87 87 103 87C119 87 131 72 131 50C131 28 119 13 103 13C87 13 75 28 75 50ZM159 50C159 22 181 -1 209 -1C237 -1 259 22 259 50C259 78 237 101 209 101C181 101 159 78 159 50ZM181 50C181 72 193 87 209 87C225 87 237 72 237 50C237 28 225 13 209 13C193 13 181 28 181 50Z"/>
+  <path transform="translate(320.505 158.0929) rotate(90) scale(0.1907 0.2228)" fill="#141414" d="M10 45H318V88H204L206 275L339 110H416L417 212L504 110H577L580 262L716 110H786L784 312H644L678 264H728L729 182L621 312H516L505 195L416 312H358L363 175L246 312H124L128 88H10ZM792 110H864L902 165L939 110H1022L941 208L1021 312H921L888 250L846 312H787L854 205Z"/>
+  <rect x="334" y="-20" width="70" height="408" fill="#8a8a8c"/>
+  <text transform="translate(338 60) rotate(90)" font-family="Barlow" font-weight="700" font-size="14" textLength="220" lengthAdjust="spacing" fill="#ffffff">T-MAX  100  FILM</text>
 </svg>

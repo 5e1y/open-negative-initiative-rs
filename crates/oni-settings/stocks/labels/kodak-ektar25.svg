@@ -1,26 +1,39 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-<rect x="-20" y="-20" width="420" height="408" fill="#f6c21c"/>
-<rect x="168" y="-20" width="68" height="408" fill="#141414"/>
-<polygon points="168,30 236,30 236,250 202,330 168,250" fill="#e2231a"/>
-<rect x="168" y="40" width="68" height="3" fill="#141414"/>
-<rect x="168" y="54" width="68" height="3" fill="#141414"/>
-<rect x="168" y="68" width="68" height="3" fill="#141414"/>
-<rect x="168" y="82" width="68" height="3" fill="#141414"/>
-<rect x="168" y="96" width="68" height="3" fill="#141414"/>
-<rect x="168" y="110" width="68" height="3" fill="#141414"/>
-<rect x="168" y="124" width="68" height="3" fill="#141414"/>
-<rect x="168" y="138" width="68" height="3" fill="#141414"/>
-<rect x="168" y="152" width="68" height="3" fill="#141414"/>
-<rect x="168" y="166" width="68" height="3" fill="#141414"/>
-<rect x="168" y="180" width="68" height="3" fill="#141414"/>
-<rect x="168" y="194" width="68" height="3" fill="#141414"/>
-<rect x="168" y="208" width="68" height="3" fill="#141414"/>
-<rect x="168" y="222" width="68" height="3" fill="#141414"/>
-<rect x="168" y="236" width="68" height="3" fill="#141414"/>
-<text transform="translate(188 40) rotate(90)" font-family="Oswald" font-weight="700" font-size="40" letter-spacing="1" fill="#f6f2ea">EKTAR</text>
-<text transform="translate(184 156) rotate(90)" font-family="Barlow" font-weight="800" font-size="46" fill="#f6f2ea">25</text>
-<text transform="translate(124 40) rotate(90)" font-family="Barlow" font-weight="800" font-size="40" fill="#d7261e">Kodak</text>
-<text transform="translate(84 40) rotate(90)" font-family="Barlow Condensed" font-weight="600" font-size="11" letter-spacing="1" fill="#2b2422">FOR SLR CAMERAS</text>
-<text transform="translate(262 40) rotate(90)" font-family="Barlow" font-weight="800" font-size="40" fill="#2b2422">36</text>
-<text transform="translate(294 40) rotate(90)" font-family="Barlow Condensed" font-weight="700" font-size="14" letter-spacing="1" fill="#2b2422">EXP FILM</text>
+  <rect x="-20" y="-20" width="420" height="408" fill="#171514"/>
+  <rect x="-20" y="-20" width="82" height="408" fill="#fdc010"/>
+  <rect x="232" y="-20" width="86" height="408" fill="#fdc010"/>
+  <rect x="216" y="-20" width="16" height="408" fill="#9a7a2c"/>
+  <polygon points="318,143 318,359 75,258" fill="#171514"/>
+  <polygon points="318,146 318,356 82,258" fill="#e0271f"/>
+  <rect x="308.7" y="148.3" width="2.6" height="205.9" fill="#171514"/>
+  <rect x="297.9" y="153.4" width="2.8" height="196.3" fill="#171514"/>
+  <rect x="287" y="158.5" width="2.9" height="186.7" fill="#171514"/>
+  <rect x="276.2" y="163.6" width="3.1" height="177.2" fill="#171514"/>
+  <rect x="265.3" y="168.7" width="3.3" height="167.6" fill="#171514"/>
+  <rect x="254.5" y="173.8" width="3.5" height="158" fill="#171514"/>
+  <rect x="243.6" y="178.9" width="3.6" height="148.4" fill="#171514"/>
+  <rect x="232.8" y="184" width="3.8" height="138.8" fill="#171514"/>
+  <rect x="221.9" y="189.2" width="4" height="129.3" fill="#171514"/>
+  <rect x="211.1" y="194.3" width="4.1" height="119.7" fill="#171514"/>
+  <rect x="200.2" y="199.4" width="4.3" height="110.1" fill="#171514"/>
+  <rect x="189.4" y="204.5" width="4.5" height="100.5" fill="#171514"/>
+  <rect x="178.5" y="209.6" width="4.7" height="91" fill="#171514"/>
+  <rect x="167.7" y="214.7" width="4.8" height="81.4" fill="#171514"/>
+  <rect x="156.8" y="219.8" width="5" height="71.8" fill="#171514"/>
+  <rect x="146" y="224.9" width="5.2" height="62.2" fill="#171514"/>
+  <rect x="135.1" y="230" width="5.3" height="52.7" fill="#171514"/>
+  <rect x="124.3" y="235.1" width="5.5" height="43.1" fill="#171514"/>
+  <rect x="113.4" y="240.2" width="5.7" height="33.5" fill="#171514"/>
+  <rect x="102.6" y="245.3" width="5.9" height="23.9" fill="#171514"/>
+  <rect x="91.7" y="250.4" width="6" height="14.4" fill="#171514"/>
+  <path transform="translate(295 22) rotate(90) scale(0.066 0.079)" fill="#e0231c" fill-rule="evenodd" d="M0 0H122V135L240 0H378L232 200L395 430H248L125 255V430H0Z M357 268A183 172 0 1 0 723 268A183 172 0 1 0 357 268Z M467 266A68 75 0 1 0 603 266A68 75 0 1 0 467 266Z M980 0H1092V262C1092 380 1020 440 915 440C805 440 738 370 738 268C738 165 805 98 900 98C935 98 962 108 980 122Z M847 265A68 75 0 1 0 983 265A68 75 0 1 0 847 265Z M1160 118C1195 104 1230 98 1268 98C1375 98 1432 150 1432 245V300C1432 390 1370 440 1268 440C1165 440 1108 392 1108 325C1108 255 1165 218 1260 218C1285 218 1305 218 1325 215C1312 192 1285 185 1250 185C1220 185 1190 192 1160 202Z M1210 320C1222 300 1262 298 1328 298C1328 328 1305 345 1265 345C1235 345 1215 335 1210 320Z M1458 0H1572V220L1668 120H1788L1675 262L1800 430H1660L1572 318V430H1458Z"/>
+  <text transform="translate(261 182) rotate(90) scale(0.492 0.514)" font-family="Jost" font-weight="500" font-size="100" fill="#fbf7ef">EKTAR</text>
+  <text transform="translate(206 226) rotate(90) scale(0.533 0.618)" font-family="Jost" font-weight="500" font-size="100" fill="#fbf7ef">25</text>
+  <text transform="translate(118 310) rotate(90) scale(0.302 0.358)" font-family="Archivo" font-weight="700" font-size="100" fill="#fbf7ef">36</text>
+  <text transform="translate(97.5 311) rotate(90) scale(0.168 0.168)" font-family="Archivo" font-weight="600" font-size="100" fill="#fbf7ef">EXP</text>
+  <text transform="translate(80 311) rotate(90) scale(0.148 0.168)" font-family="Archivo" font-weight="600" font-size="100" fill="#fbf7ef">FILM</text>
+  <text transform="translate(140 22) rotate(90) scale(0.135 0.15)" font-family="Barlow Semi Condensed" font-weight="700" font-size="100" fill="#fbf7ef">FOR SLR CAMERAS</text>
+  <text transform="translate(123 22) rotate(90) scale(0.136 0.15)" font-family="Barlow Semi Condensed" font-weight="700" font-size="100" fill="#fbf7ef">POUR APPAREILS PHOTO REFLEX</text>
+  <text transform="translate(106 22) rotate(90) scale(0.137 0.15)" font-family="Barlow Semi Condensed" font-weight="700" font-size="100" fill="#fbf7ef">FÜR SPIEGELREFLEXCAMERAS</text>
+  <text transform="translate(89 22) rotate(90) scale(0.138 0.15)" font-family="Barlow Semi Condensed" font-weight="700" font-size="100" fill="#fbf7ef">PER FOTOCAMERE REFLEX</text>
 </svg>

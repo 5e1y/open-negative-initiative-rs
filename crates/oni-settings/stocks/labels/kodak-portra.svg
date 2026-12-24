@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#34343a"/>
-  <rect x="-20" y="50" width="110" height="338" fill="#f6b62a"/>
-  <rect x="280" y="34" width="120" height="53" fill="#a9afb5"/>
-  <rect x="280" y="191" width="120" height="103" fill="#a9afb5"/>
-  <text x="64" y="43" font-family="Barlow" font-weight="700" font-size="22" textLength="48" lengthAdjust="spacingAndGlyphs" text-anchor="middle" fill="#f4f4f2">C-41</text>
-  <text transform="translate(68 69) rotate(90)" font-family="Barlow" font-weight="500" font-size="18" textLength="40" lengthAdjust="spacingAndGlyphs" fill="#2a2420">NOTES</text>
-  <text transform="translate(123 66) rotate(90)" font-family="Archivo" font-weight="300" font-size="25" textLength="186" lengthAdjust="spacingAndGlyphs" fill="#e0e0dc">Color Negative Film</text>
-  <text transform="translate(164 68) rotate(90)" font-family="Archivo" font-weight="300" font-size="62" textLength="278" lengthAdjust="spacingAndGlyphs" fill="#f2f2f0">PORTRA 160</text>
-  <text transform="translate(223 68) rotate(90)" font-family="Archivo" font-weight="900" font-size="37" textLength="93" lengthAdjust="spacingAndGlyphs" fill="#f2f2f0">Kodak</text>
-  <text transform="translate(223 164) rotate(90)" font-family="Archivo" font-weight="300" font-size="31" textLength="152" lengthAdjust="spacingAndGlyphs" fill="#f2f2f0">Professional</text>
+  <rect x="-20" y="-20" width="420" height="408" fill="#2f2b32"/>
+  <rect x="-20" y="38" width="110" height="370" fill="#fbb829"/>
+  <rect x="282" y="24" width="118" height="54" fill="#e2e5e5"/>
+  <rect x="282" y="184" width="118" height="110" fill="#e2e5e5"/>
+  <text transform="translate(51 34) scale(0.202 0.3)" font-family="Barlow" font-weight="700" font-size="100" fill="#f4f4f4">C-41</text>
+  <text transform="translate(67 46) rotate(90) scale(0.15 0.2)" font-family="DM Sans" font-weight="500" font-size="100" letter-spacing="9" fill="#33240c">NOTES</text>
+  <text transform="translate(122 51) rotate(90) scale(0.22 0.243)" font-family="DM Sans" font-weight="300" font-size="100" fill="#f4f4f4">Color Negative Film</text>
+  <text transform="translate(164.5 50) rotate(90) scale(0.528 0.614)" font-family="DM Sans" font-weight="400" font-size="100" fill="#f4f4f4">PORTRA</text>
+  <path transform="translate(253 49) rotate(90) scale(0.058 0.07)" fill="#f4f4f4" fill-rule="evenodd" d="M0 0H122V135L240 0H378L232 200L395 430H248L125 255V430H0Z M357 268A183 172 0 1 0 723 268A183 172 0 1 0 357 268Z M467 266A68 75 0 1 0 603 266A68 75 0 1 0 467 266Z M980 0H1092V262C1092 380 1020 440 915 440C805 440 738 370 738 268C738 165 805 98 900 98C935 98 962 108 980 122Z M847 265A68 75 0 1 0 983 265A68 75 0 1 0 847 265Z M1160 118C1195 104 1230 98 1268 98C1375 98 1432 150 1432 245V300C1432 390 1370 440 1268 440C1165 440 1108 392 1108 325C1108 255 1165 218 1260 218C1285 218 1305 218 1325 215C1312 192 1285 185 1250 185C1220 185 1190 192 1160 202Z M1210 320C1222 300 1262 298 1328 298C1328 328 1305 345 1265 345C1235 345 1215 335 1210 320Z M1458 0H1572V220L1668 120H1788L1675 262L1800 430H1660L1572 318V430H1458Z"/>
+  <text transform="translate(223 158) rotate(90) scale(0.275 0.377)" font-family="DM Sans" font-weight="400" font-size="100" fill="#f4f4f4">Professional</text>
 </svg>

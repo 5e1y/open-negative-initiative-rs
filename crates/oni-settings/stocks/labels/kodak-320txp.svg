@@ -1,13 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#f5b13b"/>
-  <rect x="174" y="-20" width="58" height="408" fill="#3a2b20"/>
-  <text transform="translate(184 49) rotate(90)" font-family="Oswald" font-weight="700" font-size="44" textLength="154" lengthAdjust="spacingAndGlyphs" fill="#e2231a">KODAK</text>
-  <text transform="translate(184 207) rotate(90)" font-family="Oswald" font-weight="700" font-size="44" textLength="116" lengthAdjust="spacingAndGlyphs" fill="#f6f2ea">TRI-X</text>
-  <text transform="translate(98 115) rotate(90)" font-family="Barlow" font-weight="800" font-size="80" textLength="152" lengthAdjust="spacing" fill="#2b2422">320</text>
-  <text transform="translate(70 41) rotate(90)" font-family="Barlow Condensed" font-weight="600" font-size="14" textLength="287" lengthAdjust="spacing" fill="#3a2b20">35MM BLACK &amp; WHITE NEGATIVE FILM</text>
-  <text transform="translate(84 177) rotate(90)" font-family="Barlow Condensed" font-weight="600" font-size="12" textLength="52" lengthAdjust="spacing" fill="#3a2b20">PROCESS B&amp;W</text>
-  <text transform="translate(52 118) rotate(90)" font-family="Barlow Condensed" font-weight="500" font-size="9" textLength="55" lengthAdjust="spacing" fill="#5a4630">TRI-X 320 36</text>
-  <rect x="258" y="17" width="44" height="53" rx="3.5" fill="#e2231a"/>
-  <polygon points="280,24 300,44 300,56 280,38 260,56 260,44" fill="#f5b13b"/>
-  <text transform="translate(314 18) rotate(90)" font-family="Barlow" font-weight="500" font-size="9" letter-spacing="1" fill="#3a2b20">NOTES</text>
+  <rect x="-20" y="-20" width="420" height="408" fill="#fbb52b"/>
+  <rect x="174" y="-20" width="59" height="408" fill="#3a2e29"/>
+  <text transform="translate(188 49) rotate(90) scale(0.378 0.443)" font-family="Montserrat" font-weight="800" font-size="100" fill="#d8313c">KODAK</text>
+  <text transform="translate(188 211) rotate(90) scale(0.397 0.443)" font-family="Montserrat" font-weight="800" font-size="100" fill="#f4f5f4">TRI-X</text>
+  <text transform="translate(105 113.082) rotate(90) scale(0.819 0.757)" font-family="Montserrat" font-weight="700" font-size="100" fill="#352b28">320</text>
+  <text transform="translate(75 39) rotate(90) scale(0.132 0.143)" font-family="Montserrat" font-weight="600" font-size="100" letter-spacing="6" fill="#3a2e29">35MM BLACK &amp; WHITE NEGATIVE FILM</text>
+  <text transform="translate(61.5 129) rotate(90) scale(0.131 0.143)" font-family="Montserrat" font-weight="600" font-size="100" letter-spacing="6" fill="#3a2e29">PROCESS B&amp;W</text>
+  <text transform="translate(50 123) rotate(90) scale(0.177 0.107)" font-family="Montserrat" font-weight="500" font-size="100" fill="#8f6426">Tri-X 320-36</text>
+  <path fill="#d8313c" fill-rule="evenodd" d="M262 15.5H304Q307 15.5 307 18.5V35L283 19.5L259 35V18.5Q259 15.5 262 15.5ZM283 22.5L307 49V65Q307 68 304 68H262Q259 68 259 65V49Z"/>
+  <text transform="translate(328 18) rotate(90) scale(0.159 0.171)" font-family="Montserrat" font-weight="500" font-size="100" fill="#3a2e29">NOTES</text>
 </svg>

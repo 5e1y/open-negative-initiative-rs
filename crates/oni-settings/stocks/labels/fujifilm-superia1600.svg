@@ -1,9 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#1f9a3c"/>
-  <rect x="-20" y="-20" width="190" height="408" fill="#f4f4ee"/>
-  <rect x="166" y="-20" width="8" height="408" fill="#0f6e2a"/>
-  <text transform="translate(232 336) rotate(-90)" font-family="Barlow Semi Condensed" font-weight="500" font-size="22" letter-spacing="4" fill="#f4f4ee">FUJICOLOR</text>
-  <text transform="translate(284 336) rotate(-90)" font-family="Archivo Black" font-size="54" letter-spacing="1" fill="#f4f4ee">SUPERIA</text>
-  <text transform="translate(154 336) rotate(-90)" font-family="Archivo Black" font-size="62" fill="#1b7a34">1600</text>
-  <text transform="translate(86 336) rotate(-90)" font-family="Barlow Semi Condensed" font-weight="600" font-size="15" letter-spacing="2.5" fill="#2b2b2b">FILM FOR COLOR PRINTS</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
+  <rect x="-20" y="-20" width="420" height="408" fill="#10c238"/>
+  <!-- White panel under the green, its checkered edge. -->
+  <rect x="-20" y="64" width="167" height="330" fill="#f8f8fa"/>
+  <rect x="147" y="64" width="24" height="102" fill="#66dd80"/>
+  <rect x="147" y="166" width="24" height="101" fill="#a6eab4"/>
+  <rect x="147" y="267" width="24" height="130" fill="#dcf6e1"/>
+  <!-- The black speed block of the box. -->
+  <rect x="-20" y="140" width="167" height="250" fill="#29282b"/>
+  <text transform="translate(74 158) rotate(90) scale(0.771 0.802) skewX(-12)" font-family="IBM Plex Sans Condensed" font-weight="700" font-size="100" fill="#ffffff">1600</text>
+  <!-- SUPERIA and its shadow, FUJICOLOR beside it, reading down. -->
+  <path transform="translate(228 67.4) rotate(90) scale(0.4135 .41)" fill="#1f3a26" fill-rule="evenodd" d="M82 0H22Q0 0 0 22V37Q0 59 22 59H54V81H3V100H60Q82 100 82 78V62Q82 40 60 40H28V19H79ZM91 0H119V81H145V0H173V78Q173 100 151 100H113Q91 100 91 78ZM182 0H242Q264 0 264 22V42Q264 64 242 64H210V100H182ZM210 19V45H236V19ZM273 0H346V19H301V40H342V58H301V81H347V100H273ZM356 0H416Q438 0 438 20V38Q438 54 423 57L440 100H411L397 61H384V100H356ZM384 19V43H410V19ZM449 0H477V100H449ZM515 0H549L578 100H548L543 82H521L516 100H486ZM532 26L525 64H539Z"/>
+  <path transform="translate(232 65.0) rotate(90) scale(0.4135 .41)" fill="#ffffff" fill-rule="evenodd" d="M82 0H22Q0 0 0 22V37Q0 59 22 59H54V81H3V100H60Q82 100 82 78V62Q82 40 60 40H28V19H79ZM91 0H119V81H145V0H173V78Q173 100 151 100H113Q91 100 91 78ZM182 0H242Q264 0 264 22V42Q264 64 242 64H210V100H182ZM210 19V45H236V19ZM273 0H346V19H301V40H342V58H301V81H347V100H273ZM356 0H416Q438 0 438 20V38Q438 54 423 57L440 100H411L397 61H384V100H356ZM384 19V43H410V19ZM449 0H477V100H449ZM515 0H549L578 100H548L543 82H521L516 100H486ZM532 26L525 64H539Z"/>
+  <path transform="translate(289 48) rotate(90) scale(0.42 0.39)" fill="#ffffff" fill-rule="evenodd" d="M0 100V0H60V18H29V40H56V57H29V100Z M68 0H96V68Q96 83 105.5 83Q115 83 115 68V0H143V64Q143 102 105.5 102Q68 102 68 64Z M151 82H169Q183 82 183 68V0H211V64Q211 102 177 102H151Z M219 0H247V100H219Z M328 37H300Q300 17 292 17Q283 17 283 34V66Q283 83 292 83Q300 83 300 62H328Q328 102 292 102Q255 102 255 64V36Q255 -2 292 -2Q328 -2 328 37Z M375 -2Q414 -2 414 36V64Q414 102 375 102Q336 102 336 64V36Q336 -2 375 -2ZM375 17Q364 17 364 34V66Q364 83 375 83Q386 83 386 66V34Q386 17 375 17Z M422 0H450V81H479V100H422Z M526 -2Q565 -2 565 36V64Q565 102 526 102Q487 102 487 64V36Q487 -2 526 -2ZM526 17Q515 17 515 34V66Q515 83 526 83Q537 83 537 66V34Q537 17 526 17Z M573 0H615Q648 0 648 28Q648 48 631 53Q644 56 646 74L650 100H621L618 75Q616 61 606 61H601V100H573ZM601 18V44H608Q620 44 620 31Q620 18 608 18Z"/>
 </svg>

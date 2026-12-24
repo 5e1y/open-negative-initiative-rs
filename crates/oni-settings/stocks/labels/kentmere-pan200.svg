@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#7fb23c"/>
-  <polygon points="-300,-20 -148,-20 -348,388 -500,388" fill="#c9bf2a"/>
-  <polygon points="-150,-20 2,-20 -198,388 -350,388" fill="#a4b92f"/>
-  <polygon points="0,-20 152,-20 -48,388 -200,388" fill="#7fb23c"/>
-  <polygon points="150,-20 302,-20 102,388 -50,388" fill="#4fa550"/>
-  <polygon points="300,-20 452,-20 252,388 100,388" fill="#2f9569"/>
-  <polygon points="450,-20 602,-20 402,388 250,388" fill="#2a7f82"/>
-  <polygon points="88,300 108,300 108,322 134,300 148,300 148,306 120,328 148,344 148,350 132,350 108,334 108,350 88,350" fill="#f4f2ec"/>
-  <text transform="translate(176 290) rotate(-90)" font-family="Montserrat" font-weight="800" font-size="70" fill="#f4f2ec">PAN</text>
-  <text transform="translate(236 290) rotate(-90)" font-family="Montserrat" font-weight="400" font-size="70" fill="#f4f2ec">200</text>
-  <text transform="translate(300 345) rotate(-90)" font-family="Montserrat" font-weight="800" font-size="36" letter-spacing="1" fill="#f4f2ec">KENTMERE</text>
-  <text transform="translate(262 345) rotate(-90)" font-family="Montserrat" font-weight="500" font-size="13" letter-spacing="2" fill="#e6e4dc">BLACK &amp; WHITE FILM</text>
+  <rect x="-20" y="-20" width="420" height="408" fill="#125b70"/>
+  <polygon points="218,-20 626,388 -440,388 -440,-20" fill="#3f6f5e"/>
+  <polygon points="90,-20 498,388 -440,388 -440,-20" fill="#567c48"/>
+  <polygon points="-32,-20 376,388 -440,388 -440,-20" fill="#788b39"/>
+  <polygon points="-172,-20 236,388 -440,388 -440,-20" fill="#8f972c"/>
+  <polygon points="-297,-20 111,388 -440,388 -440,-20" fill="#aca928"/>
+  <polygon points="114,215 114,284 185,284" fill="#f3f1f0"/>
+  <polygon points="193,202 193,272 156,237" fill="#e2e4d0"/>
+  <text transform="translate(148 191) rotate(-90) scale(0.425 0.486)" font-family="Montserrat" font-weight="900" font-size="100" fill="#f3f1f0">PAN</text>
+  <text transform="translate(193 189) rotate(-90) scale(0.517 0.543)" font-family="Montserrat" font-weight="300" font-size="100" fill="#f3f1f0">200</text>
+  <text transform="translate(296 304) rotate(-90) scale(0.406 0.443)" font-family="Montserrat" font-weight="900" font-size="100" fill="#f3f1f0">KENTMERE</text>
+  <text transform="translate(333 286) rotate(-90) scale(0.187 0.171)" font-family="Montserrat" font-weight="600" font-size="100" fill="#f3f1f0">BLACK &amp; WHITE FILM</text>
 </svg>
