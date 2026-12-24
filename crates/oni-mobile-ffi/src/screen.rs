@@ -108,6 +108,8 @@ pub trait Watcher: Send + Sync {
     fn presented(&self, width: u32, height: u32);
     /// The photo laid on the screen anew: a zoom, a pan, an inset, a turn or another photo moved where it lies.
     fn displayed(&self, at: Displayed);
+    /// The photos of a measured roll have all said their proportions over the base picked: `Core::lay_shared` lays them.
+    fn shared(&self);
     /// What the screen or a write met that the person must see, in the system's own words.
     fn refused(&self, reason: String);
 }

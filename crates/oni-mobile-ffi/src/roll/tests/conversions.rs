@@ -107,6 +107,7 @@ fn a_roll_s_proportions_are_read_over_the_black_it_stands_on() {
     let first = references(&core)[1].clone();
     core.pick_base(0.9, 0.9).expect("another black");
     core.behind.idle();
+    core.lay_shared();
     let after = references(&core);
     core.measure_roll(Whites::Camps).expect("read again");
     let again = references(&core);

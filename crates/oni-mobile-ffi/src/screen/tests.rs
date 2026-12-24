@@ -222,6 +222,7 @@ fn the_watcher_is_told_where_the_photo_lies_on_each_band_change() {
         fn displayed(&self, at: Displayed) {
             self.0.lock().unwrap().push(at);
         }
+        fn shared(&self) {}
         fn refused(&self, _: String) {}
     }
     let told: Arc<Mutex<Vec<Displayed>>> = Arc::default();

@@ -1101,5 +1101,27 @@
     "title": "Mobile: two quick touches on the dust are two undo steps",
     "status": "done",
     "detail": "Two touches within 0.4 s joined one undo step, as a slider's notches do, so a speck taken away then given back left an empty step and Undo gave nothing. EditorStore::part closes the step on top before each touch, stroke and Remove all; the desktop's rule is unchanged."
+  },
+  {
+    "id": 6368,
+    "type": "perf",
+    "title": "A base picked on a measured roll waits on no other photo",
+    "status": "done",
+    "detail": "A roll's photos share their film's proportions, read over its black: a pick on a measured roll read them all again before it answered, 5.6 s for twelve photos on the bench. It is now laid at once on the proportions the roll had, 16 ms, and its photos are read behind the hand (behind::Task::Shared); the watcher is told once all are (Watcher::shared), and Core::lay_shared lays what they say with no step of its own. An undo or a redo finds them, an export waits for them.",
+    "files": [
+      "crates/oni-mobile-ffi/src/roll/together.rs",
+      "crates/oni-mobile-ffi/src/behind.rs"
+    ]
+  },
+  {
+    "id": 6369,
+    "type": "perf",
+    "title": "What the phone keeps goes back once nothing shows it",
+    "status": "done",
+    "detail": "Home's pockets and covers, up to 275 MB, were given back to the system only while Home was on the screen: they are now whatever screen the app is left from, by the model on the screen alone. The negatives Prepare measured are let go in the engine too once its screen is gone (Core::forget_measured), and an export's record reads a roll's sidecars once instead of twice.",
+    "files": [
+      "crates/oni-mobile-ffi/src/lib.rs",
+      "crates/oni-mobile-ffi/src/roll.rs"
+    ]
   }
 ]

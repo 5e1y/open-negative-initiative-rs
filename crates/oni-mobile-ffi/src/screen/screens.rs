@@ -325,6 +325,16 @@ impl Screens {
         self.healing.healed();
     }
 
+    /// What tells the watcher that a roll's photos have all said their proportions, from any thread.
+    pub fn shared(&self) -> impl FnOnce() + Send + 'static {
+        let watcher = self.watcher.clone();
+        move || {
+            if let Some(w) = watcher.lock().ok().as_ref().and_then(|w| w.as_ref()) {
+                w.shared();
+            }
+        }
+    }
+
     /// `why` told to the watcher.
     pub fn refuse(&self, why: String) {
         if let Some(w) = self.watcher.lock().ok().as_ref().and_then(|w| w.as_ref()) {

@@ -24,6 +24,7 @@ pub(crate) mod lights;
 mod opening;
 pub(crate) mod own;
 mod pictures;
+pub(crate) mod together;
 pub(crate) use opening::is_photo;
 #[cfg(test)]
 pub(crate) mod tests;
@@ -290,8 +291,9 @@ impl Core {
     /// The open roll's last export: when it ended, how many photos changed since and how many stand exported; none
     /// before its first file.
     pub fn export_record(&self) -> Option<ExportRecord> {
-        let (folder, ..) = self.roll_settings()?;
-        Record::load(&self.support, &folder).summary(&self.frames())
+        let (folder, photos, settings) = self.roll_settings()?;
+        let record = Record::load(&self.support, &folder);
+        record.summary(&photos.iter().zip(&settings).map(|(p, s)| record.mark(p, s)).collect::<Vec<_>>())
     }
 }
 

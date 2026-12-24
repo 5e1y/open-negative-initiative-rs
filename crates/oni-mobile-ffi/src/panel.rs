@@ -298,6 +298,7 @@ impl Core {
             settled(&mut st)
         };
         self.read_back();
+        self.lay_known(&mut self.lock());
         if let Some(why) = refused {
             self.screens.refuse(why);
         }

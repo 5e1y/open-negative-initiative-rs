@@ -94,21 +94,16 @@ impl Core {
         let mut st = self.lock();
         let (read, r, s) = st.base_at(x, y)?;
         let shared = r.spreads.is_some() && !st.stands_alone();
-        let mut rebased = oni_measure::roll::rebased(&st.lit(r, &s, &self.scanned())?, read.fractions, s.mode);
+        let rebased = oni_measure::roll::rebased(&st.lit(r, &s, &self.scanned())?, read.fractions, s.mode);
         self.behind.picked(rebased.black);
         let path = st.path()?;
-        if shared {
-            // The proportions a roll shares are read over its black: its photos say them again over the one picked.
-            let (again, read, _) = self.roll_read(st, &s, &rebased, true, (|_| (), || ()), || true)?;
-            st = again;
-            if st.path()? != path {
-                return Err(failed(tr("Another photo was asked.")));
-            }
-            rebased.spreads = read.spreads;
-        }
         let rebased = own::read(&path, &s, oni_measure::span::placed(rebased), &self.scanned());
         self.laid_on_roll(&mut st, |st| st.lay_roll(st.reach(rebased.id), &rebased, oni_i18n::marked("Pick the Film Base")))?;
         self.read_behind();
+        if shared {
+            // The proportions a roll shares are read over its black: its photos say them again over the one picked.
+            self.share_again(&st, &rebased);
+        }
         st.photo()
     }
 
@@ -217,7 +212,7 @@ impl Core {
         }
         let (blacks, lights): (Vec<_>, Vec<_>) = ones.iter().map(|o| (o.2.black, o.3)).unzip();
         let reach = oni_measure::span::roll_reach(&blacks, &lights).ok_or_else(|| failed(tr("Nothing could be read on this photo.")))?;
-        let spreads = Some(lights::together(&said));
+        let spreads = Some(lights::heard(&said));
         for (i, path, r, _) in ones {
             let to = oni_measure::span::placed(RollReference { lights: Some(Lights::Over(reach)), spreads, alone: false, ..r });
             if i == open {

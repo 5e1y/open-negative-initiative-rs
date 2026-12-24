@@ -198,6 +198,8 @@ pub struct Core {
     counter: Counter,
     screens: screen::Screens,
     behind: behind::Behind,
+    /// The proportions read again over a base picked on a measured roll.
+    again: Mutex<Vec<roll::together::Again>>,
     /// The launch's compiling of every kernel, until `warmed` waits on it.
     warming: Mutex<Option<std::thread::JoinHandle<()>>>,
     /// The open photo's whole decode laid on `apart` while its export is chosen.
@@ -284,6 +286,7 @@ impl Core {
             counter: Counter::default(),
             screens,
             behind: behind::Behind::started(),
+            again: Mutex::default(),
             warming: Mutex::new(warming.ok()),
             laid: Arc::default(),
             readied: Arc::default(),
@@ -300,6 +303,13 @@ impl Core {
     /// The frames Prepare has measured from the `since`-th on, in the order they were: the screen asks only what it lacks.
     pub fn measured(&self, since: u32) -> Vec<Measured> {
         self.counter.measured.lock().unwrap_or_else(|e| e.into_inner()).iter().skip(since as usize).cloned().collect()
+    }
+
+    /// Those frames let go, once no screen shows them; a step still running keeps its own.
+    pub fn forget_measured(&self) {
+        if !self.counter.running.load(Ordering::Relaxed) {
+            self.counter.measured.lock().unwrap_or_else(|e| e.into_inner()).clear();
+        }
     }
 
     /// The photos an export has landed from the `since`-th on, by their roll index, in the order they landed.

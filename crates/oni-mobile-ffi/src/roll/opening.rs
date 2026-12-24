@@ -260,6 +260,7 @@ impl Core {
         let same = st.folder.as_ref() == Some(&folder);
         if !same {
             self.behind.clear();
+            self.apart_again();
         }
         *self.paths.lock().unwrap_or_else(|e| e.into_inner()) = photos.clone();
         // Single photos come from any camera: none says where another's picture lies.

@@ -29,7 +29,9 @@ Read before touching Prepare the Roll, a roll's or a single photo's reference, t
   black and white keeps its film's spans and its extremes. Two camps is where a new roll or photo rests, its best liked by the owner's hand.
 - **A roll is converted photo by photo first, its black alone shared; read together on a hand's word** (owner's call, 2026-12-23,
   `Core::measure_roll`): each reading takes its median over the roll before they are combined (`oni_spreads::over_roll`), and the roll
-  shares those proportions, each photo still reaching its own light, so no photo darkens as its roll is read. Over 74 photos of two films
+  shares those proportions, each photo still reaching its own light, so no photo darkens as its roll is read. They are read over the
+  roll's black: a base picked since is laid at once on those it had, its photos read again behind the hand, and what they say lands with no
+  step of its own (`roll::together`, 2026-12-24), an export waiting for it. Over 74 photos of two films
   the badly read ones go from 30 % off to 5 %, and twelve photos are enough. The reference keeps both what the roll says (`lights`, `spreads`) and what the
   photo says alone (`own`), so a photo is put back on its own (`alone`, `Core::set_linked`), or tied again, reading nothing. On its extremes
   or its film a roll read together shares its lights, as before.

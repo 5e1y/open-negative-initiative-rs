@@ -53,6 +53,7 @@ fn main() {
     timed("the roll measured", &mut || drop(core.measure_roll(Whites::Extremes).expect("its lights")));
     timed("its whites on its film", &mut || drop(core.set_whites(Whites::Film).expect("its film")));
     timed("its whites on its lights", &mut || drop(core.set_whites(Whites::Extremes).expect("its lights")));
+    timed("a base picked on the roll measured", &mut || drop(core.pick_base(0.53, 0.5).expect("a base")));
     timed("the marks of its strip", &mut || drop(core.frames()));
     timed("the roll opened again", &mut || drop(core.open_roll(at("roll")).expect("a roll")));
 }

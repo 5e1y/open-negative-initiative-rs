@@ -1,15 +1,15 @@
 //! Work nobody waits for, one photo at a time on a thread of its own, behind any decode a hand waits on: a roll's reduced
 //! copies made while its film is chosen, what each photo gives its roll, read once its tile is shown, and what it says alone.
 
-use crate::roll::{Film, kept, lights, own};
-use crate::screen::Viewing;
+use crate::roll::{Film, kept, lights, own, together};
+use crate::screen::{Screens, Viewing};
 use crate::window::windowed;
 use crate::{Core, State};
 use oni_engine::prepare::window_found::Scanned;
 use oni_engine::{prepare, render};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
-use oni_settings::PipelineSettings;
+use oni_settings::{ConversionMode, PipelineSettings};
 use oni_settings::frame::RollReference;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
@@ -24,6 +24,10 @@ enum Task {
     Lights { path: String, scanned: Scanned },
     /// The open photo read over the bare film the hand aims at, on the roll it would lay, once the hand has stood there.
     Aimed(Aim),
+    /// Read over the base picked on its measured roll, for the proportions its photos share.
+    Shared { path: String, on: Arc<RollReference>, scanned: Scanned, viewing: Arc<Viewing> },
+    /// Told once those before it are read.
+    Told(Box<dyn FnOnce() + Send>),
     /// Read for itself where its whites wait on it, then written.
     Own { path: String, scanned: Scanned, roll: Roll },
 }
@@ -156,6 +160,20 @@ impl Behind {
         self.0.1.notify_all();
     }
 
+    /// `photos` of `scanned` read over the base `on` holds, after what is read for one photo, in place of those asked
+    /// before; the watcher of `screens` is told as the last is.
+    pub fn shared(&self, photos: Vec<String>, on: &RollReference, scanned: &Scanned, screens: &Screens) {
+        let on = Arc::new(on.clone());
+        let mut q = self.queue();
+        q.waiting.retain(|t| !matches!(t, Task::Shared { .. } | Task::Told(_)));
+        let at = q.waiting.iter().take_while(|t| matches!(t, Task::Aimed(_) | Task::Lights { .. } | Task::Own { .. })).count();
+        let read = photos.into_iter().map(|path| Task::Shared { path, on: on.clone(), scanned: scanned.clone(), viewing: screens.viewing.clone() });
+        for (i, task) in read.chain([Task::Told(Box::new(screens.shared()))]).enumerate() {
+            q.waiting.insert(at + i, task);
+        }
+        self.0.1.notify_all();
+    }
+
     /// Everything still waiting dropped, as its roll is left.
     pub fn clear(&self) {
         self.queue().waiting.clear();
@@ -183,6 +201,14 @@ impl Task {
                 lights::of(&path, &windowed(&path, &kept(&path), &scanned));
             }
             Task::Aimed(Aim { path, scanned, settings, reference, .. }) => drop(own::read(&path, &settings, reference, &scanned)),
+            Task::Shared { path, on, scanned, viewing } => {
+                viewing.rested();
+                let s = windowed(&path, &kept(&path), &scanned);
+                if s.mode == ConversionMode::Negative && s.roll_reference.is_some() {
+                    together::said(&path, &s, &on, true);
+                }
+            }
+            Task::Told(tell) => tell(),
             Task::Own { path, scanned, roll } => own::written(&roll, &path, &scanned),
         }
     }
@@ -248,6 +274,8 @@ mod tests {
                 Task::Lights { path, .. } => format!("lights {path}"),
                 Task::Window { path, .. } => format!("window {path}"),
                 Task::Own { path, .. } => format!("own {path}"),
+                Task::Shared { path, .. } => format!("shared {path}"),
+                Task::Told(_) => "told".into(),
             };
             b.queue().waiting.iter().map(named).collect()
         };

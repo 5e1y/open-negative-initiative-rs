@@ -11,6 +11,7 @@ mod history;
 mod laboratory;
 mod looks;
 mod own;
+mod together;
 
 /// A roll folder of `photos` PNGs, `broken` among them written as no picture, and an engine on its own folders.
 pub(crate) fn roll(name: &str, photos: usize, broken: Option<usize>) -> Option<(PathBuf, Arc<Core>)> {
