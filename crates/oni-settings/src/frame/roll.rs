@@ -12,11 +12,12 @@ pub enum Whites {
     Film,
     /// Each channel's on its own lights.
     Extremes,
-    /// On the spans read off the photo itself, or its whole roll (`Spreads`), scaled as its film's are: what its whites say
-    /// against what its contrasts say, these with the contrast of layers evenly exposed, or every reading melted into one.
+    /// On the spans read off the photo itself, or its whole roll (`Spreads`), scaled as its film's are: whites against
+    /// contrasts, these with layers evenly exposed, every reading melted, or contrasts read with the film's toe undone.
     Camps,
     Regards,
     Jury,
+    Straightened,
 }
 
 impl Whites {
@@ -26,7 +27,7 @@ impl Whites {
 
     /// Whether they stand on spans read off the photos, no film's nor each channel's own lights.
     pub fn is_read(self) -> bool {
-        matches!(self, Whites::Camps | Whites::Regards | Whites::Jury)
+        matches!(self, Whites::Camps | Whites::Regards | Whites::Jury | Whites::Straightened)
     }
 }
 
@@ -36,6 +37,8 @@ pub struct Spreads {
     pub camps: Option<[f32; 2]>,
     pub regards: Option<[f32; 2]>,
     pub jury: Option<[f32; 2]>,
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub straightened: Option<[f32; 2]>,
 }
 
 impl Spreads {
@@ -45,9 +48,16 @@ impl Spreads {
             Whites::Camps => self.camps,
             Whites::Regards => self.regards,
             Whites::Jury => self.jury,
+            Whites::Straightened => self.straightened,
             Whites::Film | Whites::Extremes => None,
         }?;
         Some([red, 1.0, blue])
+    }
+
+    /// Whether what `whites` stand on was read: formats before 107 never read the film straightened, though a photo that
+    /// says something to the jury says something there too.
+    pub fn holds(&self, whites: Whites) -> bool {
+        whites != Whites::Straightened || self.straightened.is_some() || self.jury.is_none()
     }
 }
 
@@ -122,11 +132,11 @@ impl RollReference {
     /// Whether the frame's whites stand on the reading its roll shares rather than on its own; none while none is shared.
     /// Of spreads read, the roll shares the proportions alone: each frame reaches its own lights.
     pub fn linked(&self) -> Option<bool> {
-        let shared = self.lights.is_some() && (!self.whites.is_read() || self.spreads.is_some());
+        let shared = self.lights.is_some() && (!self.whites.is_read() || self.spreads.is_some_and(|s| s.holds(self.whites)));
         shared.then_some(!self.alone)
     }
 
-    /// Whether the frame's whites wait on its own reading, never made or made over another black. A film never measured
+    /// Whether the frame's whites wait on its own reading, never made, made over another black or without them. A film never measured
     /// stands on its spans as they are and reads nothing.
     pub fn unread(&self) -> bool {
         let wanted = match self.linked() {
@@ -134,6 +144,6 @@ impl RollReference {
             Some(false) => true,
             None => self.whites != Whites::Film,
         };
-        wanted && self.film.is_some() && !self.awaiting_base && self.own.is_none_or(|o| o.black != self.black)
+        wanted && self.film.is_some() && !self.awaiting_base && self.own.is_none_or(|o| o.black != self.black || !o.spreads.holds(self.whites))
     }
 }

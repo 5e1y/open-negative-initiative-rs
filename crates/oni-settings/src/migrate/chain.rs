@@ -202,6 +202,8 @@ pub(crate) const MEASURED_GRAIN_VERSION: i64 = 105;
 /// The version the measuring window came to lie on the picture's edge, its margin left unread: a build before it would
 /// read to the window's edge, one it wrote is widened to read what it read.
 pub const WINDOW_ON_EDGE_VERSION: i64 = 106;
+/// The version whites came to stand on the film straightened: a build before it knows no such whites.
+pub const STRAIGHTENED_VERSION: i64 = 107;
 
 /// `document` aged to this format's names and units; `mosaic` is `None` for a document of no file.
 pub(super) fn aged(document: Object, version: i64, mosaic: Option<bool>) -> Object {

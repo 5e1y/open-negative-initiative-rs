@@ -50,6 +50,20 @@ impl Picture {
         Picture { w: to_w, h: to_h, v: out }
     }
 
+    /// The film's toe undone, one strength for every film: a layer the light starves lies in it and shows too little
+    /// contrast, which reads as a short layer. Under `LOW` the curve goes on along its tangent.
+    fn straightened(&self) -> Picture {
+        const TOE: f64 = 0.1;
+        const LOW: f64 = 0.03;
+        let under = 1.0 / -(-LOW / TOE).exp_m1();
+        let one = |d: f32| {
+            let d = f64::from(d);
+            let n = d.max(LOW);
+            (n + TOE * (-(-n / TOE).exp_m1()).ln() + (d - LOW).min(0.0) * under) as f32
+        };
+        Picture { w: self.w, h: self.h, v: self.v.iter().map(|p| p.map(one)).collect() }
+    }
+
     /// The means of its whole `k` × `k` blocks.
     fn reduced(&self, k: usize) -> Picture {
         let (w, h) = (self.w / k, self.h / k);
@@ -110,12 +124,22 @@ pub enum Reading {
     OneLight,
     /// Not of the jury: the contrast of layers evenly exposed, at five scales.
     EvenAtFiveScales,
+    /// Contrasts read again on the film straightened (`Picture::straightened`); all but the thread, which falls elsewhere as
+    /// its patches start elsewhere.
+    StraightGlow,
+    StraightContours,
+    StraightDrawingGone,
+    StraightInUnison,
+    StraightWidths,
+    StraightBesideGrain,
+    StraightEven,
 }
 
-pub const READINGS: usize = Reading::EvenAtFiveScales as usize + 1;
+pub const READINGS: usize = Reading::StraightEven as usize + 1;
 const WHITES: std::ops::Range<usize> = 0..4;
 const CONTRASTS: std::ops::Range<usize> = 4..14;
 const JURY: std::ops::Range<usize> = 0..20;
+const STRAIGHT: std::ops::Range<usize> = Reading::StraightGlow as usize..READINGS;
 
 /// What each reading said of one photo, none where it had nothing sure to say.
 pub type Readings = [Option<Ratios>; READINGS];
@@ -129,6 +153,9 @@ pub enum Method {
     Regards,
     /// The twenty readings melted into one.
     Jury,
+    /// The whites, the contrasts read on straightened film and three readings of steps, none of which leans on a simulated
+    /// film, melted layer by layer.
+    Straightened,
 }
 
 /// How far from equal whites a camp, then a lone reading, still speaks.
@@ -148,6 +175,16 @@ fn melted(of: &[Ratios], width: f64) -> Option<Ratios> {
     (all > 0.0).then(|| sum.map(|s| s / all))
 }
 
+/// `of` melted layer by layer: a reading weighs less in a layer the more it stretches that layer past the least stretched.
+fn melted_by_layer(of: &[Ratios], width: f64) -> Option<Ratios> {
+    let layer = |c: usize| {
+        let least = of.iter().map(|r| r[c].abs()).fold(f64::INFINITY, f64::min);
+        let (all, sum) = of.iter().map(|r| ((-(r[c].abs() - least) / width).exp(), r[c])).fold((0.0, 0.0), |(all, sum), (w, v)| (all + w, sum + w * v));
+        sum / all
+    };
+    (!of.is_empty()).then(|| [layer(0), layer(1)])
+}
+
 /// The middle of `of`, channel by channel.
 fn middle(of: &[Ratios]) -> Option<Ratios> {
     if of.is_empty() { None } else { Some([0, 1].map(|c| median(&mut of.iter().map(|r| r[c]).collect::<Vec<_>>()))) }
@@ -162,55 +199,58 @@ impl Method {
             Method::Camps => camps([middle(&said(WHITES, None)), middle(&said(CONTRASTS, None)), None]),
             Method::Regards => camps([middle(&said(WHITES, None)), middle(&said(CONTRASTS, Some(Reading::Even))), r[Reading::EvenAtFiveScales as usize]]),
             Method::Jury => melted(&said(JURY, None), LONE),
+            Method::Straightened => {
+                let steps = [Reading::Pairs, Reading::Slid, Reading::Crossings].into_iter().filter_map(|k| r[k as usize]);
+                melted_by_layer(&said(WHITES, None).into_iter().chain(said(STRAIGHT, None)).chain(steps).collect::<Vec<_>>(), CAMP)
+            }
         }
     }
 }
 
-/// The twenty readings of `p`, given each channel's `lights`, how far its lightest stand over the bare film.
+/// The steps of `p` read two ways at once: the contrasts, in the order `Reading` names them from `StraightGlow`, and `rest`.
+fn by_steps<const N: usize>(p: &Picture, rest: impl Fn(&steps::Scene, &steps::Soft) -> [Option<Ratios>; N] + Sync) -> ([Option<Ratios>; 5], [Option<Ratios>; N]) {
+    let Some(on) = &steps::Scene::of(p) else { return ([None; 5], [None; N]) };
+    let soft = &on.blurred(1.0);
+    std::thread::scope(|s| {
+        let near = s.spawn(|| (steps::glow(on), steps::in_unison(on)));
+        let rest = s.spawn(|| rest(on, soft));
+        let (contours, gone, widths) = (steps::contours(on, soft), steps::drawing_gone(on, soft), steps::widths(on));
+        let (glow, in_unison) = near.join().expect("a reading ends");
+        ([glow, contours, gone, in_unison, widths], rest.join().expect("a reading ends"))
+    })
+}
+
+/// Every reading of `p`, given each channel's `lights`, how far its lightest stand over the bare film.
 pub fn read(p: &Picture, lights: [f64; 3]) -> Readings {
     let mut out: Readings = [None; READINGS];
     if p.w.min(p.h) < 64 {
         return out;
     }
-    let mut lay = |of: Reading, r: Option<Ratios>| out[of as usize] = r.filter(|r| r.iter().all(|v| v.is_finite()));
-    let steps = std::sync::OnceLock::new();
+    let mut lay = |of: &[Reading], r: &[Option<Ratios>]| of.iter().zip(r).for_each(|(k, r)| out[*k as usize] = r.filter(|r| r.iter().all(|v| v.is_finite())));
+    use Reading::*;
+    lay(&[Lights], &[ratios(lights)]);
     std::thread::scope(|s| {
         let ends = s.spawn(|| {
             let cells = ends::Cells::of(p);
-            (ends::no_coloured_light(&cells), ends::one_place(&cells), ends::grey_axis(p), texture::beside_grain(p), texture::even(p), texture::even_at_five_scales(p))
+            [ends::no_coloured_light(&cells), ends::one_place(&cells), ends::grey_axis(p), texture::beside_grain(p), texture::even(p), texture::even_at_five_scales(p)]
         });
         let physics = s.spawn(|| physics::Work::of(p).map(|w| physics::all(&w)));
-        if let Some(on) = steps.get_or_init(|| steps::Scene::of(p)) {
-            let near = s.spawn(|| (steps::glow(on), steps::crossings(on), steps::in_unison(on), steps::slid(on)));
-            let soft = on.blurred(1.0);
-            let patches = steps::Mosaic::of(on, &soft);
-            lay(Reading::Widths, steps::widths(on));
-            lay(Reading::Contours, steps::contours(on, &soft));
-            lay(Reading::DrawingGone, steps::drawing_gone(on, &soft));
-            lay(Reading::Thread, steps::thread(on, &patches));
-            lay(Reading::Pairs, steps::pairs(on, &patches));
-            let (glow, crossings, unison, slid) = near.join().expect("a reading ends");
-            lay(Reading::Glow, glow);
-            lay(Reading::Crossings, crossings);
-            lay(Reading::InUnison, unison);
-            lay(Reading::Slid, slid);
-        }
-        let (no_coloured_light, one_place, grey_axis, beside_grain, even, five) = ends.join().expect("a reading ends");
-        lay(Reading::NoColouredLight, no_coloured_light);
-        lay(Reading::OnePlace, one_place);
-        lay(Reading::GreyAxis, grey_axis);
-        lay(Reading::BesideGrain, beside_grain);
-        lay(Reading::Even, even);
-        lay(Reading::EvenAtFiveScales, five);
-        if let Some([shades, palette, white, one, light]) = physics.join().expect("a reading ends") {
-            lay(Reading::Shades, shades);
-            lay(Reading::Palette, palette);
-            lay(Reading::WhiteHeld, white);
-            lay(Reading::AllAsOne, one);
-            lay(Reading::OneLight, light);
-        }
+        let straight = s.spawn(|| {
+            let p = &p.straightened();
+            (by_steps(p, |_, _| []).0, [texture::beside_grain(p), texture::even(p)])
+        });
+        let (contrasts, rest) = by_steps(p, |on, soft| {
+            let patches = steps::Mosaic::of(on, soft);
+            [steps::thread(on, &patches), steps::pairs(on, &patches), steps::slid(on), steps::crossings(on)]
+        });
+        lay(&[Glow, Contours, DrawingGone, InUnison, Widths], &contrasts);
+        lay(&[Thread, Pairs, Slid, Crossings], &rest);
+        lay(&[NoColouredLight, OnePlace, GreyAxis, BesideGrain, Even, EvenAtFiveScales], &ends.join().expect("a reading ends"));
+        lay(&[Shades, Palette, WhiteHeld, AllAsOne, OneLight], &physics.join().expect("a reading ends").unwrap_or_default());
+        let (contrasts, textures) = straight.join().expect("a reading ends");
+        lay(&[StraightGlow, StraightContours, StraightDrawingGone, StraightInUnison, StraightWidths], &contrasts);
+        lay(&[StraightBesideGrain, StraightEven], &textures);
     });
-    lay(Reading::Lights, ratios(lights));
     out
 }
 
@@ -254,7 +294,34 @@ mod tests {
         assert!(Method::Camps.of(&five).is_none() && Method::Jury.of(&five).is_none());
         let even = said(&[(Reading::Even, RED)]);
         assert!(near(Method::Camps.of(&even), RED) && near(Method::Jury.of(&even), RED) && Method::Regards.of(&even).is_none());
-        assert!([Method::Camps, Method::Regards, Method::Jury].iter().all(|m| m.of(&[None; READINGS]).is_none()));
+        let straight = said(&[(Reading::StraightEven, RED), (Reading::Even, [0.9, 0.9]), (Reading::Palette, [0.9, 0.9])]);
+        assert!(near(Method::Straightened.of(&straight), RED) && !near(Method::Jury.of(&straight), RED));
+        assert!([Method::Camps, Method::Regards, Method::Jury, Method::Straightened].iter().all(|m| m.of(&[None; READINGS]).is_none()));
+    }
+
+    /// Straightened hears each layer apart: a reading fooled on red alone still speaks for blue.
+    #[test]
+    fn a_reading_fooled_in_one_layer_speaks_for_the_other() {
+        let two = said(&[(Reading::Lights, [-1.2, 0.1]), (Reading::StraightContours, [-0.2, 0.3])]);
+        let heard = Method::Straightened.of(&two).unwrap();
+        assert!((heard[0] + 0.2).abs() < 0.01 && heard[1] < 0.16, "{heard:?}");
+        // Twin: melted whole, the calmer reading speaks alone and blue follows it.
+        assert!(melted(&[[-1.2, 0.1], [-0.2, 0.3]], CAMP).unwrap()[1] > 0.29);
+    }
+
+    /// A layer starved by the light lies in its toe and moves less than it should: straightened, it moves as the others do.
+    #[test]
+    fn a_film_straightened_moves_in_its_toe_as_past_it() {
+        let laid = |exposure: f32| 0.1 * (exposure / 0.1).exp().ln_1p();
+        let film = |from: f32| Picture { w: 2, h: 1, v: vec![[laid(from); 3], [laid(from + 0.1); 3]] };
+        let step = |p: &Picture| p.v[1][0] - p.v[0][0];
+        let (starved, lit) = (film(-0.05), film(0.8));
+        assert!((step(&starved.straightened()) - 0.1).abs() < 1e-4 && (step(&lit.straightened()) - 0.1).abs() < 1e-4);
+        // Twin: as it is, the starved layer moves half as much.
+        assert!(step(&starved) < 0.06 && step(&lit) > 0.099);
+        // Under the bare film the curve goes on, never past what a number holds.
+        let bare = Picture { w: 2, h: 1, v: vec![[-0.05; 3], [0.0; 3]] }.straightened();
+        assert!(bare.v[0][0] < bare.v[1][0] && bare.v[0][0].is_finite());
     }
 
     /// What most of a roll's photos say of a reading stands, whatever a few under a coloured light say.

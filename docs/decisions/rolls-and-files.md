@@ -19,14 +19,22 @@ Read before touching Prepare the Roll, a roll's or a single photo's reference, t
   as on a film scanner (owner's call, 2026-12-23, on two of their scans, format 100). Naming the film brings them, no control added.
   A roll laid before takes it on its own as it is read, its base, its lights and the hand's moves kept, and nothing lays the sheets'
   spans any more (owner's call, 2026-12-23, `migrate::one_film`, format 98, then 99 with the matrix gone, then 100). The studio's Prepare still measures.
-- **A colour negative is converted on what the photo itself shows** (owner's call, 2026-12-23, `frame::Whites`), three ways in the place
+- **A colour negative is converted on what the photo itself shows** (owner's call, 2026-12-23, `frame::Whites`), four ways in the place
   of its film's proportions: Two camps (what its whites say against what its contrasts say), Three views (the contrast of layers evenly
   exposed beside them), Grand jury (every reading melted into one). Each gives red's and blue's spread over green's above the picked black
   (`oni-spreads`, twenty readings, half a second a photo on software), the photo reaching its own light. No other photo, no preset
   fitted on photos, no white balance: a coloured light moves a layer, the film and the scanner stretch it, and only the stretch is undone.
   The port says what the owner judged on 222 pictures: a median 0.0009 to 0.003 apart in natural log. The fourth way stays, each
   channel on its own extremes. A roll laid before on its film keeps its picture and that choice until a hand leaves it (format 102);
-  black and white keeps its film's spans and its extremes. Two camps is where a new roll or photo rests, its best liked by the owner's hand.
+  black and white keeps its film's spans and its extremes.
+- **Straightened, the fourth reading, is where a new roll or photo rests** (owner's call, 2026-12-24, on real scans alone,
+  `Method::Straightened`); one laid before keeps its own, Two camps most often. A layer the light starves lies
+  in its film's toe, where it moves less than it should, and reads as a short one. The toe is undone (`D + 0.1 ln(1 − exp(−D / 0.1))`) before
+  the contrasts are read, the whites read on the film as it is; the readings are melted layer by layer, and none leans on a simulated
+  film. Fourteen of the page's fifteen: the thread through the patches is left out, as it lands elsewhere when its patches start elsewhere
+  (two draws move the answer by up to 0.19 in natural log), and the answer is no further from the page's without it. On its 137 real scans
+  the port stands a median 0.001 from the page less that thread, 0.0055 from the page. A roll or a photo read before format 107 lacks it
+  and is read again once put there, its picture untouched until then (`Spreads::holds`).
 - **A roll is converted photo by photo first, its black alone shared; read together on a hand's word** (owner's call, 2026-12-23,
   `Core::measure_roll`): each reading takes its median over the roll before they are combined (`oni_spreads::over_roll`), and the roll
   shares those proportions, each photo still reaching its own light, so no photo darkens as its roll is read. They are read over the

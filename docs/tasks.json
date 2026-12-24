@@ -1180,5 +1180,12 @@
     "title": "No lamp wears a dark ring in a small render of a digital photo",
     "status": "done",
     "detail": "The scene was reduced by Lanczos before its film, whose negative lobes dug a dark ring round a strong light. It is reduced by its mean; small pictures are 5 to 12 % softer. Chosen by the owner on side by side renders."
+  },
+  {
+    "id": 6483,
+    "type": "improvement",
+    "title": "Straightened, a fourth reading of a colour negative, where new photos rest",
+    "status": "done",
+    "detail": "Contrasts read once the film's toe is undone, with the whites and three readings of steps, melted layer by layer, none leaning on a simulated film: the owner's pick on real scans. Median 0.001 in natural log from the judged page less its thread reading, 0.0055 from the page, over 137 real scans; the thread is left out as it moves with where its patches start. A new roll or photo rests on it; the older choices are bit for bit as they were and what stands on them stays. A photo or roll read before format 107 is read again once put there."
   }
 ]
