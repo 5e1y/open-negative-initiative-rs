@@ -13,7 +13,7 @@ fn a_base_picked_again_keeps_the_gains_in_hand_and_the_picture() {
     let negative = scans.join("C.png");
     image::RgbImage::from_fn(300, 200, |x, y| match x < 60 {
         true => image::Rgb([214, 140, 96]),
-        false => image::Rgb([(200 - (x + y) / 3) as u8, (60 + x / 3) as u8, (40 + y / 2) as u8]),
+        false => image::Rgb([(200 - (x + y) / 6) as u8, (50 + x / 6) as u8, (40 + y / 4) as u8]),
     })
     .save(&negative)
     .unwrap();
@@ -52,7 +52,7 @@ fn the_first_pick_fits_the_whites_on_the_photos_own_lights() {
     let negative = scans.join("S.png");
     image::RgbImage::from_fn(300, 200, |x, y| match x < 60 {
         true => image::Rgb([214, 140, 96]),
-        false => image::Rgb([(200 - (x + y) / 3) as u8, (60 + x / 3) as u8, (40 + y / 2) as u8]),
+        false => image::Rgb([(200 - (x + y) / 6) as u8, (50 + x / 6) as u8, (40 + y / 4) as u8]),
     })
     .save(&negative)
     .unwrap();
@@ -103,7 +103,7 @@ fn a_holder_round_the_photo_never_stands_for_its_lights() {
             }
             match x < 60 {
                 true => image::Rgb([214, 140, 96]),
-                false => image::Rgb([(200 - (x + y) / 3) as u8, (60 + x / 3) as u8, (40 + y / 2) as u8]),
+                false => image::Rgb([(200 - (x + y) / 6) as u8, (50 + x / 6) as u8, (40 + y / 4) as u8]),
             }
         })
         .save(&file)
@@ -139,7 +139,7 @@ fn a_base_picked_where_it_was_lays_the_same_picture_whatever_came_between() {
     image::RgbImage::from_fn(300, 200, |x, y| match x {
         0..60 => image::Rgb([214, 140, 96]),
         240.. => image::Rgb([3, 2, 1]),
-        _ => image::Rgb([(200 - (x + y) / 3) as u8, (60 + x / 3) as u8, (40 + y / 2) as u8]),
+        _ => image::Rgb([(200 - (x + y) / 6) as u8, (50 + x / 6) as u8, (40 + y / 4) as u8]),
     })
     .save(&negative)
     .unwrap();
@@ -184,7 +184,7 @@ fn a_stretch_stays_a_share_of_the_span_through_picks_and_whites() {
     let negative = scans.join("C.png");
     image::RgbImage::from_fn(300, 200, |x, y| match x < 60 {
         true => image::Rgb([214, 140, 96]),
-        false => image::Rgb([(200 - (x + y) / 3) as u8, (60 + x / 3) as u8, (40 + y / 2) as u8]),
+        false => image::Rgb([(200 - (x + y) / 6) as u8, (50 + x / 6) as u8, (40 + y / 4) as u8]),
     })
     .save(&negative)
     .unwrap();
@@ -228,7 +228,7 @@ fn a_gain_the_window_follows_moves_no_pixel() {
     let negative = scans.join("C.png");
     image::RgbImage::from_fn(300, 200, |x, y| match x < 60 {
         true => image::Rgb([214, 140, 96]),
-        false => image::Rgb([(200 - (x + y) / 3) as u8, (60 + x / 3) as u8, (40 + y / 2) as u8]),
+        false => image::Rgb([(200 - (x + y) / 6) as u8, (50 + x / 6) as u8, (40 + y / 4) as u8]),
     })
     .save(&negative)
     .unwrap();
@@ -269,7 +269,7 @@ fn a_photo_kept_on_a_former_film_takes_todays_as_it_is_read() {
     let negative = scans.join("F.png");
     image::RgbImage::from_fn(300, 200, |x, y| match x < 60 {
         true => image::Rgb([214, 140, 96]),
-        false => image::Rgb([(200 - (x + y) / 3) as u8, (60 + x / 3) as u8, (40 + y / 2) as u8]),
+        false => image::Rgb([(200 - (x + y) / 6) as u8, (50 + x / 6) as u8, (40 + y / 4) as u8]),
     })
     .save(&negative)
     .unwrap();
