@@ -184,6 +184,20 @@ fn a_photo_that_reads_nothing_stays_linked() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+/// Extremes may be chosen before the film's base is answered: nothing is read yet, the pick then reads each photo's lights.
+#[test]
+fn extremes_chosen_before_the_base_are_read_by_the_pick() {
+    let Some((root, core)) = laid("early-extremes") else { return crate::skipped("SKIPPED the early extremes: no device") };
+    assert!(core.whites_picture(1, Whites::Extremes, 96).is_ok());
+    let chosen = core.set_whites(Whites::Extremes).expect("chosen");
+    assert_eq!((chosen.whites, chosen.awaiting_base), (Some(Whites::Extremes), true));
+    core.pick_base(0.05, 0.05).expect("a pick");
+    core.behind.idle();
+    let after = references(&core);
+    assert!(after.iter().all(|r| r.own.is_some_and(|o| r.white == o.lights)), "{after:?}");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 /// A roll read while the hand walks to a photo left on a reference of its own is laid all the same.
 #[test]
 fn a_roll_read_lands_on_a_photo_left_on_another_reference() {

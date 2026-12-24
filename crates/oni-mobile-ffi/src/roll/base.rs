@@ -60,7 +60,9 @@ fn on_whites(path: &str, s: &PipelineSettings, alone: bool, whites: Whites) -> D
     } else {
         asked
     };
-    if to.unread() || (to.whites == oni_settings::frame::Whites::Extremes && to.lights.is_none() && to.own.is_none()) {
+    // Before its base is answered a photo reads nothing: the pick reads it on the whites chosen.
+    let unlit = to.whites == oni_settings::frame::Whites::Extremes && to.lights.is_none() && to.own.is_none() && !to.awaiting_base;
+    if to.unread() || unlit {
         return Err(failed(tr("Nothing could be read on this photo.")));
     }
     Ok(oni_measure::span::placed(to))
