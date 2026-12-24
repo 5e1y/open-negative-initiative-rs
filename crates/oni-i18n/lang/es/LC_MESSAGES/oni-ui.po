@@ -1681,7 +1681,7 @@ msgstr "Rollo"
 msgid "Crop"
 msgstr "Recorte"
 
-#: crates/oni-params/src/lib.rs crates/oni-studio/src/app/bar.rs
+#: crates/oni-mobile-ffi/src/panel.rs crates/oni-params/src/lib.rs crates/oni-studio/src/app/bar.rs
 msgid "De-dust"
 msgstr "Polvo"
 
@@ -6051,6 +6051,10 @@ msgstr "Publica las tarjetas en tu historia y etiqueta a {} con {}. Un clic en u
 msgid "Save card {number}"
 msgstr "Guardar la tarjeta {number}"
 
+#: crates/oni-mobile-ffi/src/dust.rs crates/oni-mobile-ffi/src/roll/opening.rs
+msgid "Another photo was asked."
+msgstr "Se pidió otra foto."
+
 #: crates/oni-mobile-ffi/src/export.rs crates/oni-mobile-ffi/src/prepare.rs
 msgid "No roll is open."
 msgstr "No hay ningún rollo abierto."
@@ -6154,16 +6158,16 @@ msgid "This roll was never prepared."
 msgstr "Este carrete no se ha preparado nunca."
 
 #: crates/oni-mobile-ffi/src/roll/opening.rs
-msgid "Another photo was asked."
-msgstr "Se pidió otra foto."
+msgid "This photo is no longer in the roll."
+msgstr "Esta foto ya no está en el rollo."
+
+#: crates/oni-mobile-ffi/src/roll/opening.rs
+msgid "This photo is not prepared yet: prepare the roll first."
+msgstr "Esta foto aún no está preparada: prepara primero el rollo."
 
 #: crates/oni-mobile-ffi/src/roll/opening.rs
 msgid "The roll changed while this photo opened."
 msgstr "El carrete cambió mientras se abría esta foto."
-
-#: crates/oni-mobile-ffi/src/roll/opening.rs
-msgid "This photo is no longer in the roll."
-msgstr "Esta foto ya no está en el rollo."
 
 #: crates/oni-mobile-ffi/src/roll/opening.rs
 msgid "The light source photo is not measured with its roll."

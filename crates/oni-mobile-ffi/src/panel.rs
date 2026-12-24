@@ -192,8 +192,12 @@ impl Core {
         let command = setting(&mut st, k, value)?;
         st.store.apply(command);
         let read = control(p, st.settings()).ok_or_else(|| failed(tr("The slider is out of reach.")));
+        let refused = st.store.failure.take();
         drop(st);
         self.draw();
+        if let Some(why) = refused {
+            self.screens.refuse(why);
+        }
         read
     }
 

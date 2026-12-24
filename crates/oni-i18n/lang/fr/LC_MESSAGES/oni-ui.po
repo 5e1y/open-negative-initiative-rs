@@ -1681,7 +1681,7 @@ msgstr "Pellicule"
 msgid "Crop"
 msgstr "Recadrage"
 
-#: crates/oni-params/src/lib.rs crates/oni-studio/src/app/bar.rs
+#: crates/oni-mobile-ffi/src/panel.rs crates/oni-params/src/lib.rs crates/oni-studio/src/app/bar.rs
 msgid "De-dust"
 msgstr "Dépoussiérage"
 
@@ -6051,6 +6051,10 @@ msgstr "Publiez les cartes en story et identifiez {} avec {}. Un clic sur une ca
 msgid "Save card {number}"
 msgstr "Enregistrer la carte {number}"
 
+#: crates/oni-mobile-ffi/src/dust.rs crates/oni-mobile-ffi/src/roll/opening.rs
+msgid "Another photo was asked."
+msgstr "Une autre photo a été demandée."
+
 #: crates/oni-mobile-ffi/src/export.rs crates/oni-mobile-ffi/src/prepare.rs
 msgid "No roll is open."
 msgstr "Aucun rouleau n’est ouvert."
@@ -6154,16 +6158,16 @@ msgid "This roll was never prepared."
 msgstr "Ce rouleau n’a jamais été préparé."
 
 #: crates/oni-mobile-ffi/src/roll/opening.rs
-msgid "Another photo was asked."
-msgstr "Une autre photo a été demandée."
+msgid "This photo is no longer in the roll."
+msgstr "Cette photo n’est plus dans la pellicule."
+
+#: crates/oni-mobile-ffi/src/roll/opening.rs
+msgid "This photo is not prepared yet: prepare the roll first."
+msgstr "Cette photo n’est pas encore préparée : préparez d’abord la pellicule."
 
 #: crates/oni-mobile-ffi/src/roll/opening.rs
 msgid "The roll changed while this photo opened."
 msgstr "Le rouleau a changé pendant l'ouverture de cette photo."
-
-#: crates/oni-mobile-ffi/src/roll/opening.rs
-msgid "This photo is no longer in the roll."
-msgstr "Cette photo n’est plus dans la pellicule."
 
 #: crates/oni-mobile-ffi/src/roll/opening.rs
 msgid "The light source photo is not measured with its roll."

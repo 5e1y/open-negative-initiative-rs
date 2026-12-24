@@ -41,7 +41,7 @@ mod step;
 use writes::{Written, gather};
 pub use writes::Writing;
 
-pub use opening::{Read, Unsaved};
+pub use opening::{Read, UNSEEN, Unsaved};
 pub use oni_library::roll_folder::{Walk, Walked};
 pub use oni_trash::mark_run;
 

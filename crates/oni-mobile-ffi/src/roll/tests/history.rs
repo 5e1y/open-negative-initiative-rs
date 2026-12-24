@@ -168,3 +168,38 @@ fn a_pick_refused_is_laid_and_lands_on_the_whole_roll() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+/// A photo whose disk left says so, never that its roll waits on a Prepare.
+#[test]
+fn a_photo_out_of_sight_says_its_disk_is() {
+    let Some((root, core)) = begun("out-of-sight") else { return crate::skipped("SKIPPED the disk away: no device") };
+    let folder = root.join("roll");
+    for name in ["N1.png", "N1.png.json"] {
+        std::fs::rename(folder.join(name), root.join(name)).unwrap();
+    }
+    core.ask_photo(1);
+    let why = core.open_photo(1).err().expect("no photo").to_string();
+    assert!(why.contains("cannot be found"), "{why}");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A slider on a photo that takes no write is refused aloud, and never answers for the next photo's step.
+#[test]
+fn a_slider_refused_is_told_on_its_own_photo() {
+    let Some((root, core)) = begun("read-only") else { return crate::skipped("SKIPPED the read-only photo: no device") };
+    let sidecar = root.join("roll").join("N1.png.json");
+    let mut newer: serde_json::Value = serde_json::from_slice(&std::fs::read(&sidecar).unwrap()).unwrap();
+    newer["version"] = 9999.into();
+    std::fs::write(&sidecar, serde_json::to_vec(&newer).unwrap()).unwrap();
+    let hear = told(&core);
+    open(&core, 1);
+    while hear.try_recv().is_ok() {}
+    for refused in [core.set_slider("lighting.exposure".into(), 0.8), core.set_field(0.7, 0.4)] {
+        assert!(refused.is_ok() && hear.try_recv().is_ok_and(|why| why.contains("read-only")));
+    }
+    core.lock().store.failure = Some("the photo left".into());
+    open(&core, 0);
+    expose(&core, 0.8);
+    assert!(hear.try_recv().is_err(), "the next photo's edit is its own");
+    let _ = std::fs::remove_dir_all(&root);
+}
+

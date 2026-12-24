@@ -78,15 +78,21 @@ impl Core {
             self.screens.asking.back(index, st.open.map(|o| o as u32));
             Err(failed(why))
         };
-        let Some(path) = st.photos.get(index as usize).cloned() else { return refused(&st, "No such photo.".into()) };
+        let Some(path) = st.photos.get(index as usize).cloned() else { return refused(&st, tr("This photo is no longer in the roll.").into()) };
+        // Its disk away takes its sidecar along: the photo would read as one its roll never prepared.
+        if oni_settings::sidecar::writer::stamp(Path::new(&path)).is_none() {
+            return refused(&st, tr(oni_core::store::UNSEEN).into());
+        }
         // A photo its roll has not measured opens nothing, as the studio's gallery keeps it.
         if !oni_engine::prepare::prepared(&path) {
-            return refused(&st, "This photo is not prepared yet: prepare the roll first.".into());
+            return refused(&st, tr("This photo is not prepared yet: prepare the roll first.").into());
         }
         st.store.flush();
         // A sidecar that cannot be read is said and the frame opens on its rest, as the studio's does.
         let unread = st.store.open(&path).err().map(|e| e.to_string());
         st.open = Some(index as usize);
+        // What the photo left was refused is its own: an edit no disk took is kept, and the next flush tells it.
+        st.store.failure = None;
         let opened = st.settings().clone();
         if let Some(window) = crate::window::missing(&path, &opened) {
             st.store.lay_found_window(&path, window);

@@ -7,7 +7,7 @@ use std::path::PathBuf;
 pub(crate) const UNREACHABLE: &str = oni_i18n::marked("The original cannot be found; its disk may be disconnected. The photo opens read-only, and nothing is saved.");
 
 /// What a retry says while the original of edits kept in memory is still out of sight.
-pub(crate) const UNSEEN: &str = oni_i18n::marked("The original cannot be found; its disk may be disconnected.");
+pub const UNSEEN: &str = oni_i18n::marked("The original cannot be found; its disk may be disconnected.");
 
 /// What a retry says when another file stands where the original was, as a disk of the same name.
 pub(crate) const ANOTHER: &str = oni_i18n::marked("Another file now stands where the original was; the edits are kept for it.");
