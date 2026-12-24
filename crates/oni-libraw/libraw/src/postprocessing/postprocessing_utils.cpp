@@ -85,6 +85,8 @@ void LibRaw::convert_to_rgb_loop(float out_cam[3][4])
          sizeof(int) * LIBRAW_HISTOGRAM_SIZE * 4);
   if (libraw_internal_data.internal_output_params.raw_color)
   {
+    // ONI: the histogram serves the automatic brightness alone.
+    if (O.no_auto_bright) return;
     for (img = imgdata.image[0], row = 0; row < S.height; row++)
     {
       for (col = 0; col < S.width; col++, img += 4)
@@ -148,6 +150,10 @@ void LibRaw::scale_colors_loop(float scale_mul[4])
   if (C.cblack[4] && C.cblack[5])
   {
     int val;
+// ONI: each pixel is scaled alone, so the cores share them.
+#ifdef LIBRAW_USE_OPENMP
+#pragma omp parallel for schedule(guided)
+#endif
     for (unsigned i = 0; i < size; i++)
     {
       for (unsigned c = 0; c < 4; c++)
@@ -163,6 +169,10 @@ void LibRaw::scale_colors_loop(float scale_mul[4])
   }
   else if (C.cblack[0] || C.cblack[1] || C.cblack[2] || C.cblack[3])
   {
+// ONI: each pixel is scaled alone, so the cores share them.
+#ifdef LIBRAW_USE_OPENMP
+#pragma omp parallel for schedule(guided)
+#endif
     for (unsigned i = 0; i < size; i++)
     {
       for (unsigned c = 0; c < 4; c++)
@@ -177,6 +187,10 @@ void LibRaw::scale_colors_loop(float scale_mul[4])
   }
   else // BL is zero
   {
+// ONI: each pixel is scaled alone, so the cores share them.
+#ifdef LIBRAW_USE_OPENMP
+#pragma omp parallel for schedule(guided)
+#endif
     for (unsigned i = 0; i < size; i++)
     {
       for (unsigned c = 0; c < 4; c++)

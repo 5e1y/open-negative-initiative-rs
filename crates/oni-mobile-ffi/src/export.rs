@@ -86,6 +86,7 @@ impl Core {
     /// to the roll's `exports`; each photo's settings read once before its first file, the roll free meanwhile.
     pub fn export(&self, indices: Vec<u32>, jpeg: bool, to: Option<String>) -> Done<Exported> {
         let _exporting = self.exporting()?;
+        self.lay_shared();
         let (folder, photos, held) = self.asked(&indices)?;
         let to = to.map_or_else(|| folder.join("exports"), PathBuf::from);
         let began = std::time::Instant::now();

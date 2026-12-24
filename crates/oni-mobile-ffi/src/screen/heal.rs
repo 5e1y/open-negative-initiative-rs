@@ -14,6 +14,8 @@ pub(super) struct Healing {
     slot: Latest<Job>,
     busy: Mutex<bool>,
     idle: Condvar,
+    /// The patches landed so far.
+    pub made: AtomicU64,
 }
 
 /// What the healing thread reads and tells.
@@ -97,9 +99,11 @@ impl Healer {
 
     /// The photo asked again with the patch just made; a finger still down asks for itself as it lifts.
     fn shown(&self) {
+        let patches = self.healing.made.fetch_add(1, Ordering::AcqRel) + 1;
         let job = self.last.lock().ok().and_then(|l| l.clone());
         if let Some(mut job) = job.filter(|j| !j.coarse && !self.asked.waiting()) {
             // Counted as a frame of its own, so a caller waiting on the last one asked sees the patch.
+            (job.patches, job.edited) = (patches, None);
             job.serial = self.frames.asked.fetch_add(1, Ordering::AcqRel) + 1;
             self.asked.put(job);
         }

@@ -1,14 +1,18 @@
 //! Work nobody waits for, one photo at a time on a thread of its own, behind any decode a hand waits on: a roll's reduced
 //! copies made while its film is chosen, what each photo gives its roll, read once its tile is shown, and what it says alone.
 
-use crate::roll::{Film, kept, lights, own};
+use crate::roll::{Film, base, kept, lights, own, together};
+use crate::screen::{Screens, Viewing};
 use crate::window::windowed;
 use crate::{Core, State};
 use oni_engine::prepare::window_found::Scanned;
 use oni_engine::{prepare, render};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
+use oni_settings::{ConversionMode, PipelineSettings};
+use oni_settings::frame::RollReference;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
 
 /// One photo's work, by its path.
 enum Task {
@@ -18,14 +22,45 @@ enum Task {
     Copy { path: String, film: Film, opens: bool },
     /// Its tails and median read on its copy.
     Lights { path: String, scanned: Scanned },
+    /// The open photo read over the bare film the hand aims at, on the roll it would lay, once the hand has stood there.
+    Aimed(Aim),
+    /// Read over the base picked on its measured roll, for the proportions its photos share.
+    Shared { path: String, on: Arc<RollReference>, scanned: Scanned, viewing: Arc<Viewing> },
+    /// Told once those before it are read.
+    Told(Box<dyn FnOnce() + Send>),
     /// Read for itself where its whites wait on it, then written.
-    Own { path: String, scanned: Scanned, state: Arc<Mutex<State>>, support: PathBuf },
+    Own { path: String, scanned: Scanned, roll: Roll },
 }
+
+/// The roll a photo read for itself is written in, and the hand its reading waits on.
+#[derive(Clone)]
+pub(crate) struct Roll {
+    pub state: Arc<Mutex<State>>,
+    pub support: PathBuf,
+    pub viewing: Arc<Viewing>,
+}
+
+/// A bare film aimed at: the photo at `path` on `settings`, what a pick would lay it from, and since when.
+pub(crate) struct Aim {
+    pub path: String,
+    pub scanned: Scanned,
+    pub settings: PipelineSettings,
+    /// Whether the photo stands alone, the bare film's window fractions and the black they lay.
+    pub alone: bool,
+    pub fractions: [f32; 3],
+    pub black: [f32; 3],
+    pub since: Instant,
+}
+
+/// How long the hand stands on a place before the photo is read over it: a hand still looking costs no reading.
+const STOOD: Duration = Duration::from_millis(120);
 
 #[derive(Default)]
 struct Queue {
     waiting: VecDeque<Task>,
     working: bool,
+    /// The black being read over for a hand that aims.
+    aiming: Option<[f32; 3]>,
 }
 
 #[derive(Clone, Default)]
@@ -41,7 +76,9 @@ impl Behind {
                 let task = own.next();
                 // A photo that cannot be read leaves the ones after it to be read, and says why where it is opened.
                 let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| task.done()));
-                own.queue().working = false;
+                let mut q = own.queue();
+                (q.working, q.aiming) = (false, None);
+                drop(q);
                 own.0.1.notify_all();
             }
         });
@@ -53,9 +90,37 @@ impl Behind {
     }
 
     fn next(&self) -> Task {
-        let mut q = self.0.1.wait_while(self.queue(), |q| q.waiting.is_empty()).unwrap_or_else(PoisonError::into_inner);
-        q.working = true;
-        q.waiting.pop_front().expect("a task waits")
+        let mut q = self.queue();
+        loop {
+            let left = match q.waiting.front() {
+                None => None,
+                Some(Task::Aimed(aim)) if aim.since.elapsed() < STOOD => Some(STOOD - aim.since.elapsed().min(STOOD)),
+                Some(task) => {
+                    let aiming = if let Task::Aimed(aim) = task { Some(aim.black) } else { None };
+                    (q.working, q.aiming) = (true, aiming);
+                    return q.waiting.pop_front().expect("a task waits");
+                }
+            };
+            q = match left {
+                None => self.0.1.wait(q).unwrap_or_else(PoisonError::into_inner),
+                Some(left) => self.0.1.wait_timeout(q, left).unwrap_or_else(PoisonError::into_inner).0,
+            };
+        }
+    }
+
+    /// `aim` read before all else once the hand has stood on it, in place of the one before.
+    pub fn aimed(&self, aim: Aim) {
+        let mut q = self.queue();
+        q.waiting.retain(|t| !matches!(t, Task::Aimed(_)));
+        q.waiting.push_front(Task::Aimed(aim));
+        self.0.1.notify_all();
+    }
+
+    /// The hand has picked `black`: no aim waits any more, and one being read over it is waited for, never made twice.
+    pub fn picked(&self, black: [f32; 3]) {
+        let mut q = self.queue();
+        q.waiting.retain(|t| !matches!(t, Task::Aimed(_)));
+        drop(self.0.1.wait_while(q, |q| q.aiming == Some(black)));
     }
 
     /// `photos` copied in order for `film`, in place of the copies asked before; the first is the one its roll opens on.
@@ -81,19 +146,33 @@ impl Behind {
     pub fn lights(&self, path: &str, scanned: Scanned) {
         let mut q = self.queue();
         if !q.waiting.iter().any(|t| matches!(t, Task::Lights { path: p, .. } if p == path)) {
-            let at = q.waiting.iter().take_while(|t| matches!(t, Task::Lights { .. })).count();
+            let at = q.waiting.iter().take_while(|t| matches!(t, Task::Aimed(_) | Task::Lights { .. })).count();
             q.waiting.insert(at, Task::Lights { path: path.into(), scanned });
             self.0.1.notify_all();
         }
     }
 
-    /// `photos` of `scanned`, the roll `state` holds, read for themselves in order, ahead of the copies, in place of those asked before.
-    pub fn own(&self, photos: Vec<String>, scanned: &Scanned, state: &Arc<Mutex<State>>, support: &Path) {
+    /// `photos` of `scanned`, the roll `roll` holds, read for themselves in order, ahead of the copies, in place of those asked before.
+    pub fn own(&self, photos: Vec<String>, scanned: &Scanned, roll: &Roll) {
         let mut q = self.queue();
         q.waiting.retain(|t| !matches!(t, Task::Own { .. }));
-        let at = q.waiting.iter().take_while(|t| matches!(t, Task::Lights { .. })).count();
+        let at = q.waiting.iter().take_while(|t| matches!(t, Task::Aimed(_) | Task::Lights { .. })).count();
         for (i, path) in photos.into_iter().enumerate() {
-            q.waiting.insert(at + i, Task::Own { path, scanned: scanned.clone(), state: state.clone(), support: support.into() });
+            q.waiting.insert(at + i, Task::Own { path, scanned: scanned.clone(), roll: roll.clone() });
+        }
+        self.0.1.notify_all();
+    }
+
+    /// `photos` of `scanned` read over the base `on` holds, after what is read for one photo, in place of those asked
+    /// before; the watcher of `screens` is told as the last is.
+    pub fn shared(&self, photos: Vec<String>, on: &RollReference, scanned: &Scanned, screens: &Screens) {
+        let on = Arc::new(on.clone());
+        let mut q = self.queue();
+        q.waiting.retain(|t| !matches!(t, Task::Shared { .. } | Task::Told(_)));
+        let at = q.waiting.iter().take_while(|t| matches!(t, Task::Aimed(_) | Task::Lights { .. } | Task::Own { .. })).count();
+        let read = photos.into_iter().map(|path| Task::Shared { path, on: on.clone(), scanned: scanned.clone(), viewing: screens.viewing.clone() });
+        for (i, task) in read.chain([Task::Told(Box::new(screens.shared()))]).enumerate() {
+            q.waiting.insert(at + i, task);
         }
         self.0.1.notify_all();
     }
@@ -124,7 +203,16 @@ impl Task {
             Task::Lights { path, scanned } => {
                 lights::of(&path, &windowed(&path, &kept(&path), &scanned));
             }
-            Task::Own { path, scanned, state, support } => own::written(&state, &support, &path, &scanned),
+            Task::Aimed(aim) => base::read_aimed(&aim),
+            Task::Shared { path, on, scanned, viewing } => {
+                viewing.rested();
+                let s = windowed(&path, &kept(&path), &scanned);
+                if s.mode == ConversionMode::Negative && s.roll_reference.is_some() {
+                    together::said(&path, &s, &on, true);
+                }
+            }
+            Task::Told(tell) => tell(),
+            Task::Own { path, scanned, roll } => own::written(&roll, &path, &scanned),
         }
     }
 }
@@ -170,12 +258,34 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
+    /// A photo opened with no copy kept is decoded once, for the hand's picture, and that decode leaves its copy.
+    #[test]
+    fn a_photo_s_own_decode_leaves_the_copy_its_opening_reads() {
+        let Some((root, core)) = roll("one-decode", 2, None) else { return crate::skipped("SKIPPED the opening's one decode: no device") };
+        let reading = oni_engine::render::Reading::default();
+        let holds = |i: u32| oni_engine::render::copies::holds(std::path::Path::new(&core.path_of(i).expect("a photo")), &reading);
+        let kept = [holds(0), holds(1)];
+        core.negatives.of(&core.engine, &core.path_of(0).expect("a photo"), reading.clone()).expect("decoded");
+        // Twin: the photo beside it, never decoded, stands as it stood.
+        assert_eq!((kept[0], holds(0), holds(1)), (false, true, kept[1]));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     /// The photo asked last to be read for its roll goes before the copies waiting, and a roll left leaves nothing to do.
     #[test]
     fn a_photo_shown_is_read_before_the_copies_waiting_and_a_roll_left_calls_them_off() {
         let waiting = Behind::default();
         let names = |b: &Behind| -> Vec<String> {
-            b.queue().waiting.iter().map(|t| match t { Task::Copy { path, opens, .. } => format!("copy {path} {opens}"), Task::Lights { path, .. } => format!("lights {path}"), Task::Window { path, .. } => format!("window {path}"), Task::Own { path, .. } => format!("own {path}") }).collect()
+            let named = |t: &Task| match t {
+                Task::Copy { path, opens, .. } => format!("copy {path} {opens}"),
+                Task::Aimed(aim) => format!("aimed {}", aim.path),
+                Task::Lights { path, .. } => format!("lights {path}"),
+                Task::Window { path, .. } => format!("window {path}"),
+                Task::Own { path, .. } => format!("own {path}"),
+                Task::Shared { path, .. } => format!("shared {path}"),
+                Task::Told(_) => "told".into(),
+            };
+            b.queue().waiting.iter().map(named).collect()
         };
         waiting.copies(vec!["a".into(), "b".into()], Film::Colour);
         let scanned = Scanned { photos: Arc::new(vec!["a".into(), "b".into()]), format: None };

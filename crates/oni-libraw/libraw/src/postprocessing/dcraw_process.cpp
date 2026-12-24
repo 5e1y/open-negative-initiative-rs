@@ -203,7 +203,13 @@ int LibRaw::dcraw_process(void)
     }
     if (IO.mix_green)
     {
-      for (P1.colors = 3, i = 0; i < S.height * S.width; i++)
+      P1.colors = 3;
+      const int pixels = S.height * S.width;
+// ONI: each pixel is averaged alone, so the cores share them.
+#ifdef LIBRAW_USE_OPENMP
+#pragma omp parallel for schedule(guided)
+#endif
+      for (int i = 0; i < pixels; i++)
         imgdata.image[i][1] = (imgdata.image[i][1] + imgdata.image[i][3]) >> 1;
       SET_PROC_FLAG(LIBRAW_PROGRESS_MIX_GREEN);
     }

@@ -61,6 +61,8 @@ Read before touching how a digital photo is converted: virtual films, their grai
   the white counts as the white, or a burnt white turned lilac. The spread is the smaller of the print's and the scene's, whose grey
   is a daylit one: read on the print alone, the blue a tungsten film lays on daylight took up to a stop off its greys, and read on the
   scene alone a lamp's light would darken what that film prints neutral. Greys, both ends and so every reference hold: no sidecar migrates. The neutral film, slides and silver take none.
+- **A film's change of look is told to the pictures kept** (2026-12-24): `thumbnails::FILMED` goes up with it, so a digital photo's tile, its
+  stand-in and its exported files made before read as left behind; what a hand edited does not.
 - **A new digital photo is shot on the neutral film** (owner's calls, 2026-11-24 and 30): a film of no character, first in the list
   (`stocks/generic-neutral.json`, `VirtualStock::NEUTRAL`), its scan the decode as it is, its white on the sensor's saturation, so a paper's
   curve alone lies over it. Each layer's density above its clear bare film is its `range` times the sRGB code of its own working-space

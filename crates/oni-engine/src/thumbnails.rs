@@ -86,9 +86,14 @@ pub fn load(support: &Path, fingerprint: &str, screen: Screen) -> Option<(Vec<u8
     decoded(&data, screen)
 }
 
+/// Whether the file `key` names already depicts the photo as `settings` read, so drawing it again reads that file alone.
+pub fn stands((support, key): (&Path, &str), settings: &oni_settings::PipelineSettings) -> bool {
+    depicted(support, key).is_some_and(|held| current(&held, settings))
+}
+
 /// The tile kept under `key` while it still depicts the photo as `settings` develop it; none for a tile left behind.
 pub fn kept_tile(support: &Path, key: &str, settings: &oni_settings::PipelineSettings, screen: Screen) -> Option<(Vec<u8>, usize, usize)> {
-    depicted(support, key).filter(|held| current(held, settings)).and_then(|_| load(support, key, screen))
+    stands((support, key), settings).then(|| load(support, key, screen)).flatten()
 }
 
 /// The tile kept under `key` while it shows the scan as its file holds it and `settings` leave the photo unconverted, so
@@ -121,7 +126,7 @@ mod sweep;
 pub(crate) use sweep::{SWEPT, sweep};
 #[cfg(test)]
 pub(crate) use sweep::FRESH;
-pub use depiction::{DRAWN, current, stamped};
+pub use depiction::{DRAWN, FILMED, current, stamped};
 pub(crate) use depiction::{depicted, of_look, of_scan};
 
 #[cfg(test)]

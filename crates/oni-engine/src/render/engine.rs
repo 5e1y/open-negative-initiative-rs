@@ -114,6 +114,8 @@ pub struct Engine {
     read: [Option<inputs::Read>; 2],
     /// The canvas render's stage results the next notch starts from.
     cache: oni_graph::Cache,
+    /// The share of its pixels a hand's render holds: all of them, less on a GPU that would not keep up with the hand.
+    pub hand_share: f64,
 }
 
 /// The bytes a reader's graph keeps idle: its reads are not on the hand's path.
@@ -147,6 +149,7 @@ impl Engine {
             measures: None,
             read: [None, None],
             cache: oni_graph::Cache::frontier(),
+            hand_share: 1.0,
         }
     }
 

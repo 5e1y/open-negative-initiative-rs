@@ -35,6 +35,9 @@ unsafe extern "C" {
 /// Frees LibRaw's buffers on every exit path.
 pub(crate) struct Session(pub(crate) Decoded);
 
+// SAFETY: the buffers are the session's own, and LibRaw ties none to the thread that made them.
+unsafe impl Send for Session {}
+
 impl Drop for Session {
     fn drop(&mut self) {
         unsafe { oni_release(&mut self.0) };

@@ -18,6 +18,13 @@ pub struct PerPixel {
     pub(super) params: Vec<u8>,
 }
 
+impl PerPixel {
+    /// Whether it reads its input alone, so a pass that writes that input may hold it.
+    pub(super) fn reads_alone(&self) -> bool {
+        self.kernel.alone.is_some()
+    }
+}
+
 impl Stage for PerPixel {
     fn name(&self) -> &'static str {
         self.name

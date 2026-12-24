@@ -24,13 +24,19 @@ pub fn keep_in(dir: PathBuf, cap: u64) {
 }
 
 /// The folder copies are kept in, where what was read on them is kept beside them.
-pub(crate) fn folder() -> Option<PathBuf> {
+pub fn folder() -> Option<PathBuf> {
     PLACE.read().ok()?.as_ref().map(|(dir, _)| dir.clone())
 }
 
 /// Whether copies are kept at all, which only the phone asks.
 pub fn kept() -> bool {
     PLACE.read().is_ok_and(|p| p.is_some())
+}
+
+/// Whether the photo at `path` has its copy kept, so a use no longer than `SIDE` decodes nothing.
+pub fn holds(path: &Path, reading: &Reading) -> bool {
+    let key = oni_decode::cache::key(path, &format!("{reading:?}"));
+    folder().zip(key).is_some_and(|(dir, key)| file(&dir, &key).exists())
 }
 
 /// The photo at `path` for a use no longer than `SIDE`: its copy, made and kept at its first decode; the preview's own
@@ -50,15 +56,39 @@ fn kept_in(place: Option<(PathBuf, u64)>, path: &Path, reading: Reading) -> Resu
     if let Some(kept) = read(&dir, &key) {
         return Ok(kept);
     }
-    let mut made = decode_for(path, reading, PREVIEW_SIDE)?;
-    made.linear = shrunk(&made.linear, SIDE);
+    Ok(made((&dir, cap), &key, &decode_for(path, reading, PREVIEW_SIDE)?))
+}
+
+/// The copy of `decoded`, kept in `dir` under `key`.
+fn made((dir, cap): (&Path, u64), key: &str, decoded: &Decoded) -> Decoded {
+    let mut linear = shrunk(&decoded.linear, SIDE);
     // Rounded as its file holds it, so the first reading and every later one read the same light.
-    made.linear.pixels.iter_mut().flatten().for_each(|v| *v = f16::from_f32(*v).to_f32());
+    linear.pixels.iter_mut().flatten().for_each(|v| *v = f16::from_f32(*v).to_f32());
+    let made = Decoded { linear, ..*decoded };
     // A copy the disk refuses is made again at the next ask.
-    if store(&dir, &key, &made).is_ok() {
-        oni_decode::cache::trim(&dir, KIND, cap);
+    if store(dir, key, &made).is_ok() {
+        oni_decode::cache::trim(dir, KIND, cap);
     }
-    Ok(made)
+    made
+}
+
+/// The copy of the photo at `path` made from `decoded`, its opening's own decode, where none is kept nor being made: what
+/// its opening then reads on the copy decodes nothing.
+pub fn keep_of(path: &Path, reading: &Reading, decoded: &Decoded) {
+    let place = PLACE.read().ok().and_then(|p| p.clone());
+    keep_of_in(place, path, reading, decoded);
+}
+
+fn keep_of_in(place: Option<(PathBuf, u64)>, path: &Path, reading: &Reading, decoded: &Decoded) {
+    let l = &decoded.linear;
+    // A copy's own decode reads a sensor too short for it whole, where the opening's halves every one.
+    let same = decoded.full_width == l.width as f64 || l.width.max(l.height) >= PREVIEW_SIDE;
+    let whole = oni_decode::route(path) == oni_decode::Branch::Mosaic && opening_side() == 0;
+    let key = oni_decode::cache::key(path, &format!("{reading:?}"));
+    let (Some((dir, cap)), Some(key), None, true, false) = (place, key, &reading.passes, same, whole) else { return };
+    if let Some(_flight) = oni_decode::cache::Flight::free(&key).filter(|_| !file(&dir, &key).exists()) {
+        made((&dir, cap), &key, decoded);
+    }
 }
 
 const KIND: &str = "copy";
@@ -68,7 +98,7 @@ fn file(dir: &Path, key: &str) -> PathBuf {
 }
 
 /// `key` as a file's name holds it.
-pub(crate) fn hashed(key: &str) -> u64 {
+pub fn hashed(key: &str) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
     key.hash(&mut h);
@@ -183,6 +213,31 @@ mod tests {
         store(&dir.join("kept"), &key(&Reading::default()), &decoded()).unwrap();
         drop(flight);
         assert_eq!(waits.recv_timeout(std::time::Duration::from_secs(5)), Ok(8368.0), "read back, never decoded again");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The copy an opening's own decode gives is the one a decode of its own gives, a mosaic halved both times.
+    #[test]
+    fn an_opening_s_decode_gives_the_copy_a_decode_of_its_own_gives() {
+        let dir = folder("opened");
+        std::fs::create_dir_all(&dir).unwrap();
+        let (long, short, scan) = (dir.join("long.dng"), dir.join("short.dng"), dir.join("scan.tif"));
+        oni_fixtures::dng::mosaic_dng_of(&long, 2 * PREVIEW_SIDE + 40, 48);
+        oni_fixtures::dng::mosaic_dng_of(&short, 1200, 48);
+        oni_fixtures::tiff::pixels_tiff(&scan, 1600, 800, |x, _| if x < 800 { [0.21; 3] } else { [0.63; 3] });
+        let place = |name: &str| Some((dir.join(name), 1 << 30));
+        let given = |photo: &Path| {
+            let reading = Reading::default();
+            keep_of_in(place("opened"), photo, &reading, &decode(photo, reading.clone()).unwrap());
+            read(&dir.join("opened"), &oni_decode::cache::key(photo, &format!("{reading:?}")).unwrap())
+        };
+        for photo in [&long, &scan] {
+            let (opened, own) = (given(photo).expect("kept"), kept_in(place("own"), photo, Reading::default()).unwrap());
+            assert_eq!((opened.linear.width, opened.full_width, opened.seed), (own.linear.width, own.full_width, own.seed));
+            assert!(opened.linear.pixels == own.linear.pixels, "{photo:?}");
+        }
+        // Twin: a sensor whose half is shorter than a copy's own decode reads whole there, so its opening gives none.
+        assert!(given(&short).is_none());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

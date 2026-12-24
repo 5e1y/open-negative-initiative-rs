@@ -210,6 +210,8 @@ impl Core {
             let s = kept(&found.shown.path);
             st.bases.insert(found.shown.path, crate::roll::Place::on(&s, Some(found.shown.at)));
         }
+        // What was read ahead read the roll as it stood before.
+        self.screens.read_ahead(crate::screen::Ahead { open: None, others: self.named(st.photos.iter()), scanned: self.scanned() });
         // Each frame's look as Prepare wrote it, which the strip's edited mark reads against.
         Record::update(&self.support, &roll, |record| {
             record.prepared(written.iter().map(|(p, _, _)| (p.clone(), kept(p))));

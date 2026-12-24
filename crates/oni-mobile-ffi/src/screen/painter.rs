@@ -12,15 +12,31 @@ pub(super) enum Painted {
     Laid(Option<Displayed>, Option<(u32, u32)>),
 }
 
-/// What `present` lays: the photo, a picture crossfaded over it by a share, 0 to 1, and the split's seam and return.
-pub(super) struct Pictures<'a> {
-    pub(super) photo: &'a wgpu::Texture,
-    pub(super) over: Option<(&'a wgpu::Texture, f32)>,
+/// A picture `present` lays: the photo at `laid`, `x`, `y`, `w`, `h` in the surface's pixels from its top left, Compare's
+/// reference over it with its share and its split's seam and return, and how much of it shows over the pictures before.
+pub(super) struct Layer {
+    pub(super) photo: wgpu::Texture,
+    pub(super) over: Option<Over>,
+    pub(super) laid: (f64, f64, f64, f64),
+    pub(super) share: f64,
+}
+
+/// Compare's reference as a frame lays it: its picture, its share, 0 to 1, and the split's seam and return.
+pub(super) struct Over {
+    pub(super) picture: wgpu::Texture,
+    pub(super) blend: f32,
     pub(super) split: Option<(f32, f32)>,
+}
+
+impl Over {
+    fn of(job: &Job, picture: wgpu::Texture) -> Over {
+        Over { picture, blend: job.blend, split: job.split }
+    }
 }
 
 /// What the last frame encoded in the two target slots: its job, the after in slot 0 and the reference in slot 1 if
 /// `over`, the full resolution it read, where it laid them, and the photo's size and whole place on the surface then.
+#[derive(Clone)]
 pub(super) struct Encoded {
     pub(super) job: Job,
     pub(super) whole: bool,
@@ -29,6 +45,17 @@ pub(super) struct Encoded {
     pub(super) full: (f64, f64),
     pub(super) image: (f64, f64, f64, f64),
 }
+
+impl Encoded {
+    /// `job` encoded over `drawn` of the surface, `placed` there by the engine.
+    pub(super) fn of(job: &Job, whole: bool, over: bool, placed: &render::Placed, framing: &Framing, drawn: Stage) -> Encoded {
+        let laid = (drawn.at.0 + placed.x, drawn.at.1 + placed.y, placed.width, placed.height);
+        Encoded { job: job.clone(), whole, over, laid, full: placed.full, image: framing.placed(&job.viewport) }
+    }
+}
+
+/// The target slot the picture an animation lands on is encoded in, after the photo's and Compare's reference's.
+pub(super) const LANDING: usize = 2;
 
 /// The most a hand's frame magnifies the pixels last rendered before it renders the view again.
 const MAX_STRETCH: f64 = 1.5;
@@ -55,8 +82,8 @@ impl Job {
     }
 
     /// Whether `other` shows the same photo as this job, as edited, at most where the view lays it differing.
-    fn shows_as(&self, other: &Job) -> bool {
-        let Job { photo, path, settings, before, without, viewport: _, stage, canvas, mat, coarse: _, edit: _, blend: _, split: _, serial: _ } = self;
+    pub(super) fn shows_as(&self, other: &Job) -> bool {
+        let Job { photo, path, settings, before, without, viewport: _, stage, canvas, mat, coarse: _, edit: _, blend: _, split: _, to: _, serial: _, edited: _, patches } = self;
         // The same edit is most often the same Arc, so a hand's frame compares no settings field by field.
         let same = |a: &Arc<PipelineSettings>, b: &Arc<PipelineSettings>| Arc::ptr_eq(a, b) || a == b;
         *photo == other.photo
@@ -70,6 +97,7 @@ impl Job {
             && *stage == other.stage
             && *canvas == other.canvas
             && *mat == other.mat
+            && *patches == other.patches
     }
 }
 
@@ -83,7 +111,7 @@ pub(super) struct Painter {
     pub(super) blit: Option<Blit>,
     /// The photo's encoded picture and the one crossfaded over it, kept while their size holds, with the render each
     /// holds encoded, so a pan laying the same render again encodes nothing.
-    pub(super) targets: [Option<((u32, u32), wgpu::Texture, u64)>; 2],
+    pub(super) targets: [Option<((u32, u32), wgpu::Texture, u64)>; 3],
     pub(super) whole: Whole,
     /// The views that need the full resolution, read by the one thread that builds it.
     pub(super) building: Arc<Latest<Job>>,
@@ -97,6 +125,15 @@ pub(super) struct Painter {
     pub(super) in_flight: Option<wgpu::SubmissionIndex>,
     /// What the target slots hold, when the last frame encoded both pictures.
     pub(super) encoded: Option<Encoded>,
+    /// The photo whole as last rendered, and the zoomed picture an animation lands on.
+    pub(super) fitted: Option<Standing>,
+    pub(super) landing: Option<Standing>,
+    /// The last sharp frame read past the preview before the full resolution was in: it is asked again once that is.
+    pub(super) short: Arc<AtomicBool>,
+    /// The definition a hand's renders hold on this phone.
+    pub(super) definition: crate::pace::Definition,
+    /// What it does while no frame is asked.
+    pub(super) rest: Rest,
 }
 
 impl Painter {
@@ -122,25 +159,22 @@ impl Painter {
         if let Some(laid) = again
             && let (Some((_, photo, _)), Some((_, over, _))) = (self.targets[0].clone(), self.targets[1].clone())
         {
-            let pictures = Pictures { photo: &photo, over: Some((&over, job.blend)), split: job.split };
-            return Ok(self.present(pictures, laid)?.map_or(Painted::Unseen, |first| Painted::Laid(None, first)));
+            let layer = Layer { photo, over: Some(Over::of(job, over)), laid, share: 1.0 };
+            return Ok(self.present(&[layer])?.map_or(Painted::Unseen, |first| Painted::Laid(None, first)));
+        }
+        if let Some(layers) = self.glided(job) {
+            return self.moved_to(job, &layers);
         }
         // A hand moving the view lays the last pictures where the photo now lies while they still cover what it shows.
         let kept = self.encoded.as_ref().filter(|e| job.coarse && e.job.shows_as(job) && e.whole == whole.is_some());
         if let Some(&Encoded { over, laid, full, image, .. }) = kept {
             let framing = Framing { full, stage: job.stage, mat: job.mat };
             let drawn = framing.drawn(&job.viewport, job.canvas);
-            let (x, y, w, h) = framing.image(&job.viewport);
-            let now = (x + job.stage.at.0, y + job.stage.at.1, w, h);
+            let now = framing.placed(&job.viewport);
             let shown = (drawn.at.0, drawn.at.1, drawn.size.0, drawn.size.1);
             let over = if over { self.targets[1].clone().map(|(_, o, _)| o) } else { None };
             if let (Some(laid), Some((_, photo, _))) = (restretched(image, laid, now, shown), self.targets[0].clone()) {
-                let pictures = Pictures { photo: &photo, over: over.as_ref().map(|o| (o, job.blend)), split: job.split };
-                let Some(first) = self.present(pictures, laid)? else {
-                    return Ok(Painted::Unseen);
-                };
-                let moved = self.look.lock().ok().and_then(|mut look| look.photo.is_none_or(|open| open == job.photo).then(|| look.moved()).flatten());
-                return Ok(Painted::Laid(moved, first));
+                return self.moved_to(job, &[Layer { photo, over: over.map(|o| Over::of(job, o)), laid, share: 1.0 }]);
             }
         }
         // A hand that keeps the scale renders sharp, so its region is the one its lift lays without a render.
@@ -149,11 +183,15 @@ impl Painter {
         let negative = self.negatives.of(&self.engine, &job.path, reading.clone())?;
         let framing = Framing { full: negative.shown(&job.settings), stage: job.stage, mat: job.mat };
         let drawn = framing.drawn(&job.viewport, job.canvas);
-        let view = render::View { viewport: framing.engine(&job.viewport, drawn), size: drawn.size, full: whole.clone(), coarse: job.coarse && !held_scale, edit: job.edit };
+        let view = render::View { viewport: framing.engine(&job.viewport, drawn), size: drawn.size, full: whole.clone(), coarse: (job.coarse && !held_scale) || job.edit, edit: job.edit };
+        let began;
         let (after, before, placed) = {
             let mut engine = self.engine.lock()?;
+            began = Instant::now();
+            engine.hand_share = self.definition.share();
             let (after, placed) = engine.resident(&negative, &job.settings, Some(&view))?;
             let before = engine.before(&negative, job.before.as_deref(), Some(&view))?;
+            self.rest.provisional = engine.provisional();
             (after, before, placed)
         };
         // The reference whole once it covers the photo, the photo alone while it lies under it; a split keeps both.
@@ -161,17 +199,27 @@ impl Painter {
             Some(before) if job.blend >= 1.0 && job.split.is_none() => (before, None),
             before => (after, before.filter(|_| job.blend > 0.0 || job.split.is_some())),
         };
+        if placed.is_some_and(|p| p.whole) {
+            self.fitted = None;
+        }
         let photo = self.encoded(0, &photo)?;
         let over = over.map(|o| self.encoded(1, &o)).transpose()?;
         let (at, size) = (drawn.at, drawn.size);
         let laid = placed.map_or((at.0, at.1, size.0, size.1), |p| (at.0 + p.x, at.1 + p.y, p.width, p.height));
         if let Some(p) = &placed {
-            let (x, y, w, h) = framing.image(&job.viewport);
-            let image = (x + job.stage.at.0, y + job.stage.at.1, w, h);
-            self.encoded = Some(Encoded { job: job.clone(), whole: whole.is_some(), over: over.is_some(), laid, full: p.full, image });
+            let encoded = Encoded::of(job, whole.is_some(), over.is_some(), p, &framing, drawn);
+            if p.whole && job.before.is_none() {
+                self.fitted = Some(Standing { texture: photo.clone(), encoded: encoded.clone() });
+            }
+            self.landing = None;
+            self.encoded = Some(encoded);
         }
-        let pictures = Pictures { photo: &photo, over: over.as_ref().map(|o| (o, job.blend)), split: job.split };
-        let Some(first) = self.present(pictures, laid)? else {
+        // Timed before the screen is asked for an image, which it may hold a whole refresh whatever the render took.
+        if let Some(index) = self.in_flight.take_if(|_| view.coarse || view.edit) {
+            let _ = oni_graph::ran(&self.device, &index);
+            self.definition.ran(began.elapsed());
+        }
+        let Some(first) = self.present(&[Layer { photo, over: over.map(|o| Over::of(job, o)), laid, share: 1.0 }])? else {
             return Ok(Painted::Unseen);
         };
         let Some(p) = placed else {
@@ -186,33 +234,50 @@ impl Painter {
             (look.full, look.turn) = (p.full, turn);
             look.moved()
         });
-        let preview = f64::from(negative.size().0) / negative.full_width.max(1.0);
-        let framing = Framing { full: p.full, ..framing };
-        let scale = framing.scale(&job.viewport);
         // Asked as soon as a hand's view reads past the preview, so the full resolution is under way before it lifts.
-        if whole.is_none() && viewport::enlarged(scale, preview, p.at_full_resolution) {
+        let short = whole.is_none() && self.reads_past(&negative, &framing, &job.viewport, &p);
+        self.short.store(short, Ordering::Release);
+        if short {
             self.build_whole(job);
         }
+        Ok(Painted::Laid(moved, first))
+    }
+
+    /// Whether the picture laid at `placed` stretches the preview past its own pixels.
+    pub(super) fn reads_past(&self, negative: &render::Negative, framing: &Framing, v: &Viewport, placed: &render::Placed) -> bool {
+        let preview = f64::from(negative.size().0) / negative.full_width.max(1.0);
+        viewport::enlarged(Framing { full: placed.full, ..*framing }.scale(v), preview, placed.at_full_resolution)
+    }
+
+    /// `job`'s frame laid from `layers` alone, nothing rendered, and where that moved the photo.
+    fn moved_to(&mut self, job: &Job, layers: &[Layer]) -> Result<Painted, String> {
+        let Some(first) = self.present(layers)? else {
+            return Ok(Painted::Unseen);
+        };
+        let moved = self.look.lock().ok().and_then(|mut look| look.photo.is_none_or(|open| open == job.photo).then(|| look.moved()).flatten());
         Ok(Painted::Laid(moved, first))
     }
 
     /// `source` encoded for the screen in target `slot`, kept while its size holds.
     pub(super) fn encoded(&mut self, slot: usize, source: &Source) -> Result<wgpu::Texture, String> {
         let e = source.extent();
+        // The picture an animation landed on is the photo's now: it changes place, encoded once.
+        if slot == 0 && self.targets[LANDING].as_ref().is_some_and(|(.., id)| *id == source.id()) {
+            self.targets.swap(0, LANDING);
+        }
         let texture = match &self.targets[slot] {
             Some((_, t, id)) if *id == source.id() => return Ok(t.clone()),
-            Some((size, t, _)) if *size == (e.w, e.h) => t.clone(),
+            Some((size, t, _)) if *size == (e.w, e.h) && !self.stands(t) => t.clone(),
             _ => display::Gpu::target(&self.device, e.w, e.h),
         };
         let picture = source.view().ok_or("a resident render is one texture")?;
-        self.display.run(&self.device, &self.queue, picture, &Params::new(Screen::Srgb, e.w, e.h, 0), &texture);
+        self.in_flight = Some(self.display.run(&self.device, &self.queue, picture, &Params::new(Screen::Srgb, e.w, e.h, 0), &texture));
         self.targets[slot] = Some(((e.w, e.h), texture.clone(), source.id()));
         Ok(texture)
     }
 
-    /// `pictures` laid at `laid`, `x`, `y`, `w`, `h` in the surface's pixels from its top left, then shown; once shown,
-    /// the surface's size if it is the first frame laid on it.
-    fn present(&mut self, pictures: Pictures, laid: (f64, f64, f64, f64)) -> Result<Option<Option<(u32, u32)>>, String> {
+    /// `layers` laid in turn, then shown; once shown, the surface's size if it is the first frame laid on it.
+    fn present(&mut self, layers: &[Layer]) -> Result<Option<Option<(u32, u32)>>, String> {
         let mut held = self.canvas.lock().unwrap_or_else(PoisonError::into_inner);
         let Some(c) = held.as_mut() else {
             return Ok(None);
@@ -245,9 +310,9 @@ impl Painter {
             other => return Err(format!("the screen's surface gave no frame: {other:?}")),
         };
         // Laid on the whole surface, which the view's region may not fill.
-        let corners = corners(laid, (f64::from(c.config.width), f64::from(c.config.height)));
+        let size = (f64::from(c.config.width), f64::from(c.config.height));
         let target = frame.texture.create_view(&Default::default());
-        self.in_flight = Some(blit.draw(&self.device, &self.queue, &target, Laying { corners, srgb: c.srgb, pictures }));
+        self.in_flight = Some(blit.draw(&self.device, &self.queue, &target, Laying { size, srgb: c.srgb, layers }));
         if let Some(refused) = pollster::block_on(drawn.pop()) {
             return Err(format!("the screen's surface was left undrawn: {refused}"));
         }

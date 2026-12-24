@@ -1,6 +1,7 @@
 //! A roll opened from its folder, and its photos one after the other.
 
 use super::*;
+use crate::screen::Ahead;
 use oni_core::balance::Auto;
 use oni_decode::Abandon;
 use std::sync::MutexGuard;
@@ -111,16 +112,14 @@ impl Core {
             let after = st.settings().clone();
             self.followed(&st, &[(path.clone(), opened)], |_| Some(after.clone()));
         }
-        let i = index as usize;
-        let around = [i + 1, i.wrapping_sub(1), i + 2, i.wrapping_sub(2)];
-        let neighbours = around.iter().filter_map(|n| st.photos.get(*n).cloned()).collect();
+        let ahead = self.around(&st, index as usize);
         let photo = st.photo();
         // The size its header reads, so the view is laid before its first frame; a roll awaiting its base opens fitted.
         let s = st.settings();
         let full = oni_decode::full_size(Path::new(&path)).map(|(w, h)| oni_engine::render::shown((w as f64, h as f64), s));
         let (turn, keep) = (crate::screen::Turn::of(s), !reference(s).is_some_and(|r| r.awaiting_base));
         drop(st);
-        self.opened(index, neighbours, full, turn, keep);
+        self.opened(index, ahead, full, turn, keep);
         if let Some(why) = unread {
             self.screens.refuse(why);
         }
@@ -167,6 +166,13 @@ pub(crate) enum Unread {
 }
 
 impl Core {
+    /// The roll as the screen reads it ahead from photo `i`, open: the next one first, then the one before, walking away
+    /// from it to the roll's ends.
+    pub(super) fn around(&self, st: &State, i: usize) -> Ahead {
+        let around = (1..st.photos.len()).flat_map(|n| [i + n, i.wrapping_sub(n)]);
+        Ahead { open: self.named(st.photos.get(i).into_iter()).pop(), others: self.named(around.filter_map(|n| st.photos.get(n))), scanned: self.scanned() }
+    }
+
     /// What the open photo at `path` reads of itself laid on it, no step of its own: the window its picture is found in,
     /// its own reading and what the automatic modes read, each under `asked` with the state free.
     pub(crate) fn read_open<'a>(&'a self, mut st: MutexGuard<'a, State>, path: &str, asked: &Abandon) -> Result<MutexGuard<'a, State>, Unread> {
@@ -180,12 +186,20 @@ impl Core {
         if let Some(window) = crate::window::missing(path, st.settings(), &self.scanned()) {
             st.store.lay_found_window(path, window);
         }
+        // The decode the photo is shown from, made first, gives the copy each read below asks: one decode serves them all.
+        let decoded = |s: &PipelineSettings| {
+            let reading = oni_engine::render::Reading::of(s);
+            if !oni_engine::render::copies::holds(Path::new(path), &reading) {
+                let _ = self.negatives.of(&self.engine, path, reading);
+            }
+        };
         // A photo alone is laid on the base it shows; a roll's is laid by its Prepare or a pick.
         if st.stands_alone() && st.unfound() {
             let s = st.settings().clone();
             drop(st);
             let found = {
                 let _watched = crate::asked::Watched::by(asked);
+                decoded(&s);
                 base::found(&[(path.to_string(), s)])
             };
             st = again()?;
@@ -203,6 +217,7 @@ impl Core {
             drop(st);
             let read = {
                 let _watched = crate::asked::Watched::by(asked);
+                decoded(&s);
                 own::made(path, &s, &self.scanned())
             };
             st = again()?;
@@ -215,6 +230,7 @@ impl Core {
             drop(st);
             let white = {
                 let _watched = crate::asked::Watched::by(asked);
+                decoded(&s);
                 own::white(path, &s)
             };
             st = again()?;
@@ -230,6 +246,7 @@ impl Core {
                 drop(st);
                 let read = {
                     let _watched = crate::asked::Watched::by(asked);
+                    decoded(&s);
                     a.read(&Reader, path, &s)
                 };
                 st = again()?;
@@ -275,6 +292,7 @@ impl Core {
         let same = st.folder.as_ref() == Some(&folder);
         if !same {
             self.behind.clear();
+            self.apart_again();
         }
         *self.paths.lock().unwrap_or_else(|e| e.into_inner()) = photos.clone();
         // Single photos come from any camera: none says where another's picture lies.
@@ -282,6 +300,7 @@ impl Core {
         let together = if crate::loose::is_loose(&folder) { Vec::new() } else { photos.clone() };
         *self.scanned.lock().unwrap_or_else(|e| e.into_inner()) = Scanned { photos: Arc::new(together), format };
         (st.folder, st.photos, st.open, st.flat) = (Some(folder.clone()), photos, None, None);
+        *self.loose.lock().unwrap_or_else(|e| e.into_inner()) = apart.then(|| folder.clone());
         st.negatives.clear();
         self.screens.release();
         self.unlooked();
@@ -290,12 +309,16 @@ impl Core {
         let older: Vec<(String, PipelineSettings)> = oni_engine::across::each(&st.photos, before).into_iter().flatten().collect();
         self.followed(&st, &older, |p| Some(kept(p)));
         self.unbalanced(&folder, &st.photos);
+        // The roll read from its opening, while its film is chosen: its tiles, its measure and its photos then wait on no RAW,
+        // and it reads each look as just laid.
+        self.screens.read_ahead(Ahead { open: None, others: self.named(st.photos.iter()), scanned: self.scanned() });
         self.read_behind();
         let film = st.photos.iter().zip(&prepared).find(|(_, ready)| **ready).and_then(|(p, _)| Film::of(kept(p).mode));
         let stock = film.and(oni_library::folders::roll(&folder.to_string_lossy()).and_then(|f| f.stock));
         let stock_name = stock.as_deref().and_then(stock_named);
         Ok(Roll { name: name_of(&folder.to_string_lossy()), photos: names, prepared, refusal: refusal(&folder), film, stock, stock_name })
     }
+
     /// The Soft balance photos of `folder` opened on by default taken off them, once a roll: the roll's own look, no edit.
     /// A roll prepared elsewhere keeps its own, and another choice or a filter the hand moved stays.
     fn unbalanced(&self, folder: &Path, photos: &[String]) {

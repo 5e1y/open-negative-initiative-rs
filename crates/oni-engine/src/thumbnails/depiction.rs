@@ -14,6 +14,10 @@ const MARK: &[u8] = b"oni-depicts ";
 /// Comments sit right after the start of the image: its head holds them whole.
 const HEAD: u64 = 512;
 
+/// Bumped whenever a film the app lays on a digital photo develops the same settings into other pixels, so a picture
+/// drawn before is told apart.
+pub const FILMED: u32 = 3;
+
 /// The scan as its file holds it, an unconverted photo's tile whatever its settings, under the app's version so an
 /// update draws a tile again at its next gesture.
 pub(crate) fn of_scan() -> String {
@@ -23,8 +27,9 @@ pub(crate) fn of_scan() -> String {
 /// The look `settings` develop on the per-pixel pipeline, every field a tile's render reads.
 pub(crate) fn of_look(settings: &PipelineSettings) -> String {
     let bytes = serde_json::to_vec(&settings.per_pixel_only()).unwrap_or_default();
+    let filmed = if settings.mode.is_digital() { format!(" film {FILMED}") } else { String::new() };
     let hash = bytes.iter().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3));
-    format!("{} look {hash:016x}", env!("CARGO_PKG_VERSION"))
+    format!("{}{filmed} look {hash:016x}", env!("CARGO_PKG_VERSION"))
 }
 
 /// Whether a file depicting `held` shows the photo as `settings` read: its scan while it is unconverted, else their look.
@@ -120,6 +125,7 @@ mod tests {
         let mut sharper = rest.clone();
         sharper.sharpen.amount += 0.5;
         assert!(current(&of_look(&rest), &sharper), "a tile's render reads no sharpening");
+        assert!(!current(&of_look(&rest).replace(&format!(" film {FILMED}"), ""), &rest), "a tile its films drew before they changed");
         let unconverted = oni_core::parameters::unconverted(&rest);
         assert!(current(&of_scan(), &unconverted), "an unconverted photo's tile is its scan, whatever its mode");
         assert!(crate::scans::is_converted(&moved) && !current(&of_scan(), &moved), "twin: a converted photo is drawn on its look");

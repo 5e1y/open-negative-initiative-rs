@@ -36,10 +36,11 @@ pub fn median(v: &mut [f64]) -> f64 {
     share(v, 0.5)
 }
 
-/// ln Σ exp, held off its largest term.
+/// ln Σ exp, held off its largest term; a term too small to move the sum's last bit is left out unweighed.
 pub fn log_sum(values: impl Iterator<Item = f64> + Clone) -> f64 {
+    const UNHEARD: f64 = -50.0;
     let most = values.clone().fold(f64::NEG_INFINITY, f64::max);
-    most + values.map(|v| (v - most).exp()).sum::<f64>().ln()
+    most + values.map(|v| if v - most < UNHEARD { 0.0 } else { (v - most).exp() }).sum::<f64>().ln()
 }
 
 /// The weighted line of `y` on `x`: its slope, and both means.
@@ -71,13 +72,45 @@ fn kernel(sigma: f64, radius: usize) -> Vec<f64> {
     k.iter().map(|v| v / all).collect()
 }
 
+/// `each` run on every row of `w` of `v`, handed its number, shared between the cores; a small one stays on its own.
+pub fn across<T: Send>(v: &mut [T], w: usize, each: impl Fn(usize, &mut [T]) + Sync) {
+    let rows = v.len() / w;
+    let cores = if rows < 16 { 1 } else { std::thread::available_parallelism().map_or(1, |n| n.get()) };
+    let run = |from: usize, part: &mut [T]| part.chunks_exact_mut(w).enumerate().for_each(|(i, row)| each(from + i, row));
+    let share = rows.div_ceil(cores).max(1);
+    std::thread::scope(|s| {
+        let mut parts = v.chunks_mut(share * w).enumerate();
+        let first = parts.next();
+        for (n, part) in parts {
+            let run = &run;
+            s.spawn(move || run(n * share, part));
+        }
+        if let Some((_, part)) = first {
+            run(0, part);
+        }
+    });
+}
+
+/// `each` of `from`, in their order, shared between the cores.
+pub fn made<A: Sync, B: Send + Clone + Default>(from: &[A], each: impl Fn(&A) -> B + Sync) -> Vec<B> {
+    const ROW: usize = 512;
+    let mut out = vec![B::default(); from.len()];
+    let whole = from.len() / ROW * ROW;
+    let (rows, rest) = out.split_at_mut(whole);
+    if whole > 0 {
+        across(rows, ROW, |y, row| row.iter_mut().zip(&from[y * ROW..]).for_each(|(o, a)| *o = each(a)));
+    }
+    rest.iter_mut().zip(&from[whole..]).for_each(|(o, a)| *o = each(a));
+    out
+}
+
 /// A Gaussian blur of `N` planes at once, `sigma` pixels wide and cut at `cut` of them, the picture mirrored past its edges.
 pub fn blurred<const N: usize>(p: &Plane<[f32; N]>, sigma: f64, cut: f64) -> Plane<[f32; N]> {
     let radius = (cut * sigma + 0.5) as usize;
     let k: Vec<f32> = kernel(sigma, radius).into_iter().map(|v| v as f32).collect();
     let (w, h) = (p.w, p.h);
     let mut down = vec![[0.0f32; N]; w * h];
-    for (y, row) in down.chunks_exact_mut(w).enumerate() {
+    across(&mut down, w, |y, row| {
         for (i, weight) in k.iter().enumerate() {
             let from = mirrored(y as isize + i as isize - radius as isize, h) * w;
             for (o, v) in row.iter_mut().zip(&p.v[from..from + w]) {
@@ -86,10 +119,11 @@ pub fn blurred<const N: usize>(p: &Plane<[f32; N]>, sigma: f64, cut: f64) -> Pla
                 }
             }
         }
-    }
+    });
     let mut out = vec![[0.0f32; N]; w * h];
-    let mut wide = vec![[0.0f32; N]; w + 2 * radius];
-    for (row, to) in down.chunks_exact(w).zip(out.chunks_exact_mut(w)) {
+    across(&mut out, w, |y, to| {
+        let row = &down[y * w..][..w];
+        let mut wide = vec![[0.0f32; N]; w + 2 * radius];
         for (i, v) in wide.iter_mut().enumerate() {
             *v = row[mirrored(i as isize - radius as isize, w)];
         }
@@ -100,7 +134,7 @@ pub fn blurred<const N: usize>(p: &Plane<[f32; N]>, sigma: f64, cut: f64) -> Pla
                 }
             }
         }
-    }
+    });
     Plane { w, h, v: out }
 }
 

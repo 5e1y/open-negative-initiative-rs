@@ -88,7 +88,10 @@ impl Engine {
         let vp = view.viewport;
         let scale = vp.effective_scale(full, view.size);
         let placement = vp.placement(full, view.size);
-        let lighter = lighter(view.coarse, view.size);
+        // One size a view, the visible part's with a margin each side, so a pan shows no bare edge before the next
+        // render lands; a control under a hand leaves the view still, so its notches render no margin.
+        let pan_margin = if view.edit { 0.0 } else { PAN_MARGIN };
+        let lighter = lighter(view.coarse, view.size, pan_margin, self.hand_share);
         // A digital photo is read off its scan, made once while its film's settings hold, as a scanned negative is;
         // its full scan only once the view asks past the preview's resolution, as at 100 %.
         let (preview, scan_full) = match digital {
@@ -128,9 +131,6 @@ impl Engine {
         let extent = image.extent();
         let stretch = scale * full.0 / extent.w as f64;
         let (vx, vy, vw, vh) = placement.visible;
-        // One size a view, the visible part's with a margin each side, so a pan shows no bare edge before the next
-        // render lands; a control under a hand leaves the view still, so its notches render no margin.
-        let pan_margin = if view.edit { 0.0 } else { PAN_MARGIN };
         let span = |v: f64, len: f64, origin: i32, end: i32| {
             let margin = (len / stretch * pan_margin).ceil() as i32;
             let size = ((len / stretch).ceil() as i32 + 1 + 2 * margin).min(end - origin);
@@ -229,10 +229,11 @@ impl Engine {
     }
 }
 
-/// The scale a view renders at, relative to the screen's: under a hand, at most `GESTURE_PIXELS`.
-fn lighter(coarse: bool, size: (f64, f64)) -> f64 {
-    let margins = (1.0 + 2.0 * PAN_MARGIN) * (1.0 + 2.0 * PAN_MARGIN);
-    if coarse { (GESTURE_PIXELS / (size.0 * size.1 * margins)).sqrt().min(1.0) } else { 1.0 }
+/// The scale a view renders at, relative to the screen's: under a hand, `share` of its pixels with `margin` past each
+/// side, `GESTURE_PIXELS` at most.
+fn lighter(coarse: bool, size: (f64, f64), margin: f64, share: f64) -> f64 {
+    let pixels = size.0 * size.1 * (1.0 + 2.0 * margin).powi(2);
+    if coarse { (share.min(GESTURE_PIXELS / pixels)).sqrt().min(1.0) } else { 1.0 }
 }
 
 /// A reduction holding `whole` pixels is made whole and kept when it holds at most `KEPT_WHOLE` canvases

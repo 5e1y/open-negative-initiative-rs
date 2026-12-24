@@ -18,12 +18,13 @@ use oni_settings::{ConversionMode, PipelineSettings};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-mod base;
+pub(crate) mod base;
 mod kinds;
 pub(crate) mod lights;
 mod opening;
 pub(crate) mod own;
 mod pictures;
+pub(crate) mod together;
 pub(crate) use opening::is_photo;
 #[cfg(test)]
 pub(crate) mod tests;
@@ -92,7 +93,7 @@ pub(crate) fn name_of(path: &str) -> String {
 }
 
 /// The stock a photo's Film setting names: a digital photo's film's, else the one its reference stands on.
-fn stock_of(s: &PipelineSettings) -> Option<String> {
+pub(crate) fn stock_of(s: &PipelineSettings) -> Option<String> {
     match s.mode {
         ConversionMode::Digital => {
             let film = s.film()?.stock;
@@ -100,6 +101,18 @@ fn stock_of(s: &PipelineSettings) -> Option<String> {
         }
         _ => filmed(s).and_then(|r| r.stock.clone()),
     }
+}
+
+/// The stocks a photo of `film` is laid on, under their brands, in the order the app lists them.
+pub(crate) fn stocks_of(film: Film) -> Vec<Brand> {
+    let mode = film.mode();
+    let all = oni_settings::film::stocks();
+    let takes = |i: &usize| all.get(*i).filter(|k| prepared_on(k.id, mode) == k.id).map(|k| Stock { key: k.id.to_string(), name: stock_name(k) });
+    oni_engine::stocks::every_by_brand(None)
+        .into_iter()
+        .map(|(brand, list)| Brand { name: tr(brand).to_string(), stocks: list.iter().filter_map(takes).collect() })
+        .filter(|b| !b.stocks.is_empty())
+        .collect()
 }
 
 /// The roll a base is picked for, while the photo is a measured negative.
@@ -232,14 +245,7 @@ impl Core {
 
     /// The stocks a roll of `film` is prepared on, under their brands.
     pub fn stocks(&self, film: Film) -> Vec<Brand> {
-        let mode = film.mode();
-        let all = oni_settings::film::stocks();
-        let takes = |i: &usize| all.get(*i).filter(|k| prepared_on(k.id, mode) == k.id).map(|k| Stock { key: k.id.to_string(), name: stock_name(k) });
-        oni_engine::stocks::every_by_brand(None)
-            .into_iter()
-            .map(|(brand, list)| Brand { name: tr(brand).to_string(), stocks: list.iter().filter_map(takes).collect() })
-            .filter(|b| !b.stocks.is_empty())
-            .collect()
+        stocks_of(film)
     }
 
     /// The stock a roll of `film` takes when none is chosen.
@@ -289,8 +295,9 @@ impl Core {
     /// The open roll's last export: when it ended, how many photos changed since and how many stand exported; none
     /// before its first file.
     pub fn export_record(&self) -> Option<ExportRecord> {
-        let (folder, ..) = self.roll_settings()?;
-        Record::load(&self.support, &folder).summary(&self.frames())
+        let (folder, photos, settings) = self.roll_settings()?;
+        let record = Record::load(&self.support, &folder);
+        record.summary(&photos.iter().zip(&settings).map(|(p, s)| record.mark(p, s)).collect::<Vec<_>>())
     }
 }
 
@@ -318,6 +325,28 @@ impl Core {
         }
     }
 
+    /// `step` laid on the open photo and asked of the screen, then on the photos it reaches on the disk, `between` read
+    /// before they are written: the hand sees its step at once, however long its roll takes to write.
+    pub(crate) fn seen_first<T, B>(&self, st: &mut State, step: impl FnOnce(&mut State) -> T, between: impl FnOnce() -> B) -> (T, B) {
+        self.written_last(st, step, |st| {
+            self.draw_as(st, |s| s.clone());
+            between()
+        })
+    }
+
+    /// `step` laid on the open photo, then `between`, then what it reaches on the disk written.
+    pub(crate) fn written_last<T, B>(&self, st: &mut State, step: impl FnOnce(&mut State) -> T, between: impl FnOnce(&State) -> B) -> (T, B) {
+        st.store.defer_rewrites(true);
+        let laid = step(st);
+        st.store.defer_rewrites(false);
+        let read = between(st);
+        if let Some(others) = st.store.parked() {
+            let done = others.run();
+            st.store.land_rewrite(done);
+        }
+        (laid, read)
+    }
+
     /// What the step just laid was refused, a write its disk did not take included: told as a command's, the step standing.
     pub(crate) fn told(&self, st: &mut State) {
         let flushed = st.store.flush();
@@ -328,17 +357,17 @@ impl Core {
 
     /// `lay` laying a roll on every frame of it, each untouched frame's new look taken as its own.
     pub(crate) fn laid_on_roll(&self, st: &mut State, lay: impl FnOnce(&mut State) -> Done<()>) -> Done<()> {
-        let open = st.open.and_then(|i| st.photos.get(i).cloned()).map(|p| (p, st.settings().clone()));
-        let photos = st.photos.clone();
-        let before = kept_all(&photos, open.as_slice());
-        lay(st)?;
+        let (photos, held) = (st.photos.clone(), st.held());
+        let (laid, before) = self.seen_first(st, lay, || kept_all(&photos, &held));
+        laid?;
         self.told(st);
-        let unsaved = st.store.unsaved();
-        let now = |p: &str| unsaved.iter().find(|u| u.path == p).map_or_else(|| kept(p), |u| u.settings.clone());
-        let path = st.path().ok();
-        let live = st.settings().clone();
+        let after: std::collections::HashMap<String, PipelineSettings> = photos.iter().cloned().zip(kept_all(&photos, &st.held())).collect();
         let pairs: Vec<(String, PipelineSettings)> = photos.into_iter().zip(before).collect();
-        self.followed(st, &pairs, |p| Some(if path.as_deref() == Some(p) { live.clone() } else { now(p) }));
+        self.followed(st, &pairs, |p| after.get(p).cloned());
+        // What was read ahead read the roll as it stood before.
+        if let Some(i) = st.open {
+            self.screens.read_ahead(self.around(st, i));
+        }
         Ok(())
     }
 }

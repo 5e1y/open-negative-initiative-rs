@@ -1,6 +1,7 @@
 //! Decoding a frame: the RAW engine, a linear scan, a plain file, RGB passes laid as one, and the reduced preview.
 
 use super::*;
+use crate::decode_gate::{Wanted, placed};
 use oni_i18n::tr;
 
 /// The editor's RAWs decoded whole as they open (the Settings' choice); off, at LibRaw's half size.
@@ -64,7 +65,7 @@ pub fn alone(path: &Path, reading: Reading) -> Result<Decoded, String> {
 }
 
 /// The side an opening decodes a RAW at: whole when the Settings ask it, else LibRaw's half size.
-fn opening_side() -> usize {
+pub(super) fn opening_side() -> usize {
     if FULL_DECODE.load(std::sync::atomic::Ordering::Relaxed) { 0 } else { oni_decode::HALF }
 }
 
@@ -76,13 +77,18 @@ pub fn keep(path: &Path, reading: &Reading) {
             return;
         }
         // The place before the decode's flight, as `mosaic` takes them: a hand holding a place may wait on that flight.
-        let Ok(_slot) = place() else { return };
-        let _ = oni_decode::keep(p, 1.0, opening_side(), neutral(reading));
+        let wanted = Wanted { path: p.to_path_buf(), kept: true, read_back: false };
+        let _ = placed(&wanted, || oni_decode::keep(p, 1.0, opening_side(), neutral(reading)));
     };
     match &reading.passes {
         Some(passes) => [&passes.green, &passes.red, &passes.blue].into_iter().for_each(|n| one(&beside(path, n))),
         None => one(path),
     }
+}
+
+/// Whether opening the RAW at `path` decodes nothing: its decode is kept, or it is none and is read as it is.
+pub fn is_kept(path: &Path, reading: &Reading) -> bool {
+    oni_decode::route(path) != oni_decode::Branch::Mosaic || oni_decode::is_kept(path, 1.0, opening_side(), neutral(reading))
 }
 
 /// `decode` for a copy no longer than `side`: a RAW is read at half size when its sensor is twice as
@@ -116,21 +122,25 @@ pub fn decode_full_heard(path: &Path, reading: Reading, demosaicing: &dyn Fn()) 
     }
 }
 
-/// What a RAW whose file ends before its pixels do says, as a copy interrupted or still running leaves it.
-pub fn cut_short() -> String {
-    tr("the file ends before its picture does: an interrupted copy? Copy it again from its source.").into()
-}
-
 /// A place among the decodes; a thread whose work was superseded meanwhile gets an empty error, said nowhere.
 fn place() -> Result<crate::decode_gate::Slot<'static>, String> {
     crate::decode_gate::slot().ok_or_else(String::new)
 }
 
+/// What a RAW whose file ends before its pixels do says, as a copy interrupted or still running leaves it.
+pub fn cut_short() -> String {
+    tr("the file ends before its picture does: an interrupted copy? Copy it again from its source.").into()
+}
+
 /// A RAW through LibRaw, at half size when `side` (0: whole) fits in half the sensor, in its camera's own channels where
 /// `reading` asks it.
 fn mosaic(path: &Path, side: usize, reading: &Reading, demosaicing: &dyn Fn()) -> Result<Decoded, String> {
-    let _slot = place()?;
-    let (d, factor) = oni_decode::decode_with(path, 1.0, side, neutral(reading), !reading.camera_channels, demosaicing).map_err(|e| match e {
+    let kept = side <= oni_decode::HALF;
+    let read_back = oni_decode::is_kept(path, 1.0, side.min(oni_decode::HALF), neutral(reading));
+    let wanted = Wanted { path: path.to_path_buf(), kept, read_back };
+    let read = || oni_decode::decode_with(path, 1.0, side, neutral(reading), !reading.camera_channels, demosaicing);
+    // Superseded while it waited for its place: said nowhere.
+    let (d, factor) = placed(&wanted, read).ok_or_else(String::new)?.map_err(|e| match e {
         e if e.is_cut_short() => cut_short(),
         // Called off as its frame was left: said nowhere, as a decode superseded in its queue is.
         e if e.is_abandoned() => String::new(),
@@ -177,10 +187,10 @@ pub fn shrunk(l: &Linear, side: f64) -> Linear {
         let (a, b) = (i * of / n, ((i + 1) * of / n).max(i * of / n + 1));
         a..b.min(of)
     };
-    let mut pixels = Vec::with_capacity(w * h);
-    for row in 0..h {
+    let mut pixels = vec![[0.0f32; 4]; w * h];
+    let line = |row: usize, out: &mut [[f32; 4]]| {
         let rows = span(row, h, l.height);
-        for col in 0..w {
+        for (col, out) in out.iter_mut().enumerate() {
             let cols = span(col, w, l.width);
             let mut sum = [0.0f64; 4];
             for y in rows.clone() {
@@ -192,9 +202,16 @@ pub fn shrunk(l: &Linear, side: f64) -> Linear {
                 }
             }
             let n = (rows.len() * cols.len()).max(1) as f64;
-            pixels.push(sum.map(|v| (v / n) as f32));
+            *out = sum.map(|v| (v / n) as f32);
         }
-    }
+    };
+    let band = h.div_ceil(std::thread::available_parallelism().map_or(1, |n| n.get()));
+    std::thread::scope(|scope| {
+        for (i, rows) in pixels.chunks_mut(band * w).enumerate() {
+            let line = &line;
+            scope.spawn(move || rows.chunks_mut(w).enumerate().for_each(|(r, out)| line(i * band + r, out)));
+        }
+    });
     Linear { width: w, height: h, pixels }
 }
 

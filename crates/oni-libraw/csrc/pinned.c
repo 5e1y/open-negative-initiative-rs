@@ -204,6 +204,10 @@ int oni_process(oni_decoded *d, const float mul[3])
     // The raw and working buffers, 245 MB at 24 MP, go before the caller's float copy is made.
     libraw_recycle(lr);
     if (d->stream) { oni_stream_free(d->stream); d->stream = NULL; }
+    // LibRaw is done with `d`, which its caller may now move: neither it nor the flag is looked at again.
+    libraw_set_progress_handler(lr, NULL, NULL);
+    libraw_set_dataerror_handler(lr, NULL, NULL);
+    d->abandoned = NULL;
     return 0;
 }
 

@@ -91,6 +91,11 @@ fn main() {
         println!("  {name} notch: {:.1} ms p50, {:.1} ms worst", median(times.clone()), times.iter().cloned().fold(0.0, f64::max));
     }
 
+    // The notches alone, in seconds, where a change is measured between two builds.
+    if std::env::var_os("ONI_COST_NOTCHES").is_some() {
+        return;
+    }
+
     // At 100 % on the full frame: a notch through the cache, then pans of a tenth of the canvas, each a new region.
     let started = Instant::now();
     let full = e.full(render::decode_full(photo, Reading::of(&s)).expect("a decode")).unwrap();

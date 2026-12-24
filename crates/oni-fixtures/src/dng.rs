@@ -42,18 +42,24 @@ pub fn directory(out: &mut Vec<u8>, tags: &[Tag], strip: &[u8], more: bool) {
 /// A 96 x 64 RGGB mosaic DNG in one uncompressed strip, named for the Z f, whose matrix LibRaw's table
 /// holds, so it demosaics as a camera's file does; a 16 x 8 RGB preview follows it.
 pub fn mosaic_dng(path: &Path) {
-    mosaic(path, Vec::new());
+    mosaic(path, (MOSAIC_W, MOSAIC_H), Vec::new());
+}
+
+/// `mosaic_dng` of `w` by `h` pixels, its ramp the same across any size: a camera's own size measures what its decode costs.
+pub fn mosaic_dng_of(path: &Path, w: usize, h: usize) {
+    mosaic(path, (w, h), Vec::new());
 }
 
 /// `mosaic_dng` exposed `1 / shutter` second at f/5.6 and `iso`, told in its first directory as Android writes a DNG's.
 pub fn exposed_dng(path: &Path, shutter: u32, iso: u16) {
     let over = |n: u32, d: u32| [n.to_le_bytes(), d.to_le_bytes()].concat();
-    mosaic(path, vec![(33434, 5, 1, over(1, shutter)), (33437, 5, 1, over(56, 10)), (34855, 3, 1, iso.to_le_bytes().to_vec())]);
+    let told = vec![(33434, 5, 1, over(1, shutter)), (33437, 5, 1, over(56, 10)), (34855, 3, 1, iso.to_le_bytes().to_vec())];
+    mosaic(path, (MOSAIC_W, MOSAIC_H), told);
 }
 
 /// `mosaic_dng` with `told` in its first directory, each tag in place of its own: another camera's name, another matrix.
 pub fn told_dng(path: &Path, told: Vec<Tag>) {
-    mosaic(path, told);
+    mosaic(path, (MOSAIC_W, MOSAIC_H), told);
 }
 
 /// `v` as SRATIONALs to the ten-thousandth, a colour matrix's values.
@@ -61,16 +67,17 @@ pub fn signed_rationals(v: &[f64]) -> Vec<u8> {
     v.iter().flat_map(|v| [((v * 10000.0).round() as i32).to_le_bytes(), 10000i32.to_le_bytes()].concat()).collect()
 }
 
-fn mosaic(path: &Path, told: Vec<Tag>) {
-    let pixels: Vec<u8> = (0..MOSAIC_W * MOSAIC_H).flat_map(|i| ((2000 + (i % MOSAIC_W) * 300 + (i / MOSAIC_W) * 150 + (i * 7919) % 900) as u16).to_le_bytes()).collect();
+fn mosaic(path: &Path, (w, h): (usize, usize), told: Vec<Tag>) {
+    let sample = |x: usize, y: usize| 2000 + x * MOSAIC_W / w * 300 + y * MOSAIC_H / h * 150 + ((y * w + x) * 7919) % 900;
+    let pixels: Vec<u8> = (0..w * h).flat_map(|i| (sample(i % w, i / w) as u16).to_le_bytes()).collect();
     let preview: Vec<u8> = (0..16 * 8 * 3).map(|i| (i * 37 % 251) as u8).collect();
     let matrix = signed_rationals(&Z_F_MATRIX);
     let short = |v: u16| v.to_le_bytes().to_vec();
     let long = |v: usize| (v as u32).to_le_bytes().to_vec();
     let mut raw: Vec<Tag> = vec![
         (254, 4, 1, long(0)),
-        (256, 4, 1, long(MOSAIC_W)),
-        (257, 4, 1, long(MOSAIC_H)),
+        (256, 4, 1, long(w)),
+        (257, 4, 1, long(h)),
         (258, 3, 1, short(16)),
         (259, 3, 1, short(1)),
         (262, 3, 1, short(32803)),
@@ -79,7 +86,7 @@ fn mosaic(path: &Path, told: Vec<Tag>) {
         (273, 4, 1, Vec::new()),
         (274, 3, 1, short(1)),
         (277, 3, 1, short(1)),
-        (278, 4, 1, long(MOSAIC_H)),
+        (278, 4, 1, long(h)),
         (279, 4, 1, long(pixels.len())),
         (284, 3, 1, short(1)),
         (33421, 3, 2, [short(2), short(2)].concat()),

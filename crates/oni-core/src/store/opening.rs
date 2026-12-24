@@ -314,7 +314,7 @@ impl EditorStore {
         let Some(frame) = self.frames.iter_mut().find(|f| f.path == path) else { return };
         let was = frame.live.clone();
         for s in [&mut frame.live, &mut frame.recorded] {
-            *s = crate::balance::carried(reference, s);
+            *s = crate::auto::waiting(crate::balance::carried(reference, s), crate::auto::Modes::current());
         }
         let changed = FieldSet::between(&was, &frame.live);
         self.moved(changed);

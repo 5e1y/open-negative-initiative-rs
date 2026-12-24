@@ -120,11 +120,8 @@ impl Core {
         if to != *r {
             self.laid_on_roll(&mut st, |st| st.lay_carried(r.id, &to, Some(stock), oni_i18n::marked("Film")))?;
         }
-        let photo = st.photo();
-        drop(st);
-        self.draw();
         self.read_behind();
-        photo
+        st.photo()
     }
 }
 
@@ -167,9 +164,7 @@ impl Core {
         st.bases.remove(&at);
         let asked = st.open.map(|i| self.screens.asking.of(i as u32)).unwrap_or_default();
         let st = self.read_open(st, &at, &asked).map_err(|_| failed(tr("Another photo was asked.")))?;
-        let photo = st.photo();
-        drop(st);
-        self.draw();
-        photo
+        self.draw_as(&st, |s| s.clone());
+        st.photo()
     }
 }

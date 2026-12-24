@@ -37,12 +37,16 @@ Read before touching Prepare the Roll, a roll's or a single photo's reference, t
   and is read again once put there, its picture untouched until then (`Spreads::holds`).
 - **A roll is converted photo by photo first, its black alone shared; read together on a hand's word** (owner's call, 2026-12-23,
   `Core::measure_roll`): each reading takes its median over the roll before they are combined (`oni_spreads::over_roll`), and the roll
-  shares those proportions, each photo still reaching its own light, so no photo darkens as its roll is read. Over 74 photos of two films
+  shares those proportions, each photo still reaching its own light, so no photo darkens as its roll is read. They are read over the
+  roll's black: a base picked since is laid at once on those it had, its photos read again behind the hand, and what they say lands with no
+  step of its own (`roll::together`, 2026-12-24), an export waiting for it. Over 74 photos of two films
   the badly read ones go from 30 % off to 5 %, and twelve photos are enough. The reference keeps both what the roll says (`lights`, `spreads`) and what the
   photo says alone (`own`), so a photo is put back on its own (`alone`, `Core::set_linked`), or tied again, reading nothing. On its extremes
   or its film a roll read together shares its lights, as before.
 - **A photo's own reading is made behind the hand** (`roll/own.rs`, `behind::Task::Own`): before it is shown, else in the background, kept with
-  the measure's copies; a black picked anew asks for it again, since the readings stand on it.
+  the measure's copies; a black picked anew asks for it again, since the readings stand on it. The film a hand aims at is read over once
+  it has stood there 120 ms (`behind::Task::Aimed`), so the pick lays what is already read: 10 to 25 ms for 970 on the bench. What is read
+  behind waits for the hand to rest and keeps its decode for the photo's opening.
 - **A reference's whites are a function of what was read, never of the whites already laid** (`oni_measure::span::placed`): its black,
   its film's spans (`film`), what the roll and the photo itself read (`lights`, `spreads`, `own`) and the choice. A width read back off a window a pick had already moved would
   narrow it at each change, until no pick could bring the photo back.

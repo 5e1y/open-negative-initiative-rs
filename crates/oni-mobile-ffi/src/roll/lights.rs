@@ -17,7 +17,7 @@ pub(super) fn tails(path: &str, s: &PipelineSettings) -> Option<[f32; 3]> {
 }
 
 /// How the film spreads as the photos whose readings `said` holds find it together.
-pub(super) fn together(said: &[oni_spreads::Readings]) -> oni_settings::frame::Spreads {
+pub(super) fn heard(said: &[oni_spreads::Readings]) -> oni_settings::frame::Spreads {
     oni_engine::prepare::spreads::heard(&oni_spreads::over_roll(said))
 }
 
@@ -62,17 +62,13 @@ impl Core {
         };
         let to = own::read(&st.path()?, &live, to, &self.scanned());
         self.laid_on_roll(&mut st, |st| st.lay_carried(to.id, &to, None, oni_i18n::marked("Conversion")))?;
-        let photo = st.photo();
-        drop(st);
-        self.draw();
         // A measure that moved the black has each photo read itself over it.
         self.read_behind();
-        photo
+        st.photo()
     }
 
-    /// The open photo's roll read and combined for the reference `on`, that photo on `s`, the state free meanwhile, then
-    /// taken again on the same folder: `begun` hears how many photos are read, `landed` each one, `going` says whether to
-    /// go on. With it, the black `on` then stands on, over which `spreads` asks how the film spreads.
+    /// The open photo's roll read for the reference `on`, that photo on `s`, the state free meanwhile, with the black `on`
+    /// then stands on, over which `spreads` asks how the film spreads; `begun` hears how many are read, `landed` each one.
     pub(crate) fn roll_read<'a>(
         &'a self,
         mut st: MutexGuard<'a, State>,
@@ -101,13 +97,11 @@ impl Core {
         for path in photos {
             goes()?;
             let own = windowed(&path, &if path == open { s.clone() } else { kept(&path) }, &scanned);
+            // A base picked is the black whatever the lights say: read with them, the photo is opened once.
             if reference(&own).is_some_and(|_| own.mode == s.mode)
-                && let Some(one) = of(&path, &own)
+                && let Some((one, readings)) = together::said(&path, &own, on, spreads)
             {
-                // A base picked is the black whatever the lights say: read with them, the photo is opened once.
-                if spreads && on.base.is_some() {
-                    said.extend(own::readings(&path, &own, on, &one));
-                }
+                said.extend(readings);
                 read.push((path, own, one));
             }
             landed();
@@ -122,7 +116,7 @@ impl Core {
                 said.extend(own::readings(path, own, &stands, one));
             }
         }
-        let found = RollReference { spreads: spreads.then(|| together(&said)), ..found };
+        let found = RollReference { spreads: spreads.then(|| heard(&said)), ..found };
         let st = self.lock();
         if st.folder != folder {
             return Err(left());

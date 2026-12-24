@@ -693,6 +693,34 @@
     ]
   },
   {
+    "id": 6321,
+    "type": "feature",
+    "title": "The photo stays sharp under a hand, and its neighbours stand on the GPU",
+    "status": "done",
+    "detail": "A hand's frames hold every pixel the screen shows, half at most on a GPU too slow for 60 a second, timed without the screen's own wait. The read ahead rests while a hand moves, lays the four photos around the open one on the GPU and reads the next file from its card while one decodes. Detail weighs its taps once a render and the kernels past it run in its columns' pass; the settled render is unchanged."
+  },
+  {
+    "id": 6322,
+    "type": "feature",
+    "title": "On the phone, what the hand asks waits on no computation",
+    "status": "done",
+    "detail": "The whole roll is read ahead from its opening (decodes, automatic readings, a sharp stand-in for each photo), a paste or a reset draws the open photo before it writes the files, and the engine says how long the person truly waited. The settled render is unchanged."
+  },
+  {
+    "id": 6323,
+    "type": "perf",
+    "title": "The phone's double tap zoom lays pictures and renders none on its way",
+    "status": "done",
+    "detail": "The view an animation carries (Core::glide) has its landing rendered ahead; the photo whole, kept as last rendered, lies under the zoomed picture, which comes in by its share of the way. Zooming out rendered every frame before, zooming in at each half step of scale. The full resolution is built from the first tap (Core::nears), and its landing asks a render only of a frame that lacked it. Tests: carried.rs."
+  },
+  {
+    "id": 6324,
+    "type": "fix",
+    "title": "A roll's tiles never wait for the photo opening under its grid",
+    "status": "done",
+    "detail": "A tile waited up to half a second on any photo opening; a roll now lays its grid first and opens its first photo under it, so each tile leaving the pocket would have held that wait. It waits for the screen's frames alone (Viewing::stilled)."
+  },
+  {
     "id": 6325,
     "type": "fix",
     "title": "The phone no longer crashes at launch: OpenMP's runtime stays standing under LibRaw",
@@ -712,6 +740,13 @@
       "crates/oni-settings/stocks/generic-color-negative.json",
       "crates/oni-settings/src/migrate/whites.rs"
     ]
+  },
+  {
+    "id": 6327,
+    "type": "fix",
+    "title": "On the phone, a digital photo zoomed ends sharp, and the films beside its own are made ahead",
+    "status": "done",
+    "detail": "The phone's render thread never ran the full scan of a digital photo (Engine::scan_band), so past fit it stayed on its preview's scan: the thread now makes it a band at a time while no frame is asked, then lays the last frame again. While the row of films is on the screen (Core::films_shown), the two films each side of the photo's own are scanned ahead once the hand has rested 150 ms (screen/rest.rs), so the next one tried lands at once. Test: rested.rs."
   },
   {
     "id": 6328,
@@ -879,6 +914,85 @@
     "detail": "The photo's lights print at 90 % of the screen's light instead of the screen's own white, an Exposure at rest laid with it so the greys hold (auto::paper_white). Kept readings and photos already laid stay as they are until a press, a Reset or a new Prepare."
   },
   {
+    "id": 6361,
+    "type": "perf",
+    "title": "The film base is read at once",
+    "status": "done",
+    "detail": "The frame a base pick reads was rendered whole for every probe and pick, behind whatever the roll read ahead held: it is now rendered once, ahead of the hand, and kept apart from the engine's lock. A probe goes from 190 ms to under 1 ms and a pick from 97 to 25 ms on a 38-photo roll (software GPU); roll_steps times each gesture of a roll.",
+    "files": [
+      "crates/oni-measure/src/key.rs",
+      "crates/oni-mobile-ffi/src/screen/ahead.rs",
+      "crates/oni-mobile-ffi/examples/roll_steps.rs"
+    ]
+  },
+  {
+    "id": 6362,
+    "type": "perf",
+    "title": "A step on the roll is seen before its roll is written",
+    "status": "done",
+    "detail": "A base picked, whites, a film, an undo or a redo were drawn once every sidecar of the roll was written and synced: the open photo's frame is now asked first, the others read and written behind it, in the same call, their refusals still told by it. The sidecars read after the step are read side by side.",
+    "files": [
+      "crates/oni-mobile-ffi/src/roll.rs",
+      "crates/oni-mobile-ffi/src/panel.rs"
+    ]
+  },
+  {
+    "id": 6363,
+    "type": "perf",
+    "title": "A photo's head is read once",
+    "status": "done",
+    "detail": "Whether a file is a mosaic and how large it is were read from the file at each sidecar read, three opens a photo for every step on a roll; the answers are now kept while the file stays the same (size, dates, number).",
+    "files": [
+      "crates/oni-decode/src/heads.rs",
+      "crates/oni-decode/src/branch.rs",
+      "crates/oni-decode/src/size.rs"
+    ]
+  },
+  {
+    "id": 6364,
+    "type": "perf",
+    "title": "A step on the roll makes its photos ready again behind the hand",
+    "status": "done",
+    "detail": "Every step laid on a whole roll (base, conversion, measure, window) asks the read-ahead again from the open photo, which had read the roll as it stood before. The read-ahead also reads each photo's lights, so a roll whose tiles were drawn long ago is measured at once too. A tile drawn again reads its kept copy and decodes no RAW.",
+    "files": [
+      "crates/oni-mobile-ffi/src/roll.rs",
+      "crates/oni-mobile-ffi/src/screen/ahead.rs"
+    ]
+  },
+  {
+    "id": 6365,
+    "type": "perf",
+    "title": "A RAW is decoded on every core",
+    "status": "done",
+    "detail": "LibRaw unpacked Panasonic's RawFormat 6, filled zeros, subtracted black, scaled, averaged the greens and handed out its image on one core. Those loops run on all, the histogram nobody reads is no longer counted, and the cache file is written behind the picture. A synthetic 47 MP S1R file at half size on four cores: 720 ms to 225; a 24 MP DNG 250 to 140. Same pixels: prints of the untouched LibRaw held by a test. OpenMP's threads no longer spin after a loop on Android.",
+    "files": [
+      "crates/oni-libraw/libraw",
+      "crates/oni-decode/src/lib.rs"
+    ]
+  },
+  {
+    "id": 6366,
+    "type": "perf",
+    "title": "A photo opened for the first time is decoded once",
+    "status": "done",
+    "detail": "Its opening decoded it for the copy the automatic modes read, then again for the picture. The picture's decode now comes first and gives the copy. A decode running behind for another photo is called off when the hand's starts, and begins again after it. From the tap to the picture, synthetic S1R files on the container's software GPU: 2.1 to 2.7 s before, 1.0 to 1.6 s after.",
+    "files": [
+      "crates/oni-engine/src/decode_gate.rs",
+      "crates/oni-engine/src/render/copies.rs"
+    ]
+  },
+  {
+    "id": 6367,
+    "type": "perf",
+    "title": "A base picked finds its photo read",
+    "status": "done",
+    "detail": "A colour negative is converted on what the photo shows, read again over each black: a pick waited half a second to a second for it. The film aimed at is now read over once the hand has stood there 120 ms (behind::Task::Aimed), and the pick waits for that reading or finds it kept: 970 ms brought to 10 to 25 on the bench. The readings' blurs and the weighing of their slopes run on every core, bit for bit.",
+    "files": [
+      "crates/oni-mobile-ffi/src/behind.rs",
+      "crates/oni-spreads/src/math.rs"
+    ]
+  },
+  {
     "id": 6385,
     "type": "feature",
     "title": "The phone writes a roll's contact sheet",
@@ -912,6 +1026,13 @@
     "detail": "oni_rescue draws a picture out of a negative no conversion can hold, by one of eight ways of bringing its layers together, the conversion's three votes among them, each a letter on the screen. The map is drawn once at 900 px on the whole scan and laid before the inversion (kernel rescue); laboratory.recipe and laboratory.amount are in the panel's list for the phone alone, and Core::choice_picture draws the open photo under any option of a choice, laying nothing. Format 104 keeps the recipe and its amount (rescue)."
   },
   {
+    "id": 6387,
+    "type": "feat",
+    "title": "A scan of several pictures stands as as many photos, on the phone",
+    "status": "done",
+    "detail": "A strip of film, a sheet of strips or two half frames on one scan are found as a roll or a photo is added; each picture becomes a photo of its own (.oniframe, naming the scan and the part it takes), read out of the scan's own decode, which is never copied nor rewritten."
+  },
+  {
     "id": 6420,
     "type": "fix",
     "title": "A digital photo's lamps have their halation, and its bright scenes no veil",
@@ -931,13 +1052,6 @@
     "title": "A digital photo is shot on CineStill 800T, 50D and BwXX",
     "status": "done",
     "detail": "A stock file names another film's emulsion and states only the effects that part from it: Vision3 500T, 50D and Double-X, 800T's halation high. A family's mean counts the emulsion once."
-  },
-  {
-    "id": 6387,
-    "type": "feat",
-    "title": "A scan of several pictures stands as as many photos, on the phone",
-    "status": "done",
-    "detail": "A strip of film, a sheet of strips or two half frames on one scan are found as a roll or a photo is added; each picture becomes a photo of its own (.oniframe, naming the scan and the part it takes), read out of the scan's own decode, which is never copied nor rewritten."
   },
   {
     "id": 6440,
@@ -989,11 +1103,55 @@
     "detail": "Two touches within 0.4 s joined one undo step, as a slider's notches do, so a speck taken away then given back left an empty step and Undo gave nothing. EditorStore::part closes the step on top before each touch, stroke and Remove all; the desktop's rule is unchanged."
   },
   {
+    "id": 6368,
+    "type": "perf",
+    "title": "A base picked on a measured roll waits on no other photo",
+    "status": "done",
+    "detail": "A roll's photos share their film's proportions, read over its black: a pick on a measured roll read them all again before it answered, 5.6 s for twelve photos on the bench. It is now laid at once on the proportions the roll had, 16 ms, and its photos are read behind the hand (behind::Task::Shared); the watcher is told once all are (Watcher::shared), and Core::lay_shared lays what they say with no step of its own. An undo or a redo finds them, an export waits for them.",
+    "files": [
+      "crates/oni-mobile-ffi/src/roll/together.rs",
+      "crates/oni-mobile-ffi/src/behind.rs"
+    ]
+  },
+  {
+    "id": 6369,
+    "type": "perf",
+    "title": "What the phone keeps goes back once nothing shows it",
+    "status": "done",
+    "detail": "Home's pockets and covers, up to 275 MB, were given back to the system only while Home was on the screen: they are now whatever screen the app is left from, by the model on the screen alone. The negatives Prepare measured are let go in the engine too once its screen is gone (Core::forget_measured), and an export's record reads a roll's sidecars once instead of twice.",
+    "files": [
+      "crates/oni-mobile-ffi/src/lib.rs",
+      "crates/oni-mobile-ffi/src/roll.rs"
+    ]
+  },
+  {
+    "id": 6370,
+    "type": "perf",
+    "title": "A negative's readings share one transform",
+    "status": "done",
+    "detail": "The two readings that slide what they know over a picture's colours each transformed every pair of counts: one transform now serves both. A term too small to move a sum's last bit is no longer weighed, and the even plane and the search of its exponents run on every core. A photo is read in 265 ms instead of 285 on four cores, its twenty readings the same to twelve digits.",
+    "files": [
+      "crates/oni-spreads/src/physics.rs",
+      "crates/oni-spreads/src/math.rs"
+    ]
+  },
+  {
     "id": 6444,
     "type": "improvement",
     "title": "Print vivid colours deeper on the digital films, and take the lamp out of Ilford's and Foma's sensitivities",
     "status": "done",
     "detail": "The owner kept two leads of the page: a colour negative's densities fall together by the spread of their shares (virtual_negative::deepened, film::DEPTH), so a vivid colour prints deep and never fluorescent, greys and references held; and the 17 Ilford and Foma films lose the 2850 K lamp their wedge spectrograms were made with, so HP5 no longer loves red."
+  },
+  {
+    "id": 6371,
+    "type": "fix",
+    "title": "A digital photo's kept pictures follow its film's change of look",
+    "status": "done",
+    "detail": "The tiles and stand-ins kept on the phone are named by the photo's settings and the workspace's version, which no phone release moves: after a film's look changed, a digital photo kept its old tile and opened on its old colours before the new. thumbnails::FILMED, raised with such a change, is written in what a digital photo's picture depicts and in its exported files' record; negatives and the edited marks are left alone.",
+    "files": [
+      "crates/oni-engine/src/thumbnails/depiction.rs",
+      "crates/oni-mobile-ffi/src/exports.rs"
+    ]
   },
   {
     "id": 6445,
@@ -1045,6 +1203,16 @@
     "detail": "Prepare laid the paper white's aim on an assumed reading; each photo now reads its own lights as its base is picked or skipped, and again as the black, the conversion, the film or the window moves. The open one takes it in the same step, the others behind the hand, tiles and exports settled first. A White point or an Exposure the hand set stays, as do photos laid before the aim."
   },
   {
+    "id": 6372,
+    "type": "improvement",
+    "title": "The White point read while the hand aims at the film base",
+    "status": "done",
+    "detail": "The bare film aimed at has its photo's own reading and its automatic White point read behind the hand and kept, so the pick finds both; a conversion's picture keeps the White point the hand then lays. On a measured roll the White points are read once the proportions its photos share are laid over the base picked, the open one's with the engine free.",
+    "files": [
+      "crates/oni-mobile-ffi/src/roll/base.rs"
+    ]
+  },
+  {
     "id": 6486,
     "type": "feature",
     "title": "The vignette takes a reach toward the centre and a circular mask",
@@ -1057,6 +1225,16 @@
     "title": "The film base found with no hand on the phone, by Prepare and as a photo alone opens",
     "status": "done",
     "detail": "oni_measure::bare_film finds the bare film on six photos of a roll or on a photo alone, by the flat tone its photos share and by the straight sides of its rebate; prepare::bare_film reads their reduced copies. Sure, the black is laid through the pick's own disc; unsure, the photo waits on the hand with the point on the best guess (Photo.base_shown). Judged on 414 real scans."
+  },
+  {
+    "id": 6373,
+    "type": "improvement",
+    "title": "A roll's bare film looked for on every core",
+    "status": "done",
+    "detail": "The six photos a roll's film base is looked for on are read one thread each, their opening's own decode serving a photo alone: 540 ms to 250 ms for a Prepare of 24 MP copies on four cores, the same tone found.",
+    "files": [
+      "crates/oni-measure/src/bare_film.rs"
+    ]
   },
   {
     "id": 6488,

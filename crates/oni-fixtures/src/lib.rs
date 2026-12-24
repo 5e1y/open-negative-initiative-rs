@@ -4,6 +4,7 @@
 pub mod dng;
 #[cfg(unix)]
 pub mod fifo;
+pub mod rw2;
 pub mod tiff;
 
 use std::path::PathBuf;

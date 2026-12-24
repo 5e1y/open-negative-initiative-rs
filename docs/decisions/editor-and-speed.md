@@ -10,6 +10,41 @@ Read before touching what is decoded when, what the canvas shows while it waits,
   (`cache::Flight`), never LibRaw twice. The full resolution is built only once it serves (owner's call, 2026-11-29): De-dust, Details'
   loupe, the whole decode Settings asks, a view showing more pixels than the preview holds, and at fit past the preview only after the
   neighbours.
+- **On the phone, nothing the hand asks waits on a computation** (owner's call, 2026-12-22: 0 ms felt, on heavy files too). The whole roll is
+  made ready from its opening, the photo the hand stands on first, then its neighbours walking away (`screen::ahead`): decoded into the disk
+  cache, 1.4 GB at most (38 photos at 24 MP), its automatic balance and white point read, and a 960 px stand-in kept beside its tile
+  (`Core::stand_in`), which the settings' own signature tells current. The four photos around the open one are laid on the GPU as well, so a
+  move to one only renders it. The next file is read from its card while one decodes. Each step waits until the hand has rested 300 ms,
+  however long it moves: a decode beside a gesture made its frames late.
+- **A photo stays sharp under a gesture** (owner's call, 2026-12-22, who refused the blur of a definition brought down to a third): a hand's
+  frames hold every pixel the screen shows, half of them at most on a GPU that would leave it under 60 images a second
+  (`pace::Definition`: four renders over 15 ms in a row, back once twenty of the halved ones take under 6). A render is timed on the GPU
+  alone, before the screen is asked for an image: that wait lasts up to a refresh whatever the render took, and counted as slowness it
+  brought every phone to its floor. The frame that settles is always whole. A paste or a reset of the roll draws the open photo before it
+  writes the files.
+- **A double tap's zoom renders nothing on its way** (owner's call, 2026-12-22: the way in and out must be fluid): the picture it ends on is
+  rendered first (`Core::glide`, a frame or two, the view still), then every frame lays two pictures already encoded, the photo whole under
+  the zoomed one, which comes in between a quarter and three fifths of the way (`screen::glide`). Rendered on its way, the photo was computed
+  at each half step of scale going in and at every frame going out. The full resolution 100 % reads is built from the first tap (`Core::nears`).
+- **On the phone, a digital photo's scans are made while no frame is asked** (`screen::rest`), a band at a time so a frame asked meanwhile
+  waits behind one alone: its full scan first, without which a zoomed photo stays on its preview's, the last frame then laid again; then,
+  while the row of films is on the screen and the hand has rested 150 ms, the two films each side of the photo's own, so the next one tried
+  lands at once.
+- **Detail's taps are weighed once a render**, in its uniform, and the kernels past it (the sauce, a black and white's luma, the output clip)
+  run in its columns' own pass: a notch writes the frame one time less and computes no `erf` a pixel.
+- **The phone says its own times** (`Core::waited`): the median and the 95th percentile of an opening, an edit, a tile, a photo decoded
+  ahead and a file read from its card. A speed is claimed on those, read on a phone, never on the cloud container's software GPU.
+- **A RAW is unpacked, scaled and handed out on every core** (2026-12-23, #6365): LibRaw ran all but one of its loops on one. A 47 MP Lumix
+  file at half size went from 720 to 225 ms on four cores, a 24 MP one from 250 to 140, the pixels the same. Its cache file is written behind
+  the picture, which waits on no disk (`decode_time <raw>` in `oni-decode`'s examples times it).
+- **A photo opened for the first time is decoded once** (2026-12-23, #6366): the decode it is shown from gives the copy its automatic modes
+  read (`copies::keep_of`), where each made its own. A decode running behind for another photo is called off as the hand's starts and begins
+  again after it (`decode_gate::placed`): two at once took twice as long each.
+- **The film base is read on a frame made before the hand asks** (`Measurer::prepare_base`, 2026-12-23): the open photo's bare frame is
+  rendered once behind the hand and kept in memory, so each probe and pick reads a disc of pixels, waiting on no other reading. The
+  phone's gestures are timed by `cargo run -p oni-mobile-ffi --profile app --example roll_steps -- <empty folder>`.
+- **A step on the roll is seen before it is written** (`Core::seen_first`, 2026-12-23): on the phone the open photo's frame is asked once the
+  step stands in memory, then the other photos' sidecars are written, one sync each, within the same call, so a refusal is still told by it.
 - **No empty frame between two photos, and never another photo** (owner's calls, 2026-11-29, 30 and 2026-12-13): an opening stands on its
   preview, the file's picture as it holds it (a RAW's embedded JPEG, any other file read small, a negative shown as the negative it is),
   framed as the photo is (`geometry::scan_from`), read ahead for the neighbours and for the photo a press selects in the gallery; never on its

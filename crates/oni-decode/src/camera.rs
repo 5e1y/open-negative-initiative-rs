@@ -46,14 +46,35 @@ pub struct Description {
 pub fn describe(path: &Path) -> Result<Description, DecodeError> {
     let path = &*oni_settings::cut::source(path);
     let mut source = Source::open(path, Route::PLATFORM)?;
-    let mut out = Described { make: [0; 64], model: [0; 64], lens: [0; 128], artist: [0; 64], iso: 0.0, shutter: 0.0, aperture: 0.0, reach: 0.0, cam_mul: [0.0; 4], pre_mul: [0.0; 4] };
+    let mut out = Described {
+        make: [0; 64],
+        model: [0; 64],
+        lens: [0; 128],
+        artist: [0; 64],
+        iso: 0.0,
+        shutter: 0.0,
+        aperture: 0.0,
+        reach: 0.0,
+        cam_mul: [0.0; 4],
+        pre_mul: [0.0; 4],
+    };
     let rc = unsafe { oni_describe(source.name(), source.take(), &mut out) };
     if rc != 0 {
         return Err(DecodeError(rc));
     }
     // SAFETY: the shim copies one byte short of each buffer, which it zeroed first.
     let text = |b: &[c_char]| unsafe { CStr::from_ptr(b.as_ptr()) }.to_string_lossy().trim().to_string();
-    Ok(Description { make: text(&out.make), model: text(&out.model), lens: text(&out.lens), artist: text(&out.artist), iso: out.iso, shutter: out.shutter, aperture: out.aperture, reach: out.reach, blue_lift: blue_lift(out.cam_mul, out.pre_mul) })
+    Ok(Description {
+        make: text(&out.make),
+        model: text(&out.model),
+        lens: text(&out.lens),
+        artist: text(&out.artist),
+        iso: out.iso,
+        shutter: out.shutter,
+        aperture: out.aperture,
+        reach: out.reach,
+        blue_lift: blue_lift(out.cam_mul, out.pre_mul),
+    })
 }
 
 /// The log of `shot`'s blue over red against `daylight`'s; 0 where either holds no gain.

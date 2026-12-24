@@ -7,7 +7,7 @@ use oni_measure::roll::Measured;
 use oni_settings::frame::Own;
 use oni_settings::span::placed;
 use oni_spreads::Readings;
-use std::sync::{Mutex, PoisonError};
+use std::sync::PoisonError;
 
 /// How far each channel moves from the gains `m` was read at to `r`'s, in shares of the axis.
 fn moved(r: &RollReference, m: &Measured, mode: ConversionMode) -> [f32; 3] {
@@ -78,10 +78,18 @@ pub(crate) fn settled(path: &str, s: PipelineSettings, scanned: &Scanned) -> Pip
     Found { balance: None, white }.laid(&s)
 }
 
+/// The photo at `path` decoded for what reads its copy, the decode kept for its opening, unless its copy is held.
+pub(super) fn copied(path: &str, s: &PipelineSettings) {
+    let reading = render::Reading::of(s);
+    if !render::copies::holds(Path::new(path), &reading) {
+        render::keep(Path::new(path), &reading);
+    }
+}
+
 /// The photo at `path` of the open roll read for itself where it waits on it, every picture of the roll found first, then
 /// written; the open one is read as it opens.
-pub(crate) fn written(state: &Mutex<State>, support: &Path, path: &str, scanned: &Scanned) {
-    let lock = || state.lock().unwrap_or_else(PoisonError::into_inner);
+pub(crate) fn written(roll: &crate::behind::Roll, path: &str, scanned: &Scanned) {
+    let lock = || roll.state.lock().unwrap_or_else(PoisonError::into_inner);
     let held = |st: &State| st.photos.iter().any(|p| p == path) && st.path().ok().as_deref() != Some(path);
     if !held(&lock()) {
         return;
@@ -97,6 +105,9 @@ pub(crate) fn written(state: &Mutex<State>, support: &Path, path: &str, scanned:
         }
         scanned.ahead(other);
     }
+    // Twenty readings take every core: they wait for the hand to rest.
+    roll.viewing.rested();
+    copied(path, &before);
     let read = settled(path, before.clone(), scanned);
     if read == before {
         return;
@@ -118,7 +129,7 @@ pub(crate) fn written(state: &Mutex<State>, support: &Path, path: &str, scanned:
     };
     let wrote = oni_settings::sidecar::update(file, oni_decode::decodes_via_mosaic(file), laid);
     if let (Ok(true), Some(folder)) = (wrote, &st.folder) {
-        follow(support, folder, &[(path.to_string(), before)], |p| Some(kept(p)));
+        follow(&roll.support, folder, &[(path.to_string(), before)], |p| Some(kept(p)));
     }
 }
 
@@ -126,7 +137,8 @@ impl Core {
     /// Every photo of the open roll whose whites or White point wait on its own reading read behind the hand, one at a time.
     pub(crate) fn read_behind(&self) {
         let photos = self.paths.lock().unwrap_or_else(PoisonError::into_inner).clone();
-        self.behind.own(photos, &self.scanned(), &self.state, &self.support);
+        let roll = crate::behind::Roll { state: self.state.clone(), support: self.support.clone(), viewing: self.screens.viewing.clone() };
+        self.behind.own(photos, &self.scanned(), &roll);
     }
 }
 

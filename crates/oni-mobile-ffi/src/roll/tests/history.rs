@@ -9,6 +9,7 @@ impl crate::Watcher for Told {
     fn landed(&self, _: u32) {}
     fn presented(&self, _: u32, _: u32) {}
     fn displayed(&self, _: crate::Displayed) {}
+    fn shared(&self) {}
     fn refused(&self, reason: String) {
         let _ = self.0.lock().unwrap().send(reason);
     }

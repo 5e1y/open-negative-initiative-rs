@@ -42,7 +42,10 @@ impl VirtualNegative {
     pub fn rows(&self) -> Vec<V4> {
         let t = &self.to_film;
         let c = &self.couplers;
-        vec![v3(t[0], self.exposure), v3(t[1], self.log_low), v3(t[2], self.log_span), v3(c[0], self.veil), v3(c[1], 0.0), v3(c[2], 0.0), v3(self.bare, self.depth), v3(self.span, 0.0), v3(self.white, 0.0)]
+        let film = [v3(t[0], self.exposure), v3(t[1], self.log_low), v3(t[2], self.log_span)];
+        let couplers = [v3(c[0], self.veil), v3(c[1], 0.0), v3(c[2], 0.0)];
+        let depth = [v3(self.bare, self.depth), v3(self.span, 0.0), v3(self.white, 0.0)];
+        [film, couplers, depth].concat()
     }
 
     /// The table's width and height as one image.

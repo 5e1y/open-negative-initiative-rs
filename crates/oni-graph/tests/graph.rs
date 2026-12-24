@@ -183,7 +183,8 @@ fn a_scene_averaged_down_keeps_its_lights_inside_their_edges_as_its_reference_do
     let Some(mut g) = graph("a_scene_averaged_down_keeps_its_lights_inside_their_edges_as_its_reference_does") else { return };
     // A lamp thirty times over a dark wall, on a crop, so the origin counts.
     let (w, h) = (90u32, 70u32);
-    let pixels: Vec<[f32; 4]> = (0..w * h).map(|i| if (30..52).contains(&(i % w)) && (20..41).contains(&(i / w)) { [3.0, 2.0, 1.0, 1.0] } else { [0.1, 0.05, 0.02, 1.0] }).collect();
+    let lit = |i: u32| (30..52).contains(&(i % w)) && (20..41).contains(&(i / w));
+    let pixels: Vec<[f32; 4]> = (0..w * h).map(|i| if lit(i) { [3.0, 2.0, 1.0, 1.0] } else { [0.1, 0.05, 0.02, 1.0] }).collect();
     let s = g.upload(w, h, &pixels).expect("upload");
     let plane = cpu::Plane { extent: s.extent(), pixels };
     let crop = Rect::new(5, 3, 80, 60);

@@ -44,7 +44,10 @@ fn what_stands_among_edges_like_its_own_is_not_proposed() {
 
 #[test]
 fn a_speck_read_at_half_size_is_patched_as_wide_as_on_the_whole_frame() {
-    let speck = |scale: u32| Speck { area: 36 * scale * scale, runs: (100 * scale..106 * scale).map(|row| Run { row, start: 100 * scale, end: 106 * scale }).collect(), bounds: [100 * scale, 100 * scale, 106 * scale, 106 * scale] };
+    let speck = |scale: u32| {
+        let (from, to) = (100 * scale, 106 * scale);
+        Speck { area: 36 * scale * scale, runs: (from..to).map(|row| Run { row, start: from, end: to }).collect(), bounds: [from, from, to, to] }
+    };
     let placing = PipelineSettings::rest(oni_settings::ConversionMode::Negative, true).placing((800.0, 600.0));
     let whole = corrections(&[&speck(2)], 800, 600, &placing);
     let half = corrections_on(&[&speck(1)], 400, 300, 0.5, &placing);

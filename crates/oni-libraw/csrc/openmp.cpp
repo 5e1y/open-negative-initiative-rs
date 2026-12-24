@@ -38,6 +38,10 @@ extern "C" int oni_openmp_kept(void)
 {
 #ifdef _OPENMP
     static const bool kept = keep();
+#ifdef __ANDROID__
+    // LLVM's threads spin 200 ms after each loop by default, on the cores the interface and the render then want.
+    kmp_set_blocktime(0);
+#endif
     return kept;
 #else
     return 1;

@@ -17,6 +17,7 @@
  */
 
 #include "../../internal/dcraw_defs.h"
+#include <vector>
 
 int LibRaw::fcol(int row, int col)
 {
@@ -165,9 +166,24 @@ void LibRaw::remove_zeroes()
 
   RUN_CALLBACK(LIBRAW_PROGRESS_REMOVE_ZEROES, 0, 2);
 
+  // ONI: a photo holds few zeros or none: every core looks for them, then they are filled in LibRaw's own order, since
+  // a filled one feeds the next.
+  std::vector<std::vector<ushort> > zeros(height);
+#ifdef LIBRAW_USE_OPENMP
+#pragma omp parallel for schedule(guided)
+#endif
+  for (int y = 0; y < height; y++)
+  {
+    const ushort(*line)[4] = image + (y >> shrink) * iwidth;
+    const int pair[2] = {FC(y, 0), FC(y, 1)};
+    for (int x = 0; x < width; x++)
+      if (line[x >> shrink][pair[x & 1]] == 0)
+        zeros[y].push_back(ushort(x));
+  }
+
   for (row = 0; row < height; row++)
-    for (col = 0; col < width; col++)
-      if (BAYER(row, col) == 0)
+    for (size_t z = 0; z < zeros[row].size(); z++)
+      if (BAYER(row, col = zeros[row][z]) == 0)
       {
         tot = n = 0;
         for (r = (int)row - 2; r <= (int)row + 2; r++)

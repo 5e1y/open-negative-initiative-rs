@@ -14,6 +14,8 @@ mod glyph;
 mod hand;
 mod loose;
 mod orient;
+mod pace;
+mod stand_in;
 mod panel;
 mod paste;
 mod prepare;
@@ -130,16 +132,20 @@ pub(crate) struct Negatives(Arc<Mutex<Vec<(String, Reading, Decoding)>>>);
 /// A photo's decode, made once by its first caller: the others asking for it wait on it, never on the list.
 type Decoding = Arc<OnceLock<Result<Arc<Negative>, String>>>;
 
+/// The bytes the decodes kept on disk take at most: a roll of 38 at 24 MP, which the system clears when it runs short.
+pub(crate) const DECODES_KEPT: u64 = 1_400_000_000;
+
 /// The bytes the photos' reduced copies take at most, 8 MB each: two rolls, which the system clears when it runs short.
 const COPIES_KEPT: u64 = 600_000_000;
 
-/// About 50 MB each at the editor's size.
-const KEPT: usize = 3;
+/// The open photo, the four around it laid ahead and the one just left: about 21 MB each at the editor's size.
+const KEPT: usize = 6;
 
 impl Negatives {
     /// `path` as `reading` reads it, decoded once; a caller asking while another decodes it waits for that decode.
     pub fn of(&self, engine: &Shared, path: &str, reading: Reading) -> Result<Arc<Negative>, String> {
         // The list is held only to find or lay the photo's slot, so a clear or another photo never waits on a decode.
+        let mut mine = false;
         let slot = {
             let mut open = self.0.lock().unwrap_or_else(|e| e.into_inner());
             let at = open.iter().position(|(p, r, _)| p == path && *r == reading);
@@ -154,13 +160,19 @@ impl Negatives {
         };
         let made = slot
             .get_or_init(|| {
+                mine = true;
                 let decoded = render::decode(Path::new(path), reading.clone()).map_err(|e| e.to_string())?;
+                render::copies::keep_of(Path::new(path), &reading, &decoded);
                 engine.prepare(decoded).map(Arc::new).map_err(|e| e.to_string())
             })
             .clone();
         // A refused decode is not kept: the next ask reads the file again.
         if made.is_err() {
             self.0.lock().unwrap_or_else(|e| e.into_inner()).retain(|(.., s)| !Arc::ptr_eq(s, &slot));
+            // Another thread's, called off with the work it was for, is not this caller's answer.
+            if !mine {
+                return self.of(engine, path, reading);
+            }
         }
         made
     }
@@ -183,10 +195,15 @@ pub struct Core {
     scanned: Mutex<Scanned>,
     apart: Shared,
     previews: Arc<Mutex<Previews>>,
+    stand_ins: stand_in::StandIns,
+    /// The folder keeping the single photos while they are open, which names their pictures; none for a roll.
+    loose: Mutex<Option<PathBuf>>,
     support: PathBuf,
     counter: Counter,
     screens: screen::Screens,
     behind: behind::Behind,
+    /// The proportions read again over a base picked on a measured roll.
+    again: Mutex<Vec<roll::together::Again>>,
     /// The launch's compiling of every kernel, until `warmed` waits on it.
     warming: Mutex<Option<std::thread::JoinHandle<()>>>,
     /// The open photo's whole decode laid on `apart` while its export is chosen.
@@ -225,7 +242,7 @@ impl Core {
         oni_engine::migration::support(&support);
         // A sidecar of an earlier format asks its original for the camera matrix its base was read through.
         oni_engine::migration::facts::install(&support);
-        oni_decode::cache::keep_in(caches.join("Decodes"), 1 << 30);
+        oni_decode::cache::keep_in(caches.join("Decodes"), DECODES_KEPT);
         render::copies::keep_in(caches.join("Copies"), COPIES_KEPT);
         let patches = oni_engine::patches::instance(&caches, &support);
         oni_engine::measuring::set_folders(&support, Some(patches.clone()));
@@ -251,12 +268,15 @@ impl Core {
             }
         });
         let negatives = Negatives::default();
-        let screens = screen::Screens::new(&device, engine.clone(), negatives.clone(), patches);
+        let previews: Arc<Mutex<Previews>> = Arc::default();
+        let stand_ins = stand_in::StandIns { engine: apart.clone(), previews: previews.clone(), support: support.clone() };
+        let screens = screen::Screens::new(&device, engine.clone(), negatives.clone(), stand_ins.clone(), patches);
         let mut store = EditorStore::new(Archive::new(Vec::new(), oni_decode::decodes_via_mosaic));
         // A photo opens only once prepared: no Undo may leave the open one, or its roll, unprepared.
         store.never_undone_past(oni_engine::prepare::stands);
         store.keep_channels_apart();
-        let state = State { engine: engine.clone(), store, folder: None, photos: Vec::new(), open: None, negatives: negatives.clone(), flat: None, bases: Default::default(), guessed: Default::default() };
+        let (bases, guessed) = Default::default();
+        let state = State { engine: engine.clone(), store, folder: None, photos: Vec::new(), open: None, negatives: negatives.clone(), flat: None, bases, guessed };
         Ok(Arc::new(Core {
             state: Arc::new(Mutex::new(state)),
             engine,
@@ -264,11 +284,14 @@ impl Core {
             paths: Mutex::default(),
             scanned: Mutex::default(),
             apart,
-            previews: Arc::new(Mutex::new(Previews::default())),
+            previews,
+            stand_ins,
+            loose: Mutex::default(),
             support,
             counter: Counter::default(),
             screens,
             behind: behind::Behind::started(),
+            again: Mutex::default(),
             warming: Mutex::new(warming.ok()),
             laid: Arc::default(),
             readied: Arc::default(),
@@ -285,6 +308,13 @@ impl Core {
     /// The frames Prepare has measured from the `since`-th on, in the order they were: the screen asks only what it lacks.
     pub fn measured(&self, since: u32) -> Vec<Measured> {
         self.counter.measured.lock().unwrap_or_else(|e| e.into_inner()).iter().skip(since as usize).cloned().collect()
+    }
+
+    /// Those frames let go, once no screen shows them; a step still running keeps its own.
+    pub fn forget_measured(&self) {
+        if !self.counter.running.load(Ordering::Relaxed) {
+            self.counter.measured.lock().unwrap_or_else(|e| e.into_inner()).clear();
+        }
     }
 
     /// The photos an export has landed from the `since`-th on, by their roll index, in the order they landed.

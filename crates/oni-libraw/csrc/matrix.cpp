@@ -1,6 +1,5 @@
-// The colour matrix a decode starts from: LibRaw's own table's, read here through the lookup a decode runs so a check
-// sees it, a file's model name normalised first or not, else the one a DNG carries.
-// Declares LibRaw's own member functions, the model normalisation among them, as its sources do; no member is added.
+// The colour matrix a decode starts from: LibRaw's own table's, read as a decode does so a check sees it, else the one a
+// DNG carries. Declares LibRaw's own member functions, the model normalisation among them, as its sources do.
 #define LIBRAW_LIBRARY_BUILD
 #include "libraw/libraw.h"
 #include <string.h>

@@ -8,7 +8,8 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
-/// Bumped whenever the same settings export other pixels, so every file written before reads as changed since.
+/// Bumped whenever a negative's same settings export other pixels, so every file written before reads as changed since;
+/// a digital photo's is its films' own.
 pub(crate) const RENDER_GENERATION: u32 = 1;
 
 /// A file an export wrote for a photo: the look it rendered, its format, where it lies, and its length and change time
@@ -96,7 +97,7 @@ pub(crate) fn fnv(bytes: impl IntoIterator<Item = u8>) -> u64 {
 }
 
 /// What an export renders of `s` in `jpeg`'s format (none: the look alone, as Prepare wrote it), on the sRGB screen:
-/// FNV-1a over the settings' JSON, its keys in order, the format, the space and `RENDER_GENERATION`.
+/// FNV-1a over the settings' JSON, its keys in order, the format, the space and the render's generation.
 pub(crate) fn fingerprint(s: &PipelineSettings, jpeg: Option<bool>) -> u64 {
     let json = serde_json::to_value(s).map(|v| v.to_string()).unwrap_or_default();
     let format = match jpeg {
@@ -104,7 +105,9 @@ pub(crate) fn fingerprint(s: &PipelineSettings, jpeg: Option<bool>) -> u64 {
         Some(false) => "tiff16",
         None => "",
     };
-    let tail = format!("|{format}|srgb|{RENDER_GENERATION}");
+    // The look alone says what a hand moved, which no render's change touches.
+    let generation = if jpeg.is_some() && s.mode.is_digital() { oni_engine::thumbnails::FILMED } else { RENDER_GENERATION };
+    let tail = format!("|{format}|srgb|{generation}");
     fnv(json.bytes().chain(tail.bytes()))
 }
 

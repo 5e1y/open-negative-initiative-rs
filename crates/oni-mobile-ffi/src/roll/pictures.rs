@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::paste::CopiedSettings;
+use crate::screen::Neighbour;
 use oni_settings::settings::look_settings;
 
 #[uniffi::export]
@@ -86,6 +87,7 @@ impl Core {
     /// Never waits on a step under way, so it is asked as the hand moves.
     pub fn ask_photo(&self, index: u32) {
         self.screens.asking.ask(index);
+        *self.screens.asked_at.lock().unwrap_or_else(|e| e.into_inner()) = Some((index, std::time::Instant::now()));
     }
 
     /// The open photo developed, `side` on its long side; with `compare`, its reference before any edit.
@@ -147,7 +149,12 @@ impl Core {
     /// still depicts it.
     pub(crate) fn tile(&self, path: &str, key: &str, settings: &PipelineSettings, side: usize) -> Done<Picture> {
         // A tile drawn while a hand moves the photo or a control would share its GPU queue: it waits for a still frame.
-        self.screens.viewing.yielded(TILE_YIELD);
+        self.screens.viewing.stilled(TILE_YIELD);
+        let began = std::time::Instant::now();
+        // The decode a tile is first drawn on kept for the photo's opening; drawn again, it reads its copy and no RAW.
+        if !oni_engine::thumbnails::stands((&self.support, key), settings) {
+            own::copied(path, settings);
+        }
         let settings = &own::settled(path, settings.clone(), &self.scanned());
         let (jpeg, tile) = oni_engine::thumbnails::drawn_on(&self.apart, &self.previews, path, (settings, side), Screen::Srgb, 0, (&self.support, key))
             .map_err(|_| failed(tr("The photo cannot be read.")))?;
@@ -157,6 +164,7 @@ impl Core {
         {
             oni_engine::timing::line(&format!("strip: a tile is not kept: {e}"));
         }
+        self.screens.waits.took(crate::pace::Wait::Tile, began.elapsed());
         // A photo decoded is measured on the copy that decode left, behind its tile: its roll's measure then reads no photo.
         if drawn && reference(settings).is_some() {
             self.behind.lights(path, self.scanned());
@@ -173,6 +181,17 @@ impl Core {
         let mut s = oni_engine::prepare::uncropped(&kept(&path)).carried(film.mode());
         s.flat_field = flat.map_or_else(FlatField::default, |(_, flat)| flat);
         Ok((path, s))
+    }
+
+    /// The folder keeping the single photos while they are open, none for a roll, read without `state`.
+    pub(crate) fn apart_folder(&self) -> Option<PathBuf> {
+        self.loose.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    /// `photos` as the screen reads them ahead, each with its pictures' name.
+    pub(crate) fn named<'a>(&self, photos: impl Iterator<Item = &'a String>) -> Vec<Neighbour> {
+        let apart = self.apart_folder();
+        photos.map(|p| Neighbour { path: p.clone(), key: tile_key(p, apart.as_deref()) }).collect()
     }
 
     /// Photo `index`'s path, read without `state`.
@@ -200,7 +219,7 @@ fn glimpse_key(path: &str, s: &PipelineSettings) -> String {
 /// A glimpse's long side, in pixels.
 const GLIMPSE: usize = 384;
 
-/// The longest a tile waits on the viewer's work, so a long pan still lets the strip go on.
+/// The longest a tile waits on the screen's frames, so a long pan still lets the strip go on.
 const TILE_YIELD: std::time::Duration = std::time::Duration::from_millis(500);
 
 /// A picture of `w` by `h` brought to `most` on its long side, its shape kept; a smaller one kept as it is.

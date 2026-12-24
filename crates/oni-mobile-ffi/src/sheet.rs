@@ -38,6 +38,7 @@ impl Core {
     /// roll's `exports`; each photo keeps its number in the roll. `files` holds the sheet alone, `photos` all it shows.
     pub fn export_sheet(&self, indices: Vec<u32>, to: Option<String>) -> Done<Exported> {
         let _exporting = self.exporting()?;
+        self.lay_shared();
         let (folder, photos, held) = self.asked(&indices)?;
         let to = to.map_or_else(|| folder.join("exports"), PathBuf::from);
         let began = std::time::Instant::now();

@@ -47,7 +47,7 @@ const OPPOSED: f32 = 0.06;
 /// The bare film of `scans`, one roll's photos or a photo alone: what most of them share, else what each holds by itself,
 /// else the lightest film seen, unsure; none where nothing reads as film.
 pub fn find(scans: &[Scan], film: Film) -> Option<Spot> {
-    let looks: Vec<Look> = scans.iter().map(|s| Look::of(s, film)).collect();
+    let looks: Vec<Look> = each(scans, |i| Look::of(&scans[i], film));
     let found = tones::shared(&looks).or_else(|| alone(scans, &looks, film))?;
     let (scan, look) = (&scans[found.scan], &looks[found.scan]);
     let at = readable(scan, look, &looks, &found);
@@ -76,17 +76,22 @@ struct Found {
     sure: bool,
 }
 
+/// `read` of each of `scans` by its place, one thread a scan: a roll's sample is a few.
+fn each<T: Send>(scans: &[Scan], read: impl Fn(usize) -> T + Sync) -> Vec<T> {
+    let read = &read;
+    std::thread::scope(|on| {
+        let read: Vec<_> = (0..scans.len()).map(|i| on.spawn(move || read(i))).collect();
+        read.into_iter().map(|r| r.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
+    })
+}
+
 /// Each photo read by itself: sure where all those that are agree, a quarter of a roll and two photos at least.
 fn alone(scans: &[Scan], looks: &[Look], film: Film) -> Option<Found> {
-    let read: Vec<(Found, Tone)> = scans
-        .iter()
-        .zip(looks)
-        .enumerate()
-        .filter_map(|(i, (scan, look))| {
-            let found = one(scan, look, film)?;
-            Some((Found { scan: i, ..found }, look.evened(found.tone)))
-        })
-        .collect();
+    let read = each(scans, |i| {
+        let found = one(&scans[i], &looks[i], film)?;
+        Some((Found { scan: i, ..found }, looks[i].evened(found.tone)))
+    });
+    let read: Vec<(Found, Tone)> = read.into_iter().flatten().collect();
     let sure: Vec<&(Found, Tone)> = read.iter().filter(|(f, _)| f.sure).collect();
     let unsure = |f: &Found| Found { sure: false, ..*f };
     let Some(middle) = median_tone(sure.iter().map(|(_, t)| *t)) else {

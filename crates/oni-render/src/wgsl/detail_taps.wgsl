@@ -1,8 +1,6 @@
-// The detail stage's taps: each integrates the Gaussian over its pixel as Core Image's blur does,
+// A blur's taps: each integrates the Gaussian over its pixel as Core Image's blur does,
 // and the truncated sum telescopes to one erf, which normalises it.
 
-// The toe under the sharpening's stops: a bare logarithm dives past -16 near black.
-const SHARPEN_TOE: f32 = 0.01;
 const SQRT1_2: f32 = 0.70710678118654752;
 
 // erf to 1.5e-7 (Abramowitz and Stegun 7.1.26); its arguments here are never negative zero.

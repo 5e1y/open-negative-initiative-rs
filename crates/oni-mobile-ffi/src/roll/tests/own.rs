@@ -110,6 +110,32 @@ fn a_photo_is_read_before_it_is_shown() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+/// The film aimed at is read over while the hand stands there, so its pick reads nothing; twin: a pick on a film never
+/// aimed at makes its reading then.
+#[test]
+fn a_pick_finds_its_photo_read_while_the_hand_aimed() {
+    let Some((root, core)) = negatives("own-aimed") else { return crate::skipped("SKIPPED the film aimed at: no device") };
+    core.prepare_generic("kodak-portra400".into()).expect("a roll laid");
+    core.ask_photo(1);
+    core.open_photo(1).expect("a prepared photo");
+    let path = core.path_of(1).expect("a photo");
+    let held = || {
+        let name = format!("{:016x}.spreads", oni_engine::render::copies::hashed(&path));
+        std::fs::read(oni_engine::render::copies::folder().expect("a folder").join(name)).ok()
+    };
+    assert!(held().is_none(), "no film, no reading");
+    core.probe_base(0.05, 0.05).expect("a film");
+    core.behind.idle();
+    let aimed = held().expect("read while the hand aimed");
+    core.pick_base(0.05, 0.05).expect("a pick");
+    core.behind.idle();
+    assert!(held().as_ref() == Some(&aimed) && core.lock().settings().roll_reference.as_ref().is_some_and(|r| r.own.is_some()));
+    core.pick_base(0.5, 0.5).expect("another pick");
+    core.behind.idle();
+    assert!(held() != Some(aimed));
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 /// Each conversion's picture is the photo as that conversion shows it once chosen, on a roll read one by one or together,
 /// and drawing it lays nothing.
 #[test]

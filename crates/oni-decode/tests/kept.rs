@@ -19,7 +19,8 @@ fn a_kept_decode_is_libraw_s_own() {
     let started = Instant::now();
     let first = oni_decode::decode(&raw, 1.0).expect("LibRaw");
     let decoded = started.elapsed();
-    // The decode is kept before it is handed back.
+    // Written behind the decode handed back, it is waited for.
+    oni_decode::keep(&raw, 1.0, 0, oni_decode::Neutral::Negative).expect("kept");
     let kept = std::fs::read_dir(&dir).map_or(0, |d| d.flatten().filter(|e| e.path().extension().is_some_and(|x| x == "decode")).count());
     assert_eq!(kept, 1, "nothing kept");
     let started = Instant::now();

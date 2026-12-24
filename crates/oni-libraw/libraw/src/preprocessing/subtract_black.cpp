@@ -39,6 +39,10 @@ int LibRaw::subtract_black_internal()
       int dmax = 0;
       if (C.cblack[4] && C.cblack[5])
       {
+// ONI: each sample is read and written alone, so the cores share them.
+#ifdef LIBRAW_USE_OPENMP
+#pragma omp parallel for schedule(guided) reduction(max : dmax)
+#endif
         for (unsigned q = 0; q < (unsigned)size; q++)
         {
           for (unsigned c = 0; c < 4; c++)
@@ -54,6 +58,10 @@ int LibRaw::subtract_black_internal()
       }
       else
       {
+// ONI: each sample is read and written alone, so the cores share them.
+#ifdef LIBRAW_USE_OPENMP
+#pragma omp parallel for schedule(guided) reduction(max : dmax)
+#endif
         for (unsigned q = 0; q < (unsigned)size; q++)
         {
           for (unsigned c = 0; c < 4; c++)
@@ -77,6 +85,10 @@ int LibRaw::subtract_black_internal()
       int idx;
       ushort *p = (ushort *)imgdata.image;
       int dmax = 0;
+// ONI: a maximum alone, taken on every core.
+#ifdef LIBRAW_USE_OPENMP
+#pragma omp parallel for schedule(guided) reduction(max : dmax)
+#endif
       for (idx = 0; idx < S.iheight * S.iwidth * 4; idx++)
         if (dmax < p[idx])
           dmax = p[idx];

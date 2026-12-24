@@ -7,7 +7,7 @@ use crate::fields::{Family, FieldSet};
 use crate::parameters;
 use crate::presets::Preset;
 use oni_library::history::{self, History, Marker, Step, Trash};
-use oni_library::roll_membership::{self, RollKey};
+use oni_library::roll_membership::RollKey;
 use oni_library::{refusal, trash};
 use oni_i18n::{tr, trn};
 use oni_settings::document;
@@ -20,6 +20,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 use std::time::Instant;
 
+mod archive;
 mod opening;
 mod commands;
 mod deferred;
@@ -41,6 +42,7 @@ mod step;
 use writes::{Written, gather};
 pub use writes::Writing;
 
+pub use archive::Archive;
 pub use opening::{Read, UNSEEN, Unsaved};
 pub use oni_library::roll_folder::{Walk, Walked};
 pub use oni_trash::mark_run;
@@ -48,30 +50,6 @@ pub use oni_trash::mark_run;
 pub mod roll;
 
 type Settings = BTreeMap<String, PipelineSettings>;
-
-/// The host's view of the library: every frame's path, and which decode through the RAW mosaic,
-/// which the host reads off the bytes.
-pub struct Archive {
-    pub paths: Vec<String>,
-    /// Shared, so a mark run off the host's thread reads the same rule.
-    pub mosaic: std::sync::Arc<dyn Fn(&Path) -> bool + Send + Sync>,
-}
-
-impl Archive {
-    pub fn new(paths: Vec<String>, mosaic: impl Fn(&Path) -> bool + Send + Sync + 'static) -> Archive {
-        Archive { paths, mosaic: std::sync::Arc::new(mosaic) }
-    }
-
-    /// The frames among the paths standing on roll `key`.
-    pub fn members(&self, key: &RollKey) -> std::collections::HashSet<String> {
-        roll_membership::members(key, &self.paths)
-    }
-
-    /// The reference `path` stands on, off its sidecar.
-    pub fn reference(&self, path: &str) -> Option<oni_settings::Id> {
-        roll_membership::reference(path)
-    }
-}
 
 /// What one command did.
 #[derive(Debug, Clone, PartialEq, Default)]

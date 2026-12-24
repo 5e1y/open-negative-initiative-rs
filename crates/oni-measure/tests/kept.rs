@@ -2,6 +2,7 @@
 
 use oni_measure::key::{Decoded, Measurer};
 use oni_settings::PipelineSettings;
+use oni_settings::cg::Point;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -47,4 +48,23 @@ fn a_reading_that_panics_leaves_the_next_one_to_read() {
     assert!(m.with("a", &s, |_, copy| Some(copy.source.extent())).is_some(), "a panic left the measurer reading nothing");
     // Twin: the copy made before the panic is dropped with it, so the frame is decoded again.
     assert_eq!(decodes.load(Ordering::SeqCst), 2);
+}
+
+/// The frame a pick reads is rendered once: a reading beside the first needs neither the decode nor the engine another
+/// reading holds, and gives what a frame rendered for it alone gives.
+#[test]
+fn a_base_is_read_beside_the_first_while_another_reading_holds_the_engine() {
+    let decodes = Arc::new(AtomicUsize::new(0));
+    let Some(m) = measurer(decodes.clone()) else { return };
+    let s = PipelineSettings::default();
+    let (one, beside) = (Point::new(0.5, 0.5), Point::new(0.52, 0.5));
+    m.prepare_base("a", &s);
+    let held = m.bare(|_| std::thread::scope(|scope| scope.spawn(|| m.base("a", &s, beside, 1.0)).join().ok()?)).expect("read while the engine is held");
+    assert_eq!(decodes.load(Ordering::SeqCst), 1);
+    let fresh = measurer(decodes.clone()).expect("a device");
+    assert_eq!(Some(held), fresh.base("a", &s, beside, 1.0));
+    // Twins: a disc elsewhere reads otherwise, and another photo is never read on the one kept.
+    assert_ne!(Some(held), m.base("a", &s, one, 1.0));
+    m.base("b", &s, one, 1.0);
+    assert_eq!(decodes.load(Ordering::SeqCst), 3);
 }

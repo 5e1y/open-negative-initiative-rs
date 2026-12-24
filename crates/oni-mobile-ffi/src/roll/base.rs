@@ -1,7 +1,9 @@
 //! A film's bare base and its lights: picked, probed, skipped, read together, and the decode they are read on.
 
 use super::*;
+use crate::behind::Aim;
 use oni_engine::prepare::bare_film;
+use std::time::Instant;
 
 /// The reference of a colour photo standing alone once its base is answered, which other photos' lights may be laid on.
 pub(super) fn answered(s: &PipelineSettings) -> Option<&RollReference> {
@@ -112,6 +114,19 @@ fn lit(path: &str, s: &PipelineSettings, alone: bool, r: RollReference, scanned:
     RollReference { lights: lights::tails(path, &windowed(path, s, scanned)).map(Lights::At), ..r }
 }
 
+/// `r`, the reference of the photo at `path` on `s`, on the bare film read at `fractions`, all it waits on read over it.
+fn rebased_on(path: &str, s: &PipelineSettings, alone: bool, r: RollReference, fractions: [f32; 3], scanned: &Scanned) -> RollReference {
+    let on = oni_measure::roll::rebased(&lit(path, s, alone, r, scanned), fractions, s.mode);
+    own::read(path, s, oni_measure::span::placed(on), scanned)
+}
+
+/// What a pick of the film `aim` stands on asks of its photo, its White point last, read and kept for it.
+pub(crate) fn read_aimed(aim: &Aim) {
+    let Some(r) = reference(&aim.settings).cloned() else { return };
+    let on = rebased_on(&aim.path, &aim.settings, aim.alone, r, aim.fractions, &aim.scanned);
+    own::moved_under(&aim.path, oni_core::balance::rebased(&on, &aim.settings));
+}
+
 /// The reference of the photo at `path` on `s` with its whites as `whites` says, all it waits on read. Refused where nothing
 /// could be read.
 fn on_whites(path: &str, s: &PipelineSettings, alone: bool, whites: Whites, scanned: &Scanned) -> Done<RollReference> {
@@ -178,34 +193,30 @@ impl State {
 impl Core {
     /// The bare film read at `x`, `y`, fractions of the photo shown from its top left, and the roll rebased on it.
     pub fn pick_base(&self, x: f64, y: f64) -> Done<Photo> {
+        let _first = self.screens.viewing.opening();
         let mut st = self.lock();
         let (read, at, r, s) = st.base_at(x, y)?;
         let shared = r.spreads.is_some() && !st.stands_alone();
-        let mut rebased = oni_measure::roll::rebased(&st.lit(r, &s, &self.scanned())?, read.fractions, s.mode);
+        self.behind.picked(oni_measure::roll::rebased(&r, read.fractions, s.mode).black);
         let path = st.path()?;
-        if shared {
-            // The proportions a roll shares are read over its black: its photos say them again over the one picked.
-            let (again, read, _) = self.roll_read(st, &s, &rebased, true, (|_| (), || ()), || true)?;
-            st = again;
-            if st.path()? != path {
-                return Err(failed(tr("Another photo was asked.")));
-            }
-            rebased.spreads = read.spreads;
-        }
-        let rebased = own::read(&path, &s, oni_measure::span::placed(rebased), &self.scanned());
+        let rebased = rebased_on(&path, &s, st.stands_alone(), r, read.fractions, &self.scanned());
         self.laid_on_roll(&mut st, |st| st.lay_roll(st.reach(rebased.id), &rebased, oni_i18n::marked("Pick the Film Base")))?;
         let place = Place::on(st.settings(), Some(at));
         st.bases.insert(path, place);
-        let photo = st.photo();
-        drop(st);
-        self.draw();
-        self.read_behind();
-        photo
+        if shared {
+            // The proportions a roll shares are read over its black: its photos say them again over the one picked, and
+            // their White points are read once those are laid.
+            self.share_again(&st, &rebased);
+        } else {
+            self.read_behind();
+        }
+        st.photo()
     }
 
     /// Where the open photo shows the bare film it stands on, looked for where it was not yet, fractions of its scan from the
     /// top left; none where it shows none, so a point laid there would read another black.
     pub fn find_base(&self) -> Option<ScanPoint> {
+        let _first = self.screens.viewing.opening();
         let (path, s, guessed) = {
             let st = self.lock();
             if st.place().is_some() || reference(st.settings()).is_none() {
@@ -222,8 +233,13 @@ impl Core {
     /// What a pick at `x`, `y` would read, fractions of the photo shown from its top left, laid nowhere: the bare film's
     /// colour, whether the disc holds film unevenly (grain, dust or the image), and its radius; none where nothing reads.
     pub fn probe_base(&self, x: f64, y: f64) -> Option<BaseProbe> {
+        let _first = self.screens.viewing.opening();
         let mut st = self.lock();
-        let (read, _, _, s) = st.base_at(x, y).ok()?;
+        let (read, _, r, s) = st.base_at(x, y).ok()?;
+        // What the photo says over the film aimed at is read while the hand stands there, so its pick finds it made.
+        let black = oni_measure::roll::rebased(&r, read.fractions, s.mode).black;
+        let (path, alone, fractions) = (st.path().ok()?, st.stands_alone(), read.fractions);
+        self.behind.aimed(Aim { path, scanned: self.scanned(), settings: s.clone(), alone, fractions, black, since: Instant::now() });
         let negative = st.negative().ok()?;
         let (full, shown) = (negative.full(), negative.shown(&s));
         // The disc's radius is in pixels of the measuring copy, its long side the scan's at most `MEASURE_SIDE`.
@@ -240,11 +256,8 @@ impl Core {
             let r = own::read(&st.path()?, &st.settings().clone(), r, &self.scanned());
             self.laid_on_roll(&mut st, |st| st.lay_roll(Reach::Measured(r.id), &r, oni_i18n::marked("Skip the Film Base")))?;
         }
-        let photo = st.photo();
-        drop(st);
-        self.draw();
         self.read_behind();
-        photo
+        st.photo()
     }
 
     /// The open photo's whites, and its whole roll's, as `whites` says, all else kept: each colour photo on its own reading
@@ -257,11 +270,8 @@ impl Core {
         if to != r {
             self.laid_on_roll(&mut st, |st| st.lay_carried(r.id, &to, None, oni_i18n::marked("Conversion")))?;
         }
-        let photo = st.photo();
-        drop(st);
-        self.draw();
         self.read_behind();
-        photo
+        st.photo()
     }
 
     /// Photo `index` as `set_whites` would leave it on `whites`, `side` on its long side, nothing laid; none once another
@@ -276,6 +286,8 @@ impl Core {
             (st.path()?, st.settings().clone(), st.stands_alone())
         };
         let to = on_whites(&path, &s, alone, whites, &self.scanned())?;
+        // Its White point is read here, kept for the picture and for the hand that picks it.
+        own::moved_under(&path, oni_core::balance::carried(&to, &s));
         self.screens.viewing.yielded(PICTURE_YIELD);
         let mut st = self.lock();
         if !on(&st) {
@@ -326,7 +338,7 @@ impl Core {
         }
         let (blacks, lights): (Vec<_>, Vec<_>) = ones.iter().map(|o| (o.2.black, o.3)).unzip();
         let reach = oni_measure::span::roll_reach(&blacks, &lights).ok_or_else(|| failed(tr("Nothing could be read on this photo.")))?;
-        let spreads = Some(lights::together(&said));
+        let spreads = Some(lights::heard(&said));
         for (i, path, r, _) in ones {
             let to = oni_measure::span::placed(RollReference { lights: Some(Lights::Over(reach)), spreads, alone: false, ..r });
             if i == open {
@@ -337,10 +349,7 @@ impl Core {
                 oni_settings::sidecar::update(file, oni_decode::decodes_via_mosaic(file), laid).map_err(|e| failed(e.to_string()))?;
             }
         }
-        let photo = st.photo();
-        drop(st);
-        self.draw();
         self.read_behind();
-        photo
+        st.photo()
     }
 }

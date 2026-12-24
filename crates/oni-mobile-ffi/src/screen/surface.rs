@@ -66,9 +66,14 @@ pub(super) struct Blit {
     layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
     pub(super) format: wgpu::TextureFormat,
-    /// The uniform, written each frame, and the bindings of the last two pictures laid: a pan lays the same ones again.
+    /// What each layer of a frame is bound with, kept from one to the next: a pan lays the same pictures again.
+    bound: Vec<Bound>,
+}
+
+/// A layer's uniform, written each frame, and the bindings of the last two pictures it laid.
+struct Bound {
     block: wgpu::Buffer,
-    pub(super) bound: Option<(wgpu::Texture, wgpu::Texture, wgpu::BindGroup)>,
+    group: Option<(wgpu::Texture, wgpu::Texture, wgpu::BindGroup)>,
 }
 
 pub(super) const BLIT: &str = r#"
@@ -100,11 +105,11 @@ fn linear(c: vec3<f32>) -> vec3<f32> {
 }
 "#;
 
-/// One frame of the blit: where its pictures lie in clip space, whether the target encodes sRGB itself, and what it lays.
+/// One frame of the blit on a target of `size` pixels, which encodes sRGB itself or not: its layers, the first under all.
 pub(super) struct Laying<'a> {
-    pub(super) corners: [f32; 4],
+    pub(super) size: (f64, f64),
     pub(super) srgb: bool,
-    pub(super) pictures: Pictures<'a>,
+    pub(super) layers: &'a [Layer],
 }
 
 /// No seam: every pixel lies right of one this far left, and the photo there is never brought back.
@@ -121,29 +126,19 @@ pub(super) fn uniform(corners: [f32; 4], srgb: bool, blend: f32, split: Option<(
 impl Blit {
     /// `laying` drawn on `target`, the rest of it on the ground.
     pub(super) fn draw(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, target: &wgpu::TextureView, laying: Laying) -> wgpu::SubmissionIndex {
-        let Laying { corners, srgb, pictures } = laying;
-        let (over, blend) = pictures.over.unwrap_or((pictures.photo, 0.0));
-        let laid = uniform(corners, srgb, blend, pictures.split.filter(|_| pictures.over.is_some()));
-        let bytes: Vec<u8> = laid.iter().flat_map(|v| v.to_ne_bytes()).collect();
-        queue.write_buffer(&self.block, 0, &bytes);
-        if self.bound.as_ref().is_some_and(|(p, o, _)| p != pictures.photo || o != over) {
-            self.bound = None;
+        let Laying { size, srgb, layers } = laying;
+        while self.bound.len() < layers.len() {
+            self.bound.push(Bound { block: block(device), group: None });
         }
-        let (layout, block, sampler) = (&self.layout, &self.block, &self.sampler);
-        let (_, _, group) = self.bound.get_or_insert_with(|| {
-            let (picture, seen) = (pictures.photo.create_view(&Default::default()), over.create_view(&Default::default()));
-            let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-                label: Some("blit"),
-                layout,
-                entries: &[
-                    wgpu::BindGroupEntry { binding: 0, resource: block.as_entire_binding() },
-                    wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&picture) },
-                    wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Sampler(sampler) },
-                    wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::TextureView(&seen) },
-                ],
-            });
-            (pictures.photo.clone(), over.clone(), group)
-        });
+        for (Bound { block, group }, layer) in self.bound.iter_mut().zip(layers) {
+            let (over, blend) = layer.over.as_ref().map_or((&layer.photo, 0.0), |o| (&o.picture, o.blend));
+            let laid = uniform(corners(layer.laid, size), srgb, blend, layer.over.as_ref().and_then(|o| o.split));
+            let bytes: Vec<u8> = laid.iter().flat_map(|v| v.to_ne_bytes()).collect();
+            queue.write_buffer(block, 0, &bytes);
+            if group.as_ref().is_none_or(|(p, o, _)| *p != layer.photo || o != over) {
+                *group = Some((layer.photo.clone(), over.clone(), bindings(device, (&self.layout, block, &self.sampler), &layer.photo, over)));
+            }
+        }
         let ground = if srgb { ((GROUND + 0.055) / 1.055).powf(2.4) } else { GROUND };
         let mut encoder = device.create_command_encoder(&Default::default());
         {
@@ -161,8 +156,12 @@ impl Blit {
                 multiview_mask: None,
             });
             pass.set_pipeline(&self.pipeline);
-            pass.set_bind_group(0, &*group, &[]);
-            pass.draw(0..4, 0..1);
+            for (bound, layer) in self.bound.iter().zip(layers) {
+                let Some((.., group)) = &bound.group else { continue };
+                pass.set_blend_constant(wgpu::Color { r: layer.share, g: layer.share, b: layer.share, a: layer.share });
+                pass.set_bind_group(0, group, &[]);
+                pass.draw(0..4, 0..1);
+            }
         }
         queue.submit([encoder.finish()])
     }
@@ -203,7 +202,7 @@ impl Blit {
                 module: &module,
                 entry_point: Some("fs"),
                 compilation_options: Default::default(),
-                targets: &[Some(wgpu::ColorTargetState { format, blend: None, write_mask: wgpu::ColorWrites::ALL })],
+                targets: &[Some(wgpu::ColorTargetState { format, blend: Some(SHARED), write_mask: wgpu::ColorWrites::ALL })],
             }),
             primitive: wgpu::PrimitiveState { topology: wgpu::PrimitiveTopology::TriangleStrip, ..Default::default() },
             depth_stencil: None,
@@ -216,12 +215,37 @@ impl Blit {
             min_filter: wgpu::FilterMode::Linear,
             ..Default::default()
         });
-        let block = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("blit"),
-            size: (8 * std::mem::size_of::<f32>()) as u64,
-            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
-        Blit { pipeline, layout, sampler, format, block, bound: None }
+        Blit { pipeline, layout, sampler, format, bound: Vec::new() }
     }
+}
+
+/// A layer laid over those before it by its share, the pass's blend constant: at one, its own pixels alone.
+const SHARED: wgpu::BlendState = {
+    let by = wgpu::BlendComponent { src_factor: wgpu::BlendFactor::Constant, dst_factor: wgpu::BlendFactor::OneMinusConstant, operation: wgpu::BlendOperation::Add };
+    wgpu::BlendState { color: by, alpha: by }
+};
+
+/// A layer's uniform.
+fn block(device: &wgpu::Device) -> wgpu::Buffer {
+    device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("blit"),
+        size: (8 * std::mem::size_of::<f32>()) as u64,
+        usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    })
+}
+
+/// A layer's bindings: its uniform, the photo and the picture over it.
+fn bindings(device: &wgpu::Device, (layout, block, sampler): (&wgpu::BindGroupLayout, &wgpu::Buffer, &wgpu::Sampler), photo: &wgpu::Texture, over: &wgpu::Texture) -> wgpu::BindGroup {
+    let (picture, seen) = (photo.create_view(&Default::default()), over.create_view(&Default::default()));
+    device.create_bind_group(&wgpu::BindGroupDescriptor {
+        label: Some("blit"),
+        layout,
+        entries: &[
+            wgpu::BindGroupEntry { binding: 0, resource: block.as_entire_binding() },
+            wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&picture) },
+            wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Sampler(sampler) },
+            wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::TextureView(&seen) },
+        ],
+    })
 }

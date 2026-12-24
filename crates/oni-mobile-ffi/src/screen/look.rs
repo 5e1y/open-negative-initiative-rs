@@ -24,6 +24,8 @@ pub(super) struct Look {
     pub(super) photo: Option<u32>,
     /// A pinch under way, from its first move to the view set or settled.
     pub(super) hand: Option<Hand>,
+    /// The view an animation carries the photo to, until it lands or a hand takes over.
+    pub(super) to: Option<Viewport>,
     /// How far, in surface pixels, a pan follows past an edge.
     pub(super) reach: f64,
     /// Where the watcher was last told the photo lies.
@@ -65,6 +67,7 @@ impl Look {
     pub(super) fn stage_on(&mut self, canvas: (f64, f64), bands: Bands) {
         self.canvas = canvas;
         self.bands = bands;
+        self.to = None;
         self.stage = Stage::of(canvas, bands);
         if self.hand.is_none() {
             self.viewport = self.framing().rest(&self.viewport);
@@ -93,6 +96,7 @@ impl Look {
         if self.full.0 <= 0.0 {
             return Felt { fitted: true, scale: 0.0, caught: None, bound: false, loose: false };
         }
+        self.to = None;
         let (fit, current) = (framing.fit(), framing.scale(&self.viewport));
         let most = hand::most(fit);
         let mut held = self.hand.unwrap_or_else(|| {
@@ -178,11 +182,11 @@ impl Look {
             })
         });
         self.viewport = kept.unwrap_or_default();
-        (self.full, self.turn, self.photo, self.hand) = (full.unwrap_or_default(), turn, Some(index), None);
+        (self.full, self.turn, self.photo, self.hand, self.to) = (full.unwrap_or_default(), turn, Some(index), None, None);
     }
 
     pub(super) fn toggle(&mut self, at: (f64, f64)) {
-        self.hand = None;
+        (self.hand, self.to) = (None, None);
         if self.viewport.is_fitted() && self.full.0 > 0.0 {
             self.framing().zoom_to(&mut self.viewport, 1.0, self.stage.local(at));
         } else {

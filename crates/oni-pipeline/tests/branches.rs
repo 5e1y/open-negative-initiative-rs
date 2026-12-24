@@ -5,7 +5,7 @@ mod common;
 
 use common::{V4, error, graph, judge, mapped, noise, whole};
 use oni_graph::{Graph, Image, Source};
-use oni_pipeline::stages::{self, DetailColumns, DetailRows};
+use oni_pipeline::stages;
 use oni_render::cpu;
 use oni_render::{Curves, Detail, FlatField, LUT_SIZE, SaturationCurve, Stage47, Texture};
 
@@ -160,8 +160,7 @@ fn saturation_texture_and_scanner_reach_their_other_branches() {
 /// Detail through its two stages, as the pipeline lays them.
 fn detailed(g: &mut Graph, source: &Source, k: Detail) -> Vec<V4> {
     let image = Image::new(source);
-    let rows = image.clone().then(DetailRows(k));
-    whole(g, &image.then_reading(DetailColumns(k), &[rows]))
+    whole(g, &stages::detailed(image, k, Vec::new()))
 }
 
 #[test]

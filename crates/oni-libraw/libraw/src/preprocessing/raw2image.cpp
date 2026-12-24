@@ -281,12 +281,16 @@ void LibRaw::copy_bayer(unsigned short cblack[4], unsigned short *dmaxp)
   {
     int col;
     unsigned short ldmax = 0;
-    for (col = 0; col < S.width && col + S.left_margin < S.raw_width; col++)
+    // ONI: a Bayer row alternates two colours and its rows do not move, so neither is looked up again at each pixel.
+    const bool paired = P1.filters != 1 && P1.filters != 9;
+    const int pair[2] = {fcol(row, 0), fcol(row, 1)};
+    const int copywidth = MIN(int(S.width), int(S.raw_width) - int(S.left_margin)), shrink = IO.shrink;
+    const ushort *src = imgdata.rawdata.raw_image + (row + S.top_margin) * S.raw_pitch / 2 + S.left_margin;
+    ushort(*dst)[4] = imgdata.image + (row >> shrink) * S.iwidth;
+    for (col = 0; col < copywidth; col++)
     {
-      unsigned short val =
-          imgdata.rawdata.raw_image[(row + S.top_margin) * S.raw_pitch / 2 +
-                                    (col + S.left_margin)];
-      int cc = fcol(row, col);
+      unsigned short val = src[col];
+      int cc = paired ? pair[col & 1] : fcol(row, col);
       if (val > cblack[cc])
       {
         val -= cblack[cc];
@@ -295,7 +299,7 @@ void LibRaw::copy_bayer(unsigned short cblack[4], unsigned short *dmaxp)
       }
       else
         val = 0;
-      imgdata.image[((row) >> IO.shrink) * S.iwidth + ((col) >> IO.shrink)][cc] = val;
+      dst[col >> shrink][cc] = val;
     }
 #if defined(LIBRAW_USE_OPENMP)
 #pragma omp critical(dataupdate)

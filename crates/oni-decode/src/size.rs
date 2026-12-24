@@ -1,6 +1,7 @@
 //! A file's full decode size read from its metadata alone, upright as the decode hands it out: what a
 //! fraction of its scan is of, asked without decoding a pixel.
 
+use crate::heads::Heads;
 use crate::source::{Route, Source};
 use crate::{Branch, linear, plain, route};
 use std::os::raw::{c_char, c_int, c_void};
@@ -15,11 +16,12 @@ pub fn full_size(path: &Path) -> Option<(usize, usize)> {
     if let Some(cut) = oni_settings::cut::of(path) {
         return full_size(&cut.scan).map(|whole| crate::cut::size(&cut, whole));
     }
-    match route(path) {
+    static SIZES: Heads<Option<(usize, usize)>> = Heads::new();
+    SIZES.of(path, || match route(path) {
         Branch::Mosaic => mosaic(path),
         Branch::LinearRgb => crate::container::pixel_size(path),
         Branch::Plain => plain::size(path),
-    }
+    })
 }
 
 /// LibRaw's processed sides, cut to the maker's crop where it lies inside them, as the decode cuts it.

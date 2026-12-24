@@ -35,6 +35,15 @@ impl Flight {
         Flight(key.to_string())
     }
 
+    /// `take`, or none while another thread holds `key`.
+    pub fn free(key: &str) -> Option<Flight> {
+        let mut flying = FLYING.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        (!flying.iter().any(|k| k == key)).then(|| {
+            flying.push(key.to_string());
+            Flight(key.to_string())
+        })
+    }
+
     /// Returns once no thread runs `key`'s decode, taking nothing.
     pub(crate) fn landed(key: &str) -> std::sync::MutexGuard<'static, Vec<String>> {
         let (lock, turn) = &FLYING;
@@ -99,12 +108,12 @@ fn holds_in(dir: &Path, key: &str) -> bool {
 
 fn read_in(dir: &Path, key: &str) -> Option<Kept> {
     let (mut f, at, mut kept) = opened(dir, key)?;
-    // Read a row at a time into the samples, so no second copy of the window is ever held.
-    let mut raw = Vec::with_capacity(kept.width * kept.height * 3);
-    let mut row = vec![0u8; kept.width * 6];
-    for _ in 0..kept.height {
-        f.read_exact(&mut row).ok()?;
-        raw.extend(row.chunks_exact(2).map(|b| u16::from_le_bytes([b[0], b[1]])));
+    // Read straight into the samples in one go: no second copy of the window is ever held, none is turned one by one.
+    let mut raw = vec![0u16; kept.width.checked_mul(kept.height)?.checked_mul(3)?];
+    // SAFETY: the bytes are the vector's own, every pattern of them a sample, and nothing else reads it meanwhile.
+    f.read_exact(unsafe { std::slice::from_raw_parts_mut(raw.as_mut_ptr().cast::<u8>(), raw.len() * 2) }).ok()?;
+    if cfg!(target_endian = "big") {
+        raw.iter_mut().for_each(|v| *v = u16::from_le(*v));
     }
     used(&at);
     kept.raw = raw;
