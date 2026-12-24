@@ -5,6 +5,7 @@
 #![allow(clippy::manual_clamp, clippy::neg_cmp_op_on_partial_ord, clippy::type_complexity)]
 
 pub mod auto_levels;
+pub mod bare_film;
 pub mod blocks;
 pub mod dust;
 pub mod ffcc;
