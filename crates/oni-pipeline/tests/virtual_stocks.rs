@@ -136,10 +136,11 @@ fn a_tungsten_stock_turns_a_daylight_scene_blue() {
         let luma = oni_render::LUMA.iter().zip(white).map(|(w, v)| w * v).sum::<f32>();
         [p[0] / white[0] * luma, p[1] / white[1] * luma, p[2] / white[2] * luma]
     };
-    let tungsten = daylight(VirtualStock::of("kodak-vision3-500t"));
-    println!("a D55 grey on 500T {tungsten:?}, on 250D {:?}", daylight(VirtualStock::of("kodak-vision3-250d")));
-    let day = daylight(VirtualStock::of("kodak-vision3-250d"));
-    assert!(tungsten[2] / tungsten[0] > 1.5 * day[2] / day[0], "{tungsten:?} {day:?}");
+    for (tungsten, day) in [("kodak-vision3-500t", "kodak-vision3-250d"), ("fujifilm-160nl", "fujifilm-160ns")] {
+        let [t, d] = [tungsten, day].map(|key| daylight(VirtualStock::of(key)));
+        println!("a D55 grey on {tungsten} {t:?}, on {day} {d:?}");
+        assert!(t[2] / t[0] > 1.5 * d[2] / d[0], "{tungsten} {t:?}, {day} {d:?}");
+    }
 }
 
 /// Each stock's light is its profile's: the white it stands at is the chromaticity of the spectrum its bake reads.
