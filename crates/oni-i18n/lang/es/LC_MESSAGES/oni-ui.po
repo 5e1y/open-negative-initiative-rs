@@ -1898,16 +1898,12 @@ msgid "No grain"
 msgstr "Sin grano"
 
 #: crates/oni-params/src/registry/colour.rs
-msgid "Very light"
-msgstr "Muy ligero"
-
-#: crates/oni-params/src/registry/colour.rs
 msgid "Light"
 msgstr "Ligero"
 
 #: crates/oni-params/src/registry/colour.rs
-msgid "Medium"
-msgstr "Medio"
+msgid "The film's own"
+msgstr "Original"
 
 #: crates/oni-params/src/registry/colour.rs
 msgid "Strong"
@@ -1918,20 +1914,12 @@ msgid "Very strong"
 msgstr "Muy fuerte"
 
 #: crates/oni-params/src/registry/colour.rs
-msgid "Very fine"
-msgstr "Muy fino"
-
-#: crates/oni-params/src/registry/colour.rs
 msgid "Fine"
 msgstr "Fino"
 
 #: crates/oni-params/src/registry/colour.rs
 msgid "Coarse"
 msgstr "Grueso"
-
-#: crates/oni-params/src/registry/colour.rs
-msgid "Very coarse"
-msgstr "Muy grueso"
 
 #: crates/oni-params/src/registry/colour.rs
 msgid "No halation"

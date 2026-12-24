@@ -228,9 +228,9 @@ mod tests {
 
     #[test]
     fn a_notched_drag_moves_each_photo_by_the_notches_it_crosses() {
-        let k: &'static Slider = crate::get("film.grain").and_then(Param::slider).expect("Grain");
+        let k: &'static Slider = crate::get("film.halation").and_then(Param::slider).expect("Halation");
         let digital = PipelineSettings::rest(ConversionMode::Digital, true);
-        let levels = k.levels(&digital).filter(|l| l.len() > 3).expect("a digital photo notches its grain");
+        let levels = k.levels(&digital).filter(|l| l.len() > 3).expect("a digital photo notches its halation, unevenly");
         let at = |i: usize| k.knob.set(&digital, levels[i]);
         let Command::Each(each) = k.dragged("drag", &at(0), levels[0], levels[1]) else { panic!("an edit read off each photo") };
         assert_eq!(k.knob.get(&each.on("", &at(2))), levels[3], "one notch up from its own");

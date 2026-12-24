@@ -903,5 +903,26 @@
     "title": "A laboratory for ruined negatives",
     "status": "done",
     "detail": "oni_rescue draws a picture out of a negative no conversion can hold, by one of eight ways of bringing its layers together, the conversion's three votes among them, each a letter on the screen. The map is drawn once at 900 px on the whole scan and laid before the inversion (kernel rescue); laboratory.recipe and laboratory.amount are in the panel's list for the phone alone, and Core::choice_picture draws the open photo under any option of a choice, laying nothing. Format 104 keeps the recipe and its amount (rescue)."
+  },
+  {
+    "id": 6420,
+    "type": "fix",
+    "title": "A digital photo's lamps have their halation, and its bright scenes no veil",
+    "status": "done",
+    "detail": "A light the sensor cut fed the glow no more than a white wall, so a halo hardly showed on the highest notch while bright scenes took 8/255 of red in their shadows. The lamp stage gives a light past 0.7 of the saturation up to 36 times its own on the glow's plate alone; the dose follows the amount's power 1.5, 0.074 at 0.92, red alone but for a hundredth on the green layer, as a scan of CineStill 800T reads. The neutral film rests on the low notch."
+  },
+  {
+    "id": 6421,
+    "type": "change",
+    "title": "Each film's grain is its maker's figure",
+    "status": "done",
+    "detail": "scripts/grain-rms.json holds each film's diffuse RMS granularity and its source, laid by scripts/datasheet-profiles.py --grain and read back within 3 %. A silver film's grain grows as the square root of its density, blue's layer is twice as coarse as green's, and grain's levels are shares of the film's own. Format 105 keeps the share of its film's former rest a stored grain held."
+  },
+  {
+    "id": 6422,
+    "type": "feature",
+    "title": "A digital photo is shot on CineStill 800T, 50D and BwXX",
+    "status": "done",
+    "detail": "A stock file names another film's emulsion and states only the effects that part from it: Vision3 500T, 50D and Double-X, 800T's halation high. A family's mean counts the emulsion once."
   }
 ]

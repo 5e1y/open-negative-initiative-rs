@@ -85,9 +85,10 @@ impl Pipeline {
                 let full_width = f64::from(scan.w) / input.scale;
                 let at = f64::from(whole.extent().w) / full_width;
                 let healed = self.healed(graph, whole, s, at, inputs)?;
+                let lamps = healed.then(stages::lamp(&halation::lamp(s)));
                 let lit_plate = match conversion::scene_white(s) {
-                    Some(m) => healed.then(stages::color_matrix(&m)),
-                    None => healed,
+                    Some(m) => lamps.then(stages::color_matrix(&m)),
+                    None => lamps,
                 };
                 let to = (at / input.scale) as f32;
                 (lit_plate, [[to, 0.0, 0.0], [0.0, to, 0.0]])

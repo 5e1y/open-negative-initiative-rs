@@ -39,7 +39,7 @@ pub struct Grain {
     /// A grain's radius and its clouds', in full-resolution pixels: the clouds widened by the render's footprint.
     pub radius: f32,
     pub cloud: f32,
-    /// Each layer's grain deviation, in shares of its window.
+    /// Each layer's grain deviation, in shares of its window; a silver film's at a density of 1.
     pub deviation: [f32; 3],
     /// Each channel's mix of the layers' deviations, rows summing to one.
     pub gaze: [V3; 3],
@@ -243,6 +243,13 @@ pub fn grain_field(at: V2, k: &Grain) -> V3 {
     out
 }
 
+/// A silver film's deviation at the shares `base` against its own at a density of 1, where its granularity is measured:
+/// its grains lie at random, so it grows as the square root of the silver they hold, the clear film bare of any.
+fn silver_share(base: V3, k: &Grain) -> f32 {
+    let window = k.negative.map_or(1.0, |n| n.window[1]);
+    (base[1].max(0.0) * window).sqrt()
+}
+
 /// One pixel of `input`, at `at` in the graph's pixels, under the grain `k` whose layers' field there is `field`;
 /// alpha kept.
 pub(crate) fn grain_on(input: &Grid, at: V2, k: &Grain, field: V3) -> V4 {
@@ -257,7 +264,7 @@ pub(crate) fn grain_on(input: &Grid, at: V2, k: &Grain, field: V3) -> V4 {
         sample = (std::array::from_fn(|c| sample.0[c] + w * v[c]), sample.1 + w);
     });
     let base = if sample.1 > GRAIN_COVERED { sample.0.map(|v| v / sample.1) } else { shared(own, k) };
-    let laid = if k.silver { [k.deviation[0] * field[0]; 3] } else { k.gaze.map(|g| dot(g, map(field, |c, v| v * k.deviation[c]))) };
+    let laid = if k.silver { [k.deviation[0] * field[0] * silver_share(base, k); 3] } else { k.gaze.map(|g| dot(g, map(field, |c, v| v * k.deviation[c]))) };
     with_alpha(coded(map(base, |c, v| v + laid[c]), k), own[3])
 }
 
