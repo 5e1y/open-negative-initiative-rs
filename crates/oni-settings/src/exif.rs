@@ -52,6 +52,24 @@ impl Reader {
         }
         None
     }
+
+    /// The first number of the entry `tag` of the IFD at `offset`, a whole one or a fraction.
+    fn number(&mut self, offset: u64, tag: u16) -> Option<f64> {
+        let (kind, count, value) = self.entry(offset, tag).filter(|(_, count, _)| *count > 0)?;
+        // Past four bytes the value field holds an offset: a fraction's eight always, two whole numbers or more too.
+        let far = |size: u32| count * size > 4;
+        let at = |r: &mut Reader, far: bool| if far { r.u32(value).map(u64::from) } else { Some(value) };
+        match kind {
+            SHORT => at(self, far(2)).and_then(|p| self.u16(p)).map(f64::from),
+            LONG => at(self, far(4)).and_then(|p| self.u32(p)).map(f64::from),
+            RATIONAL => {
+                let p = u64::from(self.u32(value)?);
+                let (n, d) = (self.u32(p)?, self.u32(p + 4)?);
+                (d != 0).then(|| f64::from(n) / f64::from(d))
+            }
+            _ => None,
+        }
+    }
 }
 
 /// Where a file's TIFF header sits, and whether its first directory is IFD0 or EXIF's own.
@@ -63,8 +81,8 @@ enum Found {
     Exif(u64),
 }
 
-/// The file's EXIF directory, wherever its container keeps the TIFF structure.
-fn exif_directory(path: &Path) -> Option<(Reader, u64)> {
+/// The file's first directory and its EXIF one, wherever its container keeps the TIFF structure; each none where it has none.
+fn directories(path: &Path) -> Option<(Reader, Option<u64>, Option<u64>)> {
     let mut file = File::open(path).ok()?;
     let found = containers::locate(&mut file)?;
     let base = match found {
@@ -84,11 +102,10 @@ fn exif_directory(path: &Path) -> Option<(Reader, u64)> {
     }
     let first = u64::from(reader.u32(4)?);
     if matches!(found, Found::Exif(_)) {
-        return Some((reader, first));
+        return Some((reader, None, Some(first)));
     }
-    let (_, _, pointer) = reader.entry(first, EXIF_IFD)?;
-    let exif = u64::from(reader.u32(pointer)?);
-    Some((reader, exif))
+    let exif = reader.entry(first, EXIF_IFD).and_then(|(_, _, pointer)| reader.u32(pointer)).map(u64::from);
+    Some((reader, Some(first), exif))
 }
 
 /// Whether `text` opens on a year, a month and a day set apart by `mark`.
@@ -133,8 +150,8 @@ pub fn settled_date(text: &str) -> String {
 
 /// `DateTimeOriginal` as the file stores it (`2026:06:18 14:32:10`), `None` when it carries none.
 pub fn capture_date(path: &Path) -> Option<String> {
-    let (mut reader, exif) = exif_directory(path)?;
-    let (kind, count, value) = reader.entry(exif, DATE_TIME_ORIGINAL)?;
+    let (mut reader, _, exif) = directories(path)?;
+    let (kind, count, value) = reader.entry(exif?, DATE_TIME_ORIGINAL)?;
     if kind != ASCII || count == 0 || count > 64 {
         return None;
     }
@@ -151,28 +168,19 @@ const SHORT: u16 = 3;
 const LONG: u16 = 4;
 const RATIONAL: u16 = 5;
 
-/// Shutter in seconds, aperture as its f-number and ISO, as ImageIO hands them as doubles.
-pub fn exposure(path: &Path) -> Option<(f64, f64, f64)> {
-    let (mut reader, exif) = exif_directory(path)?;
-    let mut rational = |tag: u16| -> Option<f64> {
-        let (kind, _, value) = reader.entry(exif, tag)?;
-        if kind != RATIONAL {
-            return None;
-        }
-        // A rational's eight bytes never fit the entry: its value field holds their offset.
-        let at = u64::from(reader.u32(value)?);
-        let (n, d) = (reader.u32(at)?, reader.u32(at + 4)?);
-        (d != 0).then(|| f64::from(n) / f64::from(d))
-    };
-    let shutter = rational(EXPOSURE_TIME)?;
-    let aperture = rational(F_NUMBER)?;
-    let (kind, count, value) = reader.entry(exif, ISO_SPEED_RATINGS)?;
-    let iso = match kind {
-        SHORT if count >= 1 => f64::from(reader.u16(value)?),
-        LONG if count >= 1 => f64::from(reader.u32(value)?),
-        _ => return None,
-    };
-    Some((shutter, aperture, iso))
+/// What a file tells of its exposure: the shutter in seconds, the f-number, the ISO, each none where it is not told.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Exposure {
+    pub shutter: Option<f64>,
+    pub aperture: Option<f64>,
+    pub iso: Option<f64>,
+}
+
+/// The file's exposure, read in its EXIF directory, else in its first one, where Android writes a DNG's.
+pub fn exposure(path: &Path) -> Exposure {
+    let Some((mut reader, first, exif)) = directories(path) else { return Exposure::default() };
+    let mut number = |tag: u16| [exif, first].into_iter().flatten().find_map(|at| reader.number(at, tag)).filter(|v| *v > 0.0);
+    Exposure { shutter: number(EXPOSURE_TIME), aperture: number(F_NUMBER), iso: number(ISO_SPEED_RATINGS) }
 }
 
 #[cfg(test)]

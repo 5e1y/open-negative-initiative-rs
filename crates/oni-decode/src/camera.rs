@@ -18,10 +18,13 @@ struct Described {
     lens: [c_char; 128],
     artist: [c_char; 64],
     iso: c_float,
+    shutter: c_float,
+    aperture: c_float,
+    reach: c_float,
 }
 
 /// What a RAW says of its making, as LibRaw reads it: maker and model as it names them, the lens
-/// the EXIF names, the artist, the ISO; empty or zero where the file says nothing.
+/// the EXIF names, the artist, the ISO, the shutter in seconds, the f-number; empty or zero where the file says nothing.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Description {
     pub make: String,
@@ -29,19 +32,23 @@ pub struct Description {
     pub lens: String,
     pub artist: String,
     pub iso: f32,
+    pub shutter: f32,
+    pub aperture: f32,
+    /// Where the white level a decode is divided by lies in the counts' range: a body halves it on an ISO under its lowest.
+    pub reach: f32,
 }
 
 /// `path`'s description from its metadata alone; an error for a file LibRaw cannot open.
 pub fn describe(path: &Path) -> Result<Description, DecodeError> {
     let mut source = Source::open(path, Route::PLATFORM)?;
-    let mut out = Described { make: [0; 64], model: [0; 64], lens: [0; 128], artist: [0; 64], iso: 0.0 };
+    let mut out = Described { make: [0; 64], model: [0; 64], lens: [0; 128], artist: [0; 64], iso: 0.0, shutter: 0.0, aperture: 0.0, reach: 0.0 };
     let rc = unsafe { oni_describe(source.name(), source.take(), &mut out) };
     if rc != 0 {
         return Err(DecodeError(rc));
     }
     // SAFETY: the shim copies one byte short of each buffer, which it zeroed first.
     let text = |b: &[c_char]| unsafe { CStr::from_ptr(b.as_ptr()) }.to_string_lossy().trim().to_string();
-    Ok(Description { make: text(&out.make), model: text(&out.model), lens: text(&out.lens), artist: text(&out.artist), iso: out.iso })
+    Ok(Description { make: text(&out.make), model: text(&out.model), lens: text(&out.lens), artist: text(&out.artist), iso: out.iso, shutter: out.shutter, aperture: out.aperture, reach: out.reach })
 }
 
 /// Maker and model as LibRaw names them, so two files of one body always share a key.

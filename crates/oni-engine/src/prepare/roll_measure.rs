@@ -2,7 +2,7 @@
 //! combined and every frame written on it, a slide's windows laid from its roll's black; Auto White Point laid on both.
 
 use super::*;
-use oni_core::auto::Modes;
+use oni_core::auto::{Found, Modes};
 use oni_core::store::roll::WrittenFrame;
 use oni_measure::roll::Measured;
 use oni_settings::blocks::Gains;
@@ -67,14 +67,14 @@ pub fn measure_until(
     }
 }
 
-/// A colour negative roll laid with no frame read, on the generic film: every writable frame on the
-/// camera's matrix, its black waiting on the base's pick and its white that film's span above; `asked`'s window not read.
+/// A colour negative roll laid with no frame read, on the generic film: every writable frame waits on the base's pick. Its
+/// whites are to stand on each photo's own lights, so Auto White Point lays its aim from there; `asked`'s window not read.
 pub fn generic(asked: Asked) -> Ended {
-    let Asked { frames: paths, film, window, mask, stock, open, whites, .. } = asked;
+    let Asked { frames: paths, film, window, mask, stock, modes, open, whites } = asked;
     let unwritten = Ended { written: None, blank: Vec::new(), stopped: false };
     let Some(reference) = oni_measure::roll::generic(stock.as_deref(), film) else { return unwritten };
     let reference = RollReference { whites, ..reference };
-    let stops = stops_of(&paths);
+    let stops = captures::stops(&paths);
     let written = paths
         .iter()
         .filter_map(|path| {
@@ -85,24 +85,17 @@ pub fn generic(asked: Asked) -> Ended {
             let mut start = measuring_start(&before, film, window, mask.as_ref(), stops(path), stock.as_deref());
             // No window was drawn for it: one written here would have its later readings take the holder for its lights.
             start.geometry.measure_window = before.geometry.measure_window;
-            writable.then(|| (path.clone(), before, oni_core::balance::written(&reference, &start)))
+            let written = oni_core::balance::written(&reference, &start);
+            let own = Found { balance: None, white: (modes.white && oni_core::auto::whitens(&written)).then_some(0.0) };
+            writable.then(|| (path.clone(), before, own.laid(&written)))
         })
         .collect();
     Ended { written: Some(written), blank: Vec::new(), stopped: false }
 }
 
-/// Each frame's exposure in stops off the roll's common one, where both are read.
-fn stops_of(paths: &[String]) -> impl Fn(&str) -> f32 {
-    let common = CaptureExposure::common(&paths.iter().map(|p| CaptureExposure::read(Path::new(p))).collect::<Vec<_>>());
-    move |path: &str| match (common, CaptureExposure::read(Path::new(path))) {
-        (Some(c), Some(own)) => own.stops() - c.stops(),
-        _ => 0.0,
-    }
-}
-
 fn negatives(asked: Asked, stop: &AtomicBool, enough: &AtomicBool, reading: &dyn Fn(&str), mut landed: impl FnMut(Landed), laying: &(dyn Fn(usize, usize) + Sync)) -> Ended {
     let Asked { frames: paths, film, window, mask, stock, modes, open, whites } = asked;
-    let stops = stops_of(&paths);
+    let stops = captures::stops(&paths);
     let m = crate::measuring::measurer();
     // RGB passes: each band's magnification read once on the first frames, then each frame's shifts on its own preview.
     let triplets: Vec<(String, RgbPasses)> = paths.iter().filter_map(|p| rgb_passes::named_by(p).map(|r| (p.clone(), r))).collect();
@@ -192,7 +185,7 @@ fn negatives(asked: Asked, stop: &AtomicBool, enough: &AtomicBool, reading: &dyn
 /// the densest its scan still resolves, to the backlight; never a roll reference.
 fn slides(asked: Asked, stop: &AtomicBool, enough: &AtomicBool, reading: &dyn Fn(&str), mut landed: impl FnMut(Landed), laying: &(dyn Fn(usize, usize) + Sync)) -> Ended {
     let Asked { frames: paths, window, mask, modes, open, .. } = asked;
-    let stops = stops_of(&paths);
+    let stops = captures::stops(&paths);
     let m = crate::measuring::measurer();
     let film = ConversionMode::Positive;
     let side = oni_measure::tiles::roll_tile();
