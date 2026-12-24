@@ -8,6 +8,9 @@ neither end moves, whatever the camera's range. Every colour negative, cine incl
 films' mean; a black and white film against its own family's, at the development its maker calls normal
 (`film-tones.json`, `silver`), a slide keeping its curves.
 
+A colour film's grey takes the tint its sheet's three curves give it read by a scanner (`scanned`), less the mean of what the
+makers' films take, so a film of no character stays neutral. It is laid after the couplers' fit, which would undo it.
+
 The layers' departures from one another are `tone`'s, the curve as fitted, so the bake runs again on itself. A contrast of
 its own would move a colour film's colours: its six couplers are fitted again so a chart of 123 colours keeps the ones it
 had on the curves and couplers before (`former`, on `film-tones.json`'s `former_mean` and `couplers`). The densities at no light and at the
@@ -48,6 +51,8 @@ SHOULDER = 0.05
 # Past the white, where a saturated colour alone exposes a layer, the slope comes back to the screen's in this much log.
 RECOVERY = 0.1
 LOWEST = -2.7
+# A grey's tint is laid whole on a grey and eases off with this spread of log exposure: a sheet's ends are its least sure part.
+TINTED = 0.8
 GRID = np.arange(-4.0, 3.2, 0.01)
 OFF = ~np.eye(3, dtype=bool)
 REC2020_TO_XYZ = np.array([[0.636958048, 0.144616904, 0.168880975], [0.262700212, 0.677998072, 0.0593017165], [0.0, 0.028072693, 1.06098506]])
@@ -63,6 +68,10 @@ def code(light):
 def decoded(share):
     share = np.clip(share, 0, 1)
     return np.where(share <= 0.04045, share / 12.92, ((share + 0.055) / 1.055) ** 2.4)
+
+
+def eased(t):
+    return t * t * (3 - 2 * t)
 
 
 def identity(le):
@@ -84,6 +93,18 @@ def blocks(stock):
     return [(k, b) for k, b in own if b and not b.get("neutral")]
 
 
+def smoothed(le, density):
+    """A sheet's printed line on `GRID`, its pixels' waver averaged."""
+    reach = np.arange(-40, 41)
+    weight = np.exp(-0.5 * (reach * 0.01 / SMOOTHING) ** 2)
+    return np.convolve(np.pad(np.interp(GRID, le, density), 40, mode="edge"), weight / weight.sum(), "valid")
+
+
+def metered(key, kind, le):
+    """A sheet's log exposure about the grey its maker meters."""
+    return le - CINE_SHIFT if kind == CINE and key not in METERED else le
+
+
 def from_grey(key, kind, block):
     """A film's density over its grey's on `GRID`, as its sheet, or its maker's normal development, draws it."""
     data = block["profile"]["data"]
@@ -96,11 +117,7 @@ def from_grey(key, kind, block):
     else:
         sheet = np.array(data["sheet_density_curves"], dtype=float)
         density = (sheet - sheet.min(0)).mean(1)
-    if kind == CINE and key not in METERED:
-        le = le - CINE_SHIFT
-    reach = np.arange(-40, 41)
-    weight = np.exp(-0.5 * (reach * 0.01 / SMOOTHING) ** 2)
-    line = np.convolve(np.pad(np.interp(GRID, le, density), 40, mode="edge"), weight / weight.sum(), "valid")
+    line = smoothed(metered(key, kind, le), density)
     line -= np.interp(0.0, GRID, line)
     if kind == SILVER:
         two = 2 * np.log10(2)
@@ -125,6 +142,19 @@ def toned(line, mean, power):
     return np.where(over, screen[first] + past - past[first], share)
 
 
+def scanned(key, kind, block, share):
+    """What a scanner's reading leaves of a grey's tint: each layer's `share` less the three's mean, on `GRID`. Each channel's
+    bare film is set on black and its grey on grey, so a layer reads the grey its own density over its grey's stands for."""
+    data = block["profile"]["data"]
+    le = metered(key, kind, np.array(data["log_exposure"]))
+    sheet = np.array(data["sheet_density_curves"], dtype=float)
+    layers = np.stack([smoothed(le, line) for line in (sheet - sheet.min(0)).T], 1)
+    of_grey = layers / np.array([np.interp(0.0, GRID, line) for line in layers.T])
+    mean = np.maximum.accumulate(of_grey.mean(1)) + 1e-6 * np.arange(len(GRID))
+    read = np.stack([np.interp(np.interp(line, mean, GRID), GRID, share) for line in of_grey.T], 1)
+    return read - read.mean(1, keepdims=True)
+
+
 def lengthened(block):
     """The profile held at its first densities down to `LOWEST`, on its own step."""
     data = block["profile"]["data"]
@@ -145,6 +175,13 @@ def departures(le, tone):
     low = tone.min(0)
     share = (tone - low) / (at_white(le, tone) - low)
     return share - share.mean(1, keepdims=True)
+
+
+def tinted(le, curves, tint):
+    """`curves` with a grey's `tint` laid over them, a share of each layer's window, none falling."""
+    low = curves.min(0)
+    laid = curves + np.stack([np.interp(le, GRID, line) for line in tint.T], 1) * (at_white(le, curves) - low)
+    return np.maximum.accumulate(np.maximum(laid, low), 0) + 1e-7 * np.arange(len(le))[:, None]
 
 
 def layered(le, tone, share, floor, white):
@@ -193,7 +230,7 @@ def seen(share):
 
 def fitted(job):
     """The couplers under which `curves` give a chart the colours `was` gave it, no layer near folding."""
-    key, exposure, le, was, curves = job
+    key, exposure, le, was, curves, held = job
     start = np.array(TABLE["couplers"][key], dtype=float)
     want = seen(developed(exposure, le, was, start)[0])
     floor = max(0.006, 0.25 * (le[1] - le[0]))
@@ -209,6 +246,10 @@ def fitted(job):
         return np.concatenate([colours, [max(0.0, floor - step) * 3e4], moved * 0.15])
 
     terms = least_squares(cost, start[OFF], bounds=(-1.5, 1.5), diff_step=1e-3, max_nfev=40).x
+    # The file's own couplers stay while they fit as well: 200T's floor is flat, a hair on its curves moves its reds far along it.
+    own = np.array(held, dtype=float)[OFF]
+    if (cost(own) ** 2).sum() < 1.01 * (cost(terms) ** 2).sum():
+        terms = own
     couplers = start.copy()
     couplers[OFF] = np.round(terms, 4)
     colours, step, _ = off(couplers[OFF])
@@ -260,6 +301,13 @@ def main():
     lines = {b["key"]: from_grey(k, s["type"], b) for _, s in files for k, b in blocks(s)}
     mean = lambda kind: np.mean([lines[b["key"]] for _, s in files if s["type"] == kind for _, b in blocks(s)[:1]], 0)
     photographic, silver = mean(COLOUR), mean(SILVER)
+    colour = [(s, b) for _, s in files if s["type"] != SILVER for _, b in blocks(s)]
+    shares = {b["key"]: toned(lines[b["key"]], photographic, power) for _, b in colour}
+    tints = {b["key"]: scanned(s["key"], s["type"], b, shares[b["key"]]) for s, b in colour}
+    makers = {s["brand"] for s, _ in colour if s["type"] == COLOUR}
+    of = lambda maker: [tints[blocks(s)[0][1]["key"]] for _, s in files if s["type"] == COLOUR and s["brand"] == maker]
+    common = np.mean([np.mean(of(maker), 0) for maker in makers], 0)
+    fade = (np.exp(-0.5 * (GRID / TINTED) ** 2) * eased(np.clip((WHITE - GRID) / 0.25, 0, 1)))[:, None]
     exposed = exposures()
     jobs = []
     for _, stock in files:
@@ -268,11 +316,12 @@ def main():
             le = np.array(b["profile"]["data"]["log_exposure"])
             grey = stock["type"] == SILVER
             tone, held = np.array(b["tone"], dtype=float), np.array(b.get("curves") or b["tone"], dtype=float)
-            share = toned(lines[b["key"]], silver if grey else photographic, power)
+            share = toned(lines[b["key"]], silver, power) if grey else shares[b["key"]]
             curves = layered(le, tone, share, held.min(0), at_white(le, held))
-            b["curves"] = [[round(float(v), 7) for v in row] for row in curves]
             if not grey:
-                jobs.append((b["key"], exposed[b["key"]], le, former(le, tone, TABLE["former_mean"]), curves))
+                jobs.append((b["key"], exposed[b["key"]], le, former(le, tone, TABLE["former_mean"]), curves, b.get("couplers") or TABLE["couplers"][b["key"]]))
+                curves = tinted(le, curves, (tints[b["key"]] - common) * fade)
+            b["curves"] = [[round(float(v), 7) for v in row] for row in curves]
     with Pool() as pool:
         couplers = {key: (k, moved, step) for key, k, moved, step in pool.map(fitted, jobs)}
     for path, stock in files:

@@ -15,8 +15,8 @@ const STOPS: [f32; 7] = [-3.0, -2.0, -1.0, 0.0, 1.0, 2.0, 2.3];
 const GREY_AT: usize = 3;
 const WHITE: usize = 6;
 
-/// The white's luma off Portra 800's in stops.
-const WHITE_SPREAD: f32 = 0.1;
+/// The white's luma off Portra 800's in stops, each film's grey axis tinted there as its sheet's is.
+const WHITE_SPREAD: f32 = 0.12;
 /// The ramp's widest chroma and a light step's (L* 80 up): each channel's window spans the bare film to a scene white and
 /// each sheet's layers cross between, up to 20.1 in 160NC's mids, 5.4 in the lights; their numbers are printed, the
 /// owner judging them in each film's preset (owner's call), these ceilings a guard against a broken bake.

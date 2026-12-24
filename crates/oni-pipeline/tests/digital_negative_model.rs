@@ -98,11 +98,9 @@ fn a_neutral_lands_on_the_films_curves_through_the_layers_inhibition() {
     assert!(couplers.iter().flatten().any(|v| *v > 0.0) && off > 0.02, "twin: {off}");
 }
 
-/// A ramp of greys lit at the film's own white (Vision3 250D: D55), as a daylight scene reaches it, on no paper: its
-/// ends neutral, each channel's window from the bare film to a scene white, its mids the film's own crossover, nothing
-/// solved on greys (owner's call; the mids' C* is printed for the preset's owner to judge). No paper lays the ends on pure
-/// black and white: Vision3 250D's read 1.7, a RAW's 5000 K grey 2.7.
-const NEUTRAL_ENDS: f64 = 2.0;
+/// A ramp of greys lit at the film's own white (Vision3 250D: D55), on no paper: neutral on the bare film and at the
+/// sensor's white, the film's own tint between (owner's call; the mids' C* is printed for the owner to judge).
+const NEUTRAL_ENDS: f64 = 1.0;
 
 #[test]
 fn a_grey_ramp_lit_at_the_films_white_shows_its_ends_neutral() {
@@ -112,13 +110,19 @@ fn a_grey_ramp_lit_at_the_films_white_shows_its_ends_neutral() {
     let lit = |v: f64| oni_settings::white::apply(&back, [chart::dec(v); 3]);
     let ramp = |r: &chart::Render, film: bool| chart::RAMP.map(|v| chart::cielab(chart::oklab(if film { r.scene(lit(v)) } else { r.code([v; 3]) })));
     let chroma = |l: &chart::V3| l[1].hypot(l[2]);
-    let ends = |ramp: &[chart::V3]| chroma(&ramp[0]).max(chroma(&ramp[ramp.len() - 1]));
     let render = chart::Render::new(CINE.key(), film::couplers(&CINE.entry()));
+    // Six stops and a half under a grey, and the sensor's saturation: a film's tint lies between them.
+    let ends = |film: bool| [0.002, f64::from(film::saturation())].map(|v| {
+        let grey = if film { oni_settings::white::apply(&back, [v; 3]) } else { [v; 3] };
+        chroma(&chart::cielab(chart::oklab(render.scene(grey))))
+    });
     let (shot, raw) = (ramp(&render, true), ramp(&render, false));
     println!("lit at D55: L* a* b* {:?}", shot.map(|l| l.map(|v| (v * 10.0).round() / 10.0)));
     println!("a RAW's neutral, lit at 5000 K: {:?}", raw.map(|l| l.map(|v| (v * 10.0).round() / 10.0)));
     println!("the mids' widest C* {:.1}", shot.iter().map(chroma).fold(0.0, f64::max));
-    assert!(ends(&shot) < NEUTRAL_ENDS, "the ends' C* {}", ends(&shot));
+    let (lit_ends, raw_ends) = (ends(true), ends(false));
+    println!("the ends' C* {lit_ends:.2?}, a RAW's {raw_ends:.2?}");
+    assert!(lit_ends.iter().all(|c| *c < NEUTRAL_ENDS), "the ends' C* {lit_ends:?}");
     // Twin: a RAW's own neutral is a 5000 K grey, warmer than the film's light, and prints its white warm.
-    assert!(ends(&raw) > NEUTRAL_ENDS, "twin: {}", ends(&raw));
+    assert!(raw_ends[1] > NEUTRAL_ENDS, "twin: {raw_ends:?}");
 }

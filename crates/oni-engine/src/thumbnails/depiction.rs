@@ -16,7 +16,7 @@ const HEAD: u64 = 512;
 
 /// Bumped whenever a film the app lays on a digital photo develops the same settings into other pixels, so a picture
 /// drawn before is told apart.
-pub const FILMED: u32 = 2;
+pub const FILMED: u32 = 3;
 
 /// The scan as its file holds it, an unconverted photo's tile whatever its settings, under the app's version so an
 /// update draws a tile again at its next gesture.
