@@ -28,9 +28,9 @@ pub use cut::under;
 pub use neutral::Neutral;
 
 pub(crate) use balance::NEUTRAL_UV;
-use balance::{baseline, converted_on};
+use balance::{baseline, conversion};
 #[cfg(test)]
-use balance::{Conversion, D65_XY, bradford, rec2020_from_xyz, white_xyz, xyz};
+use balance::{Conversion, converted_on, D65_XY, bradford, rec2020_from_xyz, white_xyz, xyz};
 #[cfg(test)]
 use m3::apply;
 pub use branch::{Branch, decodes_via_mosaic, is_low_precision, is_raw, route, unsupported_on};
@@ -55,7 +55,8 @@ pub struct Linear {
 #[derive(Debug, PartialEq, Eq)]
 pub struct DecodeError(pub i32);
 
-/// The file is not a three-colour sensor with a colour matrix, so no balance can be derived.
+/// Neither a monochrome sensor nor one of three colours with a matrix, the table's or its file's own, so no balance can
+/// be derived.
 pub(crate) const NO_COLOUR_MATRIX: i32 = -4;
 /// The file ends before its pixels do: a copy interrupted or still running.
 pub(crate) const CUT_SHORT: i32 = -5;
@@ -126,7 +127,7 @@ pub fn colour_matrix(path: &Path, neutral: Neutral) -> Result<[[f64; 3]; 3], Dec
         return Err(DecodeError(rc));
     }
     let cam_xyz: M3 = [0, 1, 2].map(|r| s.0.cam_xyz[r].map(f64::from));
-    let conv = (s.0.colors == 3).then(|| converted_on(&cam_xyz, 0.0, neutral)).flatten().ok_or(DecodeError(NO_COLOUR_MATRIX))?;
+    let conv = conversion(s.0.colors, &cam_xyz, 0.0, neutral).ok_or(DecodeError(NO_COLOUR_MATRIX))?;
     Ok(conv.matrix.map(|row| {
         let sum: f64 = row.iter().map(|v| f64::from(*v)).sum();
         row.map(|v| f64::from(v) / sum)
@@ -226,10 +227,7 @@ fn demosaiced<T>(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral,
     }
     let d = &s.0;
     let cam_xyz: M3 = [0, 1, 2].map(|r| d.cam_xyz[r].map(f64::from));
-    let conv = (d.colors == 3)
-        .then(|| converted_on(&cam_xyz, baseline(d.baseline_exposure), neutral))
-        .flatten();
-    let conv = conv.ok_or(DecodeError(NO_COLOUR_MATRIX))?;
+    let conv = conversion(d.colors, &cam_xyz, baseline(d.baseline_exposure), neutral).ok_or(DecodeError(NO_COLOUR_MATRIX))?;
     let (mut counts, mut pattern) = (std::ptr::null(), [0 as c_int; 6]);
     if d.half == 0 && unsafe { oni_mosaic(d, &mut counts, pattern.as_mut_ptr()) } == 0 {
         demosaicing();
