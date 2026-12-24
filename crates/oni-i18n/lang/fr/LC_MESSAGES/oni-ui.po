@@ -1626,8 +1626,8 @@ msgid "Auto"
 msgstr "Auto"
 
 #: crates/oni-params/src/automation.rs
-msgid "White point on this photo's own lights"
-msgstr "Point blanc sur les propres lumières de cette photo"
+msgid "This photo's lights on the white of a photo paper, Exposure holding its greys"
+msgstr "Les lumières de cette photo sur le blanc d'un papier photo, l'exposition gardant ses gris"
 
 #: crates/oni-params/src/curves.rs crates/oni-studio/src/app/card.rs crates/oni-studio/src/gallery/tile_marks.rs
 msgid "RGB"
@@ -3777,7 +3777,7 @@ msgstr "Coller la fenêtre"
 msgid "Paste Measuring Window"
 msgstr "Coller la fenêtre de mesure"
 
-#: crates/oni-studio/src/editor/tools/crop/window.rs crates/oni-studio/src/prepare/panel.rs
+#: crates/oni-mobile-ffi/src/window.rs crates/oni-studio/src/editor/tools/crop/window.rs crates/oni-studio/src/prepare/panel.rs
 msgid "Measuring Window"
 msgstr "Fenêtre de mesure"
 
@@ -6079,11 +6079,11 @@ msgstr "Photos seules"
 msgid "This photo has no film to choose."
 msgstr "Cette photo n’a pas de pellicule à choisir."
 
-#: crates/oni-mobile-ffi/src/panel.rs
+#: crates/oni-mobile-ffi/src/panel.rs crates/oni-mobile-ffi/src/panel/field.rs
 msgid "Not a slider."
 msgstr "Ce n’est pas un curseur."
 
-#: crates/oni-mobile-ffi/src/panel.rs
+#: crates/oni-mobile-ffi/src/panel.rs crates/oni-mobile-ffi/src/panel/field.rs
 msgid "The slider is out of reach."
 msgstr "Le curseur est hors d’atteinte."
 
@@ -6105,9 +6105,17 @@ msgctxt "phone"
 msgid "Available with a flat-field"
 msgstr "Disponible avec une photo de la lumière seule"
 
+#: crates/oni-mobile-ffi/src/prepare.rs crates/oni-mobile-ffi/src/roll/lights.rs
+msgid "Prepare the Roll was stopped."
+msgstr "Préparer la pellicule a été arrêté."
+
+#: crates/oni-mobile-ffi/src/prepare.rs crates/oni-mobile-ffi/src/roll/lights.rs
+msgid "Another roll was opened while this one was prepared."
+msgstr "Un autre rouleau a été ouvert pendant la préparation de celui-ci."
+
 #: crates/oni-mobile-ffi/src/prepare.rs
-msgid "This roll was never prepared."
-msgstr "Ce rouleau n’a jamais été préparé."
+msgid "The roll could not be written."
+msgstr "La pellicule n’a pas pu être écrite."
 
 #: crates/oni-mobile-ffi/src/prepare.rs crates/oni-mobile-ffi/src/roll/tests.rs
 msgid "An export is running."
@@ -6117,17 +6125,13 @@ msgstr "Un export est en cours."
 msgid "Prepare the Roll is already running."
 msgstr "Préparer le rouleau est déjà en cours."
 
-#: crates/oni-mobile-ffi/src/prepare.rs
-msgid "Prepare the Roll was stopped."
-msgstr "Préparer la pellicule a été arrêté."
+#: crates/oni-mobile-ffi/src/roll/base.rs crates/oni-mobile-ffi/src/window.rs
+msgid "This photo has no film to place its whites on."
+msgstr "Cette photo n’a pas de pellicule sur laquelle placer ses blancs."
 
-#: crates/oni-mobile-ffi/src/prepare.rs
-msgid "Another roll was opened while this one was prepared."
-msgstr "Un autre rouleau a été ouvert pendant la préparation de celui-ci."
-
-#: crates/oni-mobile-ffi/src/prepare.rs
-msgid "The roll could not be written."
-msgstr "La pellicule n’a pas pu être écrite."
+#: crates/oni-mobile-ffi/src/roll/base.rs crates/oni-mobile-ffi/src/roll/lights.rs
+msgid "Nothing could be read on this photo."
+msgstr "Rien n’a pu être lu sur cette photo."
 
 #: crates/oni-mobile-ffi/src/roll/base.rs
 msgid "The reader is not ready."
@@ -6137,29 +6141,21 @@ msgstr "La lecture n’est pas prête."
 msgid "This photo has no roll to pick a base for."
 msgstr "Cette photo n’a pas de rouleau dont choisir le support."
 
-#: crates/oni-mobile-ffi/src/roll/base.rs crates/oni-mobile-ffi/src/window.rs
-msgid "This photo has no film to place its whites on."
-msgstr "Cette photo n’a pas de pellicule sur laquelle placer ses blancs."
-
-#: crates/oni-mobile-ffi/src/roll/base.rs
-msgid "Nothing could be read on this photo."
-msgstr "Rien n’a pu être lu sur cette photo."
-
-#: crates/oni-mobile-ffi/src/roll/base.rs
-msgid "This roll was never measured."
-msgstr "Ce rouleau n’a jamais été mesuré."
-
 #: crates/oni-mobile-ffi/src/roll/base.rs
 msgid "This photo stands on its roll: measure the roll instead."
 msgstr "Cette photo fait partie de son rouleau : mesurez plutôt le rouleau."
 
-#: crates/oni-mobile-ffi/src/roll/base.rs
+#: crates/oni-mobile-ffi/src/roll/base.rs crates/oni-mobile-ffi/src/roll/lights.rs crates/oni-mobile-ffi/src/roll/own.rs
 msgid "Conversion"
 msgstr "Conversion"
 
 #: crates/oni-mobile-ffi/src/roll/base.rs
 msgid "Photos Read Together"
 msgstr "Photos lues ensemble"
+
+#: crates/oni-mobile-ffi/src/roll/lights.rs
+msgid "This roll was never prepared."
+msgstr "Ce rouleau n’a jamais été préparé."
 
 #: crates/oni-mobile-ffi/src/roll/opening.rs
 msgid "Another photo was asked."
@@ -6180,6 +6176,10 @@ msgstr "La photo de la lumière seule n’est pas mesurée avec sa pellicule."
 #: crates/oni-mobile-ffi/src/roll/opening.rs
 msgid "No photo of this roll is prepared yet: prepare the roll first."
 msgstr "Aucune photo de cette pellicule n’est encore préparée : préparez d’abord la pellicule."
+
+#: crates/oni-mobile-ffi/src/roll/own.rs
+msgid "This roll was never measured."
+msgstr "Ce rouleau n’a jamais été mesuré."
 
 #: crates/oni-mobile-ffi/src/roll/pictures.rs
 msgid "No such photo."

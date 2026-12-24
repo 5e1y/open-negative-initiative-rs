@@ -19,7 +19,7 @@ use oni_settings::{ConversionMode, DyeSet, PipelineSettings, VirtualStock};
 use profile::{Profile, Silver, Spectra};
 
 /// The scene light spektrafilm sets on a film's speed, log exposure 0: an 18.4 % grey.
-pub const GREY: f32 = 0.184;
+pub const GREY: f32 = oni_settings::tone::GREY;
 
 /// The ceiling a virtual negative is read on, a mosaic negative's: its scan holds no veil of its own.
 pub const CEILING: f32 = density_axis::MOSAIC_REST;

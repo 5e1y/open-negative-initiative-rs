@@ -344,5 +344,23 @@ impl Print {
     }
 }
 
+/// The scene's grey, as a share of its white's light.
+pub const GREY: f32 = 0.184;
+
+/// The sRGB code of a light: the share of its window the pure inversion shows it at.
+pub fn code(light: f32) -> f32 {
+    1.055 * libm::powf(light, 1.0 / 2.4) - 0.055
+}
+
+/// The logarithm of a tone share's odds.
+pub fn odds(share: f32) -> f32 {
+    libm::logf(share / (1.0 - share))
+}
+
+/// What a stop of Exposure adds to every tone share's odds: a stop either side of the scene's grey, as its code moves.
+pub fn stop_odds() -> f32 {
+    0.5 * (odds(code(2.0 * GREY)) - odds(code(0.5 * GREY)))
+}
+
 #[cfg(test)]
 mod tests;

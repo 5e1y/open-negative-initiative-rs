@@ -893,6 +893,13 @@
     "detail": "Core::whites_picture draws the open photo as set_whites would leave it on a conversion, laying nothing: the phone's Conversion becomes a row of swatches, the photo in each."
   },
   {
+    "id": 6347,
+    "type": "feature",
+    "title": "Auto White Point aims at a photo paper's white",
+    "status": "done",
+    "detail": "The photo's lights print at 90 % of the screen's light instead of the screen's own white, an Exposure at rest laid with it so the greys hold (auto::paper_white). Kept readings and photos already laid stay as they are until a press, a Reset or a new Prepare."
+  },
+  {
     "id": 6361,
     "type": "perf",
     "title": "The film base is read at once",

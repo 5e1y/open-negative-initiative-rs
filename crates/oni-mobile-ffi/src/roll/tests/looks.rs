@@ -295,7 +295,8 @@ fn a_new_photo_opens_on_no_balance_and_keeps_its_auto_white_point() {
     core.flush();
     let s = kept(&core.path_of(0).expect("a photo"));
     assert_eq!((s.auto_balance_mode(), s.print.filters()), (Some(Auto::Original), [0.0; 3]));
-    assert!(s.auto_white_point.is_some_and(|w| w == s.print.white_point), "{:?} at {}", s.auto_white_point, s.print.white_point);
+    let bare = PipelineSettings { print: Default::default(), ..s.clone() };
+    assert!(s.auto_white_point.is_some_and(|w| oni_core::auto::whitened(&bare, w).print == s.print), "{:?} at {:?}", s.auto_white_point, s.print);
     // Twin: a balance asked by the hand is laid.
     core.press("balance.soft".into()).expect("Soft");
     core.flush();
