@@ -27,15 +27,15 @@ fn photos_share_their_black_alone_until_their_roll_is_read_together() {
     core.ask_photo(1);
     core.open_photo(1).expect("a prepared photo");
     let picked = core.pick_base(0.05, 0.05).expect("a pick");
-    assert_eq!((picked.whites, picked.linked), (Some(Whites::Camps), None));
+    assert_eq!((picked.whites, picked.linked), (Some(Whites::Straightened), None));
     core.behind.idle();
     let one_by_one = references(&core);
     assert!(one_by_one.iter().all(|r| r.black == one_by_one[0].black && r.own.is_some_and(|o| o.black == r.black)), "{one_by_one:?}");
     assert!(one_by_one[0].white != one_by_one[1].white && one_by_one[1].white != one_by_one[2].white, "each on its own lights");
     let looks: Vec<Vec<u8>> = (0..3).map(|i| core.thumbnail(i, 0).expect("a tile").rgba).collect();
 
-    let together = core.measure_roll(Whites::Camps).expect("read together");
-    assert_eq!((together.whites, together.linked), (Some(Whites::Camps), Some(true)));
+    let together = core.measure_roll(Whites::Straightened).expect("read together");
+    assert_eq!((together.whites, together.linked), (Some(Whites::Straightened), Some(true)));
     let linked = references(&core);
     assert!(linked.iter().all(|r| near(proportions(r), proportions(&linked[0])) && r.spreads.is_some()), "one film for the roll: {linked:?}");
     // Twin: read one by one they differed.
@@ -168,5 +168,39 @@ fn a_one_shot_photo_opens_on_the_paper_s_white_and_one_laid_before_moves_on_a_pr
     let hand = print().exposure;
     core.press("lighting.auto-white".into()).expect("a press");
     assert!(print().exposure == hand && hand != opened.exposure);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A roll read together by a build that never straightened the film keeps its picture; put there, each photo is read for
+/// itself, nothing shared, until its roll is read together again.
+#[test]
+fn a_roll_read_before_the_film_was_straightened_is_read_again_for_it() {
+    let Some((root, core)) = negatives("own-straightened") else { return crate::skipped("SKIPPED the film straightened: no device") };
+    core.prepare_generic("kodak-portra400".into()).expect("a roll laid");
+    core.ask_photo(1);
+    core.open_photo(1).expect("a prepared photo");
+    core.pick_base(0.05, 0.05).expect("a pick");
+    core.measure_roll(Whites::Camps).expect("read together");
+    core.behind.idle();
+    let whole = references(&core);
+    let path = core.path_of(2).expect("a photo");
+    let older = |s: &PipelineSettings| {
+        let mut s = s.clone();
+        let r = s.roll_reference.as_mut().unwrap();
+        r.spreads.as_mut().unwrap().straightened = None;
+        r.own.as_mut().unwrap().spreads.straightened = None;
+        s
+    };
+    oni_settings::sidecar::update(Path::new(&path), false, older).expect("written");
+    core.ask_photo(2);
+    let opened = core.open_photo(2).expect("a photo read before");
+    assert_eq!((opened.linked, references(&core)[2].white), (Some(true), whole[2].white), "its picture is as it was");
+    assert_eq!(core.set_whites(Whites::Straightened).expect("chosen").linked, None);
+    let own = references(&core)[2].clone();
+    assert_eq!(own.own, whole[2].own, "read again, it says the same");
+    assert_eq!(core.measure_roll(Whites::Straightened).expect("read together").linked, Some(true));
+    // Twin: together, it stands on its roll's proportions and no more on its own.
+    let together = references(&core);
+    assert!(!near(proportions(&together[2]), proportions(&own)) && near(proportions(&together[2]), proportions(&together[0])));
     let _ = std::fs::remove_dir_all(&root);
 }

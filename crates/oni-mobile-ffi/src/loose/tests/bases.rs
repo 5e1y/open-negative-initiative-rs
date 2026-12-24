@@ -67,8 +67,8 @@ fn the_first_pick_fits_the_whites_on_the_photos_own_lights() {
     let preset = film.spans();
     let proportion = |v: [f32; 3]| [v[0] / v[1], v[2] / v[1]];
     let picked = core.pick_base(0.1, 0.5).expect("a pick");
-    assert_eq!((picked.whites, picked.linked), (Some(Whites::Camps), None), "the first pick reads the photo alone");
-    assert_eq!(picked.conversions, [Whites::Camps, Whites::Regards, Whites::Jury, Whites::Extremes]);
+    assert_eq!((picked.whites, picked.linked), (Some(Whites::Straightened), None), "the first pick reads the photo alone");
+    assert_eq!(picked.conversions, [Whites::Straightened, Whites::Camps, Whites::Regards, Whites::Jury, Whites::Extremes]);
     let on_film = core.set_whites(Whites::Film).expect("its film's");
     assert_eq!(on_film.conversions[0], Whites::Film, "offered while the photo stands there");
     let fitted = spans(&core);

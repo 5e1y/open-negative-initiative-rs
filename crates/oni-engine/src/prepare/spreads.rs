@@ -36,5 +36,5 @@ fn picture(path: &str, start: &PipelineSettings, black: [f32; 3]) -> Option<Pict
 /// What each choice of whites hears in `readings`, a photo's or a roll's (`oni_spreads::over_roll`).
 pub fn heard(readings: &Readings) -> Spreads {
     let of = |m: Method| m.of(readings).map(|r| r.map(|v| v.exp() as f32));
-    Spreads { camps: of(Method::Camps), regards: of(Method::Regards), jury: of(Method::Jury) }
+    Spreads { camps: of(Method::Camps), regards: of(Method::Regards), jury: of(Method::Jury), straightened: of(Method::Straightened) }
 }
