@@ -350,12 +350,12 @@ impl Studio {
             .spawn(move || {
                 let engine = apart.get_or_init(|| editor.apart().unwrap_or_else(|_| editor.clone())).clone();
                 let mut ledger = Ledger::in_support(&support);
-                let written = write_contact_sheet(&engine, &sheet, inks, &export, (&mut ledger, replacing), &stop);
+                let written = write_contact_sheet(&engine, &sheet, inks, &export, (&mut ledger, replacing), &stop, &());
                 if matches!(written, Ok(true)) {
                     let journal = oni_library::journal::Journal::in_support(&support);
                     journal.note(oni_library::journal::Kind::Exported, None, 0, 0, None, oni_settings::Date::now());
                 }
-                let _ = tx.send(written.map_err(|e| e.to_string()));
+                let _ = tx.send(written.map_err(|e| e.why.to_string()));
             })
             .expect("export thread");
         cx.spawn(async move |this, cx| {
