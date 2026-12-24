@@ -11,6 +11,8 @@ pub enum Stage {
     Capture,
     /// A digital photo shot on its virtual film: shooting exposure, halation, bloom, development, grain.
     Film,
+    /// The laboratory's recipe drawn on a ruined negative.
+    Rescue,
     /// The frame: crop, turns, angle and the lens's map.
     Frame,
     /// Each channel's window: Prepare's black and white, the gains, the density ceiling.

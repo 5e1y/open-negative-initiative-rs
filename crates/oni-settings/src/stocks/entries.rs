@@ -30,6 +30,8 @@ pub struct VirtualEntry {
     pub reversal: bool,
     /// A film of no colour of its own, its profile its density range and its tone curve.
     pub neutral: bool,
+    /// Another film's emulsion under its own name and effects, counted once in a family's mean.
+    pub borrowed: bool,
     /// Its own DIR coupler matrix, the common one where none.
     pub couplers: Option<[[f64; 3]; 3]>,
     /// Its layers' curves, its tone's variation on its family's mean, its sheet's where none.

@@ -1057,6 +1057,10 @@ msgstr "Décompression chromatique"
 msgid "Lighting"
 msgstr "Lumière"
 
+#: crates/oni-core/src/preset_parameters.rs crates/oni-params/src/registry/laboratory.rs
+msgid "Laboratory"
+msgstr "Laboratoire"
+
 #: crates/oni-core/src/preset_parameters.rs
 msgid "Vignette"
 msgstr "Vignetage"
@@ -1894,16 +1898,12 @@ msgid "No grain"
 msgstr "Aucun grain"
 
 #: crates/oni-params/src/registry/colour.rs
-msgid "Very light"
-msgstr "Très léger"
-
-#: crates/oni-params/src/registry/colour.rs
 msgid "Light"
 msgstr "Léger"
 
 #: crates/oni-params/src/registry/colour.rs
-msgid "Medium"
-msgstr "Moyen"
+msgid "The film's own"
+msgstr "D'origine"
 
 #: crates/oni-params/src/registry/colour.rs
 msgid "Strong"
@@ -1914,20 +1914,12 @@ msgid "Very strong"
 msgstr "Très fort"
 
 #: crates/oni-params/src/registry/colour.rs
-msgid "Very fine"
-msgstr "Très fin"
-
-#: crates/oni-params/src/registry/colour.rs
 msgid "Fine"
 msgstr "Fin"
 
 #: crates/oni-params/src/registry/colour.rs
 msgid "Coarse"
 msgstr "Gros"
-
-#: crates/oni-params/src/registry/colour.rs
-msgid "Very coarse"
-msgstr "Très gros"
 
 #: crates/oni-params/src/registry/colour.rs
 msgid "No halation"
@@ -1993,7 +1985,7 @@ msgstr "Pas sur une planche contact"
 msgid "Angle"
 msgstr "Angle"
 
-#: crates/oni-params/src/registry/details.rs crates/oni-params/src/registry/roll.rs
+#: crates/oni-params/src/registry/details.rs crates/oni-params/src/registry/laboratory.rs crates/oni-params/src/registry/roll.rs
 msgid "Amount"
 msgstr "Quantité"
 
@@ -2004,6 +1996,14 @@ msgstr "Rayon"
 #: crates/oni-params/src/registry/details.rs
 msgid "Halo suppression"
 msgstr "Atténuation des halos"
+
+#: crates/oni-params/src/registry/laboratory.rs crates/oni-studio/src/app/menus/bar.rs
+msgid "None"
+msgstr "Aucune"
+
+#: crates/oni-params/src/registry/laboratory.rs
+msgid "Recipe"
+msgstr "Recette"
 
 #: crates/oni-params/src/registry/roll.rs
 msgid "Per-Channel Levels"
@@ -2590,10 +2590,6 @@ msgstr "Pinceau plus petit"
 #: crates/oni-studio/src/app/menus/bar.rs
 msgid "Labels"
 msgstr "Étiquettes"
-
-#: crates/oni-studio/src/app/menus/bar.rs
-msgid "None"
-msgstr "Aucune"
 
 #: crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/editor/panel/prepared_roll.rs
 msgid "Prepare the Roll…"
@@ -3919,7 +3915,7 @@ msgstr "p. ex. Camille Martin"
 msgid "e.g. © 2026 Jane Doe"
 msgstr "p. ex. © 2026 Camille Martin"
 
-#: crates/oni-studio/src/export/mod.rs crates/oni-studio/src/export/screen.rs
+#: crates/oni-mobile-ffi/src/sheet.rs crates/oni-studio/src/export/mod.rs crates/oni-studio/src/export/screen.rs
 msgid "Contact Sheet"
 msgstr "Planche contact"
 
@@ -6091,7 +6087,7 @@ msgstr "Le curseur est hors d’atteinte."
 msgid "This control has no rest."
 msgstr "Ce réglage n’a pas de valeur de repos."
 
-#: crates/oni-mobile-ffi/src/panel.rs
+#: crates/oni-mobile-ffi/src/panel.rs crates/oni-mobile-ffi/src/roll/pictures.rs
 msgid "Not a choice."
 msgstr "Ce n’est pas un choix."
 

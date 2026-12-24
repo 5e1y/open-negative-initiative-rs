@@ -146,6 +146,55 @@ fn a_photo_on_portra_800_grains_as_a_real_portra_800_scan_did() {
     assert!((tiled(&share(&top), side, 32) / sd - 4.0).abs() < 0.2);
 }
 
+/// The density granularity ×1000 of `stock` at its rest on a flat film `density` over its base, read in 48 µm discs as a
+/// maker reads it: green's layer on a grid of 4 µm.
+fn granularity(stock: &'static str, density: f32) -> f32 {
+    const PITCH: f64 = 4.0;
+    let s = PipelineSettings::rest(ConversionMode::Digital, true).picking(VirtualStock::of(stock));
+    let k = grain::grain(&s, Rect::new(0, 0, (36_000.0 / PITCH) as u32, 6000), 1.0).expect("a film's grain");
+    let n = k.negative.expect("a negative");
+    let light = |c: usize| n.bare[c] * 10f32.powf(-density) - n.veil;
+    let side = 420usize;
+    let grid = Grid::new(0, 0, side, side, vec![[light(0), light(1), light(2), 1.0]; side * side]);
+    let field: Vec<f32> = (0..side * side)
+        .map(|i| -((cpu::grain(&grid, [(i % side) as f32 + 0.5, (i / side) as f32 + 0.5], &k)[1] + n.veil) / n.bare[1]).log10())
+        .collect();
+    let radius = 24.0 / PITCH as f32;
+    let disc: Vec<(usize, usize)> = (0..13 * 13).map(|i| (i % 13, i / 13)).filter(|(x, y)| (*x as f32 - 6.0).hypot(*y as f32 - 6.0) <= radius).collect();
+    let steps = (side - 13) / 4;
+    let means: Vec<f32> = (0..steps * steps)
+        .map(|i| disc.iter().map(|(x, y)| field[(i / steps * 4 + y) * side + i % steps * 4 + x]).sum::<f32>() / disc.len() as f32)
+        .collect();
+    let mean = means.iter().sum::<f32>() / means.len() as f32;
+    1000.0 * (means.iter().map(|v| (v - mean).powi(2)).sum::<f32>() / means.len() as f32).sqrt()
+}
+
+/// Each film's grain reads, as its maker reads it, the figure `scripts/grain-rms.json` gives it; twin, another film's.
+#[test]
+fn a_films_grain_reads_its_makers_figure() {
+    let stated: serde_json::Value = serde_json::from_str(include_str!("../../../scripts/grain-rms.json")).unwrap();
+    let figure = |file: &str| stated[file]["rms"].as_f64().unwrap() as f32;
+    // A colour figure is of three layers seen together, on the scale of a real Portra 800 scan.
+    let layer = 0.943 / grain::READ_ALONE;
+    let films = [("kodak-tmax-100", "kodak-tmax100", 1.0), ("kodak-tri-x-400", "kodak-400tx", 1.0), ("kodak-ektar-100", "kodak-ektar100", layer), ("kodak-portra-400", "kodak-portra400", layer)];
+    let read = films.map(|(key, file, share)| (key, granularity(key, 1.0), figure(file) * share));
+    for (key, got, want) in read {
+        println!("{key}: {got:.2} in 48 µm discs, its figure {want:.2}");
+        assert!((got / want - 1.0).abs() < 0.08, "{key}: {got} against {want}");
+    }
+    assert!((read[0].1 / read[1].2 - 1.0).abs() > 0.4, "twin: T-Max 100 on Tri-X's figure");
+}
+
+/// A silver film's grain thins with its silver, the blacks of the picture clean and its skies gritty; twin, a colour
+/// film's dyes keep theirs.
+#[test]
+fn a_silver_films_grain_follows_its_density() {
+    let [thin, dense] = [0.25, 1.0].map(|d| granularity("kodak-tri-x-400", d));
+    assert!((thin / dense - 0.5).abs() < 0.06, "a quarter of the silver, half its grain: {thin} against {dense}");
+    let [thin, dense] = [0.25, 0.9].map(|d| granularity("kodak-portra-400", d));
+    assert!((thin / dense - 1.0).abs() < 0.1, "twin: {thin} against {dense}");
+}
+
 #[test]
 fn off_or_measured_the_chain_holds_no_grain() {
     let Some(mut g) = graph("off_or_measured_the_chain_holds_no_grain") else { return };

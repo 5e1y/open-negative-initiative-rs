@@ -9,8 +9,8 @@ fn neighbours(now: &PipelineSettings) -> Vec<PipelineSettings> {
     let Some(film) = now.film() else { return vec![] };
     let scanned = [
         (Knob::FilmExposure, l::exposure()),
-        (Knob::GrainAmount, l::GRAIN_AMOUNT.to_vec()),
-        (Knob::GrainSize, l::GRAIN_SIZE.to_vec()),
+        (Knob::GrainAmount, l::grain(film.stock).to_vec()),
+        (Knob::GrainSize, l::grain_size(film.stock).to_vec()),
         (Knob::HalationAmount, l::HALATION_AMOUNT.to_vec()),
         (Knob::HalationSize, l::HALATION_SIZE.to_vec()),
         (Knob::Bloom, l::bloom(film.stock).to_vec()),

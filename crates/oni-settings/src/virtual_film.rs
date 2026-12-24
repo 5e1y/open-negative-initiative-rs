@@ -81,7 +81,7 @@ impl StockReference {
 
     /// The generic black and white negative's reference: each figure the mean of the black and white films'.
     pub fn generic_silver() -> Option<StockReference> {
-        let found: Vec<StockReference> = crate::stocks::current().virtuals().iter().filter(|v| v.silver && !v.reversal && !v.neutral).map(|v| v.reference).collect();
+        let found: Vec<StockReference> = crate::stocks::current().virtuals().iter().filter(|v| v.silver && !v.reversal && !v.neutral && !v.borrowed).map(|v| v.reference).collect();
         let n = found.len() as f32;
         let mean = |pick: fn(&StockReference) -> [f32; 3]| [0, 1, 2].map(|c| found.iter().map(|r| pick(r)[c]).sum::<f32>() / n);
         (!found.is_empty()).then(|| StockReference { stops: mean(|r| r.stops), black: mean(|r| r.black), white: mean(|r| r.white) })

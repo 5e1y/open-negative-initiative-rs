@@ -832,18 +832,43 @@ HALATION = {"none": 0.0, "low": 0.10, "medium": 0.31, "high": 0.92}
 # 450 µm.
 HALATION_WIDTH = 200.0
 LEVELS = json.loads((Path(__file__).resolve().parent / "halation-levels.json").read_text())
-# A film's grain by the intensity and size a survey of photographers' reports gives it (`scripts/grain-levels.json`, 1 to 5
-# each, sources kept): each grain's deviation in shares of its window, written as Grain's Amount over the pipeline's
-# `grain::GRAIN_TOP`, 0.1563; and a grain's width in micrometres. A film out of the survey keeps a new photo's grain.
-GRAIN_DEVIATION = {1: 0.0172, 2: 0.0269, 3: 0.0398, 4: 0.0591, 5: 0.0892}
-GRAIN_SIZE = {1: 19.0, 2: 24.0, 3: 30.0, 4: 38.0, 5: 48.0}
+# A film's grain by its diffuse RMS granularity ×1000 at 48 µm (`scripts/grain-rms.json`, each figure's source kept), a
+# colour film's as its sheet prints it, the three layers seen together.
+GRAIN_RMS = json.loads((Path(__file__).resolve().parent / "grain-rms.json").read_text())
+# What a colour figure is to one layer's as the pipeline lays it: 1 / `grain::READ_ALONE`, then the share that lands Portra
+# 800 on the grain a real scan of it shows, 0.014 of its window at 30 µm.
+LAYER_RMS = 0.943 / 0.739
+# A grain's width at a figure, growing as its power: that scan's for a colour film, a fast silver film's at Tri-X's 17.
+GRAIN_WIDTH = {"colour": (30.0, 6.9), "silver": (38.0, 17.0)}
+GRAIN_WIDTH_POWER = 0.75
+# `grain::GRAIN_TOP`, and `grain::READ_ALONE` a colour layer takes of it.
 GRAIN_TOP = 0.1563
-GRAIN_LEVELS = {g["key"]: g for g in json.loads((Path(__file__).resolve().parent / "grain-levels.json").read_text())}
-# The owner's corrections of the survey's intensities for Kodak's colour negatives, by their Print Grain Index.
-GRAIN_PGI = {"kodak-ektar100": 1, "kodak-portra160": 1, "kodak-portra160nc": 1, "kodak-portra160vc": 1,
-             "kodak-portra400": 2, "kodak-portra400nc": 2, "kodak-portra400vc": 2, "kodak-portra": 2,
-             "kodak-gold200": 3, "kodak-gold": 3, "kodak-colorplus": 3, "kodak-ultramax400": 3, "kodak-ultramax": 3,
-             "kodak-portra800": 3}
+READ_ALONE = 0.739
+# The density `StockReference`'s ends span (`graduation::span`).
+AXIS_SPAN = 3.2531
+
+
+def grain(block, key):
+    """The Grain whose deviation in a 48 µm disc, `0.0132 size^0.81` of each grain's, is the film's figure on its window."""
+    silver = block["reference"]["black"][0] == block["reference"]["black"][2]
+    rms = GRAIN_RMS[key]["rms"] * (1.0 if silver else LAYER_RMS)
+    width, at = GRAIN_WIDTH["silver" if silver else "colour"]
+    size = round(width * (rms / at) ** GRAIN_WIDTH_POWER, 1)
+    window = (block["reference"]["white"][1] - block["reference"]["black"][1]) * AXIS_SPAN
+    top = GRAIN_TOP * window * (1.0 if silver else READ_ALONE)
+    return {"amount": round(rms / 1000.0 / (0.0132 * size**0.81 * top), 4), "size": size}
+
+
+def lay_grain():
+    """Each film's grain laid alone, from its figure and the window its file holds."""
+    for path in stock_files():
+        stock_file = json.loads(path.read_text())
+        if stock_file.get("oni") != "film" or stock_file["key"] not in GRAIN_RMS:
+            continue
+        for block in blocks(stock_file):
+            block["effects"]["grain"] = grain(block, stock_file["key"])
+            print(f"{block['key']}: grain {block['effects']['grain']}")
+        path.write_text(json.dumps(stock_file, indent=1, ensure_ascii=False) + "\n")
 
 
 def sheet_of(profile_name):
@@ -877,7 +902,7 @@ def bloom(stock):
 
 def lay_effects():
     """Each film's own effects laid before its profile: its halation by the level reported for it, its emulsion's blur
-    from its sheet's MTF, its grain by the intensity and size reported for it."""
+    from its sheet's MTF, its grain by its measured granularity."""
     for path in stock_files():
         stock_file = json.loads(path.read_text())
         if stock_file.get("oni") != "film":
@@ -892,10 +917,8 @@ def lay_effects():
             soft = bloom(sheet) if sheet is not None else None
             if soft is not None:
                 effects["bloom"] = soft
-            surveyed = GRAIN_LEVELS.get(stock_file["key"])
-            if surveyed is not None:
-                intensity = GRAIN_PGI.get(stock_file["key"], surveyed["intensity"])
-                effects["grain"] = {"amount": round(GRAIN_DEVIATION[intensity] / GRAIN_TOP, 4), "size": GRAIN_SIZE[surveyed["size"]]}
+            if stock_file["key"] in GRAIN_RMS:
+                effects["grain"] = grain(block, stock_file["key"])
             print(f"{block['key']}: halation {level}; bloom {soft}; grain {effects.get('grain')}")
             if block.get("effects") != effects:
                 laid = {}
@@ -928,6 +951,8 @@ def neutral_curve():
 
 def main():
     global STOCK
+    if sys.argv[1] == "--grain":
+        return lay_grain()
     dataset = Path(sys.argv[1])
     STOCK = {s["id"]: s for s in json.loads((dataset / "export/filmstocks.json").read_text())["stocks"]}
     gold = chart(STOCK[REFERENCE_SHEET], "characteristic_curves", "characteristic_curves")

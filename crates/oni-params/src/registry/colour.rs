@@ -72,16 +72,24 @@ fn film() -> Vec<Param> {
         choice("film.stock", oni_i18n::marked("Film"), FILM, Stage::Film, films, stock).shown(digital),
         effects("film.exposure", oni_i18n::marked("Shooting exposure"), "virtual_negative", "the scene's light × 2^EV before the film's curves", Knob::FilmExposure, VirtualFilm::EXPOSURE_RANGE, Readout::Stops)
             .notched(|s| s.film().map(|_| oni_settings::effect_levels::exposure()), |_, _| None),
-        effects("film.grain", "Grain", "grain", "uniform grain in each layer's density after its curve, 0.739 of the amount a layer", Knob::GrainAmount, Grain::AMOUNT_RANGE, Readout::Percent)
-            .notched(|s| s.film().map(|_| oni_settings::effect_levels::GRAIN_AMOUNT.to_vec()), names::grain),
+        effects(
+            "film.grain",
+            "Grain",
+            "grain",
+            "grain in each layer's density after its curve, 0.739 of the amount a layer; a silver film's by its density's square root",
+            Knob::GrainAmount,
+            Grain::AMOUNT_RANGE,
+            Readout::Percent,
+        )
+            .notched(|s| s.film().map(|f| oni_settings::effect_levels::grain(f.stock).to_vec()), names::grain),
         effects("film.grain-size", oni_i18n::marked("Grain size"), "grain", "the grains' width on the film, in micrometres", Knob::GrainSize, Grain::SIZE_RANGE, Readout::Microns)
-            .notched(|s| s.film().map(|_| oni_settings::effect_levels::GRAIN_SIZE.to_vec()), names::grain_size)
+            .notched(|s| s.film().map(|f| oni_settings::effect_levels::grain_size(f.stock).to_vec()), names::grain_size)
             .on_scan(|stored, long| Grain::pixels(stored, long) as f32),
         effects(
             "film.halation",
             "Halation",
             "halation",
-            "each layer's exposure spread as exp(−r / λ), dosed 0.05 / 0.31 of the amount, red alone",
+            "each layer's exposure, its lamps given back their light, spread as exp(−r / λ), dosed 0.074 (amount / 0.92)^1.5 on red, 0.12 of it on green",
             Knob::HalationAmount,
             Halation::AMOUNT_RANGE,
             Readout::Percent,
@@ -239,11 +247,11 @@ mod names {
     use oni_settings::PipelineSettings;
 
     pub fn grain(_: &PipelineSettings, rank: usize) -> Option<&'static str> {
-        [marked("No grain"), marked("Very light"), marked("Light"), marked("Medium"), marked("Strong"), marked("Very strong")].get(rank).copied()
+        [marked("No grain"), marked("Light"), marked("The film's own"), marked("Strong"), marked("Very strong")].get(rank).copied()
     }
 
     pub fn grain_size(_: &PipelineSettings, rank: usize) -> Option<&'static str> {
-        [marked("Very fine"), marked("Fine"), marked("Medium"), marked("Coarse"), marked("Very coarse")].get(rank).copied()
+        [marked("Fine"), marked("The film's own"), marked("Coarse")].get(rank).copied()
     }
 
     pub fn halation(_: &PipelineSettings, rank: usize) -> Option<&'static str> {

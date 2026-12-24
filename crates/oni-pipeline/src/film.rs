@@ -304,11 +304,6 @@ mod tests {
         (0..3).all(|c| (a[c] - b[c]).abs() < 1e-5)
     }
 
-    /// The densities a reference's black and white are apart, each channel, on the negative's axis.
-    fn rise(r: &StockReference) -> [f32; 3] {
-        std::array::from_fn(|c| graduation::value(r.white[c], ConversionMode::Negative) - graduation::value(r.black[c], ConversionMode::Negative))
-    }
-
     #[test]
     fn each_stocks_reference_is_its_profiles_derivation_and_prints_the_sensors_saturation_as_white() {
         let derived = |kind: VirtualStock| match kind.entry().neutral {

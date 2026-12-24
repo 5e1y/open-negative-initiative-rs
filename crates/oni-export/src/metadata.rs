@@ -99,7 +99,7 @@ fn scan_exif(path: &Path) -> Option<exif::Exif> {
 
 /// The Exif and the bytes read to find it. RW2 swaps TIFF's 42 for 0x55 over the same layout.
 fn head_exif(path: &Path, head: u64) -> Option<(exif::Exif, u64)> {
-    let mut file = File::open(path).ok()?;
+    let mut file = File::open(oni_settings::cut::source(path)).ok()?;
     let len = file.metadata().ok()?.len();
     let mut magic = Vec::with_capacity(4);
     (&mut file).take(4).read_to_end(&mut magic).ok()?;

@@ -38,12 +38,16 @@ pub const VIGNETTE: &str = include_str!("wgsl/vignette.wgsl");
 pub const GRAIN: &str = include_str!("wgsl/grain.wgsl");
 /// `grain_px(p)`, the film grained, reading its layers' field through `load1`; after `GRAIN`.
 pub const GRAIN_LAID: &str = include_str!("wgsl/grain_laid.wgsl");
+/// `lamp_px(s)`, on the scene the glow is drawn from.
+pub const LAMP: &str = include_str!("wgsl/lamp.wgsl");
 /// `halation_tail_px(near, mid, far)`, the glow's three spreads weighed and summed.
 pub const HALATION_TAIL: &str = include_str!("wgsl/halation_tail.wgsl");
 /// `halation_px(e, glow)`.
 pub const HALATION: &str = include_str!("wgsl/halation.wgsl");
 /// `halation_laid_px(p)`, the glow read off the film's plate through `load1`.
 pub const HALATION_LAID: &str = include_str!("wgsl/halation_laid.wgsl");
+/// `rescue_px(p)`, a recipe's map read through `load1`.
+pub const RESCUE: &str = include_str!("wgsl/rescue.wgsl");
 /// `color_matrix_px(s)`.
 pub const COLOR_MATRIX: &str = include_str!("wgsl/color_matrix.wgsl");
 /// `blend_with_mask_px(picture, background, mask)`.

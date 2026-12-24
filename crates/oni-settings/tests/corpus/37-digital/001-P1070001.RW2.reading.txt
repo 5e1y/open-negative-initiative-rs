@@ -116,6 +116,7 @@ settings: PipelineSettings {
     balance_filters: None,
     balance_mode: None,
     auto_white_point: None,
+    rescue: None,
     print: Print {
         exposure: 0.17499995,
         contrast: 0.15,
@@ -321,7 +322,7 @@ settings: PipelineSettings {
         halo: 0.5,
     },
     grain: Grain {
-        amount: 0.3783,
+        amount: 0.38130003,
         size: 30.0,
     },
     halation: Halation {

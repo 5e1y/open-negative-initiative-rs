@@ -156,6 +156,7 @@ settings: PipelineSettings {
         Original,
     ),
     auto_white_point: None,
+    rescue: None,
     print: Print {
         exposure: 0.0,
         contrast: 0.0,

@@ -139,14 +139,17 @@ pub(crate) fn block_glyph_of(block: &str) -> BlockGlyph {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use oni_params::{Control, Tab};
+    use oni_params::{Control, Param, Stage, Tab};
 
-    /// The parameters the phone lays that `of` draws no glyph for.
+    /// The parameters the phone lays as tiles; the laboratory is a tool of its own, one flask for the whole block.
+    fn tiles() -> impl Iterator<Item = &'static Param> {
+        let laid = |p: &&Param| matches!(p.tab, Tab::Roll | Tab::Colour) && !crate::panel::LEFT.contains(&p.block) && !matches!(p.control, Control::Drawn(_));
+        oni_params::all().iter().filter(laid).filter(|p| p.stage != Stage::Rescue)
+    }
+
+    /// The tiles `of` draws no glyph for.
     fn undrawn(of: fn(&str) -> Glyph) -> Vec<&'static str> {
-        let laid = oni_params::all()
-            .iter()
-            .filter(|p| matches!(p.tab, Tab::Roll | Tab::Colour) && !crate::panel::LEFT.contains(&p.block) && !matches!(p.control, Control::Drawn(_)));
-        laid.map(|p| p.id).filter(|id| of(id) == Glyph::None).collect()
+        tiles().map(|p| p.id).filter(|id| of(id) == Glyph::None).collect()
     }
 
     #[test]
@@ -183,10 +186,7 @@ mod tests {
 
     #[test]
     fn every_block_the_phone_lays_has_a_block_glyph() {
-        let laid = oni_params::all().iter().filter(|p| {
-            matches!(p.tab, Tab::Roll | Tab::Colour) && !crate::panel::LEFT.contains(&p.block) && !matches!(p.control, Control::Drawn(_))
-        });
-        let missing: Vec<_> = laid.filter(|p| block_glyph_of(p.block) == BlockGlyph::None).map(|p| p.block).collect();
+        let missing: Vec<_> = tiles().filter(|p| block_glyph_of(p.block) == BlockGlyph::None).map(|p| p.block).collect();
         assert!(missing.is_empty(), "no block glyph for {missing:?}");
         // Twin: an unknown block draws none.
         assert_eq!(block_glyph_of("No Such Block"), BlockGlyph::None);
