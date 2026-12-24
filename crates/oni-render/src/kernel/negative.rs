@@ -7,7 +7,6 @@ use super::*;
 use super::saturation_curve::SaturationCurve;
 use super::spectrogram::Spectrogram;
 use super::stage47::{midded, quartered};
-use super::vignette::VIGNETTE_MIDPOINT;
 
 pub use corners::Corners;
 
@@ -235,7 +234,7 @@ impl Negative {
             v3(self.own_slope, 0.0),
             v3(self.own_shift, 0.0),
             v3(self.scale, 0.0),
-            [self.odds.exp(), self.corners.odds, VIGNETTE_MIDPOINT, 0.0],
+            [self.odds.exp(), self.corners.odds, self.corners.midpoint, 0.0],
             v22(self.corners.centre, self.corners.half_side),
             [self.spread, flag(self.curve.is_some()), flag(self.mixer.is_some()), 0.0],
         ];

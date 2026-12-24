@@ -83,14 +83,26 @@ pub mod filter_balance {
     }
 }
 
-/// Exposure laid on the corners, in its stops: above 0 they lighten, below they darken; 0 is the identity.
-#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+/// Exposure laid on the corners, in its stops: above 0 they lighten, below they darken; 0 is the identity. `reach` is
+/// how far it comes in from the corner, 1 at the centre, along the frame's own ellipse or, `circular`, a circle.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Vignette {
     pub stops: f32,
+    pub reach: f32,
+    pub circular: bool,
+}
+
+impl Default for Vignette {
+    fn default() -> Self {
+        Vignette { stops: 0.0, reach: Vignette::REACH_REST, circular: false }
+    }
 }
 
 impl Vignette {
+    pub const REACH_REST: f32 = 0.7;
+    /// Never to the corner itself, where the fall would have no width left.
+    pub const REACH_RANGE: (f32, f32) = (0.1, 1.0);
     /// Twice Exposure's reach either way, so a corner Exposure lifts whole is still taken down.
     pub const RANGE: (f32, f32) = (-8.0, 8.0);
 }

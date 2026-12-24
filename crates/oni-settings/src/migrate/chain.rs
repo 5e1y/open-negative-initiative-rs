@@ -204,6 +204,8 @@ pub(crate) const MEASURED_GRAIN_VERSION: i64 = 105;
 pub const WINDOW_ON_EDGE_VERSION: i64 = 106;
 /// The version whites came to stand on the film straightened: a build before it knows no such whites.
 pub const STRAIGHTENED_VERSION: i64 = 107;
+/// The version the vignette took a reach and a circle: a build before it would drop them and draw its own ellipse.
+pub const SHAPED_VIGNETTE_VERSION: i64 = 108;
 
 /// `document` aged to this format's names and units; `mosaic` is `None` for a document of no file.
 pub(super) fn aged(document: Object, version: i64, mosaic: Option<bool>) -> Object {

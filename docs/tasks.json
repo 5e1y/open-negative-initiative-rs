@@ -1036,5 +1036,12 @@
     "title": "A digital film's grey takes the tint its sheet gives a scanner",
     "status": "done",
     "detail": "Each colour film's three sheet curves, read as a scanner balances them (bare film on black, grey on grey, channel by channel), tint a neutral from shadow to light; the makers' common tint is taken off and both ends stay neutral. Six scanned sheets traced again (Fujifilm 400 and 160NL among them). Owner's choice, Scan, on the leads page."
+  },
+  {
+    "id": 6485,
+    "type": "feature",
+    "title": "The vignette takes a reach toward the centre and a circular mask",
+    "status": "done",
+    "detail": "vignette.reach (10 to 100 %, resting at 70 % as every vignette lay before) and vignette.circular, both carried by the negative's corners into the pass that lays Exposure; the phone's Effects show both, idle until a vignette is laid. Format 108."
   }
 ]
