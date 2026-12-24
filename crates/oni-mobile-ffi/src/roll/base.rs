@@ -93,8 +93,19 @@ impl Core {
     pub fn pick_base(&self, x: f64, y: f64) -> Done<Photo> {
         let mut st = self.lock();
         let (read, r, s) = st.base_at(x, y)?;
-        let rebased = oni_measure::roll::rebased(&st.lit(r, &s)?, read.fractions, s.mode);
-        let rebased = own::read(&st.path()?, &s, rebased);
+        let shared = r.spreads.is_some() && !st.stands_alone();
+        let mut rebased = oni_measure::roll::rebased(&st.lit(r, &s)?, read.fractions, s.mode);
+        let path = st.path()?;
+        if shared {
+            // The proportions a roll shares are read over its black: its photos say them again over the one picked.
+            let (again, read, _) = self.roll_read(st, &s, &rebased, true, (|_| (), || ()), || true)?;
+            st = again;
+            if st.path()? != path {
+                return Err(failed(tr("Another photo was asked.")));
+            }
+            rebased.spreads = read.spreads;
+        }
+        let rebased = own::read(&path, &s, oni_measure::span::placed(rebased));
         self.laid_on_roll(&mut st, |st| st.lay_roll(st.reach(rebased.id), &rebased, oni_i18n::marked("Pick the Film Base")))?;
         let photo = st.photo();
         drop(st);

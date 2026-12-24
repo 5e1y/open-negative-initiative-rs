@@ -25,6 +25,12 @@ fn laid(name: &str) -> Option<(PathBuf, Arc<Core>)> {
     Some((root, core))
 }
 
+/// The most two references' proportions differ.
+fn apart(a: &RollReference, b: &RollReference) -> f32 {
+    let (a, b) = (a.spreads.and_then(|s| s.camps).expect("read"), b.spreads.and_then(|s| s.camps).expect("read"));
+    (0..2).map(|c| (a[c] - b[c]).abs()).fold(0.0, f32::max)
+}
+
 /// A channel's gain, its stretch and the measuring window are their photo's own: moved on one, the others stay as they were.
 #[test]
 fn a_photo_s_own_channel_moves_no_other_photo() {
@@ -89,5 +95,60 @@ fn a_flat_field_taken_off_is_off_every_photo_prepared_again() {
     assert_eq!(core.prepared_on(0, Film::Colour).expect("a photo").1.flat_field.mask, FlatFieldMask::None, "the step's own picture");
     core.prepare_generic("kodak-portra400".into()).expect("laid again");
     assert_eq!(masks(), [FlatFieldMask::None; 3]);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// The proportions a roll shares are read over the black it stands on, whichever of the two came first.
+#[test]
+fn a_roll_s_proportions_are_read_over_the_black_it_stands_on() {
+    let Some((root, core)) = laid("black-after") else { return crate::skipped("SKIPPED the black after: no device") };
+    core.pick_base(0.05, 0.05).expect("a pick");
+    core.measure_roll(Whites::Camps).expect("read together");
+    let first = references(&core)[1].clone();
+    core.pick_base(0.9, 0.9).expect("another black");
+    core.behind.idle();
+    let after = references(&core);
+    core.measure_roll(Whites::Camps).expect("read again");
+    let again = references(&core);
+    assert!(apart(&after[1], &again[1]) < 1e-5 && after[0].white == again[0].white, "{after:?} {again:?}");
+    // Twin: the first black's proportions are others.
+    assert!(apart(&first, &again[1]) > 1e-3, "{first:?} {again:?}");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A roll whose base was passed reads its proportions over the black its photos say: read again, it finds them again.
+#[test]
+fn a_roll_with_no_base_picked_is_read_over_the_black_it_takes() {
+    let Some((root, core)) = laid("black-passed") else { return crate::skipped("SKIPPED the black passed: no device") };
+    core.skip_base().expect("passed");
+    core.behind.idle();
+    let was = references(&core)[1].black;
+    core.measure_roll(Whites::Camps).expect("read together");
+    core.behind.idle();
+    let first = references(&core);
+    core.measure_roll(Whites::Camps).expect("read again");
+    core.behind.idle();
+    let again = references(&core);
+    // Twin: the measure moved the black, so proportions read over the first one would differ.
+    assert_ne!(first[1].black, was);
+    assert!(first[1].black == again[1].black && apart(&first[1], &again[1]) < 1e-5, "{first:?} {again:?}");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A roll read while the hand walks to a photo left on a reference of its own is laid all the same.
+#[test]
+fn a_roll_read_lands_on_a_photo_left_on_another_reference() {
+    let Some((root, core)) = laid("another-id") else { return crate::skipped("SKIPPED the other reference: no device") };
+    core.pick_base(0.05, 0.05).expect("a pick");
+    core.behind.idle();
+    let path = core.path_of(2).expect("a photo");
+    let apart = |s: &PipelineSettings| PipelineSettings { roll_reference: s.roll_reference.clone().map(|r| RollReference { id: oni_settings::Id::new(), ..r }), ..s.clone() };
+    oni_settings::sidecar::update(Path::new(&path), false, apart).expect("a reference of its own");
+    go(&core, 1);
+    // Walked to while the roll reads.
+    let photo = core.roll_measured(Whites::Camps, || _ = go(&core, 2)).expect("laid");
+    assert_eq!(photo.index, 2);
+    let after = references(&core);
+    assert!(photo.linked == Some(true) && after.iter().all(|r| r.spreads.is_some() && r.spreads == after[0].spreads), "{after:?}");
     let _ = std::fs::remove_dir_all(&root);
 }
