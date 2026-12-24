@@ -53,7 +53,10 @@ pub struct Render {
 }
 impl Render {
     pub fn new(key: &'static str, couplers: M3) -> Render {
-        Render::of(key, film::bake_through(&VirtualStock::of(key).entry(), couplers).unwrap())
+        // The references the couplers are fitted on hold no depth of vivid colours, which the film lays over them.
+        let mut stock = film::bake_through(&VirtualStock::of(key).entry(), couplers).unwrap();
+        stock.kernel.depth = 0.0;
+        Render::of(key, stock)
     }
     /// The render of `key` on `stock`, read on that stock's own reference.
     pub fn of(key: &'static str, stock: film::Stock) -> Render {

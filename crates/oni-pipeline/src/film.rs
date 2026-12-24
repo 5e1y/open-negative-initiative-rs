@@ -33,6 +33,10 @@ pub struct Stock {
     pub revision: u64,
 }
 
+/// How deep a colour negative's vivid colours print (owner's call): 1.7 of Oklab lightness for each unit of chroma on
+/// ONI Default, read before the paper.
+const DEPTH: f32 = 1.283;
+
 /// Each channel its own layer.
 pub const OWN_LAYERS: [[f32; 3]; 3] = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
 
@@ -134,14 +138,26 @@ pub fn bake_through(entry: &VirtualEntry, couplers: M3) -> Result<Stock, String>
 
 /// The stock `layers` bake at `entry`'s balance, its reference derived on its scan.
 fn stock_of(layers: Layers, entry: &VirtualEntry) -> Stock {
-    let (kernel, table) = baked(&layers, entry.balance);
+    let (kernel, table) = baked(&layers, entry.balance, !entry.silver && !entry.reversal);
     let mut stock = Stock { kernel, table, reference: StockReference { stops: [0.0; 3], black: [0.0; 3], white: [0.0; 3] }, revision: entry.revision };
     stock.reference = if entry.reversal { derived_positive(&stock) } else { derived(&stock) };
     stock
 }
 
+/// The kernel and table of a film's `layers` lit at `balance`, a colour negative's vivid colours deepened between its
+/// bare film and its sensor's white.
+fn baked(layers: &Layers, balance: Balance, is_negative: bool) -> (VirtualNegative, Vec<[f32; 4]>) {
+    let (mut kernel, table) = lit(layers, balance);
+    if is_negative {
+        let dyes = |scene: f32| cpu::virtual_dyes([scene, scene, scene, 1.0], &kernel, &table);
+        let (bare, white) = (dyes(0.0), dyes(saturation()));
+        kernel = VirtualNegative { bare, span: std::array::from_fn(|c| white[c] - bare[c]), depth: DEPTH, ..kernel };
+    }
+    (kernel, table)
+}
+
 /// The kernel and table of a film's `layers` lit at `balance`, through the spectra its kind reads.
-fn baked(layers: &Layers, balance: Balance) -> (VirtualNegative, Vec<[f32; 4]>) {
+fn lit(layers: &Layers, balance: Balance) -> (VirtualNegative, Vec<[f32; 4]>) {
     let spectra = Spectra::packed(layers.spectra).expect("the shipped spectra read");
     let white = light_of(balance).expect("a data sheet's film names its light, checked as its file is taken");
     let light = bake::light_table(&spectra, &layers.sensitivity);
@@ -158,6 +174,9 @@ fn baked(layers: &Layers, balance: Balance) -> (VirtualNegative, Vec<[f32; 4]>) 
         tc_nodes: n,
         curve_nodes: m,
         veil: layers.veil,
+        bare: [0.0; 3],
+        span: [1.0; 3],
+        depth: 0.0,
     };
     let (w, h) = kernel.table_size();
     let mut table = vec![[0.0f32; 4]; w * h];
@@ -198,7 +217,7 @@ pub fn derive(profile: &str, balance: Balance, is_silver: bool, reversal: bool, 
     if bake::folds(&layers.log_exposure, &layers.before, &layers.couplers) {
         return Err("its couplers inhibit a layer faster than its exposure rises, folding its curve back".into());
     }
-    let (kernel, table) = baked(&layers, balance);
+    let (kernel, table) = baked(&layers, balance, !is_silver && !reversal);
     let stock = Stock { kernel, table, reference: StockReference { stops: [0.0; 3], black: [0.0; 3], white: [0.0; 3] }, revision: 0 };
     let r = if reversal { derived_positive(&stock) } else { derived(&stock) };
     if !r.stops.iter().chain(&r.black).chain(&r.white).all(|v| v.is_finite()) {
