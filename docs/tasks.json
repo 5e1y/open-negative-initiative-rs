@@ -1123,5 +1123,16 @@
       "crates/oni-mobile-ffi/src/lib.rs",
       "crates/oni-mobile-ffi/src/roll.rs"
     ]
+  },
+  {
+    "id": 6370,
+    "type": "perf",
+    "title": "A negative's readings share one transform",
+    "status": "done",
+    "detail": "The two readings that slide what they know over a picture's colours each transformed every pair of counts: one transform now serves both. A term too small to move a sum's last bit is no longer weighed, and the even plane and the search of its exponents run on every core. A photo is read in 265 ms instead of 285 on four cores, its twenty readings the same to twelve digits.",
+    "files": [
+      "crates/oni-spreads/src/physics.rs",
+      "crates/oni-spreads/src/math.rs"
+    ]
   }
 ]

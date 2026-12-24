@@ -36,10 +36,11 @@ pub fn median(v: &mut [f64]) -> f64 {
     share(v, 0.5)
 }
 
-/// ln Σ exp, held off its largest term.
+/// ln Σ exp, held off its largest term; a term too small to move the sum's last bit is left out unweighed.
 pub fn log_sum(values: impl Iterator<Item = f64> + Clone) -> f64 {
+    const UNHEARD: f64 = -50.0;
     let most = values.clone().fold(f64::NEG_INFINITY, f64::max);
-    most + values.map(|v| (v - most).exp()).sum::<f64>().ln()
+    most + values.map(|v| if v - most < UNHEARD { 0.0 } else { (v - most).exp() }).sum::<f64>().ln()
 }
 
 /// The weighted line of `y` on `x`: its slope, and both means.
@@ -88,6 +89,19 @@ pub fn across<T: Send>(v: &mut [T], w: usize, each: impl Fn(usize, &mut [T]) + S
             run(0, part);
         }
     });
+}
+
+/// `each` of `from`, in their order, shared between the cores.
+pub fn made<A: Sync, B: Send + Clone + Default>(from: &[A], each: impl Fn(&A) -> B + Sync) -> Vec<B> {
+    const ROW: usize = 512;
+    let mut out = vec![B::default(); from.len()];
+    let whole = from.len() / ROW * ROW;
+    let (rows, rest) = out.split_at_mut(whole);
+    if whole > 0 {
+        across(rows, ROW, |y, row| row.iter_mut().zip(&from[y * ROW..]).for_each(|(o, a)| *o = each(a)));
+    }
+    rest.iter_mut().zip(&from[whole..]).for_each(|(o, a)| *o = each(a));
+    out
 }
 
 /// A Gaussian blur of `N` planes at once, `sigma` pixels wide and cut at `cut` of them, the picture mirrored past its edges.

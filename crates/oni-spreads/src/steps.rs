@@ -1,7 +1,7 @@
 //! Readings of steps: the light moves the three layers together, each by its own slope, whatever its colour; the pair of
 //! slopes most steps of the picture share is the film's.
 
-use crate::math::{Complex, Fourier, Plane, blurred, median, spread};
+use crate::math::{Complex, Fourier, Plane, blurred, made, median, spread};
 use crate::{Picture, Ratios};
 
 mod patches;
@@ -80,7 +80,7 @@ impl Scene {
             return None;
         }
         let few = few.into_iter().map(|p| [0, 1, 2].map(|c| p[c] / s[c])).collect();
-        let even = Plane { w, h, v: p.v.iter().map(laid).map(|p| [0, 1, 2].map(|c| (p[c] / s[c]) as f32)).collect() };
+        let even = Plane { w, h, v: made(&p.v, |p| { let p = laid(p); [0, 1, 2].map(|c| (p[c] / s[c]) as f32) }) };
         Some(Scene { w, h, on, even, few, own: SIDES.map(|c| (s[c] / s[1]).ln()) })
     }
 
@@ -266,10 +266,11 @@ pub fn glow(s: &Scene) -> Option<Ratios> {
 }
 
 /// The lowest of `cost` along a log slope, between its two neighbours; none where it lies at an end.
-fn lowest(cost: impl Fn(f64) -> f64) -> Option<f64> {
+fn lowest(cost: impl Fn(f64) -> f64 + Sync) -> Option<f64> {
     const N: usize = 61;
     let at = |i: usize| -0.75 + 1.5 * i as f64 / (N - 1) as f64;
-    let e: Vec<f64> = (0..N).map(|i| cost(at(i))).collect();
+    let mut e = vec![0.0; N];
+    crate::math::across(&mut e, 1, |i, o| o[0] = cost(at(i)));
     let i = (0..N).fold(0, |l, i| if e[i] < e[l] { i } else { l });
     if i == 0 || i == N - 1 {
         return None;

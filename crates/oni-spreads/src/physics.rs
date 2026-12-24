@@ -60,6 +60,13 @@ fn row(f: impl Fn(usize) -> f64) -> [f64; BLUES] {
     std::array::from_fn(f)
 }
 
+/// The blur a picture's own colours are read through, on their transform.
+fn softened() -> Vec<f32> {
+    let f = |k: usize| placed(k) / BIN / BINS as f64;
+    let at = |i: usize| f(i / BINS).powi(2) + f(i % BINS).powi(2);
+    (0..BINS * BINS).map(|i| (-2.0 * std::f64::consts::PI.powi(2) * at(i) * (0.02f64 / BIN).powi(2)).exp() as f32).collect()
+}
+
 /// The picture reduced to 220 points, its pixels clear of the toe, and what each pair of slopes makes of them.
 pub struct Work {
     small: Picture,
@@ -155,65 +162,62 @@ impl Work {
         t
     }
 
-    fn weights(&self, each: impl Fn(usize) -> (f64, f64) + Sync) -> Weights {
-        let mut out = vec![[0.0; BLUES]; REDS];
+    /// `each` run on every pair of slopes, two at a time and one's `Work::transformed` for both: two weights a slope pair.
+    fn weights(&self, each: impl Fn(usize, &[Complex]) -> [(f64, f64); 2] + Sync) -> [Weights; 2] {
+        let mut out = vec![[[0.0; 2]; BLUES]; REDS];
         crate::math::across(&mut out, 1, |i, row| {
             for j in (0..BLUES).step_by(2) {
-                (row[0][j], row[0][j + 1]) = each(i * BLUES + j);
+                let [first, second] = each(i * BLUES + j, &self.transformed(i * BLUES + j));
+                (row[0][j], row[0][j + 1]) = ([first.0, second.0], [first.1, second.1]);
             }
         });
-        out
+        [0, 1].map(|k| out.iter().map(|r| r.map(|v| v[k])).collect())
+    }
+
+    /// Two weights on each pair of slopes: whether the picture's colours are real surfaces' under one light, that light
+    /// looked for, and how few colours it then holds.
+    fn colours(&self) -> [Weights; 2] {
+        let soft = softened();
+        self.weights(|pair, t| [self.one_light(pair, t), self.palette(pair, t.to_vec(), &soft)])
     }
 
     /// The slopes under which the picture's colours are real surfaces' under one light, that light looked for.
-    fn one_light(&self) -> Weights {
+    fn one_light(&self, pair: usize, t: &[Complex]) -> (f64, f64) {
         let s = simulated();
-        self.weights(|pair| {
-            let t = self.transformed(pair);
-            let slid: Vec<Vec<Complex>> = s
-                .palettes
-                .iter()
-                .map(|p| {
-                    let mut o: Vec<Complex> = t.iter().zip(p.chunks_exact(2)).map(|(a, k)| Complex(a.0 * k[0] - a.1 * k[1], a.0 * k[1] + a.1 * k[0])).collect();
-                    s.waves.square(&mut o, true);
-                    o
-                })
-                .collect();
-            let of = |g: usize, part: fn(&Complex) -> f32| {
-                let (i, j) = (g / BLUES, g % BLUES);
-                let (or, ob) = (self.red_middle[i], self.blue_middle[j]);
-                let light = |k: usize| {
-                    let wrapped = |v: isize| v.rem_euclid(BINS as isize) as usize;
-                    s.light[wrapped((k / BINS) as isize + or) * BINS + wrapped((k % BINS) as isize + ob)]
-                };
-                let prior: Vec<f64> = (0..BINS * BINS).map(light).collect();
-                log_sum(slid.iter().flat_map(|p| p.iter().zip(&prior).map(|(v, l)| UNDER_ONE_LIGHT * f64::from(part(v)) + l))) + UNDER_ONE_LIGHT * self.cost[i][j]
-            };
-            (of(pair, |c| c.0), of(pair + 1, |c| c.1))
-        })
-    }
-
-    /// The slopes under which the picture holds the fewest colours, their own density read on it.
-    fn palette(&self) -> Weights {
-        let s = simulated();
-        let soft: Vec<f32> = (0..BINS * BINS)
-            .map(|i| {
-                let f = |k: usize| placed(k) / BIN / BINS as f64;
-                let r = f(i / BINS).powi(2) + f(i % BINS).powi(2);
-                (-2.0 * std::f64::consts::PI.powi(2) * r * (0.02f64 / BIN).powi(2)).exp() as f32
+        let slid: Vec<Vec<Complex>> = s
+            .palettes
+            .iter()
+            .map(|p| {
+                let mut o: Vec<Complex> = t.iter().zip(p.chunks_exact(2)).map(|(a, k)| Complex(a.0 * k[0] - a.1 * k[1], a.0 * k[1] + a.1 * k[0])).collect();
+                s.waves.square(&mut o, true);
+                o
             })
             .collect();
-        self.weights(|pair| {
-            let mut t = self.transformed(pair);
-            t.iter_mut().zip(&soft).for_each(|(v, k)| *v = Complex(v.0 * k, v.1 * k));
-            s.waves.square(&mut t, true);
-            let of = |g: usize, part: fn(&Complex) -> f32| {
-                let h = &self.counts[g];
-                let e: f64 = h.iter().zip(&t).filter(|(h, _)| **h > 0.0).map(|(h, q)| f64::from(*h) * f64::from(part(q)).max(1e-9).ln()).sum();
-                PALETTE * (e + self.cost[g / BLUES][g % BLUES])
-            };
-            (of(pair, |c| c.0), of(pair + 1, |c| c.1))
-        })
+        let of = |g: usize, part: fn(&Complex) -> f32| {
+            let (i, j) = (g / BLUES, g % BLUES);
+            let wrapped = |v: isize| v.rem_euclid(BINS as isize) as usize;
+            let (or, ob) = (self.red_middle[i], wrapped(self.blue_middle[j]));
+            let mut prior = Vec::with_capacity(BINS * BINS);
+            for k in 0..BINS {
+                let row = &s.light[wrapped(k as isize + or) * BINS..][..BINS];
+                prior.extend_from_slice(&row[ob..]);
+                prior.extend_from_slice(&row[..ob]);
+            }
+            log_sum(slid.iter().flat_map(|p| p.iter().zip(&prior).map(|(v, l)| UNDER_ONE_LIGHT * f64::from(part(v)) + l))) + UNDER_ONE_LIGHT * self.cost[i][j]
+        };
+        (of(pair, |c| c.0), of(pair + 1, |c| c.1))
+    }
+
+    /// The slopes under which the picture holds the fewest colours, their own density read on it through `soft`.
+    fn palette(&self, pair: usize, mut t: Vec<Complex>, soft: &[f32]) -> (f64, f64) {
+        t.iter_mut().zip(soft).for_each(|(v, k)| *v = Complex(v.0 * k, v.1 * k));
+        simulated().waves.square(&mut t, true);
+        let of = |g: usize, part: fn(&Complex) -> f32| {
+            let h = &self.counts[g];
+            let e: f64 = h.iter().zip(&t).filter(|(h, _)| **h > 0.0).map(|(h, q)| f64::from(*h) * f64::from(part(q)).max(1e-9).ln()).sum();
+            PALETTE * (e + self.cost[g / BLUES][g % BLUES])
+        };
+        (of(pair, |c| c.0), of(pair + 1, |c| c.1))
     }
 
     /// What cannot be: a negative dye, a colour past any real surface's under every light, and, for the second, a layer
@@ -339,7 +343,7 @@ pub fn all(w: &Work) -> [Option<Ratios>; 5] {
     let (mut one_light, mut palette) = (Weights::new(), Weights::new());
     let shades = std::thread::scope(|s| {
         s.spawn(|| bounds = w.bounds());
-        s.spawn(|| (one_light, palette) = (w.one_light(), w.palette()));
+        s.spawn(|| [one_light, palette] = w.colours());
         w.shades()
     });
     // How far each reading's chances are loosened for their width to match their errors on simulated frames.
