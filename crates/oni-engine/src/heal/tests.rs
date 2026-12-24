@@ -262,7 +262,7 @@ fn a_part_of_a_long_stroke_neither_matches_nor_copies_the_parts_awaiting_their_p
     // hair, the hole's pixels counted as read; twin: with nothing awaited, the band reads the hair.
     let clean = Region { pixels: textured(1200, 900, 6), awaited: Vec::new(), ..crossed().0 }.awaiting(rest.iter());
     let band = Rect::up(corrections::patch_rect(&part, [0.0, 0.0, size.0, size.1]), size.1);
-    let hole = frame(&part, size.0, size.1).expect("a stroke").hole;
+    let hole = frame(&part, size.0, size.1, 1.0).expect("a stroke").hole;
     let unmarked = crossed().0;
     for r in [band, Rect { w: band.w / 2.0, ..band }, Rect { x: band.x + band.w / 2.0, w: band.w / 2.0, ..band }] {
         let (lit, truth) = (masked_mean(&src, r, hole).unwrap()[0], masked_mean(&clean, r, hole).unwrap()[0]);
