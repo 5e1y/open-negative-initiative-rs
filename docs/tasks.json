@@ -1134,5 +1134,23 @@
       "crates/oni-spreads/src/physics.rs",
       "crates/oni-spreads/src/math.rs"
     ]
+  },
+  {
+    "id": 6444,
+    "type": "improvement",
+    "title": "Print vivid colours deeper on the digital films, and take the lamp out of Ilford's and Foma's sensitivities",
+    "status": "done",
+    "detail": "The owner kept two leads of the page: a colour negative's densities fall together by the spread of their shares (virtual_negative::deepened, film::DEPTH), so a vivid colour prints deep and never fluorescent, greys and references held; and the 17 Ilford and Foma films lose the 2850 K lamp their wedge spectrograms were made with, so HP5 no longer loves red."
+  },
+  {
+    "id": 6371,
+    "type": "fix",
+    "title": "A digital photo's kept pictures follow its film's change of look",
+    "status": "done",
+    "detail": "The tiles and stand-ins kept on the phone are named by the photo's settings and the workspace's version, which no phone release moves: after a film's look changed, a digital photo kept its old tile and opened on its old colours before the new. thumbnails::FILMED, raised with such a change, is written in what a digital photo's picture depicts and in its exported files' record; negatives and the edited marks are left alone.",
+    "files": [
+      "crates/oni-engine/src/thumbnails/depiction.rs",
+      "crates/oni-mobile-ffi/src/exports.rs"
+    ]
   }
 ]

@@ -3,7 +3,10 @@
 
 use std::path::Path;
 
-use oni_pipeline::film::{GREY, saturation};
+use oni_pipeline::film::{self, GREY, saturation};
+use oni_render::{VirtualNegative, cpu};
+use oni_settings::VirtualStock;
+use oni_settings::stocks::VirtualEntry;
 use serde_json::Value;
 
 /// The log exposure about a grey where the sensor's saturation exposes the film: each layer's white.
@@ -135,4 +138,62 @@ fn every_negative_develops_its_sheets_contrast_between_ends_no_film_moves() {
     };
     let order = ["foma-retropan-320", "ilford-hp5-plus", "kodak-tri-x-400", "ilford-pan-f-plus"].map(of);
     assert!(order.windows(2).all(|p| p[0] < p[1]), "black and white films from soft to hard: {order:?}");
+}
+
+/// Each layer's density over the bare film, a share of its way to the sensor's white.
+fn shares(k: &VirtualNegative, table: &[[f32; 4]], light: [f32; 3]) -> [f32; 3] {
+    let d = cpu::virtual_dyes([light[0], light[1], light[2], 1.0], k, table);
+    std::array::from_fn(|c| (d[c] - k.bare[c]) / k.span[c])
+}
+
+#[test]
+fn a_vivid_colour_prints_deeper_on_a_colour_negative_and_a_grey_holds() {
+    for stock in VirtualStock::sheets() {
+        let s = film::stock(stock);
+        let k = &s.kernel;
+        if stock.is_silver() {
+            assert_eq!(k.depth, 0.0, "{stock:?}: a silver layer has no colour to deepen");
+            continue;
+        }
+        let flat = VirtualNegative { depth: 0.0, ..k.clone() };
+        let fell = |light: [f32; 3]| {
+            let (deep, plain) = (shares(k, &s.table, light), shares(&flat, &s.table, light));
+            (0..3).map(|c| 1.0 - deep[c] / plain[c]).fold(0.0f32, f32::max)
+        };
+        // A lamp's film turns a grey blue, which is a colour to it.
+        if stock.balance() == oni_settings::virtual_film::Balance::Daylight {
+            for h in -10..=6 {
+                let v = GREY * 2f32.powf(h as f32 / 2.0);
+                assert!(fell([v; 3]) < 0.02, "{stock:?}: a grey of {v} falls by {}", fell([v; 3]));
+            }
+        }
+        // Each against the same film with no depth, its twin, where nothing falls.
+        for light in [[0.30, 0.03, 0.02], [0.05, 0.25, 0.04], [0.02, 0.04, 0.30]] {
+            assert!(fell(light) > 0.05, "{stock:?}: {light:?} falls by {}", fell(light));
+        }
+        // A light past the sensor's white burns every layer: no paper shows its layers apart.
+        assert!(fell([3.0, 3.6, 4.2]) < 1e-6, "{stock:?}: a burnt white falls by {}", fell([3.0, 3.6, 4.2]));
+    }
+}
+
+/// Ilford's and Foma's wedge spectrograms hold the light of their 2850 K lamp, which is no part of a film's sensitivity.
+#[test]
+fn a_makers_lamp_is_no_part_of_its_films_sensitivity() {
+    let red = |entry: &VirtualEntry| {
+        let s = film::bake_through(entry, [[0.0; 3]; 3]).unwrap();
+        let printed = |c: [f32; 3]| cpu::virtual_dyes([c[0], c[1], c[2], 1.0], &s.kernel, &s.table)[1];
+        // A pure red of a grey's luma, over that grey: what the film loves of red.
+        printed([0.4294, 0.0473, 0.0112]) - printed([GREY; 3])
+    };
+    let lamp = |nm: f64| (nm * 1e-9).powi(-5) / ((1.4387769e-2 / (nm * 1e-9 * 2850.0)).exp() - 1.0);
+    for key in ["ilford-hp5-plus", "ilford-delta-400", "ilford-fp4-plus"] {
+        let entry = VirtualStock::of(key).entry();
+        let mut profile: Value = serde_json::from_str(&entry.profile).unwrap();
+        let nm = numbers(&profile["data"]["wavelengths"]);
+        let lit: Vec<f64> = numbers(&profile["data"]["log_sensitivity"]).iter().zip(&nm).map(|(v, n)| v + (lamp(*n) / lamp(560.0)).log10()).collect();
+        profile["data"]["log_sensitivity"] = lit.into();
+        let twin = VirtualEntry { profile: profile.to_string().into(), ..entry.clone() };
+        println!("{key}: red {:.3}, under its lamp {:.3}", red(&entry), red(&twin));
+        assert!(red(&entry) < -0.08 && red(&twin) > -0.04, "{key}: red {:.3}, twin {:.3}", red(&entry), red(&twin));
+    }
 }

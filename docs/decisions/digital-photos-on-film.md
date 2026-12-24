@@ -41,6 +41,12 @@ Read before touching how a digital photo is converted: virtual films, their grai
   never orange (owner's call, 2026-12-24): the red layer, the deepest, takes the light the base sends back, a hundredth of it reaching
   the green one (`HALATION_COLOUR`). CineStill's own sample of 800T (a street lamp on a night sky, discuss.pixls.us/t/48209/343) reads
   a hue of 4 to 9° around its lamp; a hundredth lays 2 to 12° at a strong light's edge, 0.02 up to 17°, 0.12 orange, none -2°.
+- **A vivid colour prints deeper, never brighter** (owner's call, 2026-12-24, on the leads page): a colour negative's three layer
+  densities fall together toward its bare film by the spread of their shares between the bare film and the sensor's white, past 0.0666 of it
+  and easing off as it grows (`virtual_negative::deepened`, `film::DEPTH` 1.283). Chosen by eye, one constant for every colour film, no sheet's figure: 1.7 of
+  Oklab lightness for each unit of chroma on ONI Default, read before the paper (0.6 ΔE×100 off that print on eight photos, which it moves by 1.6). A share past
+  the white counts as the white, or a burnt white turned lilac. A tungsten film in daylight darkens a little, its blue being a
+  colour to it. Greys, both ends and so every reference hold: no sidecar migrates. The neutral film, slides and silver take none.
 - **A new digital photo is shot on the neutral film** (owner's calls, 2026-11-24 and 30): a film of no character, first in the list
   (`stocks/generic-neutral.json`, `VirtualStock::NEUTRAL`), its scan the decode as it is, its white on the sensor's saturation, so a paper's
   curve alone lies over it. Each layer's density above its clear bare film is its `range` times the sRGB code of its own working-space
@@ -90,3 +96,8 @@ Read before touching how a digital photo is converted: virtual films, their grai
   stored on one while no file defines it keeps its key, shown missing (`migrate::reversal_unshipped`, format 94).
 - **A black and white virtual film is the colour negative's kernel on one layer**: its sensitivity on the three channels, no
   coupler, its silver neutral in one scanned band; its photo is then read as a monochrome roll's (`PipelineSettings::is_monochrome`).
+- **Ilford's and Foma's sensitivities are their sheets' less the lamp's light** (owner's call, 2026-12-24, on the leads page): their
+  wedge spectrograms are made with a 2850 K lamp, whose light the printed height holds, so their films loved red (`wedge_lamp` in
+  `scripts/datasheet-profiles.py`; Fomapan 400's sheet does not name its lamp and takes its maker's). On HP5 reds, oranges and skin go
+  darker, blue skies lighter; greys do not move. The whole lamp goes, though Ortho Plus's filter factors would fit a third of it: the
+  owner chose the whole over a half.

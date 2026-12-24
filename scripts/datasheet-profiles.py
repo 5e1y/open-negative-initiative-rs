@@ -75,6 +75,9 @@ STOCKS = [
 
 # A film its sheet balances for 3200 K without a T at the end of its name.
 TUNGSTEN = {"fujifilm_160nl"}
+# The makers whose black and white sheets print a wedge spectrogram to a tungsten lamp: its height holds the lamp's light.
+WEDGE_MAKERS, WEDGE_LAMP = ("ilford", "foma"), 2850.0
+WEDGE_LAMP_TAKEN = "the sensitivity less the 2850 K lamp the maker's wedge spectrograms are lit with"
 VISION3 = ["kodak_vision3_50d_5203", "kodak_vision3_200t_5213", "kodak_vision3_250d_5207", "kodak_vision3_500t_5219"]
 
 
@@ -671,6 +674,12 @@ def bw_sensitivity(stock):
     return tailed(x, y, y.max() - 8.0), c, channel
 
 
+def wedge_lamp():
+    """The log light of the 2850 K lamp Ilford and Foma expose their wedge spectrograms with, 0 at 560 nm."""
+    lit = lambda nm: (nm * 1e-9) ** -5.0 / np.expm1(1.4387769e-2 / (nm * 1e-9 * WEDGE_LAMP))
+    return np.log10(lit(WAVELENGTHS) / lit(560.0))
+
+
 def convert_bw(stock_id, name, prefix, spectrum_of):
     stock = STOCK[stock_id]
     measured, inferred = [], []
@@ -682,6 +691,9 @@ def convert_bw(stock_id, name, prefix, spectrum_of):
     if not unit.startswith("log10"):
         inferred.append("the sensitivity's printed height read as log sensitivity, one unit of its axis a log: a wedge "
                         "spectrogram's envelope stands on log exposure")
+    if stock["manufacturer"].split(" ")[0].lower() in WEDGE_MAKERS:
+        layer = layer - wedge_lamp()
+        inferred.append(WEDGE_LAMP_TAKEN)
     inferred.append("the layer's sensitivity past the sheet's first and last point, falling at its end slope")
     inferred.append("the layer's level: set by the bake so a grey under daylight exposes it at log 0")
 
