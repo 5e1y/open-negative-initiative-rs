@@ -83,7 +83,7 @@ enum Found {
 
 /// The file's first directory and its EXIF one, wherever its container keeps the TIFF structure; each none where it has none.
 fn directories(path: &Path) -> Option<(Reader, Option<u64>, Option<u64>)> {
-    let mut file = File::open(path).ok()?;
+    let mut file = File::open(crate::cut::source(path)).ok()?;
     let found = containers::locate(&mut file)?;
     let base = match found {
         Found::Tiff(base) | Found::Exif(base) => base,

@@ -898,6 +898,13 @@
     "detail": "The digital films looked alike in tone: since #5230 every one developed the screen's code plus a small departure. scripts/film-tones.py now scales each light's step from the grey by its sheet's density over its family's mean (power 0.8), black, grey and white held for every film, and fits the six couplers again so a 123 colour chart keeps its colours. Black and white films read at their maker's normal development. Profiles held down to 2.7 log under a grey: Foma, Double-X, P3200 and Tri-X cut their shadows to black. References unchanged, so no sidecar migrates. Checked by film_tones.rs."
   },
   {
+    "id": 6391,
+    "type": "fix",
+    "title": "Fujicolor 160NL is balanced for tungsten light",
+    "status": "done",
+    "detail": "Its sheet (163Ai064B) balances it for 3200 K, no filter, and asks for an LBA-12 in daylight; the file said D55, so a night scene came out orange and a daylight one neutral. Balance and illuminant set, couplers fitted again under the lamp by scripts/film-tones.py; its reference stays, so no sidecar migrates. scripts/datasheet-profiles.py names it, its key ending with no T."
+  },
+  {
     "id": 6386,
     "type": "feature",
     "title": "A laboratory for ruined negatives",
@@ -905,10 +912,52 @@
     "detail": "oni_rescue draws a picture out of a negative no conversion can hold, by one of eight ways of bringing its layers together, the conversion's three votes among them, each a letter on the screen. The map is drawn once at 900 px on the whole scan and laid before the inversion (kernel rescue); laboratory.recipe and laboratory.amount are in the panel's list for the phone alone, and Core::choice_picture draws the open photo under any option of a choice, laying nothing. Format 104 keeps the recipe and its amount (rescue)."
   },
   {
-    "id": 6391,
+    "id": 6420,
+    "type": "fix",
+    "title": "A digital photo's lamps have their halation, and its bright scenes no veil",
+    "status": "done",
+    "detail": "A light the sensor cut fed the glow no more than a white wall, so a halo hardly showed on the highest notch while bright scenes took 8/255 of red in their shadows. The lamp stage gives a light past 0.7 of the saturation up to 36 times its own on the glow's plate alone; the dose follows the amount's power 1.5, 0.074 at 0.92, red alone but for a hundredth on the green layer, as a scan of CineStill 800T reads. The neutral film rests on the low notch."
+  },
+  {
+    "id": 6421,
+    "type": "change",
+    "title": "Each film's grain is its maker's figure",
+    "status": "done",
+    "detail": "scripts/grain-rms.json holds each film's diffuse RMS granularity and its source, laid by scripts/datasheet-profiles.py --grain and read back within 3 %. A silver film's grain grows as the square root of its density, blue's layer is twice as coarse as green's, and grain's levels are shares of the film's own. Format 105 keeps the share of its film's former rest a stored grain held."
+  },
+  {
+    "id": 6422,
+    "type": "feature",
+    "title": "A digital photo is shot on CineStill 800T, 50D and BwXX",
+    "status": "done",
+    "detail": "A stock file names another film's emulsion and states only the effects that part from it: Vision3 500T, 50D and Double-X, 800T's halation high. A family's mean counts the emulsion once."
+  },
+  {
+    "id": 6387,
+    "type": "feat",
+    "title": "A scan of several pictures stands as as many photos, on the phone",
+    "status": "done",
+    "detail": "A strip of film, a sheet of strips or two half frames on one scan are found as a roll or a photo is added; each picture becomes a photo of its own (.oniframe, naming the scan and the part it takes), read out of the scan's own decode, which is never copied nor rewritten."
+  },
+  {
+    "id": 6430,
+    "type": "change",
+    "title": "The measuring window is laid on the picture's edges and read 8 % inside",
+    "status": "done",
+    "detail": "Every reading takes the window clear of geometry::MEASURE_MARGIN, 8 % on each side, on the phone and the desktop, which both draw a fainter line round what is read; the window proposed is the picture's edge found, else the whole crop. Format 106 widens an older window so it reads the same film, and .oni-prepare.json goes to 4 the same way."
+  },
+  {
+    "id": 6431,
+    "type": "change",
+    "title": "The picture is found on its scan by small networks, and its roll puts it right",
+    "status": "done",
+    "detail": "prepare::window_found reads a photo's preview with small networks of 710 kB, run by the engine's own forward pass, in place of the search for the film's bare border: on 111 real scans kept from those who made it, the rectangle read is wholly in the picture on 96 % against 60 %, and the four sides lie within 1 % on 76 % against none. A reading is kept once made, on the file, the format told and the finding's code and weights, and a photo its roll disagrees with is put right by the readings already kept. Core::set_format tells the open roll's film format before it is prepared. Lights and spreads are kept on the window's own numbers."
+  },
+  {
+    "id": 6432,
     "type": "feature",
     "title": "Cartridges drawn after photographs of the real ones",
     "status": "done",
-    "detail": "Every stock's label is redrawn from a photograph of the real cartridge, judged by critics who only compare; the shared can carries its film slot at the left, as real ones do, and a label may ask for bare metal caps."
+    "detail": "Every stock's label is redrawn from a photograph of the real cartridge, else from its box or its maker's family, and judged by critics who only compare. The shared can carries its film slot at the left, as real ones do; a label asks for bare tin or painted caps with data-caps."
   }
 ]

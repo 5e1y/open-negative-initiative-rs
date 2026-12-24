@@ -7,5 +7,15 @@
  "type": "colour-negative",
  "iso": 800,
  "canister": "cinestill-800t.svg",
- "dyes": "kodak-vision3-500t"
+ "dyes": "kodak-vision3-500t",
+ "emulsion": {
+  "key": "cinestill-800t",
+  "of": "kodak-vision3-500t",
+  "effects": {
+   "halation": {
+    "dose": 0.92,
+    "size": 200.0
+   }
+  }
+ }
 }

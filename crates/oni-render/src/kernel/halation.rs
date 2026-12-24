@@ -3,9 +3,9 @@
 
 use super::*;
 
-/// The share of the dose each colour layer takes: the red one alone, the deepest, on the base; the light the base sends
-/// back is red, blue stopped by the yellow filter and green absorbed by its own layer.
-pub(crate) const HALATION_COLOUR: [f32; 3] = [1.0, 0.0, 0.0];
+/// The share of the dose each colour layer takes: the red one's, the deepest, on the base. A halo is red at its lamp too,
+/// as on a scan of CineStill 800T: twice this hundredth to the green layer turns it orange, none turns it magenta.
+pub(crate) const HALATION_COLOUR: [f32; 3] = [1.0, 0.01, 0.0];
 
 /// The glow's spread with distance, decaying as `exp(-r / λ)` on the film (owner's call): three Gaussians, each its
 /// deviation in λ and its weight, within 15 % of the exponential out to nine λ.

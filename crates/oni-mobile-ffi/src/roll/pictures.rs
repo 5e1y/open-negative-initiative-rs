@@ -148,7 +148,7 @@ impl Core {
     pub(crate) fn tile(&self, path: &str, key: &str, settings: &PipelineSettings, side: usize) -> Done<Picture> {
         // A tile drawn while a hand moves the photo or a control would share its GPU queue: it waits for a still frame.
         self.screens.viewing.yielded(TILE_YIELD);
-        let settings = &own::settled(path, settings.clone());
+        let settings = &own::settled(path, settings.clone(), &self.scanned());
         let (jpeg, tile) = oni_engine::thumbnails::drawn_on(&self.apart, &self.previews, path, (settings, side), Screen::Srgb, 0, (&self.support, key))
             .map_err(|_| failed(tr("The photo cannot be read.")))?;
         let drawn = jpeg.is_some();
@@ -159,7 +159,7 @@ impl Core {
         }
         // A photo decoded is measured on the copy that decode left, behind its tile: its roll's measure then reads no photo.
         if drawn && reference(settings).is_some() {
-            self.behind.lights(path);
+            self.behind.lights(path, self.scanned());
         }
         Ok(Picture::of(tile))
     }
@@ -178,7 +178,7 @@ impl Core {
     }
 
     /// Photo `index`'s path, read without `state`.
-    pub(super) fn path_of(&self, index: u32) -> Option<String> {
+    pub(crate) fn path_of(&self, index: u32) -> Option<String> {
         self.paths.lock().unwrap_or_else(|e| e.into_inner()).get(index as usize).cloned()
     }
 }

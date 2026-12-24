@@ -279,9 +279,9 @@ fn a_preparation_left_at_its_window_as_the_app_quits_resumes_there_and_is_droppe
         oni_fixtures::tiff::graded_tiff(f, 96, 64, 0.8 - 0.2 * i as f32);
     }
     // The window moved and the app quit at once: the close waits for the draft's write.
-    common::run(&root, &["wait 2000", "prepare negative", "wait 600", "window-drag 0 30 20", "state drawn", "quit"], &[]);
+    common::run(&root, &["wait 2000", "prepare negative", "wait 600", "window-drag 1 30 20", "state drawn", "quit"], &[]);
     let drawn = root.state("drawn")["prepare_window"].clone();
-    let proposal = serde_json::to_value(oni_settings::geometry::proposal(oni_settings::cg::Rect::UNIT, false)).unwrap();
+    let proposal = serde_json::to_value(oni_settings::cg::Rect::UNIT).unwrap();
     assert_ne!(drawn, proposal, "twin: the drag moved the window off its proposal");
     let drafts = oni_settings::prepare::read(&root.scans());
     assert_eq!(drafts.len(), 1, "one draft in the folder: {drafts:?}");

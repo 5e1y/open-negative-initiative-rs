@@ -1,9 +1,9 @@
 //! The halation's arguments: each film layer's whole light, every light feeding it, spread over the film with a long
-//! tail and added to the layers before their development, the red layer alone.
+//! tail and added to the layers before their development, its lamps' light first given back what the sensor cut.
 
 use crate::stages;
 use oni_graph::{Image, Rect};
-use oni_render::{HALATION_TAIL, Halation};
+use oni_render::{HALATION_TAIL, Halation, Lamp};
 use oni_settings::PipelineSettings;
 
 /// The glow's deviation in this render's pixels, on a scan of extent `scan`: its width on the film whatever the
@@ -12,13 +12,29 @@ pub fn deviation(s: &PipelineSettings, scan: Rect) -> f64 {
     s.halation.pixels(f64::from(scan.w.max(scan.h)))
 }
 
-/// The dose of the law per unit of Halation's amount: the amount is what the person sets and each film's file holds; a law
-/// sending back every light, none under a threshold, asks this share of it (owner's call, Portra 800's 0.31 laying 0.05).
-pub const DOSE_PER_AMOUNT: f32 = 0.05 / 0.31;
+/// How many times its cut light a lamp gives the film: five stops past the sensor's saturation, where a bulb or a street
+/// light stands over a night scene, so its halo shows while the scene around it takes no veil.
+pub const LAMP_GAIN: f32 = 36.0;
+
+/// The lamps of a scene decoded as `s` reads it, its sensor's saturation on 1 where no RAW engine decoded it.
+pub fn lamp(s: &PipelineSettings) -> Lamp {
+    Lamp { white: if s.decoded_from_mosaic { crate::film::saturation() } else { 1.0 }, gain: LAMP_GAIN }
+}
+
+/// The dose of a film with no anti-halation layer, its amount `BARE_AMOUNT`: the halo a lamp has on CineStill 800T.
+const BARE_DOSE: f32 = 0.074;
+/// The amount the files name "high".
+const BARE_AMOUNT: f32 = 0.92;
+
+/// The share of its light a film's base sends back under Halation's `amount`: its power keeps a low amount to the lamps
+/// themselves while a high one spreads far.
+pub fn dose(amount: f32) -> f32 {
+    BARE_DOSE * (amount / BARE_AMOUNT).powf(1.5)
+}
 
 /// The dose each layer of the film of `s` takes, a silver film's one layer the same on its three channels.
 pub fn kernel(s: &PipelineSettings) -> Halation {
-    Halation::on(s.halation.amount * DOSE_PER_AMOUNT, s.film().is_some_and(|f| f.stock.is_silver()))
+    Halation::on(dose(s.halation.amount), s.film().is_some_and(|f| f.stock.is_silver()))
 }
 
 /// Whether `s` lays a halation: none at rest.

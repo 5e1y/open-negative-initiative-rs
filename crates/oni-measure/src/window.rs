@@ -3,7 +3,6 @@
 
 use oni_settings::cg::{Point, Rect};
 use oni_settings::frame::ContactSheetGrid;
-use oni_settings::geometry::proposal;
 use oni_settings::PipelineSettings;
 
 pub fn max_x(r: &Rect) -> f64 {
@@ -55,12 +54,9 @@ pub(crate) fn contains_point(r: &Rect, p: Point) -> bool {
     p.x >= r.x && p.x < max_x(r) && p.y >= r.y && p.y < max_y(r)
 }
 
-/// The drawn window, else the picture clear of its edges; empty is the whole.
+/// What the frame's measuring window reads, clear of its margin (`Geometry::read_in_crop`); empty is the whole.
 pub fn measurement_windows(extent: &Rect, s: &PipelineSettings) -> Vec<Rect> {
-    let untouched = s.geometry.measure_window.is_none();
-    let Some(seen) = s.geometry.measure_window_in_crop().or(untouched.then(|| proposal(Rect::UNIT, false))) else {
-        return Vec::new();
-    };
+    let Some(seen) = s.geometry.read_in_crop() else { return Vec::new() };
     let drawn = whole(&Rect::new(
         extent.x + seen.x * extent.width,
         extent.y + seen.y * extent.height,
@@ -109,23 +105,25 @@ pub(crate) fn sheet_cells(grid: &ContactSheetGrid, extent: &Rect) -> Vec<Rect> {
 mod tests {
     use super::*;
     use oni_settings::cg::Size;
+    use oni_settings::geometry::read_as;
 
     fn extent() -> Rect {
         Rect::new(0.0, 0.0, 1400.0, 933.0)
     }
 
     #[test]
-    fn an_untouched_frame_reads_clear_of_its_edges_and_a_drawn_window_where_it_was_drawn() {
+    fn a_frame_reads_clear_of_its_window_s_margin_untouched_or_drawn() {
         let mut s = PipelineSettings::default();
         let rest = measurement_windows(&extent(), &s);
-        // 140 to 1260 across, 93.3 to 839.7 up, rounded inward.
-        assert_eq!(rest, vec![Rect::new(140.0, 94.0, 1120.0, 745.0)]);
+        // 112 to 1288 across, 74.6 to 858.4 up, rounded inward.
+        assert_eq!(rest, vec![Rect::new(112.0, 75.0, 1176.0, 783.0)]);
         s.geometry.measure_window = Some(Rect::new(0.5, 0.0, 0.5, 1.0));
-        assert_eq!(measurement_windows(&extent(), &s), vec![Rect::new(700.0, 0.0, 700.0, 933.0)]);
-        // Twin: a window over the whole crop restricts nothing, so the whole picture reads.
+        assert_eq!(measurement_windows(&extent(), &s), vec![Rect::new(756.0, 75.0, 588.0, 783.0)]);
         s.geometry.measure_window = Some(Rect::UNIT);
+        assert_eq!(measurement_windows(&extent(), &s), rest, "laid on the picture's edge, it reads as the one it followed");
+        // Twin: the window that reads the whole picture lies past it, and leaves nothing out.
+        s.geometry.measure_window = Some(read_as(Rect::UNIT));
         assert!(measurement_windows(&extent(), &s).is_empty());
-        assert_ne!(measurement_windows(&extent(), &s), rest);
     }
 
     #[test]

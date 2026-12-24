@@ -1541,8 +1541,8 @@
    },
    "bloom": 3.0,
    "grain": {
-    "amount": 0.11,
-    "size": 19.0
+    "amount": 0.1993,
+    "size": 19.8
    }
   },
   "profile": {

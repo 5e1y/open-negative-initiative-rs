@@ -59,9 +59,13 @@ fn a_digital_photo_of_format_37_opens_on_its_film_its_edits_kept_and_its_white_d
     assert_eq!((s.gains.stops, s.levels, s.dye_set), (reference.stops, reference.levels(), VirtualStock::of("kodak-portra-800").dye_set()));
     assert!((s.print.exposure - 0.2).abs() < 1e-6, "Lighting's move kept on the negative's rest, on its curve: {}", s.print.exposure);
     assert_eq!((s.print.contrast, s.print.shadows, s.density, s.print.filters()), (0.2, -0.1, 0.15, [0.0; 3]));
-    use oni_settings::effect_levels::{snapped, GRAIN_AMOUNT, GRAIN_SIZE, HALATION_AMOUNT, HALATION_SIZE};
+    use oni_settings::effect_levels::{self, snapped, HALATION_AMOUNT, HALATION_SIZE};
+    let stock = VirtualStock::of("kodak-portra-800");
     // Grain and halation keep their places on their tracks, then land on their nearest levels.
-    let grain = oni_settings::blocks::Grain { amount: snapped(&GRAIN_AMOUNT, before.grain.amount), size: snapped(&GRAIN_SIZE, migrate::grain_size::microns(0.5, 1.0)) };
+    let grain = oni_settings::blocks::Grain {
+        amount: snapped(&effect_levels::grain(stock), before.grain.amount),
+        size: snapped(&effect_levels::grain_size(stock), migrate::grain_size::microns(0.5, 1.0)),
+    };
     let amount = snapped(&HALATION_AMOUNT, 0.3 * oni_settings::blocks::Halation::AMOUNT_RANGE.1);
     let halation = oni_settings::blocks::Halation { amount, size: snapped(&HALATION_SIZE, migrate::halation::microns(0.5)) };
     assert_eq!((&s.manual_curves, s.spectrogram, s.secret_sauce, s.vignette.stops, s.grain, s.halation), (&before.manual_curves, before.spectrogram, 0.3, -before.vignette.stops, grain, halation));

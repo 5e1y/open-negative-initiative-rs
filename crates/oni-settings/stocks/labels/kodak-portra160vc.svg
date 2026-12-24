@@ -18,7 +18,7 @@
   <text transform="translate(241 241) rotate(90) scale(0.42 0.543)" font-family="Barlow Condensed" font-weight="800" font-size="100" fill="#17151a">160</text>
   <text transform="translate(242 299) rotate(90) scale(0.44 0.467)" font-family="Barlow Condensed" font-weight="800" font-size="100" fill="#17151a">VC</text>
   <text transform="translate(298 67) rotate(90) scale(0.167 0.186)" font-family="Barlow" font-weight="500" font-size="100" letter-spacing="-4.305" fill="#5c4210">NOTES</text>
-  <text transform="translate(326 69) rotate(90) scale(0.143 0.143) skewX(-12)" font-family="Barlow Condensed" font-weight="600" font-size="100" letter-spacing="23.328" fill="#a8741a">COLOR NEGATIVE FILM</text>
+  <text transform="translate(326 69) rotate(90) scale(0.16 0.16) skewX(-12)" font-family="Barlow Condensed" font-weight="600" font-size="100" letter-spacing="15.8" fill="#a8741a">COLOR NEGATIVE FILM</text>
   <polygon points="285,302 400,269 400,388 285,388" fill="#b03d87" stroke="#b01f2a" stroke-width="1.6"/>
-  <text transform="translate(289 339) scale(0.481 0.481)" font-family="Libre Baskerville" font-weight="500" font-size="100" fill="#fff">160</text>
+  <text transform="translate(290 337) scale(0.44 0.40)" font-family="Libre Baskerville" font-weight="500" font-size="100" fill="#fff">160</text>
 </svg>

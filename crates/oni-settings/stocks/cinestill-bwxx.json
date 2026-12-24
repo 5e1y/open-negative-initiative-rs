@@ -6,5 +6,9 @@
  "brand": "CineStill",
  "type": "black-and-white",
  "iso": 250,
- "canister": "cinestill-bwxx.svg"
+ "canister": "cinestill-bwxx.svg",
+ "emulsion": {
+  "key": "cinestill-bwxx",
+  "of": "kodak-double-x"
+ }
 }

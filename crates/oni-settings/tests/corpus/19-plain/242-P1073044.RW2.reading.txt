@@ -53,10 +53,10 @@ settings: PipelineSettings {
         mirrored_vertically: false,
         measure_window: Some(
             Rect {
-                x: 0.18796412766731324,
-                y: 0.1930331088908704,
-                width: 0.624945730628028,
-                height: 0.6608912874757598,
+                x: 0.1284454866551201,
+                y: 0.1300910815122266,
+                width: 0.7439830126524144,
+                height: 0.7867753422330473,
             },
         ),
         crop_bypassed: false,

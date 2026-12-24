@@ -10,19 +10,19 @@
   <rect x="164" y="146.5" width="165" height="3" fill="#f6f6f8"/>
   <path d="M329 251.5H165" stroke="#2a2a2a" stroke-width="4.5" fill="none"/>
   <path d="M190 -20C188.7 -15 185.5 -7.5 182 10C178.5 27.5 172.2 58.3 169 85C165.8 111.7 163.5 140.8 163 170C162.5 199.2 163.8 233.3 166 260C168.2 286.7 172.5 308.7 176 330C179.5 351.3 185.2 378.3 187 388" stroke="#f6f6f8" stroke-width="4" fill="none"/>
-  <text transform="translate(177.2 116.8) scale(0.394 0.439) skewX(-8)" font-family="DM Serif Display" font-weight="400" font-size="100" fill="#1f3a26">NATURA</text>
-  <text transform="translate(175 115) scale(0.394 0.439) skewX(-8)" font-family="DM Serif Display" font-weight="400" font-size="100" fill="#ffffff">NATURA</text>
+  <text transform="translate(176.2 108) scale(0.44 0.545) skewX(-10)" font-family="DM Serif Display" font-weight="400" font-size="100" fill="#1f3a26">NATURA</text>
+  <text transform="translate(174 106) scale(0.44 0.545) skewX(-10)" font-family="DM Serif Display" font-weight="400" font-size="100" fill="#ffffff">NATURA</text>
   <text transform="translate(176 236) scale(0.568 0.846)" font-family="Libre Baskerville" font-weight="400" font-size="100" fill="#ffffff">1600</text>
   <text transform="translate(66 86) scale(0.5 0.744)" font-family="Libre Baskerville" font-weight="400" font-size="100" stroke="#3a3a3c" stroke-width="0.8" fill="#3a3a3c">36</text>
-  <text transform="translate(66 127) scale(0.186 0.231)" font-family="Libre Baskerville" font-weight="700" font-size="100" fill="#ffffff">135</text>
+  <text transform="translate(66 128) scale(0.225 0.25)" font-family="Libre Baskerville" font-weight="700" font-size="100" fill="#ffffff">135</text>
   <text transform="translate(66 230) scale(0.084 0.124)" font-family="Archivo" font-weight="700" font-size="100" fill="#ffffff">PROCESS</text>
   <text transform="translate(70 249.3) scale(0.108 0.15)" font-family="Archivo" font-weight="800" font-size="100" fill="#ffffff">CN-16</text>
   <text transform="translate(73 267.3) scale(0.118 0.15)" font-family="Archivo" font-weight="800" font-size="100" fill="#ffffff">C-41</text>
-  <text transform="translate(65 328) scale(0.193 0.392)" font-family="Archivo" font-weight="900" font-size="100" fill="#ffffff">DX</text>
+  <text transform="translate(65 321) scale(0.193 0.392)" font-family="Archivo" font-weight="900" font-size="100" fill="#ffffff">DX</text>
   <rect x="66" y="235" width="42" height="18" fill="none" stroke="#ffffff" stroke-width="2"/>
   <rect x="66" y="253" width="42" height="18" fill="none" stroke="#ffffff" stroke-width="2"/>
-  <rect x="96" y="310" width="15" height="18" fill="#ffffff"/>
-  <text transform="translate(100 325) scale(0.112 0.174)" font-family="Archivo" font-weight="900" font-size="100" fill="#10c238">F</text>
+  <rect x="96" y="303" width="15" height="18" fill="#ffffff"/>
+  <text transform="translate(100 318) scale(0.112 0.174)" font-family="Archivo" font-weight="900" font-size="100" fill="#10c238">F</text>
   <text transform="translate(127.5 246) rotate(-90) scale(0.105 0.087)" font-family="Archivo" font-weight="500" font-size="100" fill="#6a6a70">NATURA 1600-36-1600/33°</text>
   <!-- The names run round the can to the right. -->
   <path transform="translate(268 269) scale(0.227 0.23)" fill="#242326" fill-rule="evenodd" d="M0 100V6Q0 0 6 0H70V11H36Q30 11 30 17V37H70V50H30V100ZM82 0H111V72Q111 87 127 87Q143 87 143 72V0H173V72Q173 103 127.5 103Q82 103 82 72ZM180 91H200Q217 91 217 76V0H246V72Q246 103 212 103H180ZM265 0H294.5V31L265 50ZM265 50H294.5V100H265ZM301 50L319 38V6Q319 0 325 0H386V11H355Q349 11 349 17V37H386V50H349V100H319V50ZM400 0H430V100H400ZM449 0H479V79Q479 87 487 87H515V100H466Q449 100 449 83ZM525 0H554L575 70L588 0H630V100H600V24L583 100H562L540 26V100H525Z"/>

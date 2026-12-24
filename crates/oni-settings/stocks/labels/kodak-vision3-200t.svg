@@ -1,11 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
   <rect x="-20" y="-20" width="420" height="408" fill="#f0bf5c"/>
   <rect x="-20" y="-20" width="420" height="142" fill="#141414"/>
-  <text transform="translate(92 51) scale(0.343 0.371)" font-family="Barlow Semi Condensed" font-weight="800" font-size="100" fill="#e2392f">Kodak</text>
-  <text transform="translate(92 96) scale(0.429 0.514)" font-family="Jost" font-weight="400" font-size="100" fill="#ededea">VISION</text>
-  <text transform="translate(242 96) scale(0.842 0.845)" font-family="Jost" font-weight="400" font-size="100" fill="#ededea">3</text>
-  <text transform="translate(93 114) scale(0.164 0.129)" font-family="Barlow" font-weight="500" font-size="100" fill="#ededea">Color Negative Film</text>
-  <text transform="translate(92 238) scale(0.945 1.286)" font-family="Barlow Semi Condensed" font-weight="800" font-size="100" fill="#141414">200T</text>
-  <text transform="translate(92 293) scale(0.527 0.486)" font-family="Barlow Semi Condensed" font-weight="700" font-size="100" fill="#141414">5213</text>
-  <text transform="translate(92 327) scale(0.127 0.171)" font-family="Barlow" font-weight="600" font-size="100" fill="#141414">Tungsten · Process ECN-2</text>
+  <text transform="translate(85 43) scale(0.343 0.371)" font-family="Barlow Semi Condensed" font-weight="800" font-size="100" fill="#e2392f">Kodak</text>
+  <text transform="translate(85 87) scale(0.429 0.5)" font-family="Jost" font-weight="400" font-size="100" fill="#ededea">VISION</text>
+  <text transform="translate(231 87) scale(0.74 0.77)" font-family="Jost" font-weight="400" font-size="100" fill="#ededea">3</text>
+  <text transform="translate(86 107) scale(0.164 0.135)" font-family="Barlow" font-weight="500" font-size="100" fill="#ededea">Color Negative Film</text>
+  <text transform="translate(84 231) scale(1.06 1.18)" font-family="Barlow Semi Condensed" font-weight="800" font-size="100" fill="#141414">200T</text>
+  <text transform="translate(84 319) scale(0.6 0.72)" font-family="Barlow Semi Condensed" font-weight="700" font-size="100" fill="#141414">5213</text>
+  <text transform="translate(218 290) scale(0.2 0.215)" font-family="Barlow" font-weight="600" font-size="100" fill="#141414">Tungsten</text>
+  <text transform="translate(218 319) scale(0.2 0.215)" font-family="Barlow" font-weight="600" font-size="100" fill="#141414">ECN-2</text>
 </svg>

@@ -42,7 +42,7 @@ fn a_prepared_roll_asked_again_holds_its_window_step_shut_to_the_editor_until_le
         "menu PrepareRoll",
         "wait 1200",
         "state from_editor",
-        "window-drag 0 30 20",
+        "window-drag 1 30 20",
         "wait 300",
         "state dragged",
         "stroke right",

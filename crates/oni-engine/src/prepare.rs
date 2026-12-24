@@ -9,6 +9,7 @@ pub mod passes;
 pub mod roll_measure;
 pub mod slides;
 pub mod spreads;
+pub mod strips;
 pub mod trace;
 pub mod window_found;
 

@@ -15,17 +15,17 @@
       <path stroke-width="4.2" stroke-linecap="butt" d="M95.500 22L92 33.500"/>
     </g>
   </g>
-  <text transform="translate(93.5 325) rotate(-68) skewX(-12)" font-family="Libre Baskerville" font-size="9" textLength="24" lengthAdjust="spacingAndGlyphs" fill="#ffffff">since</text>
-  <text transform="translate(102.500 295) rotate(-104) skewX(-12)" font-family="Libre Baskerville" font-size="9" textLength="23" lengthAdjust="spacingAndGlyphs" fill="#ffffff">1921</text>
+  <text transform="translate(94.4 323) rotate(-68) skewX(-12)" font-family="Libre Baskerville" font-size="9" textLength="24" lengthAdjust="spacingAndGlyphs" fill="#ffffff">since</text>
+  <text transform="translate(102.5 296) rotate(-104) skewX(-12)" font-family="Libre Baskerville" font-size="9" textLength="23" lengthAdjust="spacingAndGlyphs" fill="#ffffff">1921</text>
   <text transform="translate(123.5 284) rotate(-90)" font-family="Archivo" font-weight="600" font-size="13.5" textLength="234" lengthAdjust="spacingAndGlyphs" fill="#1d1c22">FOMAPAN CINE · 36 · ISO 100/21°</text>
   <text transform="translate(182 342) rotate(-90)" font-family="Archivo Black" font-size="55" textLength="320" lengthAdjust="spacingAndGlyphs" fill="#ffffff">FOMAPAN</text>
-  <text transform="translate(226 338) rotate(-90)" font-family="Work Sans" font-weight="400" font-size="34" fill="#e3b21c" letter-spacing="2.7">cine</text>
+  <text transform="translate(233 340) rotate(-90)" font-family="Work Sans" font-weight="400" font-size="55" fill="#e3b21c" letter-spacing="9">cine</text>
   <text transform="translate(287 337) rotate(-90)" font-family="Archivo" font-weight="700" font-size="35" textLength="149" lengthAdjust="spacingAndGlyphs" fill="#ffffff">135 – 36</text>
   <g transform="translate(266 49) rotate(-90) scale(0.95)">
     <g fill="none" stroke="#ffffff" stroke-width="2.6">
       <path d="M-11.500 -6L-3 -20Q0 -24 3 -20L8 -12M13 -3L19 7.500Q21 12.500 16 13.500L6 13.500M-5 13.500L-16 13.500Q-21 12.500 -19 7.500L-15.500 1.500"/>
     </g>
-    <path fill="#ffffff" stroke="#ffffff" stroke-width="1" stroke-linejoin="round" d="M11 -6.500L3.800 -9.700L10.500 -14.500ZM1 13.500L6.700 9.500L6.700 17.500ZM-13 -2.500L-11 4L-18.500 1.200Z"/>
+    <path fill="#ffffff" stroke="#ffffff" stroke-width="1" stroke-linejoin="round" d="M10.1 -7.8L5.4 -9.9L9.8 -13.0ZM2.3 13.5L6.1 10.9L6.1 16.1ZM-13.4 -1.3L-12.1 2.9L-17.0 1.1Z"/>
     <text x="0" y="5.500" font-family="Archivo" font-weight="700" font-size="12" text-anchor="middle" fill="#ffffff">40</text>
     <text x="0" y="31" font-family="Archivo" font-weight="600" font-size="14" text-anchor="middle" fill="#ffffff">FE</text>
   </g>

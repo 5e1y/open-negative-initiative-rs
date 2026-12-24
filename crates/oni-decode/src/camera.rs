@@ -40,6 +40,7 @@ pub struct Description {
 
 /// `path`'s description from its metadata alone; an error for a file LibRaw cannot open.
 pub fn describe(path: &Path) -> Result<Description, DecodeError> {
+    let path = &*oni_settings::cut::source(path);
     let mut source = Source::open(path, Route::PLATFORM)?;
     let mut out = Described { make: [0; 64], model: [0; 64], lens: [0; 128], artist: [0; 64], iso: 0.0, shutter: 0.0, aperture: 0.0, reach: 0.0 };
     let rc = unsafe { oni_describe(source.name(), source.take(), &mut out) };
@@ -65,6 +66,7 @@ pub fn identify(path: &Path) -> Result<Camera, DecodeError> {
 }
 
 pub(crate) fn identify_by(path: &Path, route: Route) -> Result<Camera, DecodeError> {
+    let path = &*oni_settings::cut::source(path);
     let mut source = Source::open(path, route)?;
     let (mut make, mut model, mut dng) = ([0 as c_char; 64], [0 as c_char; 64], 0 as c_int);
     let rc = unsafe { oni_identify(source.name(), source.take(), make.as_mut_ptr(), model.as_mut_ptr(), &mut dng) };

@@ -121,7 +121,7 @@ fn the_halation_matches_its_reference_and_adds_the_glow_of_the_brightest_light()
         judge("halation, the other film's layers", &out, &reference, &glowing(&pixels, w, h, sigma, &other));
     }
 
-    // A lamp well inside its frame: red glows by its dose of its light, green and blue never move.
+    // A lamp well inside its frame: red glows by its dose of its light, green by its far smaller one, blue never moves.
     let source = lamp(&mut g, 1200, 100.0);
     let s = haloed(MEDIUM, 125.0);
     let scan = Rect::new(0, 0, 1200, 1200);
@@ -132,7 +132,9 @@ fn the_halation_matches_its_reference_and_adds_the_glow_of_the_brightest_light()
     let fed = |c: usize| sum(&before, c);
     let (was, is) = (sum(&before, 0), sum(&after, 0));
     assert!(((is - was) / (f64::from(k.dose[0]) * fed(0)) - 1.0).abs() < 1e-3, "red: {was} became {is}");
-    assert!(before.iter().zip(&after).all(|(a, b)| a[1] == b[1] && a[2] == b[2]), "the green and blue layers never glow");
+    let green = (sum(&after, 1) - sum(&before, 1)) / fed(1);
+    assert!((green / f64::from(k.dose[1]) - 1.0).abs() < 1e-2 && k.dose[1] < 0.2 * k.dose[0], "green: {green}");
+    assert!(before.iter().zip(&after).all(|(a, b)| a[2] == b[2]), "the blue layer never glows");
     let halo = ring(1200, 102.0, 120.0);
     let red = halo.iter().map(|i| after[*i][0] - before[*i][0]).sum::<f32>();
     assert!(red > 0.0, "a red glow: {red}");
@@ -152,7 +154,7 @@ fn every_light_feeds_the_glow_a_mid_tone_as_a_clipped_one() {
         out[(side * side / 2 + side / 2) as usize][0] / light - 1.0
     };
     let (grey, clipped) = (raised(&mut g, 0.184), raised(&mut g, white));
-    let dose = TOP * halation::DOSE_PER_AMOUNT;
+    let dose = halation::dose(TOP);
     println!("under the top amount, a dose of {dose:.4}, a mid grey's red rises {grey:.4}, a clipped light's {clipped:.4}");
     // No threshold: a flat frame's red rises by the whole dose, whatever its light, the veil over a bright frame.
     assert!((grey - dose).abs() < 1e-3 && (clipped - dose).abs() < 1e-3, "{grey} {clipped}");
@@ -176,7 +178,7 @@ fn a_point_sources_halo_follows_its_light_with_no_step() {
             let (before, after) = (whole(&mut g, &Image::new(&source)), whole(&mut g, &halation::halated(Image::new(&source), &s, scan)));
             // The dark ground's own glow, even over the frame, laid aside: the lamp feeds its light over the ground's.
             let feeds = |v: f32| v;
-            let (ground, fed) = (TOP * halation::DOSE_PER_AMOUNT * feeds(0.02), feeds(*light) - feeds(0.02));
+            let (ground, fed) = (halation::dose(TOP) * feeds(0.02), feeds(*light) - feeds(0.02));
             (halo.iter().map(|i| after[*i][0] - before[*i][0]).sum::<f32>() / halo.len() as f32 - ground) / fed
         })
         .collect();

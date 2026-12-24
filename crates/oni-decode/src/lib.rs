@@ -13,6 +13,7 @@ mod linear;
 mod source;
 mod neutral;
 mod m3;
+mod cut;
 mod size;
 #[cfg(test)]
 mod stamp;
@@ -23,6 +24,7 @@ mod mosaic;
 // Links LibRaw's archive; that crate holds no Rust to name.
 use oni_libraw as _;
 pub use size::full_size;
+pub use cut::under;
 pub use neutral::Neutral;
 
 pub(crate) use balance::NEUTRAL_UV;
@@ -116,6 +118,7 @@ fn unconverted(matrix: &[[f32; 3]; 3]) -> [[f32; 3]; 3] {
 /// The matrix that carries `path`'s own channels, each balanced at `neutral`, into the working space: a neutral stays as it
 /// is through it. Reads the file's header, never its pixels.
 pub fn colour_matrix(path: &Path, neutral: Neutral) -> Result<[[f64; 3]; 3], DecodeError> {
+    let path = &*oni_settings::cut::source(path);
     let mut source = Source::open(path, Route::PLATFORM)?;
     let mut s = Session(unsafe { std::mem::zeroed() });
     let rc = unsafe { oni_open(source.name(), source.take(), 1.0, 0, &mut s.0) };
@@ -159,6 +162,11 @@ struct Window<'a> {
 }
 
 fn decoded_by(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, route: Route, converted: bool, demosaicing: &dyn Fn()) -> Result<(Linear, usize), DecodeError> {
+    // A picture cut from a scan reads its scan's decode, one for them all, and turns its own part of it into floats.
+    let cut = oni_settings::cut::of(path);
+    let side = cut.as_ref().map_or(side, |c| cut::sided(c, side));
+    let path = cut.as_ref().map_or(path, |c| &c.scan);
+    let part = |at: (usize, usize, usize, usize), flip: i32| cut.as_ref().map_or(at, |c| cut::under(&c.frame, at, flip));
     let laid = |m: [[f32; 3]; 3]| if converted { m } else { unconverted(&m) };
     // A whole or a `HALF` decode is kept on disk, and one kept is read back in place of LibRaw's.
     let (key, half) = keys(path, exposure_gain, side, neutral);
@@ -171,13 +179,15 @@ fn decoded_by(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, ro
     }
     let kept = key.as_deref().and_then(cache::read).or_else(|| half.as_deref().and_then(cache::read).filter(|k| k.factor == 2 && k.width.max(k.height) >= side));
     if let Some(k) = kept {
-        let pixels = linear::converted(&k.raw, k.width, (0, 0, k.width, k.height), k.flip, &laid(k.matrix));
-        let (width, height) = linear::upright(k.flip, (k.width, k.height));
+        let at = part((0, 0, k.width, k.height), k.flip);
+        let pixels = linear::converted(&k.raw, k.width, at, k.flip, &laid(k.matrix));
+        let (width, height) = linear::upright(k.flip, (at.2, at.3));
         return Ok((Linear { width, height, pixels }, k.factor));
     }
     demosaiced(path, exposure_gain, side, neutral, route, key.as_deref(), demosaicing, |w| {
-        let pixels = linear::converted(w.raw, w.stride, w.at, w.flip, &laid(w.matrix));
-        let (width, height) = linear::upright(w.flip, (w.at.2, w.at.3));
+        let at = part(w.at, w.flip);
+        let pixels = linear::converted(w.raw, w.stride, at, w.flip, &laid(w.matrix));
+        let (width, height) = linear::upright(w.flip, (at.2, at.3));
         Linear { width, height, pixels }
     })
 }
@@ -185,6 +195,9 @@ fn decoded_by(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, ro
 /// `decode_with`'s decode kept on disk for its opening to read back, nothing turned into floats; one kept already is only
 /// dated as used. With no key to keep it under, a side neither whole nor `HALF` or a file unread, nothing is made.
 pub fn keep(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral) -> Result<(), DecodeError> {
+    let cut = oni_settings::cut::of(path);
+    let side = cut.as_ref().map_or(side, |c| cut::sided(c, side));
+    let path = cut.as_ref().map_or(path, |c| &c.scan);
     let (Some(key), _) = keys(path, exposure_gain, side, neutral) else { return Ok(()) };
     called_off()?;
     let _flight = cache::Flight::take(&key);

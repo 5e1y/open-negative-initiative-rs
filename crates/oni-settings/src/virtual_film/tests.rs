@@ -19,7 +19,7 @@ fn a_stocks_reference_lies_on_its_reading_window_and_names_its_dyes() {
             assert!(r.stops == [0.0; 3] && r.black.iter().chain(&r.white).all(|v| *v == r.black[0] || *v == r.white[0]), "{stock:?}: a neutral reference");
         } else {
             assert_eq!(crate::dyes::dye_set(kind.id), Some(stock.dye_set()), "{stock:?}");
-            assert!(stock.key().starts_with(stock.dye_set().key()), "{stock:?} develops its own dyes");
+            assert!(stock.entry().borrowed || stock.key().starts_with(stock.dye_set().key()), "{stock:?} develops its own dyes");
         }
     }
     // A slide roll still names its stock, shot on no virtual film.
@@ -28,7 +28,7 @@ fn a_stocks_reference_lies_on_its_reading_window_and_names_its_dyes() {
         assert!(kind.kind == crate::film::FilmType::ColourSlide && kind.film.is_none() && kind.offered, "{id}: {kind:?}");
     }
     let silver = VirtualStock::all().iter().filter(|s| s.is_silver()).count();
-    assert_eq!(silver, 27, "every black and white film profiled");
+    assert_eq!(silver, 28, "every black and white film profiled");
     // Twin: a colour stock is no silver one, and its layers' whites part.
     let portra = VirtualStock::of("kodak-portra-800").reference();
     assert!(!VirtualStock::of("kodak-portra-800").is_silver() && portra.white[0] != portra.white[2]);
@@ -43,7 +43,7 @@ fn a_stocks_reference_lies_on_its_reading_window_and_names_its_dyes() {
 fn a_tungsten_stock_stands_at_its_lamp_and_a_daylight_one_at_d55() {
     let kelvin = |s: VirtualStock| s.white().unwrap().kelvin;
     assert!((kelvin(VirtualStock::of("kodak-portra-800")) - 5500.0).abs() < 60.0, "{}", kelvin(VirtualStock::of("kodak-portra-800")));
-    for stock in [VirtualStock::of("kodak-vision3-200t"), VirtualStock::of("kodak-vision3-500t")] {
+    for stock in ["kodak-vision3-200t", "kodak-vision3-500t", "fujifilm-160nl"].map(VirtualStock::of) {
         assert_eq!(stock.balance(), Balance::Tungsten);
         assert!((2700.0..2900.0).contains(&kelvin(stock)), "{stock:?}: {}", kelvin(stock));
     }

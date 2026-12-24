@@ -234,8 +234,8 @@ msgid "Place the Measuring Window"
 msgstr "Colocar la ventana de medición"
 
 #: crates/oni-engine/src/prepare/model/step.rs
-msgid "Draw the window inside the picture, clear of the holder and the film's edges, and use the slider to check it on every scan. Every slide keeps it as its measuring window."
-msgstr "Dibuja la ventana dentro de la imagen, lejos del soporte y de los bordes de la película, y usa el control deslizante para comprobarla en cada escaneo. Cada diapositiva la conserva como ventana de medición."
+msgid "Draw the window on the picture's edges, clear of the holder and the film's border, and use the slider to check it on every scan. Every slide keeps it as its measuring window."
+msgstr "Dibuja la ventana sobre los bordes de la imagen, sin tocar el soporte ni el borde de la película, y usa el control deslizante para comprobarla en cada escaneo. Cada diapositiva la conserva como ventana de medición."
 
 #: crates/oni-engine/src/prepare/model/step.rs
 msgid "A digital photo has no film to measure: PREPARE ROLL sets every photo of the roll as digital, its colour then set by Temperature and Tint."
@@ -246,8 +246,8 @@ msgid "Choose the film type, the film stock and what the roll was digitised with
 msgstr "Elija el tipo de película, la emulsión y con qué se digitalizó el rollo. Un tipo de película equivocado convierte mal todos los fotogramas del rollo; la emulsión nombra la película, en los EXIF de cada fotograma y en su caja."
 
 #: crates/oni-engine/src/prepare/model/step.rs
-msgid "Draw the window inside the picture, clear of the holder and the film's edges, and use the slider to check it on every scan. An edge caught inside skews the whole roll."
-msgstr "Dibuja la ventana dentro de la imagen, lejos del soporte y de los bordes de la película, y usa el control deslizante para comprobarla en cada escaneo. Un borde que quede dentro desvía todo el rollo."
+msgid "Draw the window on the picture's edges, clear of the holder and the film's border, and use the slider to check it on every scan. An edge caught inside skews the whole roll."
+msgstr "Dibuja la ventana sobre los bordes de la imagen, sin tocar el soporte ni el borde de la película, y usa el control deslizante para comprobarla en cada escaneo. Un borde que quede dentro desvía todo el rollo."
 
 #: crates/oni-engine/src/prepare/passes.rs
 msgid "Shift the grouping by one file, or leave a stray file out of the selection before preparing the roll."
@@ -1898,16 +1898,12 @@ msgid "No grain"
 msgstr "Sin grano"
 
 #: crates/oni-params/src/registry/colour.rs
-msgid "Very light"
-msgstr "Muy ligero"
-
-#: crates/oni-params/src/registry/colour.rs
 msgid "Light"
 msgstr "Ligero"
 
 #: crates/oni-params/src/registry/colour.rs
-msgid "Medium"
-msgstr "Medio"
+msgid "The film's own"
+msgstr "Original"
 
 #: crates/oni-params/src/registry/colour.rs
 msgid "Strong"
@@ -1918,20 +1914,12 @@ msgid "Very strong"
 msgstr "Muy fuerte"
 
 #: crates/oni-params/src/registry/colour.rs
-msgid "Very fine"
-msgstr "Muy fino"
-
-#: crates/oni-params/src/registry/colour.rs
 msgid "Fine"
 msgstr "Fino"
 
 #: crates/oni-params/src/registry/colour.rs
 msgid "Coarse"
 msgstr "Grueso"
-
-#: crates/oni-params/src/registry/colour.rs
-msgid "Very coarse"
-msgstr "Muy grueso"
 
 #: crates/oni-params/src/registry/colour.rs
 msgid "No halation"
@@ -5612,7 +5600,7 @@ msgid "B&W"
 msgstr "B/N"
 
 #: crates/oni-studio/src/prepare/panel.rs
-msgid "Keep the window inside the picture, off the film's border and the holder. A border caught inside skews the whole roll, most often washing it out."
+msgid "Lay the window on the picture's edges, off the film's border and the holder. A border caught inside skews the whole roll, most often washing it out."
 msgstr "Mantén la ventana dentro de la imagen, fuera del borde de la película y del soporte. Un borde dentro falsea todo el rollo, casi siempre dejándolo lavado."
 
 #: crates/oni-studio/src/prepare/panel.rs

@@ -39,7 +39,7 @@ impl Placing {
 
 impl Default for Placing {
     fn default() -> Self {
-        Placing { window: oni_settings::geometry::proposal(Rect::UNIT, false), shown: 0, before: None, stepped: 0, held: None }
+        Placing { window: Rect::UNIT, shown: 0, before: None, stepped: 0, held: None }
     }
 }
 

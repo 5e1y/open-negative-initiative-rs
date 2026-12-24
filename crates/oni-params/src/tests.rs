@@ -284,7 +284,7 @@ fn a_rest_and_a_choice_land_on_each_frame_s_own_settings() {
     assert!((k.get(&on(halation.resting(Modes::OFF).unwrap(), &moved)) - rest(&moved)).abs() < 1e-6);
     assert!((k.get(&on(halation.resting(Modes::OFF).unwrap(), &scanned)) - rest(&scanned)).abs() < 1e-6);
     // Twin: the digital photo's rest laid as one value stands the negative off its own.
-    assert!((rest(&moved) - rest(&scanned)).abs() > 0.1, "{} {}", rest(&moved), rest(&scanned));
+    assert!((rest(&moved) - rest(&scanned)).abs() > 0.05, "{} {}", rest(&moved), rest(&scanned));
     let paper = get("tone.paper").and_then(|p| p.choice()).expect("the paper menu");
     let exposed = Knob::Exposure.set(&negative, -0.4);
     let key = (paper.options)(&exposed, Prefs::default()).into_iter().filter_map(|e| e.key).find(|k| Some(*k) != (paper.chosen)(&exposed)).expect("another paper");

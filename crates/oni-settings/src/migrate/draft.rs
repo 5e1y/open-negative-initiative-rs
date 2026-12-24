@@ -96,7 +96,7 @@ pub fn gathered<'a>(frames: impl IntoIterator<Item = (&'a str, &'a RollDraft)>) 
             pass_order: d.pass_order,
             pass_offset: d.pass_offset,
             flat_field: d.flat_field.clone(),
-            window: d.window,
+            window: d.window.map(super::window_on_edge::widened),
             frames: [(name.to_string(), mark)].into(),
         });
     }
