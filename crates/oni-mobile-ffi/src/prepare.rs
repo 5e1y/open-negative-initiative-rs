@@ -4,7 +4,7 @@ use crate::exports::Record;
 use crate::roll::{Film, Whites, Window, kept};
 use crate::{Core, Done, failed};
 use oni_core::auto::Modes;
-use oni_engine::prepare::roll_measure;
+use oni_engine::prepare::{bare_film, roll_measure};
 use oni_i18n::tr;
 use oni_library::history::Marker;
 use oni_settings::cg::Rect;
@@ -135,7 +135,7 @@ impl Core {
             &|_, _| {},
         )
         };
-        let Some(written) = ended.written.filter(|w| !w.is_empty()) else {
+        let Some(mut written) = ended.written.filter(|w| !w.is_empty()) else {
             if ended.stopped {
                 return Err(failed(tr("Prepare the Roll was stopped.")));
             }
@@ -144,6 +144,14 @@ impl Core {
             );
             return Err(failing(PrepareFault::Unmeasured, said.to_string()));
         };
+        // Its black read on its own bare film before it is written; not sure, the roll waits on the hand's pick, shown where.
+        let sampled: Vec<_> = bare_film::sample(&written).map(|(p, _, s)| (p.clone(), s.clone())).collect();
+        let found = crate::roll::found(&sampled);
+        if let Some((_, Some(reference))) = &found {
+            for (_, _, s) in &mut written {
+                *s = oni_core::auto::waiting(oni_core::balance::carried(reference, s), Modes::current());
+            }
+        }
         let mut st = self.lock();
         // A roll opened while this one was measured keeps its own sidecars: nothing measured here lands on it.
         if st.folder.as_ref() != Some(&folder) {
@@ -152,6 +160,7 @@ impl Core {
             )));
         }
         let roll = folder.clone();
+        st.bases.insert(folder.clone(), found.map(|f| f.0));
         let folder = folder.to_string_lossy().into_owned();
         let before = oni_library::folders::roll(&folder);
         let mut after = before.clone().unwrap_or_else(|| oni_settings::Film::new(&oni_library::paths::name(&folder)));
@@ -193,6 +202,8 @@ impl Core {
             record.prepared(written.iter().map(|(p, _, _)| (p.clone(), kept(p))));
             true
         });
+        drop(st);
+        self.read_behind();
         count.map(|c| c as u32)
     }
 }

@@ -222,7 +222,12 @@ impl Core {
     /// The open roll's photos decoded behind the hand while its film is chosen, as a Prepare on `film` then reads them, one
     /// at a time and kept on disk, none in memory: it finds them read. Never waits; another roll opened calls it off.
     pub fn prepare_ahead(&self, film: Film) {
-        let photos = self.paths.lock().unwrap_or_else(PoisonError::into_inner).clone();
+        let mut photos = self.paths.lock().unwrap_or_else(PoisonError::into_inner).clone();
+        let sampled: Vec<String> = prepare::bare_film::sample(&photos).cloned().collect();
+        // After the photo the roll opens on, those its base is looked for on.
+        if let Some((_, rest)) = photos.split_first_mut() {
+            rest.sort_by_key(|p| !sampled.contains(p));
+        }
         self.behind.copies(photos, film);
         self.behind.windows(&self.scanned());
     }

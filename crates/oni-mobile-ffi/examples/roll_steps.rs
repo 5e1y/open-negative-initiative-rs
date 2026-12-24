@@ -1,5 +1,5 @@
-//! `roll_steps <folder> [frames] [raw]`: what each gesture on an open roll costs its hand, from the call to its answer, on
-//! `frames` photos of `folder`, all one 24 MP mosaic or the file `raw`; the gestures alone, no frame awaited.
+//! `roll_steps <folder> [frames] [raw] [seconds]`: what each gesture on an open roll costs its hand, from the call to its
+//! answer, on `frames` photos of `folder`, all one 24 MP mosaic (`-`) or the file `raw`, its film chosen in `seconds`.
 
 use oni_mobile_ffi::*;
 use std::path::PathBuf;
@@ -9,7 +9,8 @@ fn main() {
     let mut args = std::env::args().skip(1);
     let folder = PathBuf::from(args.next().expect("a folder of its own"));
     let frames: usize = args.next().and_then(|n| n.parse().ok()).unwrap_or(38);
-    let raw = args.next().map(PathBuf::from);
+    let raw = args.next().filter(|r| r != "-").map(PathBuf::from);
+    let chosen: u64 = args.next().and_then(|n| n.parse().ok()).unwrap_or(4);
     let roll = folder.join("roll");
     let _ = std::fs::remove_dir_all(&folder);
     std::fs::create_dir_all(&roll).expect("a folder");
@@ -27,6 +28,9 @@ fn main() {
         println!("{name:<44} {:>8.1} ms", at.elapsed().as_secs_f64() * 1e3);
     };
     timed("the roll opened, never prepared", &mut || drop(core.open_roll(at("roll")).expect("a roll")));
+    timed("its film asked", &mut || core.prepare_ahead(Film::Colour));
+    // The hand looks through the stocks before it prepares the roll.
+    std::thread::sleep(std::time::Duration::from_secs(chosen));
     timed("laid on its film", &mut || drop(core.prepare_generic("kodak-gold200".into()).expect("a roll")));
     core.ask_photo(1);
     timed("a photo opened, nothing kept", &mut || drop(core.open_photo(1).expect("a photo")));

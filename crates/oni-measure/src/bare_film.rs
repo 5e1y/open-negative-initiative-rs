@@ -1,0 +1,129 @@
+//! A film's bare base found on its scans with no hand: read in its rebates and the gaps between its frames, sure where the
+//! roll's photos agree on one tone or a photo holds it along its straight edges, and else a guess for the hand to confirm.
+
+use crate::pipette;
+
+mod grid;
+mod sides;
+mod tones;
+
+#[cfg(test)]
+mod tests;
+
+use grid::{Tone, distance, light, median_tone};
+use tones::Look;
+
+/// What tells the bare film from the lamp beside it: a colour negative's orange mask, which silver has not.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Film {
+    Colour,
+    Silver,
+}
+
+/// A photo's linear light as its film's reading decodes it, rows top first.
+pub struct Scan<'a> {
+    pub width: usize,
+    pub height: usize,
+    pub pixels: &'a [[f32; 4]],
+    /// How far its capture was exposed over its roll's, in stops.
+    pub stops: f32,
+}
+
+/// Where the bare film shows: on which of the scans, at which fractions of it from its top left, and whether it is sure.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Spot {
+    pub scan: usize,
+    pub at: [f64; 2],
+    pub sure: bool,
+}
+
+/// The density two readings of one film may lie apart, its grain and its lamp's fall-off between photos.
+const AGREED: f32 = 0.03;
+/// The density past which the two readings of one photo name two films.
+const OPPOSED: f32 = 0.06;
+
+/// The bare film of `scans`, one roll's photos or a photo alone: what most of them share, else what each holds by itself,
+/// else the lightest film seen, unsure; none where nothing reads as film.
+pub fn find(scans: &[Scan], film: Film) -> Option<Spot> {
+    let looks: Vec<Look> = each(scans, |i| Look::of(&scans[i], film));
+    let found = tones::shared(&looks).or_else(|| alone(scans, &looks, film))?;
+    let (scan, look) = (&scans[found.scan], &looks[found.scan]);
+    let at = readable(scan, look, &looks, &found);
+    // A tone no disc reads back would lay another black than the one found.
+    let sure = found.sure && disc(scan, at).is_some_and(|(tone, _)| distance(tone, found.tone) <= AGREED);
+    Some(Spot { scan: found.scan, at, sure })
+}
+
+/// A tone read as the bare film on one of the scans, in densities of its own light.
+#[derive(Clone, Copy, Debug)]
+struct Found {
+    scan: usize,
+    tone: Tone,
+    at: [f64; 2],
+    sure: bool,
+}
+
+/// `read` of each of `scans` by its place, one thread a scan: a roll's sample is a few.
+fn each<T: Send>(scans: &[Scan], read: impl Fn(usize) -> T + Sync) -> Vec<T> {
+    let read = &read;
+    std::thread::scope(|on| {
+        let read: Vec<_> = (0..scans.len()).map(|i| on.spawn(move || read(i))).collect();
+        read.into_iter().map(|r| r.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
+    })
+}
+
+/// Each photo read by itself: sure where all those that are agree, a quarter of a roll and two photos at least.
+fn alone(scans: &[Scan], looks: &[Look], film: Film) -> Option<Found> {
+    let read = each(scans, |i| {
+        let found = one(&scans[i], &looks[i], film)?;
+        Some((Found { scan: i, ..found }, looks[i].evened(found.tone)))
+    });
+    let read: Vec<(Found, Tone)> = read.into_iter().flatten().collect();
+    let sure: Vec<&(Found, Tone)> = read.iter().filter(|(f, _)| f.sure).collect();
+    let unsure = |f: &Found| Found { sure: false, ..*f };
+    let Some(middle) = median_tone(sure.iter().map(|(_, t)| *t)) else {
+        return read.iter().max_by(|a, b| light(a.1).total_cmp(&light(b.1))).map(|(f, _)| unsure(f));
+    };
+    let nearest = sure.iter().min_by(|a, b| distance(a.1, middle).total_cmp(&distance(b.1, middle)))?;
+    let agreed = sure.iter().all(|(_, t)| distance(*t, middle) <= AGREED);
+    let enough = scans.len() == 1 || sure.len() >= scans.len().div_ceil(4).max(2);
+    Some(if agreed && enough { nearest.0 } else { unsure(&nearest.0) })
+}
+
+/// A photo read by its tones, then by its straight edges, which alone tell a silver film from its lamp.
+fn one(scan: &Scan, look: &Look, film: Film) -> Option<Found> {
+    let by_tones = look.alone().map(|f| Found { sure: f.sure && film == Film::Colour, ..f });
+    let by_sides = sides::read(scan, film);
+    match (by_tones, by_sides) {
+        (Some(a), Some(b)) if a.sure && b.sure && distance(a.tone, b.tone) > OPPOSED => Some(Found { sure: false, ..a }),
+        (Some(a), Some(b)) => Some(if b.sure && !a.sure { b } else { a }),
+        (a, b) => a.or(b),
+    }
+}
+
+/// The point where a pick's own disc reads what was `found` best on `scan`, seen by `look`, among those that hold it on the
+/// most of its roll's photos `looks`: a rebate lies at one place from photo to photo, a shadow of the picture does not.
+fn readable(scan: &Scan, look: &Look, looks: &[Look], found: &Found) -> [f64; 2] {
+    let tone = look.evened(found.tone);
+    let shared = |p: &[f64; 2]| looks.iter().filter(|l| l.holds(tone, *p)).count();
+    let tiles: Vec<(usize, [f64; 2])> = look.nearest(found.tone).into_iter().chain([found.at]).map(|p| (shared(&p), p)).collect();
+    let most = tiles.iter().map(|t| t.0).max().unwrap_or(0);
+    let missed = |p: &[f64; 2]| disc(scan, *p).map_or(f32::INFINITY, |(t, spread)| distance(t, found.tone) + spread);
+    let best = tiles.iter().filter(|t| t.0 == most).take(24).map(|t| (missed(&t.1), t.1)).min_by(|a, b| a.0.total_cmp(&b.0));
+    best.map_or(found.at, |b| b.1)
+}
+
+/// The tone a base pick's disc holds at `at`, and how far its pixels lie from it on average.
+fn disc(scan: &Scan, at: [f64; 2]) -> Option<(Tone, f32)> {
+    let (cx, cy) = (at[0] * scan.width as f64 - 0.5, at[1] * scan.height as f64 - 0.5);
+    let held: Vec<Tone> = pipette::disc_offsets(crate::roll::BASE_RADIUS)
+        .into_iter()
+        .map(|(dx, dy)| (cx.round() as i64 + dx, cy.round() as i64 + dy))
+        .filter(|(x, y)| (0..scan.width as i64).contains(x) && (0..scan.height as i64).contains(y))
+        .map(|(x, y)| grid::density(scan.pixels[y as usize * scan.width + x as usize]))
+        .collect();
+    let n = held.len() as f32;
+    let mean = [0, 1, 2].map(|c| held.iter().map(|t| t[c]).sum::<f32>() / n);
+    let spread = [0, 1, 2].map(|c| held.iter().map(|t| (t[c] - mean[c]).abs()).sum::<f32>() / n);
+    (!held.is_empty()).then(|| (mean, spread.into_iter().fold(0.0, f32::max)))
+}

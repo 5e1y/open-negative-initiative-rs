@@ -169,6 +169,16 @@ pub struct Photo {
     /// The window its lights and its automatic keys are read in, on the photo as shown; none on a photo no film holds.
     #[uniffi(default = None)]
     pub window: Option<Window>,
+    /// Where its bare film was found with no hand, for its base's point to stand on; none where none was, or before.
+    #[uniffi(default = None)]
+    pub base_shown: Option<ScanPoint>,
+}
+
+/// A place on a photo's scan, before its turns and its crop: shares of it from its top left.
+#[derive(uniffi::Record, Clone, Copy, Debug, PartialEq)]
+pub struct ScanPoint {
+    pub x: f64,
+    pub y: f64,
 }
 
 /// What a base pick would read: the bare film's colour as sRGB codes, red, green and blue; whether its disc holds film

@@ -193,6 +193,17 @@ impl Core {
                 let _ = self.negatives.of(&self.engine, path, reading);
             }
         };
+        if st.unfound() {
+            let s = st.settings().clone();
+            drop(st);
+            let found = {
+                let _watched = crate::asked::Watched::by(asked);
+                decoded(&s);
+                base::found(&[(path.to_string(), s)])
+            };
+            st = again()?;
+            st.lay_found(path, found);
+        }
         if reference(st.settings()).is_some_and(RollReference::unread) {
             let s = st.settings().clone();
             drop(st);

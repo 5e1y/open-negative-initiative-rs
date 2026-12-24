@@ -145,6 +145,17 @@ Read before touching Prepare the Roll, a roll's or a single photo's reference, t
 - **A roll's film base is picked in the editor or skipped** (owner's call, 2026-11-29): a negative roll prepared waits on its bare film,
   PICK FILM BASE armed by its keycap, the line above the loupe saying what to do; Skip beside it lets the roll go on with the blacks its
   frames read, its film's own where none was read, written on every frame so no photo asks again, the pick still offered in its block.
+- **On the phone the film base is found with no hand** (owner's ask, 2026-12-24; `oni_measure::bare_film`, `prepare::bare_film`): Prepare reads six
+  photos spread over the roll on their reduced copies, a photo alone is read as it opens. Sure, the black is laid by the pick's own disc at the
+  point found, so a pick there lays the same; unsure, the photo waits on the hand as before, the point already standing on the best guess
+  (`Photo.base_shown`). Two readings: the lightest flat tone that most photos share round their pictures, the lamp set aside by the orange mask's
+  step (`tones`), and a flat band outside straight sides (`sides`), alone trusted on a silver film, whose lamp has no colour to tell it by.
+  Two photos sure of different tones, or a point whose own disc misses the tone found, leave the roll to the hand.
+  Judged on 414 real scans, the truth picked by eye, 211 of them kept apart until the end: a photo alone showing its base is sure 74 times in 103
+  on those, none past 0.06 of density, 72 within 0.03; rolls lit alike were found on every draw of six photos; none of 198 scans showing no base was
+  sure. Left to the hand: rolls whose files tell no exposure while it varies, most lone black and white scans, scans cut to their picture.
+  Dropped: a learned reader, no better than these rules; the measuring window; the roll's shadow floor on cut scans, sure on 3 rolls of 19 for a
+  read of every photo; the gap between frames, which a door's jambs drew. Known miss: a paper print's negative copy, its white border taken for film.
 - **On the phone a folder is one roll, and one black holds for all of it** (owner's call, 2026-12-23): a pick, a conversion or a film chosen
   lands on every prepared photo of the folder of the open one's type, whatever reference each was left on (`store::Reach::Frames`), so one
   pick brings back together photos left on different blacks. A photo opened alone keeps its own; the desktop goes by the reference.
