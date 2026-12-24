@@ -7,7 +7,7 @@ use oni_measure::key::{Decoded, Measurer};
 use oni_settings::PipelineSettings;
 use oni_pipeline::flat_field::Mask;
 use oni_pipeline::corrections::PatchKey;
-use oni_pipeline::resident::Files;
+use oni_pipeline::resident::{Files, Patch};
 use crate::latest::{Latest, Taken};
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
@@ -35,9 +35,9 @@ impl Files for Folders {
         crate::flat_fields::read(&support, id)
     }
 
-    fn patch(&self, key: PatchKey) -> Option<(u32, u32, Vec<[f32; 4]>)> {
+    fn patch(&self, key: PatchKey) -> Option<Patch> {
         let caches = FOLDERS.read().ok()?.1.clone()?;
-        crate::patches::read(&caches, key)
+        crate::patches::finest(&caches, key)
     }
 }
 
@@ -105,7 +105,7 @@ pub fn facts(path: &str, s: &PipelineSettings) -> Option<String> {
     }
     for c in &s.corrections {
         let key = PatchKey::of(s, c);
-        out += &format!("\npatch {} {:?}", c.id, caches.as_ref().and_then(|at| stat(&crate::patches::file(at, key))));
+        out += &format!("\npatch {} {:?}", c.id, caches.as_ref().and_then(|at| stat(&crate::patches::file(at, key)).or_else(|| stat(&crate::patches::reduced_file(at, key)))));
     }
     Some(out)
 }

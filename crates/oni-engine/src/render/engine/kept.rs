@@ -31,9 +31,9 @@ impl Engine {
                 kept.used = self.reads;
                 continue;
             }
-            let read = crate::patches::read(&caches, key).and_then(|(w, h, pixels)| self.graph.upload(w, h, &pixels).ok());
-            if let Some(patch) = read {
-                self.patches.insert(key, Kept::new(patch.clone(), &patch, self.reads));
+            let read = crate::patches::finest(&caches, key).and_then(|p| Some((self.graph.upload(p.width, p.height, &p.pixels).ok()?, p.at)));
+            if let Some((patch, at)) = read {
+                self.patches.insert(key, Kept::new((patch.clone(), at), &patch, self.reads));
             }
         }
     }
@@ -89,10 +89,15 @@ impl Engine {
     }
 }
 
-/// The patches of the settings' own corrections cut on the decode the settings read.
-pub(crate) fn patches_for<'a>(kept: &'a HashMap<PatchKey, Kept<Source>>, settings: &PipelineSettings) -> HashMap<Id, &'a Source> {
+/// The patches of the settings' own corrections cut on the decode the settings read, and nothing else a render reads.
+pub(crate) fn patches_for<'a>(kept: &'a HashMap<PatchKey, Kept<(Source, f64)>>, settings: &PipelineSettings) -> Inputs<'a> {
     let key = PatchKey::under(settings);
-    settings.corrections.iter().filter_map(|c| Some((c.id, &kept.get(&key(c))?.value))).collect()
+    let held = || settings.corrections.iter().filter_map(|c| Some((c.id, &kept.get(&key(c))?.value)));
+    Inputs {
+        patches: held().map(|(id, (patch, _))| (id, patch)).collect(),
+        reduced: held().filter(|(_, (_, at))| *at < 1.0).map(|(id, (_, at))| (id, *at)).collect(),
+        ..Inputs::default()
+    }
 }
 
 /// The custom mask read for the settings' own id, which the pipeline lays only when the ids match.
@@ -103,11 +108,11 @@ pub(crate) fn custom_for<'a>(kept: &'a HashMap<String, Kept<CustomFlatField>>, s
 /// What a render of `settings` reads beside its scan: the patches and the mask kept for it, the film's plate and the
 /// grain seed of its photo.
 pub(crate) fn inputs_of<'a>(
-    patches: &'a HashMap<PatchKey, Kept<Source>>,
+    patches: &'a HashMap<PatchKey, Kept<(Source, f64)>>,
     custom: &'a HashMap<String, Kept<CustomFlatField>>,
     settings: &PipelineSettings,
     seed: [u32; 2],
     plate: Option<&'a Source>,
 ) -> Inputs<'a> {
-    Inputs { patches: patches_for(patches, settings), custom_flat_field: custom_for(custom, settings), seed, plate, keyed: false }
+    Inputs { custom_flat_field: custom_for(custom, settings), seed, plate, ..patches_for(patches, settings) }
 }

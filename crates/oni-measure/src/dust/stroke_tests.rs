@@ -16,7 +16,7 @@ fn a_stroke_follows_a_curved_hair_where_a_straight_one_could_not() {
     runs.extend((100..180).map(|row| (row, 160, 161)));
     runs.push((180, 100, 161));
     runs.sort();
-    let parts = strokes(&pixels_of(&runs), 1000, 1000);
+    let parts = strokes(&pixels_of(&runs), 1000, 1000, 1.0);
     assert!(parts.iter().all(|(_, radius)| *radius <= HALO + 4.0), "the walk runs along it: {parts:?}");
     assert!(parts.windows(2).all(|w| w[0].0.last() == w[1].0.first()), "one walk, each part from the last's end");
     let points: Vec<(f64, f64)> = parts.iter().flat_map(|(points, _)| points.iter().copied()).collect();
@@ -30,12 +30,12 @@ fn a_stroke_follows_a_curved_hair_where_a_straight_one_could_not() {
 #[test]
 fn a_stroke_covers_a_blob_and_a_lone_pixel_holds_the_brushs_least() {
     let blob: Vec<(u32, u32, u32)> = (50..70).map(|row| (row, 50, 70)).collect();
-    let [(points, radius)] = &strokes(&pixels_of(&blob), 100, 100)[..] else { panic!("a blob is one stroke") };
+    let [(points, radius)] = &strokes(&pixels_of(&blob), 100, 100, 1.0)[..] else { panic!("a blob is one stroke") };
     let radius = *radius;
     // Corner to corner: the far corners stand 14.1 off the diagonal.
     assert!((radius - (HALO + 14.14)).abs() < 1.0, "{radius}");
     assert!(points.iter().all(|p| (0.5..0.7).contains(&p.0) && (0.5..0.7).contains(&p.1)), "{points:?}");
-    let [(points, radius)] = &strokes(&pixels_of(&[(10, 20, 21)]), 100, 100)[..] else { panic!("a pixel is one stroke") };
+    let [(points, radius)] = &strokes(&pixels_of(&[(10, 20, 21)]), 100, 100, 1.0)[..] else { panic!("a pixel is one stroke") };
     let radius = *radius;
     assert_eq!(points.len(), 2, "two points, as a hand's stroke holds");
     assert_ne!(points[0], points[1], "twin: one point twice paints nothing in a path");
@@ -60,7 +60,7 @@ fn a_loop_and_a_branch_get_walks_of_their_own_where_one_walk_would_cover_what_th
     branched[60] = (160, 100, 151);
     for runs in [ring, branched] {
         let shape = pixels_of(&runs);
-        let parts = strokes(&shape, 1000, 1000);
+        let parts = strokes(&shape, 1000, 1000, 1.0);
         // A walk takes in what lies within a halo of it, the next walk's first pixels: never wider than two.
         assert!(parts.iter().all(|(_, radius)| *radius <= 2.0 * HALO), "{:?}", parts.iter().map(|p| p.1).collect::<Vec<_>>());
         assert!(uncovered(&shape, &parts, 1000.0) <= 1e-9, "{}", uncovered(&shape, &parts, 1000.0));
@@ -79,7 +79,7 @@ fn a_hairs_strokes_span_what_a_hands_may_and_a_clump_on_it_widens_its_own_alone(
         runs[row - 100] = (row as u32, 92, 108);
     }
     let shape = pixels_of(&runs);
-    let parts = strokes(&shape, 1000, 1000);
+    let parts = strokes(&shape, 1000, 1000, 1.0);
     let span = |points: &[(f64, f64)]| points.iter().fold(0.0f64, |most, p| most.max((p.1 - points[0].1).abs().max((p.0 - points[0].0).abs()) * 1000.0));
     assert!(parts.iter().all(|(points, radius)| span(points) <= Correction::SPAN * radius * 1.25 + 1e-9), "{parts:?}");
     assert!(uncovered(&shape, &parts, 1000.0) <= 1e-9);
@@ -88,5 +88,5 @@ fn a_hairs_strokes_span_what_a_hands_may_and_a_clump_on_it_widens_its_own_alone(
     assert!(thin >= 6 && (1..=2).contains(&wide), "{radii:?}");
     // Twin: the hair alone is thin all along.
     let hair = pixels_of(&(100..300).map(|row| (row, 100, 101)).collect::<Vec<_>>());
-    assert!(strokes(&hair, 1000, 1000).iter().all(|(_, radius)| *radius <= HALO + 1.0));
+    assert!(strokes(&hair, 1000, 1000, 1.0).iter().all(|(_, radius)| *radius <= HALO + 1.0));
 }

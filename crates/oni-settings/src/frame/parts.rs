@@ -43,6 +43,11 @@ impl Correction {
         out
     }
 
+    /// This correction as it lies on the scan reduced to `scale`, whose pixels its radius counts.
+    pub fn reduced(&self, scale: f64) -> Correction {
+        Correction { radius: self.radius * scale, ..self.clone() }
+    }
+
     /// This stroke kept on a scan of `size` pixels, as the corrections that each span `SPAN` radii at most, one gesture's.
     pub fn split(self, size: (f64, f64)) -> Vec<Correction> {
         let points: Vec<(f64, f64)> = self.stroke.iter().map(|p| (p.x * size.0, p.y * size.1)).collect();

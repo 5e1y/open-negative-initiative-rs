@@ -1,6 +1,7 @@
 //! The plots' readings: the input histograms read the frame the canvas shows, its custom mask and dust
 //! patches laid, the curves' what enters them.
 use super::*;
+use oni_settings::id::Id;
 use oni_pipeline::corrections::PatchKey;
 
 fn tiff(path: &std::path::Path, w: u32, h: u32, pixels: &[f32]) {
