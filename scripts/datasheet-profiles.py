@@ -73,6 +73,8 @@ STOCKS = [
     ("kodak_vision3_500t_5219", None), ("kodak_vision3_50d_5203", None),
 ]
 
+# A film its sheet balances for 3200 K without a T at the end of its name.
+TUNGSTEN = {"fujifilm_160nl"}
 VISION3 = ["kodak_vision3_50d_5203", "kodak_vision3_200t_5213", "kodak_vision3_250d_5207", "kodak_vision3_500t_5219"]
 
 
@@ -333,7 +335,7 @@ def convert(stock_id, push, reference_offset, basis):
             "manufacturer": stock["manufacturer"],
             "type": "negative",
             "densitometer": "status_M",
-            "reference_illuminant": "T" if name.endswith("t") else "D55",
+            "reference_illuminant": "T" if name.endswith("t") or name in TUNGSTEN else "D55",
         },
         "provenance": {
             "data_sheet": source.get("doc_id"),

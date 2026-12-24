@@ -43,7 +43,7 @@ fn a_stocks_reference_lies_on_its_reading_window_and_names_its_dyes() {
 fn a_tungsten_stock_stands_at_its_lamp_and_a_daylight_one_at_d55() {
     let kelvin = |s: VirtualStock| s.white().unwrap().kelvin;
     assert!((kelvin(VirtualStock::of("kodak-portra-800")) - 5500.0).abs() < 60.0, "{}", kelvin(VirtualStock::of("kodak-portra-800")));
-    for stock in [VirtualStock::of("kodak-vision3-200t"), VirtualStock::of("kodak-vision3-500t")] {
+    for stock in ["kodak-vision3-200t", "kodak-vision3-500t", "fujifilm-160nl"].map(VirtualStock::of) {
         assert_eq!(stock.balance(), Balance::Tungsten);
         assert!((2700.0..2900.0).contains(&kelvin(stock)), "{stock:?}: {}", kelvin(stock));
     }
