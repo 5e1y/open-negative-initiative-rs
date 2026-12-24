@@ -22,6 +22,26 @@ struct Written {
     modified: u64,
 }
 
+/// The photo a file was written from: its name in the roll and the print of its own file, which another photo put under
+/// that name does not have.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub(crate) struct Source {
+    photo: String,
+    print: String,
+}
+
+impl Source {
+    /// The photo at `path`; none for a file unread.
+    pub fn of(path: &str) -> Option<Source> {
+        Some(Source { photo: name_of(path), print: oni_settings::sidecar::identity::of(Path::new(path))? })
+    }
+
+    /// The contact sheet of the roll whose first photo is at `first`.
+    pub fn sheet(first: &str) -> Option<Source> {
+        Some(Source { photo: String::new(), ..Source::of(first)? })
+    }
+}
+
 /// A roll's record: the time its last file landed, its files by photo name, each frame's look as Prepare wrote it, and
 /// those the roll's own steps gave it since, all kept so an undo back to one still reads as no edit.
 #[derive(Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -30,6 +50,9 @@ pub(crate) struct Record {
     at: i64,
     #[serde(default)]
     files: BTreeMap<String, Written>,
+    /// Each file written, by its path, with the photo it shows: that photo alone writes over it.
+    #[serde(default)]
+    sources: BTreeMap<String, Source>,
     #[serde(default)]
     prepared: BTreeMap<String, u64>,
     #[serde(default)]
@@ -130,6 +153,25 @@ impl Record {
         let written = Written { look: fingerprint(settings, Some(jpeg)), jpeg, file: file.to_string_lossy().into_owned(), length, modified };
         self.files.insert(name_of(photo), written);
         self.at = at;
+    }
+
+    /// `source`'s file is now `file`, the one it had in that folder and format its own no more.
+    pub fn named(&mut self, source: Source, file: &Path) {
+        let beside = |held: &str| (Path::new(held).parent(), Path::new(held).extension()) == (file.parent(), file.extension());
+        self.sources.retain(|held, of| *of != source || !beside(held));
+        self.sources.insert(file.to_string_lossy().into_owned(), source);
+    }
+
+    /// The file `source` was last written to in `folder` as a `.{extension}`; for a photo, one written before files
+    /// named their source stands for it while the photo is the older of the two.
+    pub fn file_of(&self, source: &Source, photo: Option<&Path>, folder: &Path, extension: &str) -> Option<PathBuf> {
+        let there = |file: &Path| file.parent() == Some(folder) && file.extension().is_some_and(|e| e == extension);
+        let named = self.sources.iter().find(|(file, of)| *of == source && there(Path::new(file))).map(|(file, _)| PathBuf::from(file));
+        named.or_else(|| {
+            let w = self.files.get(&source.photo).filter(|w| !self.sources.contains_key(&w.file) && there(Path::new(&w.file)))?;
+            let file = PathBuf::from(&w.file);
+            (stamp(&file) == Some((w.length, w.modified)) && stamp(photo?)?.1 <= w.modified).then_some(file)
+        })
     }
 
     /// Each of `photos` as Prepare wrote it, on `settings`.
@@ -265,5 +307,34 @@ mod tests {
         record.prepared([("A.tif".to_string(), s)]);
         assert!(!record.followed("A.tif", &hand, &moved));
         assert!(record.mark("A.tif", &moved).edited);
+    }
+
+    #[test]
+    fn a_file_is_found_again_by_its_own_photo_an_earlier_build_s_too() {
+        let root = folder("sources");
+        let (photo, file) = (root.join("A.tif"), root.join("A 2.jpg"));
+        std::fs::write(&photo, b"a photo").unwrap();
+        let path = photo.to_string_lossy().into_owned();
+        let source = Source::of(&path).expect("a print");
+        std::fs::write(&file, b"jpeg").unwrap();
+        // As an earlier build kept it: by its photo's name alone.
+        let mut record = Record::default();
+        record.landed(&path, &file, &PipelineSettings::default(), true, 1);
+        assert_eq!(record.file_of(&source, Some(&photo), &root, "jpg"), Some(file.clone()));
+        assert_eq!(record.file_of(&source, Some(&photo), &root, "tif"), None, "another format is another file");
+        record.named(source.clone(), &file);
+        assert_eq!(record.file_of(&source, None, &root, "jpg"), Some(file.clone()));
+        // Twin: another photo put under the name since has neither.
+        std::fs::write(&photo, b"another").unwrap();
+        std::fs::File::options().write(true).open(&photo).unwrap().set_modified(std::time::SystemTime::now() + std::time::Duration::from_secs(60)).unwrap();
+        let other = Source::of(&path).expect("a print");
+        assert_eq!(record.file_of(&other, Some(&photo), &root, "jpg"), None);
+        record.sources.clear();
+        assert_eq!(record.file_of(&other, Some(&photo), &root, "jpg"), None);
+        // One name a photo, in one folder and format.
+        record.named(source.clone(), &file);
+        record.named(source, &root.join("A.jpg"));
+        assert_eq!(record.sources.len(), 1);
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

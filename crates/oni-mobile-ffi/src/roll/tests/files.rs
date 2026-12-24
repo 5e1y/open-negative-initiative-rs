@@ -201,3 +201,53 @@ fn a_look_followed_while_an_export_runs_is_kept_with_its_files() {
     assert_eq!(marks.iter().map(|m| m.export).collect::<Vec<_>>(), [Mark::Current, Mark::Stale, Mark::Current]);
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// A picture no other of the test's is, at `file`.
+fn picture(file: &Path, shade: u8) {
+    image::RgbImage::from_fn(64, 48, |x, y| image::Rgb([(x * 3) as u8, (y * 5) as u8, shade])).save(file).unwrap();
+}
+
+#[test]
+fn an_exported_file_is_written_over_by_its_own_photo_alone() {
+    let Some((root, core)) = roll("names", 1, None) else { return crate::skipped("SKIPPED the names: no device") };
+    let folder = root.join("roll");
+    picture(&folder.join("P0.bmp"), 10);
+    core.open_roll(folder.to_string_lossy().into_owned()).expect("two photos of one name");
+    let to = root.join("out");
+    let both = files(&core, &[0, 1], &to);
+    assert_eq!(both.values().collect::<Vec<_>>(), [&to.join("P0.jpg"), &to.join("P0 2.jpg")]);
+    let first = std::fs::read(&both[&0]).unwrap();
+    assert_eq!(files(&core, &[1], &to)[&1], both[&1], "a photo exported again takes its own file");
+    assert!(std::fs::read(&both[&0]).unwrap() == first);
+    assert_eq!(files(&core, &[1, 0], &to), both, "and so does the whole roll");
+    // Another photo under the first one's name, as a card shot again holds: the file of the photo gone stays.
+    let gone = core.path_of(0).expect("a photo");
+    std::fs::remove_file(&gone).unwrap();
+    let again = Path::new(&gone).with_extension("tmp.png");
+    picture(&again, 200);
+    std::fs::rename(&again, &gone).unwrap();
+    let now = files(&core, &[0], &to);
+    assert_eq!(now[&0], to.join("P0 3.jpg"));
+    assert!(std::fs::read(&both[&0]).unwrap() == first);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// Two cards' rolls of one name are gathered in one folder of the phone: neither takes the other's files.
+#[test]
+fn two_rolls_of_one_name_share_an_export_folder() {
+    let Some((root, core)) = roll("namesakes", 1, None) else { return crate::skipped("SKIPPED the namesakes: no device") };
+    let (to, other) = (root.join("out"), root.join("card").join("roll"));
+    let at = |p: &Path| Some(p.to_string_lossy().into_owned());
+    let sheet = || core.export_sheet(vec![0], at(&to)).expect("a sheet").files.remove(0);
+    let (file, printed) = (files(&core, &[0], &to).remove(&0).unwrap(), sheet());
+    let held = (std::fs::read(&file).unwrap(), std::fs::read(&printed).unwrap());
+    std::fs::create_dir_all(&other).unwrap();
+    picture(&other.join("P0.png"), 200);
+    core.open_roll(other.to_string_lossy().into_owned()).expect("the other roll");
+    let (beside, second) = (files(&core, &[0], &to).remove(&0).unwrap(), sheet());
+    assert!((std::fs::read(&file).unwrap(), std::fs::read(&printed).unwrap()) == held, "the first roll's files stay");
+    assert!(beside != file && second != printed);
+    // Twin: each roll's own exports are written over.
+    assert_eq!((files(&core, &[0], &to).remove(&0).unwrap(), sheet()), (beside, second));
+    let _ = std::fs::remove_dir_all(&root);
+}

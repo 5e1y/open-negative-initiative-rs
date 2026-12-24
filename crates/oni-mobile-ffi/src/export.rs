@@ -1,13 +1,13 @@
 //! An export: the photos chosen rendered to the roll's `exports` folder, while the screen goes on.
 
-use crate::exports::{Record, now_ms};
+use crate::exports::{Record, Source, now_ms};
 use crate::roll::{current, kept, name_of, refusal, system};
 use crate::{Core, Done, failed};
 use oni_engine::export::batch::{End, Job, Stage};
 use oni_engine::render;
 use oni_export::Failure;
-use oni_export::file::Ledger;
-use oni_export::landing::{Clash, plan};
+use oni_export::file::{Ledger, Standing, standing};
+use oni_export::landing::plan;
 use oni_i18n::tr;
 use oni_settings::PipelineSettings;
 use std::path::{Path, PathBuf};
@@ -108,7 +108,12 @@ impl Core {
         let settings = export_settings(jpeg);
         // The ledger of the files ONI exported: one the last export wrote is replaced, never another file.
         let mut ledger = Ledger::in_support(&self.support);
-        let destinations = destinations(&photos, &to, settings.format(), &ledger);
+        let sources: Vec<Option<Source>> = photos.iter().map(|(_, p)| Source::of(p)).collect();
+        let record = Record::load(&self.support, &folder);
+        // Loose photos share a name across folders, so only a file that names its source is one's own.
+        let traced = !crate::loose::is_loose(&folder);
+        let own = |k: usize| record.file_of(sources[k].as_ref()?, traced.then(|| Path::new(&photos[k].1)), &to, settings.format().file_extension());
+        let destinations = destinations(&photos, &to, settings.format(), &ledger, own);
         let jobs: Vec<Job> = photos
             .iter()
             .zip(destinations)
@@ -150,13 +155,17 @@ impl Core {
                 written.push(job.destination.to_string_lossy().into_owned());
                 landed.push(*index);
                 // Each file is recorded as it lands, so a stop or a kill keeps the record of those already written.
-                // The flat-field, never prepared, is never recorded.
-                if oni_engine::prepare::prepared(photo) {
-                    Record::update(&self.support, &folder, |record| {
+                let prepared = oni_engine::prepare::prepared(photo);
+                Record::update(&self.support, &folder, |record| {
+                    if let Some(source) = &sources[i] {
+                        record.named(source.clone(), &job.destination);
+                    }
+                    // The flat-field, never prepared, is marked by no export.
+                    if prepared {
                         record.landed(photo, &job.destination, &job.target.settings, jpeg, now_ms());
-                        true
-                    });
-                }
+                    }
+                    true
+                });
             },
         );
         counter.running.store(false, Ordering::Relaxed);
@@ -236,18 +245,16 @@ pub(crate) fn export_settings(jpeg: bool) -> oni_export::Settings {
     settings
 }
 
-/// Each photo's file in `to`, named in the roll's order whatever order they are written in, so two photos sharing a stem
-/// keep their names. One a file ONI did not export holds is named around, the Finder way; an earlier export keeps its own.
-fn destinations(photos: &[(u32, String)], to: &Path, format: oni_export::Format, ledger: &Ledger) -> Vec<PathBuf> {
-    let mut order: Vec<usize> = (0..photos.len()).collect();
+/// Each photo's file in `to`: its own of an earlier export (`own`, by its place in `photos`) while it stands, else its
+/// name's, in the roll's order whatever order they are written in; one any other file holds is named around, the Finder way.
+fn destinations(photos: &[(u32, String)], to: &Path, format: oni_export::Format, ledger: &Ledger, own: impl Fn(usize) -> Option<PathBuf>) -> Vec<PathBuf> {
+    let mut out: Vec<PathBuf> = (0..photos.len()).map(|k| own(k).filter(|f| standing(f, ledger) == Standing::Export).unwrap_or_default()).collect();
+    let mut order: Vec<usize> = (0..photos.len()).filter(|&k| out[k].as_os_str().is_empty()).collect();
     order.sort_by_key(|&k| photos[k].0);
     let named: Vec<PathBuf> = order.iter().map(|&k| oni_export::destination(to, Path::new(&photos[k].1), "", format)).collect();
-    let sources: Vec<PathBuf> = order.iter().map(|&k| PathBuf::from(&photos[k].1)).collect();
-    let found = plan(&named, &sources, ledger);
-    let free = found.renamed();
-    let mut out = vec![PathBuf::new(); photos.len()];
-    for (at, ((own, clash), free)) in order.into_iter().zip(named.into_iter().zip(&found.clashes).zip(free)) {
-        out[at] = if *clash == Clash::Export { own } else { free };
+    let sources: Vec<PathBuf> = photos.iter().map(|(_, p)| PathBuf::from(p)).collect();
+    for (at, free) in order.into_iter().zip(plan(&named, &sources, ledger).renamed()) {
+        out[at] = free;
     }
     out
 }
@@ -288,7 +295,7 @@ mod tests {
         // A RAW and its JPEG share a stem: the first in the roll takes it.
         let roll: Vec<(u32, String)> = ["P1.NEF", "P1.JPG", "P2.NEF"].iter().zip(0..).map(|(n, i)| (i, root.join(n).to_string_lossy().into_owned())).collect();
         let to = root.join("exports");
-        let named = |photos: &[(u32, String)]| destinations(photos, &to, oni_export::Format::Jpeg, &Ledger::none());
+        let named = |photos: &[(u32, String)]| destinations(photos, &to, oni_export::Format::Jpeg, &Ledger::none(), |_| None);
         let straight = named(&roll);
         assert_eq!(straight, ["P1.jpg", "P1 2.jpg", "P2.jpg"].map(|n| to.join(n)));
         let turned: Vec<_> = roll.iter().rev().cloned().collect();

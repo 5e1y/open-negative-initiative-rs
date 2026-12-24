@@ -2,13 +2,14 @@
 //! the roll's `exports`.
 
 use crate::export::{ExportFailure, Exported, Exporting, YIELD, closed, export_settings, refused, target};
+use crate::exports::{Record, Source};
 use crate::roll::name_of;
 use crate::{Core, Done};
 use oni_engine::contact::{ContactSheet, Inks, Lettering, Refused, Told, write_contact_sheet};
 use oni_engine::export::batch::Stage;
 use oni_export::Failure;
-use oni_export::file::Ledger;
-use oni_export::landing::{Clash, plan};
+use oni_export::file::{Ledger, Standing, standing};
+use oni_export::landing::plan;
 use oni_i18n::tr;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -61,10 +62,12 @@ impl Core {
         let settings = export_settings(true);
         let mut ledger = Ledger::in_support(&self.support);
         let name = format!("{} - {}", name_of(&folder.to_string_lossy()), tr("Contact Sheet"));
-        let own = oni_export::destination(&to, &folder, &name, settings.format());
-        // The roll's last sheet is written over; another file of that name is named around.
-        let found = plan(std::slice::from_ref(&own), &[], &ledger);
-        let destination = if found.clashes == [Clash::Export] { own } else { found.renamed().remove(0) };
+        let named = oni_export::destination(&to, &folder, &name, settings.format());
+        // The roll's last sheet is written over; any other file of that name, a namesake roll's sheet too, is named around.
+        let roll = self.lock().photos.first().and_then(|p| Source::sheet(p));
+        let last = roll.as_ref().and_then(|s| Record::load(&self.support, &folder).file_of(s, None, &to, settings.format().file_extension()));
+        let last = last.filter(|f| standing(f, &ledger) == Standing::Export);
+        let destination = last.unwrap_or_else(|| plan(&[named], &[], &ledger).renamed().remove(0));
         let sheet = ContactSheet {
             targets: photos.iter().map(|(_, p)| target(p, &held)).collect(),
             folders: HashMap::from([(oni_library::paths::normal(&folder.to_string_lossy()).into_owned(), self.lock().photos.iter().map(|p| oni_library::paths::normal(p).into_owned()).collect())]),
@@ -75,7 +78,15 @@ impl Core {
         let written = write_contact_sheet(&self.apart, &sheet, INKS, &settings, (&mut ledger, true), &self.counter.stop, &Hears(self));
         self.counter.running.store(false, Ordering::Relaxed);
         let out = match written {
-            Ok(true) => ended(Some(sheet.destination), false, None),
+            Ok(true) => {
+                if let Some(roll) = roll {
+                    Record::update(&self.support, &folder, |record| {
+                        record.named(roll, &sheet.destination);
+                        true
+                    });
+                }
+                ended(Some(sheet.destination), false, None)
+            }
             Ok(false) => ended(None, true, None),
             Err(Refused { frame, why }) => {
                 let photo = frame.and_then(|k| photos.get(k));
