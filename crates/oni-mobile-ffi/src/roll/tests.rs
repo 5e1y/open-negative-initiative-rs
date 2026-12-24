@@ -91,7 +91,7 @@ fn a_roll_measured_for_its_lights_keeps_its_base_and_its_photos_edits() {
     core.prepare_generic("kodak-gold200".into()).expect("a roll on its film");
     core.ask_photo(1);
     let laid = core.open_photo(1).expect("a prepared photo");
-    assert_eq!((laid.whites, laid.linked), (Some(Whites::Camps), None));
+    assert_eq!((laid.whites, laid.linked), (Some(Whites::Straightened), None));
     core.pick_base(0.05, 0.05).expect("a pick");
     core.set_slider("lighting.contrast".into(), 0.3).expect("an edit");
     assert_eq!(core.set_whites(Whites::Extremes).expect("its own lights").linked, None);

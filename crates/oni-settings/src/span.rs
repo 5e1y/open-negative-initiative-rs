@@ -101,6 +101,22 @@ mod tests {
         assert!(!RollReference { lights: None, whites: Whites::Film, ..moved }.unread());
     }
 
+    /// A frame and a roll read by a build that never straightened the film are read again once their whites stand there, the
+    /// roll sharing nothing meanwhile; what they stood on is as it was.
+    #[test]
+    fn a_reading_without_the_film_straightened_is_made_again() {
+        let camps = Spreads { camps: Some([0.8; 2]), jury: Some([0.8; 2]), ..Default::default() };
+        let read = |spreads: Spreads| RollReference { own: roll().own.map(|o| Own { spreads, ..o }), spreads: Some(spreads), ..roll() };
+        let on = |r: RollReference| RollReference { whites: Whites::Straightened, ..r };
+        let older = read(camps);
+        assert!(!older.unread() && older.linked() == Some(true));
+        assert!(on(older.clone()).unread() && on(older).linked().is_none());
+        // Twins: one read by this build waits on nothing, nor does a photo that said nothing to any.
+        let whole = on(read(Spreads { straightened: Some([0.9; 2]), ..camps }));
+        assert!(!whole.unread() && whole.linked() == Some(true) && near(spans(whole), [0.315, 0.35, 0.315]));
+        assert!(!on(read(Spreads::default())).unread());
+    }
+
     #[test]
     fn a_frame_keeps_its_own_reading_as_its_roll_moves() {
         let frame = RollReference { alone: true, ..roll() };

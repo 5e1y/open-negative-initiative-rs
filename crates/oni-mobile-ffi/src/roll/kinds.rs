@@ -78,7 +78,7 @@ pub struct Extent {
 }
 
 /// Where a negative's whites stand: on its film's proportions, reaching the lights read, each channel's on its own, or on
-/// the proportions read off the photo itself or its roll, three ways (`oni_settings::frame::Whites`).
+/// the proportions read off the photo itself or its roll, four ways (`oni_settings::frame::Whites`).
 #[derive(uniffi::Enum, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Whites {
     Film,
@@ -86,22 +86,23 @@ pub enum Whites {
     Camps,
     Regards,
     Jury,
+    Straightened,
 }
 
 impl Whites {
     /// What a colour negative newly laid stands on, read off each photo; any other film's own spans.
     pub(crate) fn at_first(mode: ConversionMode) -> oni_settings::frame::Whites {
-        if mode == ConversionMode::Negative { Whites::Camps.into() } else { Whites::Film.into() }
+        if mode == ConversionMode::Negative { Whites::Straightened.into() } else { Whites::Film.into() }
     }
 
-    /// The choices a photo of `mode` standing on `now` offers: a colour photo its film's proportions only while it stands
+    /// The choices a photo of `mode` standing on `now` offers, where a new one rests first: a colour photo its film's proportions only while it stands
     /// there, as rolls laid before were.
     pub(super) fn offered(mode: ConversionMode, now: Whites) -> Vec<Whites> {
         if mode != ConversionMode::Negative {
             return vec![Whites::Film, Whites::Extremes];
         }
         let film = (now == Whites::Film).then_some(Whites::Film);
-        film.into_iter().chain([Whites::Camps, Whites::Regards, Whites::Jury, Whites::Extremes]).collect()
+        film.into_iter().chain([Whites::Straightened, Whites::Camps, Whites::Regards, Whites::Jury, Whites::Extremes]).collect()
     }
 }
 
@@ -113,6 +114,7 @@ impl From<Whites> for oni_settings::frame::Whites {
             Whites::Camps => Self::Camps,
             Whites::Regards => Self::Regards,
             Whites::Jury => Self::Jury,
+            Whites::Straightened => Self::Straightened,
         }
     }
 }
@@ -126,6 +128,7 @@ impl From<oni_settings::frame::Whites> for Whites {
             Stored::Camps => Self::Camps,
             Stored::Regards => Self::Regards,
             Stored::Jury => Self::Jury,
+            Stored::Straightened => Self::Straightened,
         }
     }
 }
