@@ -228,7 +228,7 @@ fn assemble(files: &[Loaded]) -> Result<Catalogue, (usize, String)> {
                         Some(d) => Some(DyeSet::of(canonical_in(&defined, files, Space::Dyes, d).ok_or_else(|| (at, missing(Space::Dyes, d)))?)),
                         None => None,
                     };
-                    let kind = FilmStockKind { id: intern(key), display_name: intern(name), iso, dyes, film: film.as_ref().map(|b| VirtualStock::of(intern(&b.key))), ..parent.clone() };
+                    let kind = FilmStockKind { id: intern(key), display_name: intern(name), iso, dyes, film: film.as_ref().map(|b| VirtualStock::of(intern(&b.key))), ..parent };
                     if let Some(b) = film {
                         let reference = b.reference.ok_or_else(|| (at, format!("the film \"{}\" holds no reference", b.key)))?;
                         let set = canonical_in(&defined, files, Space::Dyes, &b.dyes).ok_or_else(|| (at, missing(Space::Dyes, &b.dyes)))?;
