@@ -1029,5 +1029,12 @@
     "title": "Straightened, a fourth reading of a colour negative, where new photos rest",
     "status": "done",
     "detail": "Contrasts read once the film's toe is undone, with the whites and three readings of steps, melted layer by layer, none leaning on a simulated film: the owner's pick on real scans. Median 0.001 in natural log from the judged page less its thread reading, 0.0055 from the page, over 137 real scans; the thread is left out as it moves with where its patches start. A new roll or photo rests on it; the older choices are bit for bit as they were and what stands on them stays. A photo or roll read before format 107 is read again once put there."
+  },
+  {
+    "id": 6484,
+    "type": "improvement",
+    "title": "A digital film's grey takes the tint its sheet gives a scanner",
+    "status": "done",
+    "detail": "Each colour film's three sheet curves, read as a scanner balances them (bare film on black, grey on grey, channel by channel), tint a neutral from shadow to light; the makers' common tint is taken off and both ends stay neutral. Six scanned sheets traced again (Fujifilm 400 and 160NL among them). Owner's choice, Scan, on the leads page."
   }
 ]
