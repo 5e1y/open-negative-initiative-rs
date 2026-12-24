@@ -44,10 +44,15 @@ fn scan<'a>(d: &'a crate::render::Decoded, s: &PipelineSettings) -> Scan<'a> {
     Scan { width: d.linear.width, height: d.linear.height, pixels: &d.linear.pixels, stops: s.capture_stops }
 }
 
-/// The bare film of `photos`, one roll's or a photo alone, each on the settings it is decoded under; none where none shows.
-pub fn shown(photos: &[(String, PipelineSettings)]) -> Result<Option<Shown>, Unread> {
+/// The bare film of `photos`, one roll's or a photo alone, each on the settings it is decoded under and told to `read_one` once
+/// it is; none where none shows.
+pub fn shown(photos: &[(String, PipelineSettings)], read_one: impl Fn(&str) + Sync) -> Result<Option<Shown>, Unread> {
     let Some(film) = photos.first().and_then(|p| film(p.1.mode)) else { return Ok(None) };
-    let read = crate::across::each(photos, |(path, s)| copies::of(Path::new(path), Reading::of(s)).ok());
+    let read = crate::across::each(photos, |(path, s)| {
+        let decoded = copies::of(Path::new(path), Reading::of(s)).ok();
+        read_one(path);
+        decoded
+    });
     let read: Vec<_> = photos.iter().zip(&read).filter_map(|(p, d)| Some((p, d.as_ref()?))).collect();
     if read.is_empty() {
         return Err(Unread);

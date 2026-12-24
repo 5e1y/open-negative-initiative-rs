@@ -27,7 +27,7 @@ mod weight;
 mod window;
 
 pub use canister::canister;
-pub use counter::{Measured, Progress, Stage};
+pub use counter::{Act, Doing, Measured, Progress, Stage};
 pub use dust::{Dust, Touched};
 pub use exports::{ExportRecord, FrameMark, Mark};
 pub use panel::{Block, Control, Entry, Key};
@@ -303,6 +303,11 @@ impl Core {
     /// How far Prepare or an export has gone.
     pub fn progress(&self) -> Progress {
         self.counter.read()
+    }
+
+    /// What the engine does now under a hand that waits; none when no such work runs. Never waits on it.
+    pub fn doing(&self) -> Option<Doing> {
+        self.counter.told()
     }
 
     /// The frames Prepare has measured from the `since`-th on, in the order they were: the screen asks only what it lacks.

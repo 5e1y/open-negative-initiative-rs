@@ -124,3 +124,18 @@ fn the_point_lies_where_each_photo_holds_the_black_laid() {
     assert!(off < 1e-2 && (back.x, back.y) != (0.5, 0.5), "{back:?} {off}");
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// The search tells each photo as it is read, so the screen shows which it still waits on.
+#[test]
+fn the_search_for_a_black_tells_each_photo_it_has_read() {
+    let Some((root, core)) = rolled("black-told", true) else { return crate::skipped("SKIPPED the black's search told: no device") };
+    let photos: Vec<_> = (0..4).map(|i| core.path_of(i).unwrap()).map(|p| (p.clone(), kept(&p))).collect();
+    let counter = crate::Counter::default();
+    let doing = counter.acting(crate::Act::Reading);
+    doing.over(crate::Act::Black, 4, vec![0, 1, 2, 3]);
+    let at = |path: &str| photos.iter().position(|(p, _)| p == path).map(|i| i as u32);
+    crate::roll::found(&photos[..3], |path| doing.one(at(path))).expect("read");
+    // Twin: the photo it was not given is still waited on.
+    assert_eq!(counter.told(), Some(crate::Doing { act: crate::Act::Black, done: 3, total: 4, under: vec![3] }));
+    let _ = std::fs::remove_dir_all(&root);
+}

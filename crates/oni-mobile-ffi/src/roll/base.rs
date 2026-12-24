@@ -32,9 +32,10 @@ pub(crate) struct Found {
     pub laid: Option<RollReference>,
 }
 
-/// The bare film of `photos`, one roll's or a photo alone, found with no hand; none where none shows.
-pub(crate) fn found(photos: &[(String, PipelineSettings)]) -> Result<Option<Found>, bare_film::Unread> {
-    let Some(shown) = bare_film::shown(photos)? else { return Ok(None) };
+/// The bare film of `photos`, one roll's or a photo alone, found with no hand, each told to `read` once it is; none where
+/// none shows.
+pub(crate) fn found(photos: &[(String, PipelineSettings)], read: impl Fn(&str) + Sync) -> Result<Option<Found>, bare_film::Unread> {
+    let Some(shown) = bare_film::shown(photos, read)? else { return Ok(None) };
     let picked = || {
         let (path, s) = photos.iter().find(|(p, _)| *p == shown.path)?;
         let read = oni_engine::measuring::measurer()?.base_reading(path, &start(s), shown.at, base_radius())?;
@@ -90,7 +91,7 @@ fn placed(path: &str, s: &PipelineSettings, guessed: Option<[f32; 3]>) -> Result
     if laid.is_some() {
         return Ok(None);
     }
-    Ok(bare_film::shown(&[(path.to_string(), s.clone())])?.map(|shown| shown.at))
+    Ok(bare_film::shown(&[(path.to_string(), s.clone())], |_| ())?.map(|shown| shown.at))
 }
 
 /// The bare film's light the window fractions `read` stand for on `start`, each channel's density undone through the
@@ -318,6 +319,8 @@ impl Core {
         let mut indices: Vec<usize> = with.into_iter().map(|i| i as usize).chain([open]).collect();
         indices.sort_unstable();
         indices.dedup();
+        let doing = self.counter.acting(crate::Act::Measuring);
+        doing.over(crate::Act::Measuring, indices.len(), Vec::new());
         let mut ones: Vec<(usize, String, RollReference, [f32; 3])> = Vec::new();
         let mut said = Vec::new();
         for i in indices {
@@ -329,6 +332,7 @@ impl Core {
                 said.extend(own::readings(&path, &s, &r, &read));
                 ones.push((i, path, r, read.tails.map(|t| t[1])));
             }
+            doing.one(None);
         }
         if !ones.iter().any(|o| o.0 == open) {
             return Err(failed(tr("Nothing could be read on this photo.")));
