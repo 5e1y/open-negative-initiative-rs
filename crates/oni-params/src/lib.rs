@@ -78,6 +78,8 @@ pub struct Prefs {
     pub undeclared: Option<bool>,
     /// The canvas and the export proof the picture on a paper's profile.
     pub proofing_paper: bool,
+    /// The screen lays the laboratory for ruined negatives, which the phone alone does.
+    pub laboratory: bool,
 }
 
 /// One parameter, whole.

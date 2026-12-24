@@ -24,6 +24,7 @@ pub mod modes;
 pub mod paper;
 pub mod prepare;
 mod reading;
+pub mod rescue;
 pub mod settings;
 pub mod sidecar;
 pub mod span;

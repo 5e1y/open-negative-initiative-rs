@@ -49,3 +49,14 @@ Read before touching what turns a scan into a picture: the inversion, Lighting, 
   the output. Prepare lays a slide roll's black on the 2 % quantile of its slides' summed reading, the least dense of the three channels on
   all three (`SlideRoll::black`). A slide reads its ceiling as a negative does, a mosaic's 3.5 at rest. A new, prepared or reset slide rests
   on ONI Flat, every paper offered. A channel at or under the sensor's noise reads as the densest film, black.
+- **A laboratory for ruined negatives, its recipes named by letters alone** (owner's call, 2026-12-24): a negative too thin, fogged or
+  crossed for any conversion is drawn by one of eight ways of bringing its three layers together (`oni_rescue`), crude on purpose, A to H on
+  the screen: a name after a defect promises what no one can check, so the person tries them and keeps the best picture. A the three votes of
+  the conversion (`Method::Regards`), B each layer's ends, C rank for rank, D the middles and their mean departure, E the cast of the greys
+  tone by tone, F the slow drift taken off, G the layer holding least over its grain drawn from the two others, H one grey. One finish, the
+  same for all, measures the light, contrast and calm the picture asks for. No conversion balances; the laboratory alone may.
+- **A recipe is a map drawn once on the whole scan at 900 px**, before the crop and the turns, then laid on every render before the inversion
+  (`kernel::rescue`): each layer's share, and how much of the pixel's own density it keeps, so a zoom or an export shows the same picture with
+  its own detail. It is written back as a density between the film's black and white, so every later setting acts on it as on a sound
+  negative; the levels are read without it. The photo keeps the recipe and its amount (`rescue`, format 104). Only a negative standing on its
+  bare film takes one; a black and white film is offered F and H, its layers being one. The phone alone lays it (`Prefs::laboratory`).

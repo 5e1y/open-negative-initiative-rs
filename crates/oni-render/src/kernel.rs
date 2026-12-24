@@ -27,6 +27,7 @@ pub(crate) mod neutral_negative;
 pub(crate) mod orient;
 pub(crate) mod paper;
 pub(crate) mod output_clip;
+pub(crate) mod rescue;
 pub(crate) mod saturation_curve;
 pub(crate) mod shoulder;
 pub(crate) mod spectrogram;
