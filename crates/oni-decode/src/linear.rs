@@ -8,14 +8,33 @@ pub fn upright(flip: i32, (w, h): (usize, usize)) -> (usize, usize) {
     if flip & 4 != 0 { (h, w) } else { (w, h) }
 }
 
-/// The `(x0, y0, width, height)` window of `raw`, `stride` pixels a row of three channels, through
-/// `m` and turned by `flip`, as `CIRAWFilter` hands a frame out; bands of rows on every core, since
-/// 24 M pixels in one loop took a third of a second.
-pub(crate) fn converted(raw: &[c_ushort], stride: usize, window: (usize, usize, usize, usize), flip: i32, m: &[[f32; 3]; 3]) -> Vec<[f32; 4]> {
+/// The share of a channel's ceiling where it starts being read as cut, and where it wholly is.
+const CUT: (f32, f32) = (0.92, 0.99);
+
+/// A pixel's channels as LibRaw scales them, a neutral equal on the three, `top` where each is cut. The balance leaves the
+/// first cut the lowest: it takes the middle of the two others where they pass it, and a pixel cut on all three is neutral.
+fn unclipped(cam: [f32; 3], top: [f32; 3]) -> [f32; 3] {
+    if (0..3).all(|c| cam[c] < CUT.0 * top[c]) {
+        return cam;
+    }
+    let cut: [f32; 3] = std::array::from_fn(|c| {
+        let t = ((cam[c] / top[c] - CUT.0) / (CUT.1 - CUT.0)).clamp(0.0, 1.0);
+        t * t * (3.0 - 2.0 * t)
+    });
+    let raised: [f32; 3] = std::array::from_fn(|c| cam[c] + cut[c] * (0.5 * (cam[(c + 1) % 3] + cam[(c + 2) % 3]) - cam[c]).max(0.0));
+    let whole = cut[0].min(cut[1]).min(cut[2]);
+    let light = raised[0].max(raised[1]).max(raised[2]);
+    raised.map(|v| v + whole * (light - v))
+}
+
+/// `window` (x0, y0, width, height) of `raw`, `stride` pixels a row of three channels, through `m` and turned by `flip`, a
+/// light the sensor cut rebuilt where `ceiling` tells each channel's; on every core, 24 MP in one loop taking 0.3 s.
+pub(crate) fn converted(raw: &[c_ushort], stride: usize, window: (usize, usize, usize, usize), flip: i32, m: &[[f32; 3]; 3], ceiling: Option<[f32; 3]>) -> Vec<[f32; 4]> {
     let (x0, y0, w, h) = window;
     let (ow, oh) = upright(flip, (w, h));
     let linear = |p: &[c_ushort]| {
         let cam = [p[0] as f32 / 65535.0, p[1] as f32 / 65535.0, p[2] as f32 / 65535.0];
+        let cam = ceiling.map_or(cam, |top| unclipped(cam, top));
         let t = |r: usize| m[r][0] * cam[0] + m[r][1] * cam[1] + m[r][2] * cam[2];
         [t(0), t(1), t(2), 1.0]
     };
@@ -62,13 +81,33 @@ mod tests {
 
     const IDENTITY: [[f32; 3]; 3] = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
 
+    #[test]
+    fn a_light_the_sensor_cut_is_neutral_and_an_open_colour_is_kept() {
+        // A camera twice as sensitive in green as in red: green is cut at 1, red at 0.5 of the counts' range before the balance.
+        let top = [1.0, 0.5, 0.8];
+        let spread = |p: [f32; 3]| p.iter().fold(0.0f32, |a, v| a.max(*v)) - p.iter().fold(9.0f32, |a, v| a.min(*v));
+        assert!(spread(unclipped(top, top)) < 1e-6 && unclipped(top, top)[0] == 1.0);
+        // Twin: as the sensor gives it, that white is magenta.
+        assert!(spread(top) > 0.4);
+        // Below the ceiling nothing moves, nor does a vivid colour cut in its own channel.
+        for open in [[0.9, 0.4, 0.7], [0.1, 0.45, 0.05], [1.0, 0.1, 0.05], [0.3, 0.5, 0.1]] {
+            assert_eq!(unclipped(open, top), open);
+        }
+        // An orange lamp, cut in red and green, blue open: green goes between the two.
+        let lamp = unclipped([1.0, 0.5, 0.4], top);
+        assert!((lamp[1] - 0.7).abs() < 1e-6 && lamp[0] == 1.0 && lamp[2] == 0.4, "{lamp:?}");
+        // A ramp to white never steps back.
+        let ramp: Vec<f32> = (0..=200).map(|i| unclipped(top.map(|t| (i as f32 / 200.0 * 0.95).min(t)), top)[1]).collect();
+        assert!(ramp.windows(2).all(|w| w[1] >= w[0] - 1e-6));
+    }
+
     /// A 3 × 2 window inside a 4 × 3 sensor whose red channel numbers each pixel by its place.
     fn turned(flip: i32) -> (usize, Vec<u16>) {
         let mut raw = vec![0u16; 4 * 3 * 3];
         for (i, p) in raw.chunks_exact_mut(3).enumerate() {
             p[0] = i as u16;
         }
-        let out = converted(&raw, 4, (1, 1, 3, 2), flip, &IDENTITY);
+        let out = converted(&raw, 4, (1, 1, 3, 2), flip, &IDENTITY, None);
         let (w, _) = upright(flip, (3, 2));
         (w, out.iter().map(|p| (p[0] * 65535.0).round() as u16).collect())
     }

@@ -166,6 +166,7 @@ struct Window<'a> {
     at: (usize, usize, usize, usize),
     flip: i32,
     matrix: [[f32; 3]; 3],
+    ceiling: [f32; 3],
 }
 
 fn decoded_by(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, route: Route, converted: bool, demosaicing: &dyn Fn()) -> Result<(Linear, usize), DecodeError> {
@@ -175,6 +176,8 @@ fn decoded_by(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, ro
     let path = cut.as_ref().map_or(path, |c| &c.scan);
     let part = |at: (usize, usize, usize, usize), flip: i32| cut.as_ref().map_or(at, |c| cut::under(&c.frame, at, flip));
     let laid = |m: [[f32; 3]; 3]| if converted { m } else { unconverted(&m) };
+    // A film's own channels keep what the sensor holds: the light round a negative is no light of its picture.
+    let topped = |ceiling: [f32; 3]| converted.then_some(ceiling);
     // A whole or a `HALF` decode is kept on disk, and one kept is read back in place of LibRaw's.
     let (key, half) = keys(path, exposure_gain, side, neutral);
     called_off()?;
@@ -187,13 +190,13 @@ fn decoded_by(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, ro
     let kept = key.as_deref().and_then(cache::read).or_else(|| half.as_deref().and_then(cache::read).filter(|k| k.factor == 2 && k.width.max(k.height) >= side));
     if let Some(k) = kept {
         let at = part((0, 0, k.width, k.height), k.flip);
-        let pixels = linear::converted(&k.raw, k.width, at, k.flip, &laid(k.matrix));
+        let pixels = linear::converted(&k.raw, k.width, at, k.flip, &laid(k.matrix), topped(k.ceiling));
         let (width, height) = linear::upright(k.flip, (at.2, at.3));
         return Ok((Linear { width, height, pixels }, k.factor));
     }
     demosaiced(path, exposure_gain, side, neutral, route, key.as_deref(), demosaicing, |w| {
         let at = part(w.at, w.flip);
-        let pixels = linear::converted(w.raw, w.stride, at, w.flip, &laid(w.matrix));
+        let pixels = linear::converted(w.raw, w.stride, at, w.flip, &laid(w.matrix), topped(w.ceiling));
         let (width, height) = linear::upright(w.flip, (at.2, at.3));
         Linear { width, height, pixels }
     })
@@ -254,10 +257,10 @@ fn demosaiced<T>(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral,
     let (x0, y0, w_out, h_out) = if cw > 0 && ch > 0 && cx + cw <= w && cy + ch <= h { (cx, cy, cw, ch) } else { (0, 0, w, h) };
     let matrix = conv.matrix;
     if let Some(key) = key {
-        let head = cache::Kept { width: w_out, height: h_out, flip: d.flip, factor, matrix, raw: Vec::new() };
+        let head = cache::Kept { width: w_out, height: h_out, flip: d.flip, factor, matrix, ceiling: conv.ceiling, raw: Vec::new() };
         cache::write(key, &head, (y0..y0 + h_out).map(|row| &raw[(row * w + x0) * 3..(row * w + x0 + w_out) * 3]));
     }
-    let made = then(&Window { raw, stride: w, at: (x0, y0, w_out, h_out), flip: d.flip, matrix });
+    let made = then(&Window { raw, stride: w, at: (x0, y0, w_out, h_out), flip: d.flip, matrix, ceiling: conv.ceiling });
     if std::env::var_os("ONI_DECODE_TRACE").is_some() {
         eprintln!(
             "mul {:?} baseline {} cam_xyz {:?}\nmatrix {:?}",
