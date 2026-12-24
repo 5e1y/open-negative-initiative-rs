@@ -7,6 +7,7 @@ mod asked;
 mod behind;
 mod canister;
 mod counter;
+mod dust;
 mod export;
 mod exports;
 mod glyph;
@@ -23,6 +24,7 @@ mod window;
 
 pub use canister::canister;
 pub use counter::{Measured, Progress, Stage};
+pub use dust::{Dust, Touched};
 pub use exports::{ExportRecord, FrameMark, Mark};
 pub use panel::{Block, Control, Entry, Key};
 pub use export::{ExportFailure, Exported};
@@ -180,6 +182,8 @@ pub struct Core {
     laid: Arc<Mutex<Option<Laid>>>,
     /// Why the last Prepare wrote no roll.
     prepare_failure: Mutex<Option<prepare::PrepareFailure>>,
+    /// The dust last found, on the photo it was read on.
+    found: Mutex<Option<dust::Found>>,
 }
 
 /// A photo's whole decode on the GPU, as `reading` reads it.
@@ -210,7 +214,8 @@ impl Core {
         oni_engine::migration::facts::install(&support);
         oni_decode::cache::keep_in(caches.join("Decodes"), 1 << 30);
         render::copies::keep_in(caches.join("Copies"), COPIES_KEPT);
-        oni_engine::measuring::set_folders(&support, Some(oni_engine::patches::instance(&caches, &support)));
+        let patches = oni_engine::patches::instance(&caches, &support);
+        oni_engine::measuring::set_folders(&support, Some(patches.clone()));
         // The phone has no console: the engine's log is a file in the support folder, a panic's words in it.
         let _ = oni_engine::timing::open_file(&oni_engine::timing::log_path(&support));
         oni_engine::timing::keep_panics();
@@ -222,6 +227,7 @@ impl Core {
         oni_graph::keep_kernels_in(caches.join("Kernels"));
         let device = Device::open()?;
         let engine = Engine::shared(&device);
+        engine.lock()?.caches = Some(patches.clone());
         let apart = engine.apart().map_err(failed)?;
         // Every kernel compiled ahead of the first photo, one variant at a time behind the renders.
         let warm = engine.clone();
@@ -232,7 +238,7 @@ impl Core {
             }
         });
         let negatives = Negatives::default();
-        let screens = screen::Screens::new(&device, engine.clone(), negatives.clone());
+        let screens = screen::Screens::new(&device, engine.clone(), negatives.clone(), patches);
         let store = EditorStore::new(Archive::new(Vec::new(), oni_decode::decodes_via_mosaic));
         let state = State { engine: engine.clone(), store, folder: None, photos: Vec::new(), open: None, negatives: negatives.clone(), flat: None };
         Ok(Arc::new(Core {
@@ -249,6 +255,7 @@ impl Core {
             warming: Mutex::new(warming.ok()),
             laid: Arc::default(),
             prepare_failure: Mutex::default(),
+            found: Mutex::default(),
         }))
     }
 

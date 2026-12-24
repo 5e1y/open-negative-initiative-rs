@@ -6,7 +6,6 @@ use oni_graph::stages::Crop;
 use oni_graph::{Graph, Image, Rect, Source, Stage};
 use oni_pipeline::{CustomFlatField, Inputs, Pipeline, Request};
 use oni_settings::frame::FlatFieldMask;
-use oni_settings::id::Id;
 use std::collections::HashMap;
 use oni_settings::PipelineSettings;
 use std::collections::VecDeque;

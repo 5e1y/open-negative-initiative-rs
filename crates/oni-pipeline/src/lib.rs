@@ -62,6 +62,8 @@ pub struct CustomFlatField {
 #[derive(Default)]
 pub struct Inputs<'a> {
     pub patches: HashMap<Id, &'a Source>,
+    /// The scale of the scan each patch cut on a reduced decode was cut at; any other was cut at full resolution.
+    pub reduced: HashMap<Id, f64>,
     pub custom_flat_field: Option<&'a CustomFlatField>,
     pub seed: [u32; 2],
     /// The photo's whole frame at the preview's side, the film's plate its halation's glow is drawn on; none draws it
@@ -70,6 +72,18 @@ pub struct Inputs<'a> {
     /// The recipe asked for its key alone, to find a scan already made: nothing is drawn on the GPU, the halation's glow
     /// left a recipe, so a lookup never evicts nor redraws the glow a scan being made reads.
     pub keyed: bool,
+}
+
+impl Inputs<'_> {
+    /// The scale the patch of the correction `id` was cut at.
+    fn cut_at(&self, id: Id) -> f64 {
+        self.reduced.get(&id).copied().unwrap_or(1.0)
+    }
+
+    /// Whether a scan reduced to `scale` takes the patch of the correction `id`: none coarser than itself.
+    pub fn lays(&self, id: Id, scale: f64) -> bool {
+        self.patches.contains_key(&id) && self.cut_at(id) >= scale
+    }
 }
 
 /// The constant images the chain reads, uploaded once per graph, and the tables last baked.
@@ -176,10 +190,16 @@ impl Pipeline {
     }
 
     /// The decoded scan with each correction's patch through its feathered stroke, laid together; one
-    /// with no patch is left out. A patch is cut on it and keyed on its reading alone.
+    /// with no patch, or one coarser than the scan here, is left out. A patch is cut on it and keyed on its reading alone.
     pub fn patched(&mut self, graph: &mut Graph, image: Image, s: &PipelineSettings, scale: f64, inputs: &Inputs) -> Result<Image> {
         let patched = |c: &&oni_settings::frame::Correction| !c.stroke.is_empty();
-        let named: Vec<_> = s.corrections.iter().filter(patched).filter_map(|c| Some((c, *inputs.patches.get(&c.id)?))).collect();
+        let named: Vec<_> = s
+            .corrections
+            .iter()
+            .filter(patched)
+            .filter(|c| inputs.lays(c.id, scale))
+            .filter_map(|c| Some(healing::Named { c, patch: inputs.patches.get(&c.id)?, at: inputs.cut_at(c.id) }))
+            .collect();
         self.healing.laid(graph, image, &named, scale)
     }
 

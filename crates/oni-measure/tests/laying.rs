@@ -24,8 +24,8 @@ impl Files for Fake {
         (self.present && id == "panel").then(|| Mask { width: w, height: h, pixels, peaks: [1.0; 3], per_channel: false })
     }
 
-    fn patch(&self, _: oni_pipeline::corrections::PatchKey) -> Option<(u32, u32, Vec<[f32; 4]>)> {
-        self.present.then(|| (SIZE.0, SIZE.1, vec![[0.9, 0.9, 0.9, 1.0]; (SIZE.0 * SIZE.1) as usize]))
+    fn patch(&self, _: oni_pipeline::corrections::PatchKey) -> Option<oni_pipeline::resident::Patch> {
+        self.present.then(|| oni_pipeline::resident::Patch { width: SIZE.0, height: SIZE.1, pixels: vec![[0.9, 0.9, 0.9, 1.0]; (SIZE.0 * SIZE.1) as usize], at: 1.0 })
     }
 }
 

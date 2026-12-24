@@ -100,3 +100,10 @@ Read before touching Prepare the Roll, a roll's or a single photo's reference, t
   turns and angle, so no framing moves them.
 - **A dust patch lies on the decoded scan**, before the capture's exposure and the flat-field, and its file names the
   file's reading alone (`Reading::stamp`): a gain slider never drops or re-heals a patch, which takes the gain of where it lies.
+- **On the phone the dust is a tool on the photo, with no Sensitivity** (2026-12-24): one tap removes what `dust::proposed` finds, so it
+  proposes only a speck whose steepest edge makes 3 times those of the 40 pixels around it. On five of the owner's RAWs it kept 41 of the
+  specks read, nearly all dust, and dropped spokes, grass and chrome; what it leaves out a tap finds (`dust::touched`), dark or light, and
+  a tap where nothing stands heals a dot. A tap on a corrected place gives it back whole, with the parts its gesture laid touching it.
+- **The phone's patches are cut on the half decode** (2026-12-24), 0.2 s against 4 to 7 s for the whole one, on a thread of their own, the photo
+  drawn without a patch until it lands: no frame waits on a search. Each is written in a file of its own (`-h2.reduced.tiff`), which says
+  the scale it was cut at and the place it was copied from. An export cuts the whole decode's patch from that same place, so what is seen is what is written.

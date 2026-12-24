@@ -65,7 +65,7 @@ fn a_search_reads_its_window_alone_and_a_narrower_one_misses() {
     let c = Correction { id: Id::new(), stroke: vec![Point { x: dot_x as f64 / w as f64, y: dot_y as f64 / h as f64 }], radius: 30.0, gesture: None };
     let whole = generate(&cut([0.0, 0.0, w as f64, h as f64]), &c, w as f64, h as f64);
     assert_eq!(((whole.offset.0 * w as f64).round(), (whole.offset.1 * h as f64).round()), (known.0 as f64, known.1 as f64), "the copy is found");
-    let window = search_window(&c, w as f64, h as f64);
+    let window = search_window(&c, w as f64, h as f64, 1.0);
     assert!(window[2] < w as f64 * 0.9, "the window leaves most of a wide frame out: {window:?}");
     let windowed = generate(&cut(window), &c, w as f64, h as f64);
     assert_eq!(windowed.offset, whole.offset);
@@ -108,7 +108,7 @@ const FRAME: (f64, f64) = (6000.0, 4000.0);
 
 /// Whether `j`'s patch lies where a search for `k` reads.
 fn lies_for(cs: &[Correction], j: usize, k: usize) -> bool {
-    let (r, w) = (corrections::patch_rect(&cs[j], [0.0, 0.0, FRAME.0, FRAME.1]), search_window(&cs[k], FRAME.0, FRAME.1));
+    let (r, w) = (corrections::patch_rect(&cs[j], [0.0, 0.0, FRAME.0, FRAME.1]), search_window(&cs[k], FRAME.0, FRAME.1, 1.0));
     r[0] < w[0] + w[2] && w[0] < r[0] + r[2] && r[1] < w[1] + w[3] && w[1] < r[1] + r[3]
 }
 
@@ -145,7 +145,7 @@ fn healed(cs: &[Correction], pending: &mut Vec<usize>, stop: Option<usize>, pick
 fn the_newest_stroke_heals_first_after_the_earlier_ones_its_window_holds() {
     // 0 and 1 far from the rest; 3 lies in 4's window, 2 in 3's alone; 4 the hand's newest.
     let cs = dots(&[(0.9, 0.9), (0.85, 0.1), (0.1, 0.5), (0.3, 0.5), (0.45, 0.5)]);
-    let next = |pending: &[usize]| next(&cs, pending, FRAME.0, FRAME.1);
+    let next = |pending: &[usize]| next(&cs, pending, FRAME.0, FRAME.1, 1.0);
     assert_eq!(next(&[0, 1, 4]), Some(4), "nothing it reads is pending: the newest at once");
     assert_eq!(next(&[0, 1, 3, 4]), Some(3), "an earlier stroke in its window first");
     assert_eq!(next(&[0, 1, 2, 3, 4]), Some(2), "and the one that stroke's window holds before it");
@@ -161,7 +161,7 @@ fn a_stroke_painted_during_a_batch_heals_before_the_batch_s_rest_and_every_searc
     // Sixty dots on the frame's left third and sixty on its right, all to make again.
     let spread = |x0: f64| (0..60).map(move |k| (x0 + 0.25 * ((k * 37) % 60) as f64 / 60.0, 0.05 + 0.9 * ((k * 53) % 60) as f64 / 60.0));
     let mut cs = dots(&spread(0.03).chain(spread(0.72)).collect::<Vec<_>>());
-    let pick = |cs: &[Correction], p: &[usize]| next(cs, p, FRAME.0, FRAME.1);
+    let pick = |cs: &[Correction], p: &[usize]| next(cs, p, FRAME.0, FRAME.1, 1.0);
     let (order, unsound) = healed(&cs, &mut (0..cs.len()).collect(), None, |p| pick(&cs, p));
     assert_eq!((order.len(), unsound), (120, 0), "a search ran before an earlier patch of its window");
     // The left third healed, the hand paints there: its stroke heals next, the right's sixty after.

@@ -49,7 +49,12 @@ fn bounds(c: &Correction, extent: Area) -> Option<(f64, f64, f64, f64)> {
 
 /// `contextRect`: an 800 px tile centred on the stroke, inside the extent, on whole pixels.
 pub fn context_rect(c: &Correction, extent: Area) -> Area {
-    let (w, h) = (TILE_SIDE.min(extent[2]), TILE_SIDE.min(extent[3]));
+    context_on(c, extent, 1.0)
+}
+
+/// The same part of the image on the scan reduced to `at`, whose pixels `c` and `extent` count.
+pub fn context_on(c: &Correction, extent: Area, at: f64) -> Area {
+    let (w, h) = ((TILE_SIDE * at).min(extent[2]), (TILE_SIDE * at).min(extent[3]));
     let Some(b) = bounds(c, extent) else { return [extent[0], extent[1], w, h] };
     let (cx, cy) = ((b.0 + b.2) / 2.0, (b.1 + b.3) / 2.0);
     let x = (cx - w / 2.0).max(extent[0]).min((extent[0] + extent[2] - w).max(extent[0]));

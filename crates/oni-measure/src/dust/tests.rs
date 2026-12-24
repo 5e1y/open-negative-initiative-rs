@@ -369,11 +369,11 @@ fn a_hairs_fainter_stretch_stays_in_its_ring_and_under_its_strokes() {
     let reading = read(&pixels, 200, &limits(), SIDE);
     let ringed: Vec<(u32, [u32; 4])> = reading.at(0.0).iter().map(|s| (s.area, s.bounds)).collect();
     assert_eq!(ringed, vec![(240, [100, 40, 102, 160])]);
-    let parts = strokes(reading.at(0.0)[0], 200, 200);
+    let parts = strokes(reading.at(0.0)[0], 200, 200, 1.0);
     assert!(parts.len() > 3 && parts.windows(2).all(|w| w[0].0.last() == w[1].0.first()), "one walk from end to end: {parts:?}");
     // Twin: a middle rising 0.22, under a quarter of the peak's rise, is the ground's own, and the hair two pieces.
     let reading = read(&wavering_hair(0.09), 200, &limits(), SIDE);
     let ringed: Vec<u32> = reading.at(0.0).iter().map(|s| s.area).collect();
     assert_eq!(ringed, vec![160]);
-    assert!(strokes(reading.at(0.0)[0], 200, 200).windows(2).any(|w| w[0].0.last() != w[1].0.first()), "two walks");
+    assert!(strokes(reading.at(0.0)[0], 200, 200, 1.0).windows(2).any(|w| w[0].0.last() != w[1].0.first()), "two walks");
 }
