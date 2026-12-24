@@ -45,6 +45,16 @@ impl Image {
             .then(Lanczos { axis: Axis::Y, origin: e.y, from: e.h, to: side(e.h) })
     }
 
+    /// The mean of what each output pixel covers, by `scale`, at most 1, on both axes, on `lanczos`'s own grid: for a
+    /// scene, whose lights may stand far over its white.
+    pub fn averaged(self, scale: f64) -> Self {
+        assert!(scale.is_finite() && scale > 0.0 && scale <= 1.0, "a mean's scale {scale}");
+        let e = self.extent();
+        let side = |s: u32| ((s as f64 * scale).round() as u32).max(1);
+        self.then(Averaged { axis: Axis::X, origin: e.x, from: e.w, to: side(e.w) })
+            .then(Averaged { axis: Axis::Y, origin: e.y, from: e.h, to: side(e.h) })
+    }
+
     /// `CILanczosScaleTransform` by `scale`: see `AnchoredLanczos`; the result starts at 0.
     pub fn lanczos_anchored(self, scale: f64) -> Self {
         self.lanczos_shifted(scale, (0.0, 0.0))

@@ -298,3 +298,73 @@ fn pixel(p: vec2<i32>) -> vec4<f32> {
         }
     }
 }
+
+/// The mean of the input pixels each output pixel covers along one axis, by the share of each it covers: a light far over
+/// the white never digs a ring round itself, as a kernel with negative lobes does. For a reduction alone.
+#[derive(Clone, Copy, Debug)]
+pub struct Averaged {
+    pub axis: Axis,
+    pub origin: i32,
+    pub from: u32,
+    pub to: u32,
+}
+
+impl Averaged {
+    /// The input range `[lo, hi)` the outputs `[a, b)` cover along the axis, one pixel of slack each side for the GPU's f32.
+    fn reach(&self, a: i32, b: i32) -> (i32, i32) {
+        let step = f64::from(self.from) / f64::from(self.to);
+        let edge = |o: i32| f64::from(self.origin) + f64::from(o) * step;
+        (edge(a).floor() as i32 - 1, edge(b).ceil() as i32 + 1)
+    }
+}
+
+impl Stage for Averaged {
+    fn name(&self) -> &'static str {
+        "averaged"
+    }
+
+    fn shader(&self) -> &'static str {
+        r#"
+struct Params { origin: i32, from_len: u32, to_len: u32, axis: u32 }
+@group(0) @binding(3) var<uniform> params: Params;
+fn pixel(p: vec2<i32>) -> vec4<f32> {
+    let step = f32(params.from_len) / f32(params.to_len);
+    let o = select(p.x, p.y, params.axis == 1u);
+    let centre = (f32(o) + 0.5) * step - 0.5;
+    let reach = 0.5 * step + 0.5;
+    var sum = vec4<f32>(0.0);
+    var weights = 0.0;
+    for (var i = max(i32(ceil(centre - reach)), 0); i <= min(i32(floor(centre + reach)), i32(params.from_len) - 1); i++) {
+        let w = clamp(reach - abs(f32(i) - centre), 0.0, 1.0);
+        let at = params.origin + i;
+        let q = select(vec2<i32>(at, p.y), vec2<i32>(p.x, at), params.axis == 1u);
+        sum += w * load(q);
+        weights += w;
+    }
+    return sum / weights;
+}
+"#
+    }
+
+    fn params(&self) -> Vec<u8> {
+        let axis = if self.axis == Axis::Y { 1 } else { 0 };
+        bytemuck::bytes_of(&LanczosParams { origin: self.origin, from: self.from, to: self.to, axis }).to_vec()
+    }
+
+    /// Panics on an input other than the one the stage was built for.
+    fn extent(&self, input: Rect) -> Rect {
+        let (origin, from) = if self.axis == Axis::X { (input.x, input.w) } else { (input.y, input.h) };
+        assert!((origin, from) == (self.origin, self.from) && self.to > 0, "{self:?} built for another input than {input:?}");
+        if self.axis == Axis::X { Rect::new(0, input.y, self.to, input.h) } else { Rect::new(input.x, 0, input.w, self.to) }
+    }
+
+    fn input_region(&self, output: Rect) -> Rect {
+        if self.axis == Axis::X {
+            let (lo, hi) = self.reach(output.x, output.right());
+            Rect::from_corners(lo, output.y, hi, output.bottom())
+        } else {
+            let (lo, hi) = self.reach(output.y, output.bottom());
+            Rect::from_corners(output.x, lo, output.right(), hi)
+        }
+    }
+}

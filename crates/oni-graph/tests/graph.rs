@@ -179,6 +179,29 @@ fn each_kernel_matches_its_reference() {
 }
 
 #[test]
+fn a_scene_averaged_down_keeps_its_lights_inside_their_edges_as_its_reference_does() {
+    let Some(mut g) = graph("a_scene_averaged_down_keeps_its_lights_inside_their_edges_as_its_reference_does") else { return };
+    // A lamp thirty times over a dark wall, on a crop, so the origin counts.
+    let (w, h) = (90u32, 70u32);
+    let pixels: Vec<[f32; 4]> = (0..w * h).map(|i| if (30..52).contains(&(i % w)) && (20..41).contains(&(i / w)) { [3.0, 2.0, 1.0, 1.0] } else { [0.1, 0.05, 0.02, 1.0] }).collect();
+    let s = g.upload(w, h, &pixels).expect("upload");
+    let plane = cpu::Plane { extent: s.extent(), pixels };
+    let crop = Rect::new(5, 3, 80, 60);
+    let image = |f: fn(Image) -> Image| f(Image::new(&s).then(Crop(crop)));
+    let read = |g: &mut Graph, i: &Image| g.render(i, i.extent(), None).expect("render");
+    let mean = image(|i| i.averaged(0.37));
+    assert_eq!(mean.extent(), image(|i| i.lanczos(0.37)).extent(), "on Lanczos's own grid");
+    let e = mean.extent();
+    let reference = cpu::averaged(&cpu::averaged(&cpu::crop(&plane, crop), Axis::X, e.w), Axis::Y, e.h);
+    let gpu = read(&mut g, &mean);
+    assert!(error(&gpu, &reference.pixels) < TOLERANCE, "{}", error(&gpu, &reference.pixels));
+    let low = |p: &[[f32; 4]]| p.iter().map(|p| p[0]).fold(f32::MAX, f32::min);
+    assert!(low(&gpu) > 0.0999, "{}", low(&gpu));
+    // Twin: Lanczos digs a black ring round the lamp.
+    assert!(low(&read(&mut g, &image(|i| i.lanczos(0.37)))) < 0.0);
+}
+
+#[test]
 fn a_late_change_reruns_only_what_follows() {
     let Some(mut g) = graph("a_late_change_reruns_only_what_follows") else { return };
     let (s, _) = source(&mut g, 3);
