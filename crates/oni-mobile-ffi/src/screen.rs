@@ -346,7 +346,10 @@ impl Core {
         let (viewport, stage, canvas, mat) = (look.viewport, look.stage, look.canvas, look.mat);
         let (path, settings) = (Arc::from(path), Arc::new(settings));
         let blend = look.compare as f32;
-        self.screens.ask(Job { photo, path, settings, before, without, blend, split, viewport, stage, canvas, mat, coarse: false, edit, to: None, serial: 0, edited: Some(Instant::now()), patches: 0 });
+        self.screens.ask(Job {
+            photo, path, settings, before, without, blend, split, viewport, stage,
+            canvas, mat, coarse: false, edit, to: None, serial: 0, edited: Some(Instant::now()), patches: 0,
+        });
     }
 
     /// Another photo opened, of `full` pixels as its header reads them cut and turned by `turn`: the loupe kept where

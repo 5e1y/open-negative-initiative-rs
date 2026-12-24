@@ -1017,5 +1017,12 @@
     "title": "A laboratory for ruined negatives",
     "status": "done",
     "detail": "oni_rescue draws a picture out of a negative no conversion can hold, by one of eight ways of bringing its layers together, the conversion's three votes among them, each a letter on the screen. The map is drawn once at 900 px on the whole scan and laid before the inversion (kernel rescue); laboratory.recipe and laboratory.amount are in the panel's list for the phone alone, and Core::choice_picture draws the open photo under any option of a choice, laying nothing. Format 104 keeps the recipe and its amount (rescue)."
+  },
+  {
+    "id": 6387,
+    "type": "feat",
+    "title": "A scan of several pictures stands as as many photos, on the phone",
+    "status": "done",
+    "detail": "A strip of film, a sheet of strips or two half frames on one scan are found as a roll or a photo is added; each picture becomes a photo of its own (.oniframe, naming the scan and the part it takes), read out of the scan's own decode, which is never copied nor rewritten."
   }
 ]
