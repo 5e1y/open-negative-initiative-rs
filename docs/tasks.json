@@ -863,5 +863,17 @@
     "title": "Auto White Point aims at a photo paper's white",
     "status": "done",
     "detail": "The photo's lights print at 90 % of the screen's light instead of the screen's own white, an Exposure at rest laid with it so the greys hold (auto::paper_white). Kept readings and photos already laid stay as they are until a press, a Reset or a new Prepare."
+  },
+  {
+    "id": 6385,
+    "type": "feature",
+    "title": "The phone writes a roll's contact sheet",
+    "status": "done",
+    "detail": "Core::export_sheet writes the photos of a roll as the desktop's contact sheet, one JPEG in the roll's exports, each frame told as it is laid. The writer paints and compresses the sheet band by band and holds two rows of frames at most, on the desktop too, where the whole sheet and every negative lay in memory: 35 RAWs of 47 MP peak at 1.2 GB with the software GPU, in 21 s on four cores. A test compares the bands with the sheet painted whole.",
+    "files": [
+      "crates/oni-engine/src/contact/print.rs",
+      "crates/oni-engine/src/contact.rs",
+      "crates/oni-mobile-ffi/src/sheet.rs"
+    ]
   }
 ]

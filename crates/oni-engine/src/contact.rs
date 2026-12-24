@@ -8,18 +8,18 @@ pub mod sheet;
 pub mod tiles;
 
 pub use plate::{Inks, Lettering};
-pub use print::printed;
-pub(crate) use print::Captions;
+pub use print::Captions;
 
 use crate::export::Target;
+use crate::export::batch::Stage;
 use crate::render::{self, Negative, Shared};
 use oni_colour::PaperCorrection;
 use oni_export::{ExifMetadata, Failure, Settings};
 use oni_settings::PipelineSettings;
 use sheet::{Area, laid, reduced, source_side};
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Tiles a row, each tile's longest side and the gap between them, in pixels.
 pub const COLUMNS: usize = 5;
@@ -67,8 +67,39 @@ pub struct ContactSheet {
     pub destination: PathBuf,
 }
 
-/// The sheet written on this thread: each frame checked against its file, the sheet printed in `export`'s space on
-/// `inks`, then landed; `Ok(false)` once `stop` is raised.
+/// What hears a sheet's frames as it is written: the stage each has reached, then each one done. `()` hears nothing.
+pub trait Told: Sync {
+    fn reached(&self, _frame: usize, _stage: Stage) {}
+    fn landed(&self, _frame: usize) {}
+}
+
+impl Told for () {}
+
+/// Why a sheet was not written, and the frame it met, none where no frame is the cause.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Refused {
+    pub frame: Option<usize>,
+    pub why: Failure,
+}
+
+impl Refused {
+    fn on(frame: usize) -> impl Fn(Failure) -> Refused {
+        move |why| Refused { frame: Some(frame), why }
+    }
+}
+
+impl From<Failure> for Refused {
+    fn from(why: Failure) -> Refused {
+        Refused { frame: None, why }
+    }
+}
+
+/// The rows a band asks for, and the bands compressed at once: what a sheet written as it is painted holds of itself.
+const BAND_ROWS: usize = 512;
+const BANDS: usize = 4;
+
+/// The sheet written on this thread: each frame checked against its file, the sheet painted in `export`'s space on
+/// `inks`, a JPEG compressed band by band so no sheet is ever held whole, then landed; `Ok(false)` once `stop` is raised.
 pub fn write_contact_sheet(
     engine: &Shared,
     sheet: &ContactSheet,
@@ -76,15 +107,56 @@ pub fn write_contact_sheet(
     export: &Settings,
     (ledger, replacing): (&mut oni_export::file::Ledger, bool),
     stop: &AtomicBool,
-) -> Result<bool, Failure> {
-    for t in &sheet.targets {
-        oni_export::lands(&t.path, &sheet.destination, ledger, replacing)?;
+    told: &dyn Told,
+) -> Result<bool, Refused> {
+    for (i, t) in sheet.targets.iter().enumerate() {
+        oni_export::lands(&t.path, &sheet.destination, ledger, replacing).map_err(Refused::on(i))?;
     }
     let paths: Vec<String> = sheet.targets.iter().map(|t| oni_library::paths::normal(&t.path.to_string_lossy()).into_owned()).collect();
     let captions = Captions { numbers: ranks(&paths, &sheet.folders), inks };
-    let Some(picture) = printed(engine, &sheet.targets, sheet.sizes.clone(), &captions, export.space(), stop)? else { return Ok(false) };
-    let bytes = oni_export::file_bytes(picture, &PaperCorrection::default(), export, &sheet_metadata(sheet.metadata.clone()))?;
+    let metadata = sheet_metadata(sheet.metadata.clone());
+    let streamed = |w, h| oni_export::streamed_rows(export, w, h, BAND_ROWS);
+    // The last frames are done once the file is on disk, those of every other row once their band is painted.
+    let count = sheet.targets.len();
+    let mut left = 0..count;
+    let mut height = 0;
+    let mut strips: Vec<Vec<u8>> = Vec::new();
+    let mut whole = None;
+    let paper = PaperCorrection::default();
+    let painted = std::thread::scope(|scope| {
+        let mut compressing = VecDeque::new();
+        let mut joined = |one: std::thread::ScopedJoinHandle<Result<Vec<u8>, Failure>>| one.join().unwrap_or(Err(Failure::Render)).map(|s| strips.push(s));
+        let painted = print::painted(engine, &sheet.targets, sheet.sizes.clone(), &captions, export.space(), stop, told, &|w, h| streamed(w, h).unwrap_or(h), |band| {
+            height = band.height;
+            match streamed(band.picture.width, band.height) {
+                None => whole = Some(band.picture),
+                Some(rows) => {
+                    if compressing.len() == BANDS {
+                        compressing.pop_front().map_or(Ok(()), &mut joined)?;
+                    }
+                    let (first, paper, metadata) = (band.at == 0, &paper, &metadata);
+                    compressing.push_back(scope.spawn(move || oni_export::strip_bytes(band.picture, rows, first, paper, export, metadata)));
+                }
+            }
+            if band.ends.end < count {
+                left.start = band.ends.end;
+                band.ends.for_each(|i| told.landed(i));
+            }
+            Ok(())
+        })?;
+        compressing.into_iter().try_for_each(joined)?;
+        Ok::<bool, Refused>(painted)
+    })?;
+    if !painted {
+        return Ok(false);
+    }
+    let bytes = match whole {
+        Some(picture) => oni_export::file_bytes(picture, &paper, export, &metadata)?,
+        None => oni_export::strips::joined(&strips, height).ok_or(Failure::Write(std::io::ErrorKind::InvalidData))?,
+    };
+    left.clone().for_each(|i| told.reached(i, Stage::Writing));
     oni_export::land(oni_export::Landing { path: &sheet.destination, ledger, replacing }, &bytes)?;
+    left.for_each(|i| told.landed(i));
     Ok(true)
 }
 
@@ -145,3 +217,7 @@ mod tests {
         assert_eq!(sheet_metadata(line("")).date, "");
     }
 }
+
+#[cfg(test)]
+#[path = "contact/written_tests.rs"]
+mod written_tests;
