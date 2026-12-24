@@ -1,9 +1,34 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#d9362b"/>
-  <rect x="-20" y="-20" width="170" height="170" fill="#2f9e44"/>
-  <rect x="-20" y="150" width="170" height="246" fill="#f3efe6"/>
-  <text transform="translate(126 138) rotate(-90)" font-family="Archivo Black" font-weight="400" font-size="46" fill="#ffffff">400</text>
-  <g transform="rotate(-90 112 192)"><polygon points="112,164 140,192 112,220 84,192" fill="#d8231f"/><text x="112" y="197" text-anchor="middle" font-family="Lobster" font-weight="400" font-size="17" fill="#ffffff">Agfa</text></g>
-  <text transform="translate(126 340) rotate(-90)" font-family="Archivo Black" font-weight="400" font-size="38" fill="#141414">AGFA</text>
-  <text transform="translate(296 340) rotate(-90)" font-family="Archivo Black" font-weight="400" font-size="112" fill="#f6d130">v<tspan fill="#9bd04a">i</tspan><tspan fill="#29b6c9">s</tspan><tspan fill="#f6d130">t</tspan><tspan fill="#4a90e2">a</tspan></text>
+  <rect x="-20" y="-20" width="420" height="408" fill="#ee463c"/>
+  <g transform="translate(291.212 -1.989) rotate(90) scale(0.199 0.223)">
+    <rect x="-120" y="55" width="1395" height="212" fill="#f7f5f2"/>
+    <rect x="1275" y="55" width="760" height="212" fill="#00a873"/>
+    <ellipse cx="226" cy="157" rx="76" ry="74" fill="#e9dcd8"/>
+    <ellipse cx="226" cy="157" rx="64" ry="62" fill="#ee463c"/>
+    <text transform="translate(353.811 205.872) scale(1.092 1)" font-family="Barlow" font-weight="700" font-size="141.061" letter-spacing="5.642" fill="#1a1a1c">AGFA</text>
+    <text transform="translate(746.599 210.552) scale(1.072 1)" font-family="Barlow" font-weight="600" font-size="144.847" letter-spacing="5.794" fill="#c3c2c7">PHOTO</text>
+    <text transform="translate(1309.148 247.367) scale(0.988 1)" font-family="Archivo" font-weight="800" font-size="219.409" fill="#ffffff">400</text>
+  </g>
+  <g transform="translate(286.861 -1.989) rotate(90) scale(0.199 0.206)">
+    <g transform="translate(9 9)" fill="#a5332c"><path d="M160 428L222 425Q256 500 256 600L240 672L208 672Q216 545 195 480Q183 445 160 428ZM368 428L415 428Q370 565 240 672L222 672L252 606Q330 525 368 428ZM455 430L521 426L465 668L394 670ZM466 334L505 299L549 339L510 379ZM795 362L853 362L799 596Q790 648 862 640L848 676Q756 696 736 648Q730 632 738 600Z"/><path d="M1168 431Q1045 408 960 480Q876 552 874 628Q880 694 954 682Q1012 668 1056 612L1052 666L1112 666Q1106 590 1168 431ZM1096 466Q1018 474 972 552Q930 624 948 648Q974 660 1018 602Q1068 536 1096 466Z" fill-rule="evenodd"/><path d="M888 441L640 441Q567 443 567 492Q567 524 622 552Q686 584 681 620Q670 664 596 665L508 657" fill="none" stroke="#a5332c" stroke-width="42"/></g>
+    <path d="M368 428L415 428Q370 565 240 672L222 672L252 606Q330 525 368 428Z" fill="#f8a673"/>
+    <path d="M160 428L222 425Q256 500 256 600L240 672L208 672Q216 545 195 480Q183 445 160 428Z" fill="#ffc873"/>
+    <path d="M455 430L521 426L465 668L394 670Z" fill="#ffe07c"/>
+    <path d="M466 334L505 299L549 339L510 379Z" fill="#ffd886"/>
+    <path d="M888 441L640 441Q567 443 567 492Q567 524 622 552Q686 584 681 620Q670 664 596 665L508 657" fill="none" stroke="#b7e08a" stroke-width="42"/>
+    <path d="M795 362L853 362L799 596Q790 648 862 640L848 676Q756 696 736 648Q730 632 738 600Z" fill="#b7e08a"/>
+    <path d="M1168 431Q1045 408 960 480Q876 552 874 628Q880 694 954 682Q1012 668 1056 612L1052 666L1112 666Q1106 590 1168 431ZM1096 466Q1018 474 972 552Q930 624 948 648Q974 660 1018 602Q1068 536 1096 466Z" fill="#12aeee" fill-rule="evenodd" stroke="#a9e2fb" stroke-width="5"/>
+  </g>
+  <g transform="translate(291.766 -1.989) rotate(90) scale(0.199 0.214)">
+    <ellipse cx="1228" cy="543" rx="23" ry="24" fill="none" stroke="#ffcf7a" stroke-width="13"/>
+    <text transform="translate(1234.815 680.161) scale(0.982 1) skewX(-12)" font-family="Libre Franklin" font-weight="700" font-size="229.327" fill="#ffcf7a">plus</text>
+  </g>
+  <g transform="translate(313.618 -1.989) rotate(90) scale(0.199 0.244)">
+    <text transform="translate(458.449 785.054) scale(1.108 1)" font-family="Archivo" font-weight="800" font-size="78.804" fill="#ffffff">Film For Color Prints</text>
+  </g>
+  <g transform="translate(379.931 -1.989) rotate(90) scale(0.199 0.327)">
+    <text transform="translate(120.086 844.634) scale(1.505 1)" font-family="Archivo Narrow" font-weight="500" font-size="56.955" fill="#ffd9d4">AgfaPhoto is used under license of Agfa-Gevaert</text>
+    <text transform="translate(116.681 898.347) scale(1.422 1)" font-family="Archivo Narrow" font-weight="500" font-size="53.039" fill="#ffd9d4">GmbH. For this product a sub-license has been granted</text>
+    <text transform="translate(115.291 946.466) scale(1.731 1)" font-family="Archivo Narrow" font-weight="500" font-size="46.892" fill="#ffd9d4">by AgfaPhoto Holding GmbH (www.agfaphoto.com)</text>
+  </g>
 </svg>

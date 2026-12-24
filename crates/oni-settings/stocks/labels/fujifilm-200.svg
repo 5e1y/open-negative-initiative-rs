@@ -1,11 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#1f1f21"/>
-  <rect x="-20" y="140" width="420" height="250" fill="#2f9d4e"/>
-  <rect x="-20" y="-20" width="126" height="410" fill="#f1f1ee"/>
-  <rect x="64" y="40" width="30" height="30" fill="#232325"/>
-  <text transform="translate(98 346) rotate(-90)" font-family="Archivo" font-weight="800" font-size="30" letter-spacing="3" fill="#2f9d4e">FUJICOLOR</text>
-  <text x="205" y="98" font-family="Archivo" font-weight="800" font-size="31" letter-spacing="2" text-anchor="middle" fill="#f4f4f2">FUJIFILM</text>
-  <text x="205" y="198" font-family="Archivo" font-weight="700" font-size="30" text-anchor="middle" fill="#f4f4f2">Fujicolor</text>
-  <text x="205" y="290" font-family="Archivo" font-weight="800" font-size="92" text-anchor="middle" fill="#f4f4f2">200</text>
-  <text x="205" y="334" font-family="Archivo" font-weight="600" font-size="15" letter-spacing="1" text-anchor="middle" fill="#e6f4e8">COLOR NEGATIVE FILM</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
+  <rect x="-20" y="-20" width="420" height="408" fill="#f0f1f2"/>
+  <!-- The green field and its paler edge. -->
+  <rect x="161" y="-20" width="259" height="408" fill="#07b065"/>
+  <rect x="161" y="-20" width="15" height="408" fill="#3cc186"/>
+  <rect x="323" y="-20" width="90" height="408" fill="#1c1c1e"/>
+  <rect x="66" y="43" width="19" height="296" fill="none" stroke="#242326" stroke-width="1.2"/>
+  <text transform="translate(70.5 62) rotate(90) scale(0.229 0.145)" font-family="'Exo 2'" font-weight="600" font-size="100" fill="#3a3a3e">FILM FOR COLOR PRINTS</text>
+  <path transform="translate(151 126) rotate(90) scale(0.571 0.55)" fill="#141416" fill-rule="evenodd" d="M2 27L4 7Q16 -1 31 -1Q59 -1 59 25Q59 42 45 58L23 84H48V74H61V100H1V83L27 53Q38 40 38 27Q38 13 26 13Q17 13 14 27Z M105 -1C129 -1 142 18 142 50C142 82 129 101 105 101C81 101 68 82 68 50C68 18 81 -1 105 -1ZM105 12C94 12 90 24 90 50C90 76 94 88 105 88C116 88 120 76 120 50C120 24 116 12 105 12Z M182 -1C206 -1 219 18 219 50C219 82 206 101 182 101C158 101 145 82 145 50C145 18 158 -1 182 -1ZM182 12C171 12 167 24 167 50C167 76 171 88 182 88C193 88 197 76 197 50C197 24 193 12 182 12Z"/>
+  <!-- FUJIFILM reading down, its notched I. -->
+  <path transform="translate(279 25) rotate(90) scale(0.508 0.62)" fill="#ffffff" fill-rule="evenodd" d="M0 100V6Q0 0 6 0H70V11H36Q30 11 30 17V37H70V50H30V100ZM82 0H111V72Q111 87 127 87Q143 87 143 72V0H173V72Q173 103 127.5 103Q82 103 82 72ZM180 91H200Q217 91 217 76V0H246V72Q246 103 212 103H180ZM265 0H294.5V31L265 50ZM265 50H294.5V100H265ZM301 50L319 38V6Q319 0 325 0H386V11H355Q349 11 349 17V37H386V50H349V100H319V50ZM400 0H430V100H400ZM449 0H479V79Q479 87 487 87H515V100H466Q449 100 449 83ZM525 0H554L575 70L588 0H630V100H600V24L583 100H562L540 26V100H525Z"/>
 </svg>

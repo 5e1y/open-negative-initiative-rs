@@ -1,7 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#141414"/>
-  <rect x="252" y="-20" width="170" height="408" fill="#9a9a9a"/>
-  <text transform="translate(190 340) rotate(-90)" font-family="Archivo Black" font-weight="400" font-size="120" fill="#f4f4f2">P30</text>
-  <text transform="translate(226 340) rotate(-90)" font-family="Barlow" font-weight="500" font-size="17" letter-spacing="1.5" fill="#e6e6e3">PANCHRO FILM 80 ASA</text>
-  <text transform="translate(302 340) rotate(-90)" font-family="Barlow" font-weight="800" font-size="46" fill="#141414">Ferrania</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-caps="tin">
+  <rect x="-20" y="-20" width="420" height="408" fill="#131313"/>
+  <rect x="30" y="-20" width="57" height="408" fill="#f4f4f3"/>
+  <g fill="#b9b9b8">
+    <path d="M55 209H71V256H68V250H55Z"/>
+    <path d="M55 181H70V203H55Z"/>
+  </g>
+  <path d="M57 172.5H66M55 163H70M57 156H69M57 149H69M55 136C63 144 71 134 68 126C64 118 55 124 57 131M56 117H69" fill="none" stroke="#9c9c9b" stroke-width="2.5"/>
+  <g fill="#f3f3f2" fill-rule="evenodd">
+    <path d="M205 324H126V262C126 247 133 241 148 241H163C179 241 185 247 185 263V303H205ZM145 303V272C145 265 148 263.5 155 263.5C162 263.5 164.5 265 164.5 272V303Z"/>
+    <path d="M152 232H147C130 232 124 224 124 207V170C124 154 131 147.5 145 147.5C156 147.5 162 151 164.5 159C167 151 173 147 184 147C199 147 205.5 154 205.5 170V206C205.5 224 199 232 183 232H176V211H180C186 211 188 209 188 204V175C188 169 186 167.5 180.5 167.5C175 167.5 173 169 173 175V199H156.5V177C156.5 171 154 169.5 149 169.5C143 169.5 141 171.5 141 177V204C141 209 143 211 148 211H152Z"/>
+    <path d="M148 44H180C198 44 205.5 52 205.5 72V110C205.5 130 198 138 180 138H148C130 138 122.5 130 122.5 110V72C122.5 52 130 44 148 44ZM153 68C145 68 143 70 143 78V105C143 113 145 115 153 115H175C183 115 185 113 185 105V78C185 70 183 68 175 68Z"/>
+  </g>
+  <text transform="translate(234.5 289) rotate(-90)" font-family="Rajdhani" font-weight="700" font-size="23" textLength="211" lengthAdjust="spacingAndGlyphs" fill="#f3f3f2">PANCHRO FILM 80 ISO</text>
+  <text transform="translate(342 293) rotate(-90)" font-family="Russo One" font-weight="400" font-size="46" textLength="234" lengthAdjust="spacingAndGlyphs" fill="#f3f3f2">Ferrania</text>
+  <rect x="336" y="277" width="6" height="21" fill="#f3f3f2"/>
 </svg>

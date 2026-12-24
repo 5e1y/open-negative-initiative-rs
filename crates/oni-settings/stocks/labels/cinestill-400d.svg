@@ -1,18 +1,38 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#6b45c8"/>
-  <rect x="80" y="32" width="24" height="24" rx="7" fill="#2f1b6b"/>
-  <rect x="128" y="32" width="24" height="24" rx="7" fill="#2f1b6b"/>
-  <rect x="176" y="32" width="24" height="24" rx="7" fill="#2f1b6b"/>
-  <rect x="224" y="32" width="24" height="24" rx="7" fill="#2f1b6b"/>
-  <rect x="272" y="32" width="24" height="24" rx="7" fill="#2f1b6b"/>
-  <rect x="80" y="316" width="24" height="24" rx="7" fill="#2f1b6b"/>
-  <rect x="128" y="316" width="24" height="24" rx="7" fill="#2f1b6b"/>
-  <rect x="176" y="316" width="24" height="24" rx="7" fill="#2f1b6b"/>
-  <rect x="224" y="316" width="24" height="24" rx="7" fill="#2f1b6b"/>
-  <rect x="272" y="316" width="24" height="24" rx="7" fill="#2f1b6b"/>
-  <text x="84" y="82" font-family="Jost" font-weight="400" font-size="15" letter-spacing="0.5" fill="#ddd2f4">EI 400/27° Daylight 5500K</text>
-  <text x="80" y="196" font-family="Jost" font-weight="400" font-size="84" fill="#f5f1fc">400D</text>
-  <text x="84" y="256" font-family="Jost" font-weight="400" font-size="44" fill="#f5f1fc">CineStill</text>
-  <text transform="translate(298 256) rotate(-90)" font-family="Jost" font-weight="400" font-size="22" fill="#f5f1fc">film</text>
-  <text x="84" y="296" font-family="Jost" font-weight="400" font-size="15" fill="#ddd2f4">versatile color film for daylight</text>
+  <rect x="-20" y="-20" width="420" height="408" fill="#7450cc"/>
+  <g fill="#130f18">
+    <rect x="17" y="29" width="24" height="30" rx="5"/>
+    <rect x="63" y="29" width="24" height="30" rx="5"/>
+    <rect x="109" y="29" width="24" height="30" rx="5"/>
+    <rect x="155" y="29" width="24" height="30" rx="5"/>
+    <rect x="202" y="29" width="24" height="30" rx="5"/>
+    <rect x="248" y="29" width="24" height="30" rx="5"/>
+    <rect x="294" y="29" width="24" height="30" rx="5"/>
+    <rect x="17" y="318" width="24" height="30" rx="5"/>
+    <rect x="63" y="318" width="24" height="30" rx="5"/>
+    <rect x="109" y="318" width="24" height="30" rx="5"/>
+    <rect x="155" y="318" width="24" height="30" rx="5"/>
+    <rect x="202" y="318" width="24" height="30" rx="5"/>
+    <rect x="248" y="318" width="24" height="30" rx="5"/>
+    <rect x="294" y="318" width="24" height="30" rx="5"/>
+  </g>
+  <g font-family="Jost" font-weight="400" fill="#d9cdf4">
+    <text x="89" y="89" font-size="17.5" textLength="188" lengthAdjust="spacingAndGlyphs">EI 400/27° Daylight 5500K</text>
+    <text x="73" y="292" font-size="18.5" textLength="219" lengthAdjust="spacingAndGlyphs">versatile color film for daylight</text>
+    <text transform="translate(57 240) rotate(-90) skewX(-12)" font-size="16" textLength="128" lengthAdjust="spacingAndGlyphs">400Dynamic</text>
+  </g>
+  <g transform="translate(12 0) scale(0.96 1)" fill="none" stroke="#ece6fb" stroke-width="10.3">
+    <path stroke-miterlimit="8" transform="translate(98 194) skewX(-8.5)" d="M0 0V-59L-31 -19.5H13"/>
+    <ellipse transform="translate(144 156.5) skewX(-8.5)" rx="23.4" ry="33"/>
+    <ellipse transform="translate(202.5 156.5) skewX(-8.5)" rx="23.8" ry="33"/>
+    <path transform="translate(232 194) skewX(-8.5)" d="M5.3 -5.3V-68.7H19C41 -68.7 54 -57 54 -38C54 -18 41 -5.3 17 -5.3Z"/>
+  </g>
+  <g transform="translate(12 0) scale(0.96 1)" fill="none" stroke="#ece6fb" stroke-width="5.4">
+    <path d="M109.5 215.8A21.5 20.3 0 1 0 109.5 242.2"/>
+    <path d="M118.5 220V250M129 220V250M129 233C129 226 133 222.7 138.5 222.7C145 222.7 148.5 227 148.5 233V250"/>
+    <path stroke-miterlimit="6" d="M181.5 242.5C178.5 246 174.5 247.8 170 247.8A12.8 12.6 0 0 1 170 222.6C175.5 222.6 179.5 224.8 182 228.5L159 239"/>
+    <path d="M211 215.5C208.5 210.8 204.5 208.7 200 208.7C194 208.7 190 212.4 190 217.2C190 223 194.5 225 200 227.6C206.5 230.6 211 233 211 238.8C211 244.8 206.3 248.2 200 248.2C194.5 248.2 190 246 187 241.5"/>
+    <path d="M223 210V240C223 246.5 226 248 232 247.6M214 221.5H231.5M237.5 220V250M249 207V250M261 207V250"/>
+    <path stroke-width="3.9" d="M267 209.5H285C291 209.5 291.5 212 291 215M282.5 205V215M267 217H284M267 223.5H293.5M267 230.5H284.5M277 230.5C285 230.5 285 239 277 239H267M277 239C285 239 285 248 277 248H267"/>
+  </g>
 </svg>
