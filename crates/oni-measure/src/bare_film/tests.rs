@@ -105,6 +105,54 @@ fn a_roll_s_point_lies_on_the_rebate_its_photos_share() {
     assert_eq!(held, [true, false, false, false]);
 }
 
+/// The lamp past a film with no orange mask is never laid as its base: nothing in the scan tells the two apart.
+#[test]
+fn a_film_without_a_mask_is_never_sure_of_its_lamp() {
+    let photos: Vec<Drawn> = (0..4).map(|i| drawn([-0.22, -0.25, -0.28], i, 0.7)).collect();
+    let lamp = [0.7f32.log10(); 3];
+    let wrong = |photos: &[Drawn]| {
+        let spot = find(&photos.iter().map(|p| p.scan(0.0)).collect::<Vec<_>>(), Film::Colour);
+        spot.is_some_and(|s| s.sure && distance(read_at(&photos[s.scan], &s), lamp) < AGREED)
+    };
+    assert!(photos.iter().all(|p| !wrong(std::slice::from_ref(p))) && !wrong(&photos));
+    // Twin: the same lamp does read as a flat tone along straight sides, which a mask alone would tell.
+    assert!(photos.iter().all(|p| Look::of(&p.scan(0.0), Film::Colour).framed(lamp) >= 2));
+}
+
+/// A lamp dimmer at its corners is a lamp still: its base is the film's, or left to the hand.
+#[test]
+fn a_lamp_falling_off_is_not_taken_for_the_film() {
+    let dimmed = |scene: usize, by: f32| {
+        let mut p = drawn(COLOUR, scene, 0.8);
+        for i in 0..p.pixels.len() {
+            let (u, v) = ((i % p.width) as f32 / p.width as f32 - 0.5, (i / p.width) as f32 / p.height as f32 - 0.5);
+            let k = 10f32.powf(-by * 2.0 * (u * u + v * v));
+            p.pixels[i] = p.pixels[i].map(|c| c * k);
+        }
+        p
+    };
+    let off = |photos: &[Drawn]| {
+        let spot = find(&photos.iter().map(|p| p.scan(0.0)).collect::<Vec<_>>(), Film::Colour).filter(|s| s.sure);
+        spot.map_or(0.0, |s| read_at(&photos[s.scan], &s)[2] - COLOUR[2])
+    };
+    for by in [0.04, 0.08, 0.12] {
+        let photos: Vec<Drawn> = (0..6).map(|i| dimmed(i, by)).collect();
+        assert!(off(&photos) < 0.1 && photos.iter().all(|p| off(std::slice::from_ref(p)) < 0.1), "{by}: {}", off(&photos));
+    }
+    // Twin: the lamp lies a whole mask over the film in blue.
+    assert!(0.8f32.log10() - 0.12 - COLOUR[2] > 0.5);
+}
+
+/// A scan too thin to hold an edge says nothing for sure.
+#[test]
+fn a_sliver_of_grain_is_no_film() {
+    let whole = drawn(COLOUR, 2, 1.0);
+    let sliver = |height: usize| Drawn { width: 900, height, pixels: whole.pixels[900 * 200..900 * (200 + height)].to_vec() };
+    assert!(find(&[sliver(8).scan(0.0)], Film::Colour).is_none_or(|s| !s.sure));
+    // Twin: the photo it was cut from is sure.
+    assert!(find(&[whole.scan(0.0)], Film::Colour).is_some_and(|s| s.sure));
+}
+
 /// Nothing is made up where nothing reads as film: a blank scan at the sensor's ceiling, one of no light, one too small.
 #[test]
 fn a_scan_holding_no_film_gives_no_base() {

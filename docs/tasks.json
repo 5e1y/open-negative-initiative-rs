@@ -1242,5 +1242,12 @@
     "title": "A colour negative scanned alone is told from a digital photo by its orange, whatever the white balance or the lamp",
     "status": "done",
     "detail": "A photo opened alone was read as digital or black and white when its white balance had been picked on the orange film, its preview then neutral, or when the lamp showed through the perforations. prepare::film_read reads the as-shot balance against the camera's daylight (oni_decode camera::Description::blue_lift, from LibRaw's metadata), leaves the lamp and its glow out, and asks the orange over the brightest film, the median and the least orange tenth. preview::as_shown reads a file other than a RAW in the colours it shows. On real files: colour negative RAWs 74 then 80 of 80, digital RAWs 189 then 191 of 198, digital JPEGs 2259 then 2325 of 2500, black and white 64 then 73 of 90."
+  },
+  {
+    "id": 6489,
+    "type": "fix",
+    "title": "The phone's found black stands where each photo holds it, and never takes the lamp for the film",
+    "status": "done",
+    "detail": "Core::find_base looks on the open photo for the bare film of the black it wears (bare_film::held), so its point is never another photo's place, comes back after a restart and goes with an undo. A colour film with a hole and no mask, a lamp falling off, a sliver under 60 rows are never sure; both readings agreeing clear of the lamp are. A photo that cannot be read is no longer taken for one without a base, a lone photo's search can be called off, and Stop holds during a roll's. Judged on 414 real scans, cut, turned and darkened."
   }
 ]

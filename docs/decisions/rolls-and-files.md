@@ -164,6 +164,12 @@ Read before touching Prepare the Roll, a roll's or a single photo's reference, t
   sure. Left to the hand: rolls whose files tell no exposure while it varies, most lone black and white scans, scans cut to their picture.
   Dropped: a learned reader, no better than these rules; the measuring window; the roll's shadow floor on cut scans, sure on 3 rolls of 19 for a
   read of every photo; the gap between frames, which a door's jambs drew. Known miss: a paper print's negative copy, its white border taken for film.
+- **The found base withstands an attack** (2026-12-24): the same scans cut, turned and darkened, some 1,800 draws. A lamp is told from film by the
+  orange mask alone, so a colour film showing a hole and no mask is never sure, nor a tone the lamp's own fall-off reaches, nor a band under 60 rows.
+  Both readings agreeing on a tone that stands clear of the lamp is sure. Lone colour photos showing their base: 223 sure in 258, turned or not; on every draw
+  of a whole roll the point stood on the base, sure or not. Still wrong and sure: 3 cut scans, 0.09 to 0.13 of density off, and the paper print's copy.
+- **The point stands where the photo on screen holds the black it wears** (`Core::find_base`), looked for by its tone on that very photo, so
+  never the place of another photo's pick; kept beside the base it was read on, an undo or another pick drops it. None on a photo that shows no bare film.
 - **On the phone a folder is one roll, and one black holds for all of it** (owner's call, 2026-12-23): a pick, a conversion or a film chosen
   lands on every prepared photo of the folder of the open one's type, whatever reference each was left on (`store::Reach::Frames`), so one
   pick brings back together photos left on different blacks. A photo opened alone keeps its own; the desktop goes by the reference.

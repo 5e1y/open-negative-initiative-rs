@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::behind::Aim;
+use oni_engine::prepare::bare_film;
 use std::time::Instant;
 
 /// The reference of a colour photo standing alone once its base is answered, which other photos' lights may be laid on.
@@ -24,16 +25,72 @@ fn base_radius() -> f64 {
     oni_measure::pipette::radius(oni_measure::roll::BASE_RADIUS)
 }
 
-/// Where the bare film of `photos`, one roll's or a photo alone, shows with no hand, on the scan, and their reference on it
-/// as a pick there reads it, where it is sure enough to be laid.
-pub(crate) fn found(photos: &[(String, PipelineSettings)]) -> Option<(Point, Option<RollReference>)> {
-    let shown = oni_engine::prepare::bare_film::shown(photos)?;
+/// Bare film found on one of the photos looked at, and their reference on it as a pick there reads it, where it is sure
+/// enough to be laid.
+pub(crate) struct Found {
+    pub shown: bare_film::Shown,
+    pub laid: Option<RollReference>,
+}
+
+/// The bare film of `photos`, one roll's or a photo alone, found with no hand; none where none shows.
+pub(crate) fn found(photos: &[(String, PipelineSettings)]) -> Result<Option<Found>, bare_film::Unread> {
+    let Some(shown) = bare_film::shown(photos)? else { return Ok(None) };
     let picked = || {
         let (path, s) = photos.iter().find(|(p, _)| *p == shown.path)?;
         let read = oni_engine::measuring::measurer()?.base_reading(path, &start(s), shown.at, base_radius())?;
         Some(oni_measure::roll::rebased(reference(s)?, read.fractions, s.mode))
     };
-    Some((shown.at, shown.sure.then(picked).flatten()))
+    let laid = shown.sure.then(picked).flatten();
+    Ok(Some(Found { shown, laid }))
+}
+
+/// Where a photo's bare film lies on its scan, none where it shows none, and the base laid when it was looked for: on
+/// another base it says nothing.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Place {
+    base: Option<[f32; 3]>,
+    at: Option<Point>,
+}
+
+impl Place {
+    /// `at`, the bare film the photo on `s` was laid on or waits for.
+    pub fn on(s: &PipelineSettings, at: Option<Point>) -> Place {
+        Place { base: laid_base(s), at }
+    }
+}
+
+/// The base the photo on `s` stands on; none while it waits for one, or where it was skipped.
+fn laid_base(s: &PipelineSettings) -> Option<[f32; 3]> {
+    reference(s).filter(|r| !r.awaiting_base)?.base
+}
+
+/// Whether the photo on `s` stands on bare film read by a hand or with none.
+pub(super) fn laid(s: &PipelineSettings) -> bool {
+    laid_base(s).is_some()
+}
+
+/// Each channel's density under the decode's white of the base the photo on `s` stands on, as `bare_film` tells a tone.
+fn laid_tone(s: &PipelineSettings) -> Option<[f32; 3]> {
+    use oni_settings::axis::{density_axis, graduation};
+    let (base, r) = (laid_base(s)?, reference(s)?);
+    let pedestal = density_axis::pedestal(start(s).density_ceiling);
+    let light = |c: usize| 10f32.powf(-graduation::value(base[c] - graduation::shift(r.stops[c], s.mode), s.mode)) - pedestal;
+    Some([0, 1, 2].map(|c| light(c).max(1e-4).log10()))
+}
+
+/// Where the photo at `path` on `s` shows the bare film it stands on, or the one `guessed` for its roll, else its own guess
+/// where none is laid.
+fn placed(path: &str, s: &PipelineSettings, guessed: Option<[f32; 3]>) -> Result<Option<Point>, bare_film::Unread> {
+    let laid = laid_tone(s);
+    if let Some(tone) = laid.or(guessed)
+        && let Some(at) = bare_film::held(path, s, tone)?
+    {
+        return Ok(Some(at));
+    }
+    if laid.is_some() {
+        return Ok(None);
+    }
+    Ok(bare_film::shown(&[(path.to_string(), s.clone())])?.map(|shown| shown.at))
 }
 
 /// The bare film's light the window fractions `read` stand for on `start`, each channel's density undone through the
@@ -91,29 +148,25 @@ fn on_whites(path: &str, s: &PipelineSettings, alone: bool, whites: Whites, scan
 }
 
 impl State {
-    /// What the open photo's base is found for: itself where it stands alone, else its roll.
-    fn based(&self) -> Option<PathBuf> {
-        if self.stands_alone() { self.path().ok().map(PathBuf::from) } else { self.folder.clone() }
-    }
-
     /// Whether the open photo awaits a base not looked for yet.
     pub(super) fn unfound(&self) -> bool {
-        reference(self.settings()).is_some_and(|r| r.awaiting_base) && self.based().is_some_and(|b| !self.bases.contains_key(&b))
+        reference(self.settings()).is_some_and(|r| r.awaiting_base) && self.place().is_none()
     }
 
-    /// `found` for the open photo at `path` kept, and laid on it where it stands alone: a roll's is laid by its Prepare.
-    pub(super) fn lay_found(&mut self, path: &str, found: Option<(Point, Option<RollReference>)>) {
-        let Some(based) = self.based() else { return };
-        self.bases.insert(based, found.as_ref().map(|f| f.0));
-        if let Some(r) = found.and_then(|f| f.1).filter(|_| self.stands_alone()) {
-            self.store.lay_own_reading(path, &r);
-        }
+    /// Where the open photo's bare film was looked for on the base it stands on; none before it was.
+    fn place(&self) -> Option<Place> {
+        let place = *self.bases.get(&self.path().ok()?)?;
+        (place.base == laid_base(self.settings())).then_some(place)
     }
 
-    /// Where the open photo's bare film was found with no hand, fractions of its scan from the top left.
+    /// Where the open photo's bare film lies, fractions of its scan from the top left, once it was looked for.
     pub(super) fn base_shown(&self) -> Option<ScanPoint> {
-        let at = (*self.bases.get(&self.based()?)?)?;
-        reference(self.settings()).map(|_| ScanPoint { x: at.x, y: at.y })
+        self.place()?.at.map(|at| ScanPoint { x: at.x, y: at.y })
+    }
+
+    /// The tone the open photo's roll was found to stand on, though not surely enough to be laid.
+    fn guessed(&self) -> Option<[f32; 3]> {
+        self.guessed.get(self.folder.as_ref()?).copied()
     }
 
     /// `lit` for the open photo.
@@ -122,8 +175,8 @@ impl State {
     }
 
     /// The bare film read at `x`, `y`, fractions of the photo shown from its top left, as a pick reads it: the disc,
-    /// the roll it would rebase and the photo's settings.
-    fn base_at(&mut self, x: f64, y: f64) -> Done<(oni_measure::pipette::Reading, RollReference, PipelineSettings)> {
+    /// where it lies on the scan, the roll it would rebase and the photo's settings.
+    pub(super) fn base_at(&mut self, x: f64, y: f64) -> Done<(oni_measure::pipette::Reading, Point, RollReference, PipelineSettings)> {
         let (path, s) = (self.path()?, self.settings().clone());
         let scan = self.negative()?.full();
         let at = s.placing(scan).on_scan(Point::new(x, y));
@@ -132,7 +185,7 @@ impl State {
         let read = measurer
             .base_reading(&path, &start(&s), at, base_radius())
             .ok_or_else(|| failed(tr("Nothing could be read there: click inside the photo, on bare film.")))?;
-        Ok((read, r, s))
+        Ok((read, at, r, s))
     }
 }
 
@@ -142,11 +195,14 @@ impl Core {
     pub fn pick_base(&self, x: f64, y: f64) -> Done<Photo> {
         let _first = self.screens.viewing.opening();
         let mut st = self.lock();
-        let (read, r, s) = st.base_at(x, y)?;
+        let (read, at, r, s) = st.base_at(x, y)?;
         let shared = r.spreads.is_some() && !st.stands_alone();
         self.behind.picked(oni_measure::roll::rebased(&r, read.fractions, s.mode).black);
-        let rebased = rebased_on(&st.path()?, &s, st.stands_alone(), r, read.fractions, &self.scanned());
+        let path = st.path()?;
+        let rebased = rebased_on(&path, &s, st.stands_alone(), r, read.fractions, &self.scanned());
         self.laid_on_roll(&mut st, |st| st.lay_roll(st.reach(rebased.id), &rebased, oni_i18n::marked("Pick the Film Base")))?;
+        let place = Place::on(st.settings(), Some(at));
+        st.bases.insert(path, place);
         if shared {
             // The proportions a roll shares are read over its black: its photos say them again over the one picked, and
             // their White points are read once those are laid.
@@ -157,12 +213,29 @@ impl Core {
         st.photo()
     }
 
+    /// Where the open photo shows the bare film it stands on, looked for where it was not yet, fractions of its scan from the
+    /// top left; none where it shows none, so a point laid there would read another black.
+    pub fn find_base(&self) -> Option<ScanPoint> {
+        let _first = self.screens.viewing.opening();
+        let (path, s, guessed) = {
+            let st = self.lock();
+            if st.place().is_some() || reference(st.settings()).is_none() {
+                return st.base_shown();
+            }
+            (st.path().ok()?, st.settings().clone(), st.guessed())
+        };
+        let at = placed(&path, &s, guessed).ok()?;
+        let mut st = self.lock();
+        st.bases.insert(path, Place::on(&s, at));
+        st.base_shown()
+    }
+
     /// What a pick at `x`, `y` would read, fractions of the photo shown from its top left, laid nowhere: the bare film's
     /// colour, whether the disc holds film unevenly (grain, dust or the image), and its radius; none where nothing reads.
     pub fn probe_base(&self, x: f64, y: f64) -> Option<BaseProbe> {
         let _first = self.screens.viewing.opening();
         let mut st = self.lock();
-        let (read, r, s) = st.base_at(x, y).ok()?;
+        let (read, _, r, s) = st.base_at(x, y).ok()?;
         // What the photo says over the film aimed at is read while the hand stands there, so its pick finds it made.
         let black = oni_measure::roll::rebased(&r, read.fractions, s.mode).black;
         let (path, alone, fractions) = (st.path().ok()?, st.stands_alone(), read.fractions);

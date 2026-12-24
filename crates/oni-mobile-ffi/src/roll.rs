@@ -29,7 +29,7 @@ pub(crate) use opening::is_photo;
 #[cfg(test)]
 pub(crate) mod tests;
 
-pub(crate) use base::{found, start};
+pub(crate) use base::{Place, found, start};
 pub use kinds::*;
 pub(crate) use pictures::tile_key;
 
@@ -173,6 +173,7 @@ impl State {
             },
             window: crate::window::shown(s),
             base_shown: self.base_shown(),
+            base_laid: base::laid(s),
         })
     }
 
@@ -356,8 +357,7 @@ impl Core {
 
     /// `lay` laying a roll on every frame of it, each untouched frame's new look taken as its own.
     pub(crate) fn laid_on_roll(&self, st: &mut State, lay: impl FnOnce(&mut State) -> Done<()>) -> Done<()> {
-        let photos = st.photos.clone();
-        let held = st.held();
+        let (photos, held) = (st.photos.clone(), st.held());
         let (laid, before) = self.seen_first(st, lay, || kept_all(&photos, &held));
         laid?;
         self.told(st);

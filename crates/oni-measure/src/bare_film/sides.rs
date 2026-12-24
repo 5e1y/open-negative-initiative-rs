@@ -24,19 +24,23 @@ const MASK: f32 = 0.15;
 const BORDER: f64 = 0.09;
 const REACH: f64 = 0.1;
 
-/// The best straight edge found on one side: the share of it that is one, its distance from the scan's border, its slope
-/// and how much of it bare film runs along.
+/// The fewest rows an edge is told on: over fewer, the grain alone draws one.
+const ROWS: usize = 60;
+
+/// The best straight edge found on one side: the share of it that is one, its distance from the scan's border, its slope,
+/// how much of it bare film runs along and the rows it was sought over.
 #[derive(Clone, Copy, Default)]
 struct Edge {
     share: f32,
     at: usize,
     slope: f64,
     bare: f32,
+    rows: usize,
 }
 
 impl Edge {
     fn stands(&self) -> bool {
-        self.share >= 0.55 && self.bare >= 0.45 && self.at >= 4
+        self.share >= 0.55 && self.bare >= 0.45 && self.at >= 4 && self.rows >= ROWS
     }
 
     fn proof(&self) -> f32 {
@@ -185,7 +189,7 @@ fn edge(bare: &Grid<bool>, picture: &Grid<bool>, columns: (f64, f64)) -> Edge {
         let Some(at) = (0..w + 2).rev().max_by_key(|x| wide(*x)) else { continue };
         let share = (wide(at) as f32 / (to - from) as f32).min(1.0);
         if share > best.share {
-            let found = Edge { share, at, slope, bare: 0.0 };
+            let found = Edge { share, at, slope, bare: 0.0, rows: to - from };
             let run = (from..to).filter(|y| {
                 let x = found.column(y - from, half).clamp(1, w as i64 - 1) as usize;
                 let held = |x: usize| x >= 2 && outside(x, *y);
@@ -278,11 +282,15 @@ fn chosen(mut tried: Vec<Tried>, film: Film) -> Option<(Tried, bool)> {
     let base = &tried[held];
     let straight = base.best >= 0.95;
     let framed = base.sides >= 2 && base.proof >= 1.2 && (straight || base.sides == SIDES) && base.spread <= 0.06;
+    let masked = |t: &Tried| film == Film::Colour && largest(minus(base.tone, t.tone)) - smallest(minus(base.tone, t.tone)) >= MASK;
     let sure = match film {
         // The lamp seen beside it, bluer by the mask: one whole side is enough.
-        Film::Colour => framed || tried.len() < all && straight,
-        // A film and its lamp, or a frame in the picture: nothing tells which.
-        Film::Silver => framed && !tried.iter().any(|t| t.sides > 1 && (SAME..0.8).contains(&under(t, base))),
+        Film::Colour if tried.len() < all && straight => true,
+        // A film and its lamp, or a frame in the picture: without a mask between them, nothing tells which.
+        _ => {
+            let from = if film == Film::Colour { 2.0 * SAME } else { SAME };
+            framed && !tried.iter().any(|t| t.sides > 1 && (from..0.8).contains(&under(t, base)) && !masked(t))
+        }
     };
     Some((tried.swap_remove(held), sure))
 }

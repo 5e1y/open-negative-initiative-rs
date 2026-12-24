@@ -35,7 +35,7 @@ fn a_roll_is_evened_out_as_it_is_prepared_and_one_prepared_before_stays_as_it_wa
         core.ask_photo(i);
         core.open_photo(i).expect("a prepared photo");
     }
-    core.skip_base().expect("its base");
+    assert!(!core.skip_base().expect("its base").base_laid, "skipped, no black was read on bare film");
     let _ = core.measure_roll(Whites::Extremes);
     core.behind.idle();
     core.flush();
