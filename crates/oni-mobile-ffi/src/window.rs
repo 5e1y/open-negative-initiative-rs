@@ -85,7 +85,7 @@ impl Core {
                 to = st.lit(to, &s)?;
             } else if r.lights.is_some() {
                 // A measured roll's lights are its photos' own: the photo moved, they are combined again.
-                let (again, read) = self.roll_read(st, &s, r.spreads.is_some(), |_| (), || true)?;
+                let (again, read, _) = self.roll_read(st, &s, &r, r.spreads.is_some(), (|_| (), || ()), || true)?;
                 st = again;
                 if st.path()? != path {
                     return st.photo();

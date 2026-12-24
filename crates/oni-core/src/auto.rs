@@ -112,7 +112,8 @@ pub(crate) fn rest_white_under(rested: PipelineSettings, read: Option<f32>, mode
 /// the findings that serve it kept for the next rest.
 pub fn rested(s: &PipelineSettings, modes: Modes) -> PipelineSettings {
     let block = PipelineSettings { balance_filters: s.balance_filters, auto_white_point: s.auto_white_point.filter(|_| whitens(s)), ..imported(s) };
-    Found::kept(s, modes).laid(&block)
+    // Read on the photo at rest: the film it leaves may take no balance where the one it rests on does.
+    Found::kept(&block, modes).laid(&block)
 }
 
 #[cfg(test)]
@@ -170,6 +171,20 @@ mod tests {
         assert_eq!(c.print.white_point, rest.print.white_point);
         // Twin: the white off leaves the photo whole.
         assert_eq!(laid("a", Modes { white: false, ..modes }), rest);
+    }
+
+    /// A digital photo reset off a black and white film, which takes no balance, rests on the choice its own film takes: a
+    /// second reset moves nothing.
+    #[test]
+    fn a_reset_off_a_black_and_white_film_ends_in_one() {
+        let rest = PipelineSettings::rest(ConversionMode::Digital, true);
+        let stock = oni_settings::film::stocks().iter().filter_map(|k| k.film).find(|f| rest.on_stock(*f).is_monochrome()).expect("a black and white film");
+        let modes = Modes { white: false, balance: Some(Auto::Original) };
+        let once = rested(&rest.on_stock(stock), modes);
+        assert!(!once.is_monochrome() && once.auto_balance_mode() == Some(Auto::Original));
+        assert_eq!(rested(&once, modes), once);
+        // Twin: before its reset it takes none.
+        assert_eq!(Found::kept(&rest.on_stock(stock), modes).balance, None);
     }
 
     #[test]

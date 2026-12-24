@@ -6051,13 +6051,21 @@ msgstr "Publiez les cartes en story et identifiez {} avec {}. Un clic sur une ca
 msgid "Save card {number}"
 msgstr "Enregistrer la carte {number}"
 
-#: crates/oni-mobile-ffi/src/dust.rs crates/oni-mobile-ffi/src/roll/opening.rs
+#: crates/oni-mobile-ffi/src/dust.rs crates/oni-mobile-ffi/src/roll/base.rs crates/oni-mobile-ffi/src/roll/opening.rs
 msgid "Another photo was asked."
 msgstr "Une autre photo a été demandée."
 
 #: crates/oni-mobile-ffi/src/export.rs crates/oni-mobile-ffi/src/prepare.rs
 msgid "No roll is open."
 msgstr "Aucun rouleau n’est ouvert."
+
+#: crates/oni-mobile-ffi/src/export.rs crates/oni-mobile-ffi/src/prepare.rs crates/oni-mobile-ffi/src/roll/tests/files.rs
+msgid "Prepare the Roll is already running."
+msgstr "Préparer le rouleau est déjà en cours."
+
+#: crates/oni-mobile-ffi/src/export.rs crates/oni-mobile-ffi/src/prepare.rs crates/oni-mobile-ffi/src/roll/tests.rs
+msgid "An export is running."
+msgstr "Un export est en cours."
 
 #: crates/oni-mobile-ffi/src/lib.rs crates/oni-mobile-ffi/src/roll.rs crates/oni-mobile-ffi/src/roll/base.rs
 msgid "No photo is open."
@@ -6117,19 +6125,11 @@ msgstr "Un autre rouleau a été ouvert pendant la préparation de celui-ci."
 msgid "The roll could not be written."
 msgstr "La pellicule n’a pas pu être écrite."
 
-#: crates/oni-mobile-ffi/src/prepare.rs crates/oni-mobile-ffi/src/roll/tests.rs
-msgid "An export is running."
-msgstr "Un export est en cours."
-
-#: crates/oni-mobile-ffi/src/prepare.rs
-msgid "Prepare the Roll is already running."
-msgstr "Préparer le rouleau est déjà en cours."
-
 #: crates/oni-mobile-ffi/src/roll/base.rs crates/oni-mobile-ffi/src/window.rs
 msgid "This photo has no film to place its whites on."
 msgstr "Cette photo n’a pas de pellicule sur laquelle placer ses blancs."
 
-#: crates/oni-mobile-ffi/src/roll/base.rs crates/oni-mobile-ffi/src/roll/lights.rs
+#: crates/oni-mobile-ffi/src/roll/base.rs crates/oni-mobile-ffi/src/roll/lights.rs crates/oni-mobile-ffi/src/roll/own.rs
 msgid "Nothing could be read on this photo."
 msgstr "Rien n’a pu être lu sur cette photo."
 
@@ -6144,6 +6144,10 @@ msgstr "Cette photo n’a pas de rouleau dont choisir le support."
 #: crates/oni-mobile-ffi/src/roll/base.rs
 msgid "This photo stands on its roll: measure the roll instead."
 msgstr "Cette photo fait partie de son rouleau : mesurez plutôt le rouleau."
+
+#: crates/oni-mobile-ffi/src/roll/base.rs
+msgid "Choose another photo of the same roll to read this one with."
+msgstr "Choisissez une autre photo du même rouleau avec laquelle lire celle-ci."
 
 #: crates/oni-mobile-ffi/src/roll/base.rs crates/oni-mobile-ffi/src/roll/lights.rs crates/oni-mobile-ffi/src/roll/own.rs
 msgid "Conversion"
