@@ -931,5 +931,33 @@
     "title": "A scan of several pictures stands as as many photos, on the phone",
     "status": "done",
     "detail": "A strip of film, a sheet of strips or two half frames on one scan are found as a roll or a photo is added; each picture becomes a photo of its own (.oniframe, naming the scan and the part it takes), read out of the scan's own decode, which is never copied nor rewritten."
+  },
+  {
+    "id": 6440,
+    "type": "fix",
+    "title": "The history belongs to the open roll, and a refused write is told until it lands",
+    "status": "done",
+    "detail": "Undo on a roll rewrote the sidecars of the roll before it, undid a first Prepare and what an opening lays; an edit refused on a photo left was told as written."
+  },
+  {
+    "id": 6441,
+    "type": "fix",
+    "title": "The phone's exports keep the edits, the typed EXIF line and the names of what they write",
+    "status": "done",
+    "detail": "An export read the sidecars alone, so an edit the disk refused was left out; it wiped the EXIF line typed on the desktop, wrote over another photo's file of the same name, and wrote its record over what the roll had followed meanwhile."
+  },
+  {
+    "id": 6442,
+    "type": "fix",
+    "title": "A reading of the roll or of a photo stands on the black it is laid on",
+    "status": "done",
+    "detail": "A step walked over the open photo left it unread, the roll's spreads outlived the black they were read on, a photo's own gains, levels or window rewrote its whole roll, and the chain of a black and white roll changed nothing."
+  },
+  {
+    "id": 6443,
+    "type": "fix",
+    "title": "A digital photo's DNG opens on its own matrices",
+    "status": "done",
+    "detail": "A DNG from a camera LibRaw's table lacks was refused, though the file states its own colour matrices."
   }
 ]
