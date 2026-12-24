@@ -76,7 +76,7 @@ impl Engine {
             let image = match digital {
                 true => self.pipeline.on_scan(&mut self.graph, &preview, settings, &request),
                 false => {
-                    let inputs = inputs_of(&self.patches, &self.custom, settings, negative.seed, None);
+                    let inputs = inputs_of(&self.patches, &self.custom, settings, negative.seed, Some(&negative.preview));
                     self.pipeline.image(&mut self.graph, &negative.preview, settings, &request, &inputs)
                 }
             };
@@ -119,7 +119,7 @@ impl Engine {
         let image = match digital {
             true => self.pipeline.on_scan(&mut self.graph, &source, settings, &request),
             false => {
-                let inputs = inputs_of(&self.patches, &self.custom, settings, negative.seed, None);
+                let inputs = inputs_of(&self.patches, &self.custom, settings, negative.seed, Some(&negative.preview));
                 self.pipeline.image(&mut self.graph, &source, settings, &request, &inputs)
             }
         };

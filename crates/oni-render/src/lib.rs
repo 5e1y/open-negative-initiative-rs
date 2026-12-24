@@ -22,6 +22,7 @@ pub use kernel::negative::{LIGHTNESS_HIGH, LIGHTNESS_LOW, LIGHTNESS_NODES, NEGAT
 pub use kernel::neutral_negative::{NEUTRAL_NODES, NeutralNegative};
 pub use kernel::orient::Orient;
 pub use kernel::paper::{PAPER_CURVE_NODES, Paper};
+pub use kernel::rescue::Rescue;
 pub use kernel::saturation_curve::SaturationCurve;
 pub use kernel::shoulder::{Bend, Shoulder};
 pub use kernel::spectrogram::Spectrogram;

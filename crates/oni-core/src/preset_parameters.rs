@@ -42,6 +42,7 @@ pub const BLOCKS: [Block; 4] = [
             entry("density", marked("Saturation"), &["density"]),
             entry("chromaDecompression", marked("Chroma Decompression"), &["chromaDecompression"]),
             entry("lighting", marked("Lighting"), &["levelsGlobal"]),
+            entry("rescue", marked("Laboratory"), &["rescue"]),
             entry("vignette", marked("Vignette"), &["vignette"]),
             entry("secretSauce", marked("Chrome"), &["secretSauce"]),
             entry("paperCorrection", marked("Paper Correction"), &["paperCorrection"]),

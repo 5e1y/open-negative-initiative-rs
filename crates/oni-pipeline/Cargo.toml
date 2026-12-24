@@ -12,6 +12,7 @@ workspace = true
 oni-graph = { path = "../oni-graph" }
 oni-packed.workspace = true
 oni-render.workspace = true
+oni-rescue = { path = "../oni-rescue" }
 oni-settings.workspace = true
 bytemuck.workspace = true
 png = "0.18"

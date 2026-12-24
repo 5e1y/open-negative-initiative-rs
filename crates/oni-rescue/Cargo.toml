@@ -1,0 +1,17 @@
+[package]
+name = "oni-rescue"
+description = "Recipes that draw a picture out of a ruined negative, each read on the photo alone"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+oni-settings.workspace = true
+oni-spreads = { path = "../oni-spreads" }
+oni-hack = { version = "0.1", path = "../oni-hack" }
+
+[lib]
+doctest = false

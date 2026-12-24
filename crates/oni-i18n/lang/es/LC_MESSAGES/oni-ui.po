@@ -1057,6 +1057,10 @@ msgstr "Descompresión de croma"
 msgid "Lighting"
 msgstr "Luz"
 
+#: crates/oni-core/src/preset_parameters.rs crates/oni-params/src/registry/laboratory.rs
+msgid "Laboratory"
+msgstr "Laboratorio"
+
 #: crates/oni-core/src/preset_parameters.rs
 msgid "Vignette"
 msgstr "Viñeta"
@@ -1993,7 +1997,7 @@ msgstr "No en una hoja de contactos"
 msgid "Angle"
 msgstr "Ángulo"
 
-#: crates/oni-params/src/registry/details.rs crates/oni-params/src/registry/roll.rs
+#: crates/oni-params/src/registry/details.rs crates/oni-params/src/registry/laboratory.rs crates/oni-params/src/registry/roll.rs
 msgid "Amount"
 msgstr "Cantidad"
 
@@ -2004,6 +2008,14 @@ msgstr "Radio"
 #: crates/oni-params/src/registry/details.rs
 msgid "Halo suppression"
 msgstr "Supresión de halos"
+
+#: crates/oni-params/src/registry/laboratory.rs crates/oni-studio/src/app/menus/bar.rs
+msgid "None"
+msgstr "Ninguna"
+
+#: crates/oni-params/src/registry/laboratory.rs
+msgid "Recipe"
+msgstr "Receta"
 
 #: crates/oni-params/src/registry/roll.rs
 msgid "Per-Channel Levels"
@@ -2590,10 +2602,6 @@ msgstr "Pincel más pequeño"
 #: crates/oni-studio/src/app/menus/bar.rs
 msgid "Labels"
 msgstr "Etiquetas"
-
-#: crates/oni-studio/src/app/menus/bar.rs
-msgid "None"
-msgstr "Ninguna"
 
 #: crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/editor/panel/prepared_roll.rs
 msgid "Prepare the Roll…"
@@ -3919,7 +3927,7 @@ msgstr "p. ej. Lucía García"
 msgid "e.g. © 2026 Jane Doe"
 msgstr "p. ej. © 2026 Lucía García"
 
-#: crates/oni-studio/src/export/mod.rs crates/oni-studio/src/export/screen.rs
+#: crates/oni-mobile-ffi/src/sheet.rs crates/oni-studio/src/export/mod.rs crates/oni-studio/src/export/screen.rs
 msgid "Contact Sheet"
 msgstr "Hoja de contactos"
 
@@ -6091,7 +6099,7 @@ msgstr "El control deslizante no está disponible."
 msgid "This control has no rest."
 msgstr "Este ajuste no tiene valor de reposo."
 
-#: crates/oni-mobile-ffi/src/panel.rs
+#: crates/oni-mobile-ffi/src/panel.rs crates/oni-mobile-ffi/src/roll/pictures.rs
 msgid "Not a choice."
 msgstr "No es una opción."
 

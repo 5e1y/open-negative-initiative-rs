@@ -47,6 +47,8 @@ pub fn truncated(s: &PipelineSettings, before: Stage) -> PipelineSettings {
         // What enters the windows is measured through the graduation, never the decompression's dose.
         out.chroma_decompression = 1.0;
         out.roll_reference = None;
+        // The laboratory draws on the windows: a reading of what enters them is of the film as it is.
+        out.rescue = None;
         let graduated = graduation::levels(s.mode);
         out.levels = LevelsSet { red: graduated, green: graduated, blue: graduated };
     }

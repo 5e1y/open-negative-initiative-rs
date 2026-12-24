@@ -36,7 +36,7 @@ pub(super) fn swatch(read: [f32; 3], start: &PipelineSettings) -> Vec<u8> {
 }
 
 /// The longest a conversion's picture waits on the viewer's work.
-const PICTURE_YIELD: std::time::Duration = std::time::Duration::from_millis(500);
+pub(super) const PICTURE_YIELD: std::time::Duration = std::time::Duration::from_millis(500);
 
 /// The reference a photo standing `alone` has its whites placed on, given the photo's own lights as its framing holds
 /// them; those read with other photos of its film are kept, and a roll's are its measure's.

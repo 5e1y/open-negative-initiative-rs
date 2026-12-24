@@ -44,6 +44,8 @@ pub const HALATION_TAIL: &str = include_str!("wgsl/halation_tail.wgsl");
 pub const HALATION: &str = include_str!("wgsl/halation.wgsl");
 /// `halation_laid_px(p)`, the glow read off the film's plate through `load1`.
 pub const HALATION_LAID: &str = include_str!("wgsl/halation_laid.wgsl");
+/// `rescue_px(p)`, a recipe's map read through `load1`.
+pub const RESCUE: &str = include_str!("wgsl/rescue.wgsl");
 /// `color_matrix_px(s)`.
 pub const COLOR_MATRIX: &str = include_str!("wgsl/color_matrix.wgsl");
 /// `blend_with_mask_px(picture, background, mask)`.
