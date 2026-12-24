@@ -38,8 +38,9 @@ Read before touching how a digital photo is converted: virtual films, their grai
   `rgba16float` as a decode is, at the editor's resolution, at full definition only once the view reads past it (100 %, export),
   made in 1 MP bands (`SCAN_BAND`) (`Graph::materialise_half`); the frame is read off it as a scanned negative's (`Pipeline::on_scan`),
   Lighting included. A film's setting under a hand renders on the preview's scan, sharp once the hand rests. The halation is red,
-  an eighth of it on the green layer (`HALATION_COLOUR`): the red layer, the deepest, takes the light the base sends back first, and a
-  strong light goes through it, orange at its lamp then red.
+  never orange (owner's call, 2026-12-24): the red layer, the deepest, takes the light the base sends back, a hundredth of it reaching
+  the green one (`HALATION_COLOUR`). CineStill's own sample of 800T (a street lamp on a night sky, discuss.pixls.us/t/48209/343) reads
+  a hue of 4 to 9° around its lamp; a hundredth lays 2 to 12° at a strong light's edge, 0.02 up to 17°, 0.12 orange, none -2°.
 - **A new digital photo is shot on the neutral film** (owner's calls, 2026-11-24 and 30): a film of no character, first in the list
   (`stocks/generic-neutral.json`, `VirtualStock::NEUTRAL`), its scan the decode as it is, its white on the sensor's saturation, so a paper's
   curve alone lies over it. Each layer's density above its clear bare film is its `range` times the sRGB code of its own working-space

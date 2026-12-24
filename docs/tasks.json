@@ -909,7 +909,7 @@
     "type": "fix",
     "title": "A digital photo's lamps have their halation, and its bright scenes no veil",
     "status": "done",
-    "detail": "A light the sensor cut fed the glow no more than a white wall, so a halo hardly showed on the highest notch while bright scenes took 8/255 of red in their shadows. The lamp stage gives a light past 0.7 of the saturation up to 36 times its own on the glow's plate alone; the dose follows the amount's power 1.5, 0.074 at 0.92, an eighth of it on the green layer. The neutral film rests on the low notch."
+    "detail": "A light the sensor cut fed the glow no more than a white wall, so a halo hardly showed on the highest notch while bright scenes took 8/255 of red in their shadows. The lamp stage gives a light past 0.7 of the saturation up to 36 times its own on the glow's plate alone; the dose follows the amount's power 1.5, 0.074 at 0.92, red alone but for a hundredth on the green layer, as a scan of CineStill 800T reads. The neutral film rests on the low notch."
   },
   {
     "id": 6421,

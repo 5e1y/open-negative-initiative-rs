@@ -9,9 +9,9 @@ use oni_pipeline::{Pipeline, Request, film, halation, stages};
 use oni_render::{Lamp, cpu};
 use oni_settings::{ConversionMode, PipelineSettings, VirtualStock};
 
-/// A digital photo on the neutral film with its halation of `amount` alone.
-fn haloed(amount: f32) -> PipelineSettings {
-    let mut s = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(VirtualStock::NEUTRAL).per_pixel_only();
+/// A digital photo on `stock` with its halation of `amount` alone.
+fn haloed(stock: VirtualStock, amount: f32) -> PipelineSettings {
+    let mut s = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(stock).per_pixel_only();
     (s.grain.amount, s.bloom.size, s.halation.amount, s.halation.size) = (0.0, 0.0, amount, 200.0);
     s
 }
@@ -53,7 +53,7 @@ fn a_night_lamp_has_a_red_halo_and_a_bright_scene_no_veil() {
     let side = 800u32;
     let white = film::saturation();
     let mut pipeline = Pipeline::new();
-    let mut rises = |g: &mut Graph, light: f32, ground: f32, amount: f32| -> f32 {
+    let mut rises = |g: &mut Graph, stock: VirtualStock, light: f32, ground: f32, amount: f32| -> [f32; 3] {
         let c = side as f32 / 2.0;
         let pixels: Vec<V4> = (0..side * side)
             .map(|i| {
@@ -64,21 +64,27 @@ fn a_night_lamp_has_a_red_halo_and_a_bright_scene_no_veil() {
             .collect();
         let source = g.upload(side, side, &pixels).unwrap();
         let mut render = |amount: f32| {
-            let s = haloed(amount);
+            let s = haloed(stock, amount);
             let image = pipeline.image(g, &source, &s, &Request { full_width: Some(f64::from(side)), ..Request::default() }, &Default::default()).unwrap();
             whole(g, &image)
         };
         let (lit, plain) = (render(amount), render(0.0));
         let halo = ring(side, 12.0, 16.0);
-        halo.iter().map(|i| cpu::screen_code(lit[*i][0]) - cpu::screen_code(plain[*i][0])).sum::<f32>() / halo.len() as f32
+        std::array::from_fn(|c| halo.iter().map(|i| cpu::screen_code(lit[*i][c]) - cpu::screen_code(plain[*i][c])).sum::<f32>() / halo.len() as f32)
     };
-    let halo = rises(&mut g, white, 0.01, 0.92);
-    let faint = rises(&mut g, white, 0.01, 0.10);
-    let veil = rises(&mut g, 0.6 * white, 0.6 * white, 0.92);
+    let neutral = VirtualStock::NEUTRAL;
+    let [halo, green, blue] = rises(&mut g, neutral, white, 0.01, 0.92);
+    let [faint, ..] = rises(&mut g, neutral, white, 0.01, 0.10);
+    let [veil, ..] = rises(&mut g, neutral, 0.6 * white, 0.6 * white, 0.92);
     println!("the red's code rises by {halo:.3} beside a night's lamp under a high amount, {faint:.3} under a low one; {veil:.4} over a bright scene");
     assert!(halo > 0.1 && faint > 0.004 && faint < 0.25 * halo, "{halo} {faint}");
     assert!(veil < 0.03, "a bright scene's veil: {veil}");
     // Twin: the same source just under the cut, a light no lamp gives back, has almost no halo.
-    let dull = rises(&mut g, 0.69 * white, 0.01, 0.92);
+    let [dull, ..] = rises(&mut g, neutral, 0.69 * white, 0.01, 0.92);
     assert!(dull < 0.2 * halo, "twin: {dull}");
+    println!("the halo's green rises by {green:.4}, its blue by {blue:.4}");
+    assert!(green < 0.1 * halo && blue < 0.02, "a halo is red at its lamp too, never orange: {green} {blue}");
+    // Twin: a silver film's halo rises on every channel.
+    let [_, silver, _] = rises(&mut g, VirtualStock::of("kodak-tri-x-400"), white, 0.01, 0.92);
+    assert!(silver > 0.1, "twin: {silver}");
 }
