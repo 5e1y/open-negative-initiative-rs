@@ -256,8 +256,8 @@ fn brightening_on_the_negative_keeps_each_colours_hue_and_most_of_its_chroma() {
             let (kept, turn) = (chroma(&on_negative, 0.0).0 / before, hue_turn(&rest, &on_negative));
             println!("{label}, Exposure {stops:+}: every colour keeps {kept:.3} of its chroma at rest, its hue within {turn:.1}°");
             // Brighter, the colours keep their hue within 6° a stop more and most of their chroma, the white held drawing
-            // the lightest in (about 0.8 a stop up, 0.55 two up, hues within 12° and 16°).
-            let floor = 0.9 - 0.2 * f64::from(stops);
+            // the lightest in (as much as at rest a stop up, a hair less two up, hues within 12° and 16°).
+            let floor = 1.0 - 0.15 * f64::from(stops);
             assert!(turn < 6.0 * (1.0 + f64::from(stops)) && kept > floor, "{label}, {stops}: {kept} {turn}");
             // Twin: the same print greyed by Saturation shows the fall the check refuses.
             let greyed = printed(&scan, &conversion::stage47(&PipelineSettings { density: -0.7, ..brighter.clone() }));

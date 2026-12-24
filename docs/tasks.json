@@ -987,5 +987,12 @@
     "title": "Mobile: two quick touches on the dust are two undo steps",
     "status": "done",
     "detail": "Two touches within 0.4 s joined one undo step, as a slider's notches do, so a speck taken away then given back left an empty step and Undo gave nothing. EditorStore::part closes the step on top before each touch, stroke and Remove all; the desktop's rule is unchanged."
+  },
+  {
+    "id": 6444,
+    "type": "improvement",
+    "title": "Print vivid colours deeper on the digital films, and take the lamp out of Ilford's and Foma's sensitivities",
+    "status": "done",
+    "detail": "The owner kept two leads of the page: a colour negative's densities fall together by the spread of their shares (virtual_negative::deepened, film::DEPTH), so a vivid colour prints deep and never fluorescent, greys and references held; and the 17 Ilford and Foma films lose the 2850 K lamp their wedge spectrograms were made with, so HP5 no longer loves red."
   }
 ]
