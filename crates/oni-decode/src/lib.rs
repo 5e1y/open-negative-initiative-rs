@@ -189,7 +189,7 @@ impl Developed {
 
 fn decoded_by(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, route: Route, converted: bool, demosaicing: &dyn Fn()) -> Result<(Linear, usize), DecodeError> {
     // A picture cut from a scan reads its scan's decode, one for them all, and turns its own part of it into floats.
-    let cut = oni_settings::cut::of(path);
+    let cut = share::cut_of(path);
     let side = cut.as_ref().map_or(side, |c| cut::sided(c, side));
     let path = cut.as_ref().map_or(path, |c| &c.scan);
     let part = |at: (usize, usize, usize, usize), flip: i32| cut.as_ref().map_or(at, |c| cut::under(&c.frame, at, flip));
@@ -230,7 +230,7 @@ fn decoded_by(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, ro
 /// `decode_with`'s decode kept on disk for its opening to read back, nothing turned into floats; one kept already is only
 /// dated as used. With no key to keep it under, a side neither whole nor `HALF` or a file unread, nothing is made.
 pub fn keep(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral) -> Result<(), DecodeError> {
-    let cut = oni_settings::cut::of(path);
+    let cut = share::cut_of(path);
     let side = cut.as_ref().map_or(side, |c| cut::sided(c, side));
     let path = cut.as_ref().map_or(path, |c| &c.scan);
     let (Some(key), _) = keys(path, exposure_gain, side, neutral) else { return Ok(()) };
