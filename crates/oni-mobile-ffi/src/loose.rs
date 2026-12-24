@@ -123,6 +123,7 @@ impl Core {
         let photo = st.photo();
         drop(st);
         self.draw();
+        self.read_behind();
         photo
     }
 }

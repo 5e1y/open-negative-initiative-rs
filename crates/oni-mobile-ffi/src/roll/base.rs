@@ -225,12 +225,14 @@ impl Core {
                 self.laid_on_roll(&mut st, |st| st.lay_carried(to.id, &to, None, oni_i18n::marked("Photos Read Together")))?;
             } else {
                 let file = Path::new(&path);
-                oni_settings::sidecar::update(file, oni_decode::decodes_via_mosaic(file), |loaded| oni_core::balance::carried(&to, loaded)).map_err(|e| failed(e.to_string()))?;
+                let laid = |loaded: &PipelineSettings| oni_core::auto::waiting(oni_core::balance::carried(&to, loaded), Modes::current());
+                oni_settings::sidecar::update(file, oni_decode::decodes_via_mosaic(file), laid).map_err(|e| failed(e.to_string()))?;
             }
         }
         let photo = st.photo();
         drop(st);
         self.draw();
+        self.read_behind();
         photo
     }
 }

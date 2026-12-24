@@ -86,7 +86,7 @@ pub fn generic(asked: Asked) -> Ended {
             // No window was drawn for it: one written here would have its later readings take the holder for its lights.
             start.geometry.measure_window = before.geometry.measure_window;
             let written = oni_core::balance::written(&reference, &start);
-            let own = Found { balance: None, white: (modes.white && oni_core::auto::whitens(&written)).then_some(0.0) };
+            let own = Found { balance: None, white: (modes.white && oni_core::auto::whitens(&written)).then_some(oni_core::auto::ASSUMED) };
             writable.then(|| (path.clone(), before, own.laid(&written)))
         })
         .collect();

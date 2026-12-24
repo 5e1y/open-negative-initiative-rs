@@ -204,13 +204,15 @@ impl State {
             s
         };
         let based = dyed(based.clone());
+        // Its lights lie elsewhere on the reference it moves to: an automatic White point is read there, in this step.
+        let based = own::moved_under(&path, based);
         let laid = based.clone();
         let default = Modes::current().balance;
         // Read only where a balance is laid: it is the one long read of a step on the roll.
         let balances = oni_core::balance::opening_choice(&based, None, default).is_some_and(|a| a != oni_core::balance::Auto::Original);
         let outcome = if balances { Reader.kept_balance(&path, &based).or_else(|| Reader.balance(&path, &based)) } else { None };
         Ok(move |p: &str, s: PipelineSettings| {
-            if p == path { oni_core::balance::opened(&laid, outcome.as_ref(), default).unwrap_or_else(|| laid.clone()) } else { dyed(s) }
+            if p == path { oni_core::balance::opened(&laid, outcome.as_ref(), default).unwrap_or_else(|| laid.clone()) } else { oni_core::auto::waiting(dyed(s), Modes::current()) }
         })
     }
 }
