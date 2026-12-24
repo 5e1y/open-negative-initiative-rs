@@ -94,6 +94,8 @@ pub(crate) struct Counter {
     pub(crate) done: AtomicU32,
     pub(crate) total: AtomicU32,
     pub(crate) running: AtomicBool,
+    /// Held while a step looks at `exporting` and `preparing` and takes its own, so two never start at once.
+    pub(crate) taking: Mutex<()>,
     /// An export runs, whose frames this counter counts.
     pub(crate) exporting: AtomicBool,
     /// A Prepare runs, measuring the roll without holding the state.

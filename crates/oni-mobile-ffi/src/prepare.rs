@@ -197,6 +197,7 @@ impl Core {
     /// The counter taken for a step that reads a roll, until dropped: an export counts its frames on the same one, so
     /// either waits for the other's end.
     pub(crate) fn preparing(&self) -> Done<Preparing<'_>> {
+        let _taking = self.counter.taking.lock().unwrap_or_else(|e| e.into_inner());
         if self.counter.exporting.load(Ordering::Acquire) {
             return Err(failed(tr("An export is running.")));
         }

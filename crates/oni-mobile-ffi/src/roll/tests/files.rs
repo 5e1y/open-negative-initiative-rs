@@ -251,3 +251,24 @@ fn two_rolls_of_one_name_share_an_export_folder() {
     assert_eq!((files(&core, &[0], &to).remove(&0).unwrap(), sheet()), (beside, second));
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[test]
+fn an_export_waits_for_the_end_of_a_roll_s_reading() {
+    let Some((root, core)) = roll("reading", 1, None) else { return crate::skipped("SKIPPED the refusal: no device") };
+    let asks = || [core.export(vec![0], true, None).err(), core.export_sheet(vec![0], None).err()];
+    {
+        let _reading = core.preparing().expect("the counter");
+        core.counter.begin(36);
+        core.counter.done.store(7, Ordering::Relaxed);
+        for refused in asks() {
+            assert!(refused.is_some_and(|e| e.to_string().contains(tr("Prepare the Roll is already running."))));
+        }
+        let p = core.progress();
+        assert_eq!((p.done, p.total, p.running), (7, 36, true), "the reading's count goes on");
+        assert!(!root.join("roll").join("exports").exists());
+    }
+    // Twin: the reading ended, both run; and an export refused leaves the counter free to the next Prepare.
+    assert!(core.preparing().is_ok());
+    assert!(asks().iter().all(Option::is_none));
+    let _ = std::fs::remove_dir_all(&root);
+}

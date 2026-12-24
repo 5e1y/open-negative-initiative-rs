@@ -1,7 +1,7 @@
 //! The roll's contact sheet: its photos on one picture, laid, numbered and signed as the desktop writes it, one JPEG in
 //! the roll's `exports`.
 
-use crate::export::{ExportFailure, Exported, Exporting, YIELD, closed, export_settings, refused, target};
+use crate::export::{ExportFailure, Exported, YIELD, closed, export_settings, refused, target};
 use crate::exports::{Record, Source};
 use crate::roll::name_of;
 use crate::{Core, Done};
@@ -37,8 +37,8 @@ impl Core {
     /// The photos at `indices` written as one contact sheet, a JPEG named after the roll, to folder `to`, else to the
     /// roll's `exports`; each photo keeps its number in the roll. `files` holds the sheet alone, `photos` all it shows.
     pub fn export_sheet(&self, indices: Vec<u32>, to: Option<String>) -> Done<Exported> {
+        let _exporting = self.exporting()?;
         let (folder, photos, held) = self.asked(&indices)?;
-        let _exporting = Exporting::on(&self.counter);
         let to = to.map_or_else(|| folder.join("exports"), PathBuf::from);
         let began = std::time::Instant::now();
         let ended = |file: Option<PathBuf>, stopped, failure| Exported {

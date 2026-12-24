@@ -82,8 +82,8 @@ impl Core {
     /// The photos at `indices` written as JPEG or 16-bit TIFF on the sRGB screen to folder `to`, made if missing, else
     /// to the roll's `exports`; each photo's settings read once before its first file, the roll free meanwhile.
     pub fn export(&self, indices: Vec<u32>, jpeg: bool, to: Option<String>) -> Done<Exported> {
+        let _exporting = self.exporting()?;
         let (folder, photos, held) = self.asked(&indices)?;
-        let _exporting = Exporting::on(&self.counter);
         let to = to.map_or_else(|| folder.join("exports"), PathBuf::from);
         let began = std::time::Instant::now();
         let ended = |files, landed, stopped, failure, seconds, total| Exported {
@@ -259,15 +259,23 @@ fn destinations(photos: &[(u32, String)], to: &Path, format: oni_export::Format,
     out
 }
 
-/// An export running, which a Prepare refuses to share the counter with, marked until it drops.
-pub(crate) struct Exporting<'a>(&'a crate::Counter);
-
-impl<'a> Exporting<'a> {
-    pub(crate) fn on(counter: &'a crate::Counter) -> Exporting<'a> {
-        counter.exporting.store(true, Ordering::Release);
-        Exporting(counter)
+impl Core {
+    /// The counter taken for an export, until dropped: a step that reads the roll counts its photos on the same one, so
+    /// either waits for the other's end.
+    pub(crate) fn exporting(&self) -> Done<Exporting<'_>> {
+        let _taking = self.counter.taking.lock().unwrap_or_else(|e| e.into_inner());
+        if self.counter.preparing.load(Ordering::Acquire) {
+            return Err(failed(tr("Prepare the Roll is already running.")));
+        }
+        if self.counter.exporting.swap(true, Ordering::AcqRel) {
+            return Err(failed(tr("An export is running.")));
+        }
+        Ok(Exporting(&self.counter))
     }
 }
+
+/// An export running, which a Prepare refuses to share the counter with, marked until it drops.
+pub(crate) struct Exporting<'a>(&'a crate::Counter);
 
 impl Drop for Exporting<'_> {
     fn drop(&mut self) {
