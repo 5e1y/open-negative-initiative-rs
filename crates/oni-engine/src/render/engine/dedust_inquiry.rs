@@ -275,7 +275,7 @@ fn long_fast_strokes_dumped() {
     engine.caches = Some(caches.clone());
     let settings = PipelineSettings { corrections: list.clone(), ..stored.clone() };
     let mut pending: Vec<usize> = (0..list.len()).collect();
-    while let Some(k) = crate::heal::next(&list, &pending, w, h) {
+    while let Some(k) = crate::heal::next(&list, &pending, w, h, 1.0) {
         pending.retain(|&j| j != k);
         let done: Vec<Correction> = list.iter().enumerate().filter(|(j, _)| !pending.contains(j) && *j != k).map(|(_, c)| c.clone()).collect();
         let upstream = PipelineSettings { corrections: done.iter().cloned().chain(pending.iter().map(|&j| list[j].clone())).chain([list[k].clone()]).collect(), ..stored.clone() };

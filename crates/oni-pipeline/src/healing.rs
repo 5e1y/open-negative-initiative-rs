@@ -18,6 +18,14 @@ const WIDTH: u32 = 4096;
 /// search each name a frame's corrections at their own scale.
 const KEPT: usize = 8;
 
+/// A correction and its patch, cut on the scan reduced to `at`.
+#[derive(Clone, Copy)]
+pub(crate) struct Named<'a> {
+    pub c: &'a Correction,
+    pub patch: &'a Source,
+    pub at: f64,
+}
+
 /// The patches the batches read, copied on sheets: each one's sheet and place there, by its own source.
 struct Sheets {
     sources: Vec<Source>,
@@ -71,9 +79,9 @@ impl Rows {
 }
 
 /// Every patch of `named` copied on as few sheets as the texture side allows, in their order.
-fn gathered(graph: &mut Graph, named: &[(&Correction, &Source)]) -> Result<Sheets> {
+fn gathered(graph: &mut Graph, named: &[Named]) -> Result<Sheets> {
     let mut sheets = Sheets { sources: Vec::new(), at: HashMap::new() };
-    let mut pending = named.iter().map(|(_, patch)| *patch).peekable();
+    let mut pending = named.iter().map(|n| n.patch).peekable();
     while pending.peek().is_some() {
         let (mut rows, mut parts) = (Rows::default(), Vec::new());
         while let Some(patch) = pending.peek() {
@@ -90,22 +98,22 @@ fn gathered(graph: &mut Graph, named: &[(&Correction, &Source)]) -> Result<Sheet
 impl Healing {
     /// `image`, the scan at `scale`, with each of `named` laid: its patch through its feathered
     /// stroke, in the corrections' order.
-    pub(crate) fn laid(&mut self, graph: &mut Graph, image: Image, named: &[(&Correction, &Source)], scale: f64) -> Result<Image> {
+    pub(crate) fn laid(&mut self, graph: &mut Graph, image: Image, named: &[Named], scale: f64) -> Result<Image> {
         if named.is_empty() {
             return Ok(image);
         }
         self.renders += 1;
         let (framed, now) = (image.extent(), self.renders);
-        let held = |r: &Recipe| r.framed == framed && r.scale == scale.to_bits() && r.members.len() == named.len() && r.members.iter().zip(named).all(|((c, id), (n, patch))| *id == patch.id() && c == *n);
+        let held = |r: &Recipe| r.framed == framed && r.scale == scale.to_bits() && r.members.len() == named.len() && r.members.iter().zip(named).all(|((c, id), n)| *id == n.patch.id() && c == n.c);
         if let Some(r) = self.recipes.iter_mut().find(|r| held(r)) {
             r.used = now;
             return Ok(r.laid.iter().fold(image, |image, laid| image.then_laid(laid)));
         }
-        if !self.sheets.as_ref().is_some_and(|s| named.iter().all(|(_, patch)| s.at.contains_key(&patch.id()))) {
+        if !self.sheets.as_ref().is_some_and(|s| named.iter().all(|n| s.at.contains_key(&n.patch.id()))) {
             self.sheets = Some(gathered(graph, named)?);
         }
         let sheets = self.sheets.as_ref().expect("gathered above");
-        let on = |(_, patch): &(&Correction, &Source)| sheets.at[&patch.id()];
+        let on = |n: &Named| sheets.at[&n.patch.id()];
         let mut laid = Vec::new();
         for run in named.chunk_by(|a, b| on(a).0 == on(b).0) {
             let at = run.iter().map(|member| on(member).1).collect();
@@ -118,7 +126,7 @@ impl Healing {
             let oldest = (0..self.recipes.len()).min_by_key(|&i| self.recipes[i].used).expect("a recipe");
             self.recipes.swap_remove(oldest);
         }
-        let members = named.iter().map(|(c, patch)| ((*c).clone(), patch.id())).collect();
+        let members = named.iter().map(|n| (n.c.clone(), n.patch.id())).collect();
         let image = laid.iter().fold(image, |image, laid| image.then_laid(laid));
         self.recipes.push(Recipe { framed, scale: scale.to_bits(), members, sheets: current, laid, used: now });
         Ok(image)
@@ -127,17 +135,17 @@ impl Healing {
 
 /// `named`, whose patches lie at `at` on `sheet`, as one batch laid: each patch reduced to `scale` and
 /// moved to its place, each stroke's hard mask feathered, each patch blended through it over its tile.
-fn recipe(graph: &mut Graph, sheet: &Source, at: Vec<Rect>, named: &[(&Correction, &Source)], framed: Rect, scale: f64) -> Result<Laid> {
+fn recipe(graph: &mut Graph, sheet: &Source, at: Vec<Rect>, named: &[Named], framed: Rect, scale: f64) -> Result<Laid> {
     let sizes: Vec<(u32, u32)> = at.iter().map(|r| (r.w, r.h)).collect();
-    let placed: Vec<(Rect, (f64, f64))> = named.iter().zip(&sizes).map(|((c, _), size)| corrections::placed(c, *size, framed, scale)).collect();
+    let placed: Vec<(Rect, (f64, f64))> = named.iter().zip(&sizes).map(|(n, size)| corrections::placed(&n.c.reduced(n.at), *size, framed, scale / n.at)).collect();
     let mut patches = Batch::of(sheet, at);
-    if scale != 1.0 {
+    if named.iter().any(|n| n.at != scale) {
         let along = |axis: Axis| -> Vec<Option<AnchoredLanczos>> {
-            let one = |(size, (_, shift)): (&(u32, u32), &(Rect, (f64, f64)))| {
+            let one = |(n, (size, (_, shift))): (&Named, (&(u32, u32), &(Rect, (f64, f64))))| {
                 let (from, shift) = if axis == Axis::X { (size.0, shift.0) } else { (size.1, shift.1) };
-                Some(AnchoredLanczos { axis, origin: 0, from, scale, shift })
+                (n.at != scale).then_some(AnchoredLanczos { axis, origin: 0, from, scale: scale / n.at, shift })
             };
-            sizes.iter().zip(&placed).map(one).collect()
+            named.iter().zip(sizes.iter().zip(&placed)).map(one).collect()
         };
         patches = patches.then(along(Axis::X)).then(along(Axis::Y));
     }
@@ -145,7 +153,7 @@ fn recipe(graph: &mut Graph, sheet: &Source, at: Vec<Rect>, named: &[(&Correctio
     let tiles = patches.extents().to_vec();
 
     // Every stroke's points in rows of one source, a stroke a run of one row.
-    let points: Vec<Vec<[f32; 4]>> = named.iter().map(|(c, _)| corrections::stroke_points(c, framed)).collect();
+    let points: Vec<Vec<[f32; 4]>> = named.iter().map(|n| corrections::stroke_points(n.c, framed)).collect();
     let mut rows = Rows::default();
     let places: Option<Vec<(i32, i32)>> = points.iter().map(|p| rows.place((p.len() as u32, 1), graph.max_side())).collect();
     let (places, size) = (places.ok_or(oni_graph::Error::TooLarge)?, rows.size());
@@ -158,12 +166,12 @@ fn recipe(graph: &mut Graph, sheet: &Source, at: Vec<Rect>, named: &[(&Correctio
         row[first..first + p.len()].copy_from_slice(p);
     }
     let strokes = graph.upload(size.0, size.1, &row)?;
-    let hard = |((c, _), (p, tile)): (&(&Correction, &Source), (&Vec<[f32; 4]>, &Rect))| Some(Stroke { k: StrokeMask { radius: (c.radius * scale) as f32, count: p.len() }, extent: *tile });
+    let hard = |(n, (p, tile)): (&Named, (&Vec<[f32; 4]>, &Rect))| Some(Stroke { k: StrokeMask { radius: (n.c.radius * scale) as f32, count: p.len() }, extent: *tile });
     let masks = Batch::of(&strokes, points.iter().zip(&places).map(|(p, (x, y))| Rect::new(*x, *y, p.len() as u32, 1)).collect()).then(named.iter().zip(points.iter().zip(&tiles)).map(hard).collect());
     // `CIGaussianBlur` returns its input bit for bit at or under the floor: such a mask stays hard.
     let feathered = |vertical: bool| -> Vec<Option<Blur>> {
         let one = |sigma: f64| (sigma > BLUR_FLOOR).then(|| Blur(Gaussian { sigma: sigma as f32, vertical, transparent: true }));
-        named.iter().map(|(c, _)| one(corrections::feather(c, scale))).collect()
+        named.iter().map(|n| one(corrections::feather(n.c, scale))).collect()
     };
     let masks = masks.then(feathered(false)).then(feathered(true));
     Ok(Laid::new(tiles.iter().map(|&tile| Patched { patch: tile, mask: tile }).collect(), &[patches, masks]))

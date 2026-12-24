@@ -195,7 +195,7 @@ pub const EXPOSED_CORNERS_VERSION: i64 = 101;
 /// knows no such whites, and one laid on its lights without keeping them says them.
 pub const OWN_READING_VERSION: i64 = 102;
 /// The version a photo came to keep the laboratory's recipe: a build before it would drop it, and show the ruined negative.
-pub const RESCUE_VERSION: i64 = 103;
+pub const RESCUE_VERSION: i64 = 104;
 
 /// `document` aged to this format's names and units; `mosaic` is `None` for a document of no file.
 pub(super) fn aged(document: Object, version: i64, mosaic: Option<bool>) -> Object {

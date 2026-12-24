@@ -11,12 +11,13 @@ use oni_graph::Source;
 use oni_i18n::tr;
 use oni_settings::PipelineSettings;
 use std::ffi::c_void;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::ptr::NonNull;
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 
 mod framing;
+mod heal;
 mod look;
 mod loupe;
 mod painter;
@@ -27,11 +28,12 @@ mod tests;
 
 pub use framing::{Bands, Bounds, Displayed, Mat};
 use framing::*;
+use heal::{Healer, Healing};
 pub(crate) use look::Turn;
 pub use look::{View, Zoom};
 use look::*;
 use painter::*;
-pub(crate) use screens::Screens;
+pub(crate) use screens::{Screens, Wholes};
 use surface::*;
 
 /// The window's ground, ONI's canvas grey, as the sRGB code each channel holds.

@@ -10,12 +10,21 @@ use oni_settings::PipelineSettings;
 use std::collections::HashMap;
 use std::sync::Arc;
 
+/// A correction's patch as its file holds it, rows top first, cut on the scan reduced to `at`: 1 at full resolution.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Patch {
+    pub width: u32,
+    pub height: u32,
+    pub pixels: Vec<[f32; 4]>,
+    pub at: f64,
+}
+
 /// Where the named images are read: the support folder's masks and the caches' patches.
 pub trait Files: Send + Sync {
     /// A custom mask by its content id; `None` once its file is gone.
     fn mask(&self, id: &str) -> Option<Mask>;
-    /// A correction's patch at full resolution under its key: width, height, pixels; `None` while not generated.
-    fn patch(&self, key: PatchKey) -> Option<(u32, u32, Vec<[f32; 4]>)>;
+    /// A correction's patch under its key; `None` while not generated.
+    fn patch(&self, key: PatchKey) -> Option<Patch>;
 }
 
 /// What one graph holds of the named images; without files it holds nothing, so no input is laid.
@@ -23,7 +32,7 @@ pub trait Files: Send + Sync {
 pub struct Resident {
     files: Option<Arc<dyn Files>>,
     mask: Option<CustomFlatField>,
-    patches: HashMap<PatchKey, Source>,
+    patches: HashMap<PatchKey, (Source, f64)>,
 }
 
 impl Resident {
@@ -52,10 +61,10 @@ impl Resident {
             if self.patches.contains_key(&key) {
                 continue;
             }
-            if let Some((w, h, pixels)) = files.patch(key)
-                && let Ok(source) = graph.upload(w, h, &pixels)
+            if let Some(patch) = files.patch(key)
+                && let Ok(source) = graph.upload(patch.width, patch.height, &patch.pixels)
             {
-                self.patches.insert(key, source);
+                self.patches.insert(key, (source, patch.at));
             }
         }
         let f = &s.flat_field;
@@ -73,8 +82,10 @@ impl Resident {
     /// The inputs `s` names among those read; the pipeline lays a mask only when its id is the frame's.
     pub fn inputs(&self, s: &PipelineSettings) -> Inputs<'_> {
         let key = PatchKey::under(s);
+        let held = || s.corrections.iter().filter_map(|c| Some((c.id, self.patches.get(&key(c))?)));
         Inputs {
-            patches: s.corrections.iter().filter_map(|c| Some((c.id, self.patches.get(&key(c))?))).collect(),
+            patches: held().map(|(id, (patch, _))| (id, patch)).collect(),
+            reduced: held().filter(|(_, (_, at))| *at < 1.0).map(|(id, (_, at))| (id, *at)).collect(),
             custom_flat_field: self.mask.as_ref(),
             ..Inputs::default()
         }

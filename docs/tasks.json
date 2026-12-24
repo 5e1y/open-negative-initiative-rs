@@ -858,6 +858,13 @@
     "detail": "Core::whites_picture draws the open photo as set_whites would leave it on a conversion, laying nothing: the phone's Conversion becomes a row of swatches, the photo in each."
   },
   {
+    "id": 6390,
+    "type": "feature",
+    "title": "Mobile: dust and scratches under the finger",
+    "status": "done",
+    "detail": "The phone's editor finds the open photo's dust and takes it away at a tap, along a stroke or all at once (Core::find_dust, touch_dust, paint_dust, remove_dust), and draws the corrections laid on either side, which it skipped. Its patches are cut on the half decode on a thread of their own, and an export cuts the whole decode's from the same place."
+  },
+  {
     "id": 6348,
     "type": "fix",
     "title": "A roll's scans are evened out whatever the camera, a photo added later with them",
@@ -884,10 +891,17 @@
     ]
   },
   {
+    "id": 6360,
+    "type": "improve",
+    "title": "Each virtual negative develops its own sheet's contrast over a photo's whole range",
+    "status": "done",
+    "detail": "The digital films looked alike in tone: since #5230 every one developed the screen's code plus a small departure. scripts/film-tones.py now scales each light's step from the grey by its sheet's density over its family's mean (power 0.8), black, grey and white held for every film, and fits the six couplers again so a 123 colour chart keeps its colours. Black and white films read at their maker's normal development. Profiles held down to 2.7 log under a grey: Foma, Double-X, P3200 and Tri-X cut their shadows to black. References unchanged, so no sidecar migrates. Checked by film_tones.rs."
+  },
+  {
     "id": 6386,
     "type": "feature",
     "title": "A laboratory for ruined negatives",
     "status": "done",
-    "detail": "oni_rescue draws a picture out of a negative no conversion can hold, by one of eight ways of bringing its layers together, the conversion's three votes among them, each a letter on the screen. The map is drawn once at 900 px on the whole scan and laid before the inversion (kernel rescue); laboratory.recipe and laboratory.amount are in the panel's list for the phone alone, and Core::choice_picture draws the open photo under any option of a choice, laying nothing. Format 103 keeps the recipe and its amount (rescue)."
+    "detail": "oni_rescue draws a picture out of a negative no conversion can hold, by one of eight ways of bringing its layers together, the conversion's three votes among them, each a letter on the screen. The map is drawn once at 900 px on the whole scan and laid before the inversion (kernel rescue); laboratory.recipe and laboratory.amount are in the panel's list for the phone alone, and Core::choice_picture draws the open photo under any option of a choice, laying nothing. Format 104 keeps the recipe and its amount (rescue)."
   }
 ]

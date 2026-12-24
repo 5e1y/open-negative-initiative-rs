@@ -1,5 +1,6 @@
 //! The corrections reaching the render: a custom flat-field by its id, a dust patch through its stroke.
 use super::*;
+use oni_settings::id::Id;
 
 /// A frame naming a custom flat-field is divided by that mask, read from the support folder;
 /// one naming a mask that is gone renders as with none.

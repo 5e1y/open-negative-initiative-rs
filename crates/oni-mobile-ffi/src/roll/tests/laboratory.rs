@@ -13,7 +13,7 @@ fn offered(core: &Core) -> Vec<String> {
         Control::Slider { id, .. } | Control::Choice { id, .. } => Some(id),
         _ => None,
     };
-    core.panel().expect("a panel").into_iter().flat_map(|b| b.controls).filter_map(id).filter(|id| [RECIPE, AMOUNT].contains(&id.as_str())).collect()
+    core.panel().expect("a panel").into_iter().filter(|b| b.laboratory).flat_map(|b| b.controls).filter_map(id).collect()
 }
 
 #[test]

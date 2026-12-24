@@ -10,15 +10,29 @@ Read before touching how a digital photo is converted: virtual films, their grai
   a layer), both fitted on a reference the owner chose for 16 films and the family's mean for the 30 others
   (`scripts/stocks-from-family.py`), the sheet staying the source of the sensitivities and the D-min (owner's call, 2026-11-27), over its
   bare film's Status M D-min (`film::status`): its negative is those densities, each channel its own layer, written less the veil its
-  reading adds, no dye spectrum, lamp, sensor or matrix between (model S, owner's call, 2026-11-26). Its `curves` keep only its tone's
-  variation on its family's mean, laid on the screen's code, the curve as fitted kept as `tone`: the Tone block's paper is the one tone
-  curve, and a film equal to the mean develops the neutral film's (`scripts/tone-variations.py`, owner's call, 2026-12-01). That
+  reading adds, no dye spectrum, lamp, sensor or matrix between (model S, owner's call, 2026-11-26). Its `curves` develop its
+  sheet's own tone over the photo's whole range, black, grey and white in one place for every film (owner's call, 2026-12-24, in place of
+  the family's one tone of 2026-12-01; next point). That
   negative is read by the negative pipeline unchanged, its reference derived on it: each channel's black on the bare film, no light, and its
   white on the sensor's saturation, the decode's 5000 K neutral at the white level, `2^0.48`; a neutral exposes the film's three layers at
   the same log exposure and the scene's chromaticity is read as it is, no layer offset and no gamut compressed (owner's call, 2026-11-26):
   each channel's two points are its black on the bare film and its white where a neutral at the sensor's saturation reads, nothing measured
   on the photos. A paper is a print laid over it, never its reader. The film of no character is the neutral one. spektrafilm's full chain,
   on its own profiles, stays a benchmark outside the app (`examples/film_compare.rs`, `docs/research/colour-diagnosis`).
+- **A film's contrast is its sheet's, laid on the photo's whole range** (owner's call, 2026-12-24; `scripts/film-tones.py`): laying a film's own
+  range inside a camera's blew the contrast up, so its two ends are never its sheet's. At each light the sheet's density from its grey over
+  its family's mean gives a ratio, taken to the power 0.8 (what an RA-4 print keeps of a negative's gamma, held at its ends), which scales
+  the logit of the screen's code from the grey's. Every film puts a grey on 0.398 of its window; three stops under it lie from 0.11 to 0.18,
+  two stops over from 0.69 to 0.80. Contrast over the mean: Vision3 0.82 to 0.85, Portra 800 and UltraMax 0.88, Portra 160 and 400 0.90,
+  Ektar 0.95, Superia 200 1.16; Retropan 0.70, Pan F 1.13. Colour films, cine included, read against the photographic negatives' mean, black
+  and white against its own at its maker's normal development (`scripts/film-tones.json`: the Tri-X, Acros and Retropan traces were pushes).
+  Vision3's grey stands a quarter of a log over its sheets' mark. The six couplers are fitted again so a chart of 123 colours keeps its
+  colours (0.68 Oklab ΔE×100 apart on average, a third of a just visible step; Portra 800 pushed two stops 1.5, Vision3 250D 1.0), and so a
+  ramp of greys balanced by a hand keeps its tints: the chart alone left 500T in daylight a wider crossover once filtered (0.138 between
+  channels, 0.111 with the ramp). Past the white the slope comes back to the screen's in a tenth of a log, or a soft film's saturated reds
+  ran away. Both ends' densities stay, so no reference moved and no sidecar migrates.
+- **A sheet is held at its first density down to 2.7 log under a grey**: Foma's start at 1.2, and the black read on a sheet's first
+  density cut everything under it to black.
 - **A digital photo's virtual negative is a scan made once** (owner's call, 2026-11-26): its scene shot on its film (shooting
   exposure, halation, bloom, curves, grain) is rendered on the scan's grid before any crop or turn (`Pipeline::scan`) and kept in
   `rgba16float` as a decode is, at the editor's resolution, at full definition only once the view reads past it (100 %, export),

@@ -27,10 +27,14 @@ pub(crate) const NEVER: u8 = 255;
 /// The last of the slider's notches a map's texels tell apart.
 const NOTCHES: f32 = 254.0;
 
+mod alone;
 mod speck;
 mod stroke;
+mod touch;
+pub use alone::proposed;
 pub use speck::speck;
-pub use stroke::{corrections, rings};
+pub use stroke::{corrections, corrections_on, rings};
+pub use touch::touched;
 
 /// The slider's position as a notch: a texel shows at its own notch and every one above.
 pub fn notch(sensitivity: f32) -> u32 {
@@ -107,6 +111,15 @@ pub struct Speck {
     pub runs: Vec<Run>,
     /// Left, top, right and bottom, the last two past the shape.
     pub bounds: [u32; 4],
+}
+
+impl Speck {
+    /// The shape read on a part of the frame whose corner lies at `left`, `top`, on the frame.
+    pub fn moved(&self, left: u32, top: u32) -> Speck {
+        let runs = self.runs.iter().map(|r| Run { row: r.row + top, start: r.start + left, end: r.end + left }).collect();
+        let [x0, y0, x1, y1] = self.bounds;
+        Speck { area: self.area, runs, bounds: [x0 + left, y0 + top, x1 + left, y1 + top] }
+    }
 }
 
 /// A shape a reading can write: the sensitivity it shows from, and the one where a shape holding it takes over.
@@ -298,7 +311,12 @@ fn past_notches(pixels: &[[f32; 4]], width: usize, limits: &Limits, side: usize)
 pub fn read(pixels: &[[f32; 4]], width: usize, limits: &Limits, side: usize) -> Reading {
     let height = pixels.len() / width.max(1);
     let (map, past) = past_notches(pixels, width, limits, side);
-    let levels: Vec<Vec<Candidate>> = (0..LEVELS.len()).map(|level| candidates(pixels, width, limits, level)).collect();
+    Reading { width, height, map, past, candidates: found(pixels, width, limits, LEVELS.len()) }
+}
+
+/// What the first `levels` insets show, each shape with the sensitivity where one holding it takes over.
+fn found(pixels: &[[f32; 4]], width: usize, limits: &Limits, levels: usize) -> Vec<Candidate> {
+    let levels: Vec<Vec<Candidate>> = (0..levels).map(|level| candidates(pixels, width, limits, level)).collect();
     let mut found: Vec<Candidate> = levels.concat();
     let held: Vec<f32> = found
         .iter()
@@ -312,7 +330,7 @@ pub fn read(pixels: &[[f32; 4]], width: usize, limits: &Limits, side: usize) -> 
     for (c, until) in found.iter_mut().zip(held) {
         c.until = until;
     }
-    Reading { width, height, map, past, candidates: found }
+    found
 }
 
 impl Reading {
@@ -327,3 +345,5 @@ impl Reading {
 mod tests;
 #[cfg(test)]
 mod stroke_tests;
+#[cfg(test)]
+mod touch_tests;

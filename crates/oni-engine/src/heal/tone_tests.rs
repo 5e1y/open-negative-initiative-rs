@@ -34,7 +34,7 @@ fn a_speck_on_a_light_band_takes_the_band_s_tone() {
         .collect();
     let src = Region { x: 0, y: 0, width: w, height: h, pixels, frame_width: w as f64, frame_height: h as f64, awaited: Vec::new() };
     let c = Correction { radius: 20.0, ..Correction::new(vec![Point::new(600.0 / w as f64, 445.0 / h as f64), Point::new(600.0 / w as f64, 465.0 / h as f64)]) };
-    let f = frame(&c, w as f64, h as f64).expect("a stroke");
+    let f = frame(&c, w as f64, h as f64, 1.0).expect("a stroke");
     let shifted = |r: Rect| Rect { x: r.x - 300.0, ..r };
     let band = Rect::up(corrections::patch_rect(&c, [0.0, 0.0, w as f64, h as f64]), h as f64);
     let along = gain(&src, band, shifted(band), f.hole)[0];

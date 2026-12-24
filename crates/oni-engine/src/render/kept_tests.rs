@@ -1,6 +1,8 @@
 //! The masks and patches the engine reads stay under their budget, never losing one a render names.
+
 use super::*;
 use oni_settings::frame::Correction;
+use oni_settings::id::Id;
 
 #[test]
 fn the_patches_kept_stay_under_their_budget() {

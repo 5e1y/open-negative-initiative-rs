@@ -58,5 +58,5 @@ Read before touching what turns a scan into a picture: the inversion, Lighting, 
 - **A recipe is a map drawn once on the whole scan at 900 px**, before the crop and the turns, then laid on every render before the inversion
   (`kernel::rescue`): each layer's share, and how much of the pixel's own density it keeps, so a zoom or an export shows the same picture with
   its own detail. It is written back as a density between the film's black and white, so every later setting acts on it as on a sound
-  negative; the levels are read without it. The photo keeps the recipe and its amount (`rescue`, format 103). Only a negative standing on its
+  negative; the levels are read without it. The photo keeps the recipe and its amount (`rescue`, format 104). Only a negative standing on its
   bare film takes one; a black and white film is offered F and H, its layers being one. The phone alone lays it (`Prefs::laboratory`).
