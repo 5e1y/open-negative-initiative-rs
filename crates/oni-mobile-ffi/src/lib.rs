@@ -100,9 +100,10 @@ pub(crate) struct State {
     pub negatives: Negatives,
     /// The flat-field the next Prepare reads through, and the roll's photo it is when it lies in the roll.
     pub flat: Option<(Option<usize>, FlatField)>,
-    /// Where the bare film was found on the scans with no hand, by the photo standing alone or its roll's folder; none where
-    /// nothing read as film.
-    pub bases: std::collections::HashMap<PathBuf, Option<oni_settings::cg::Point>>,
+    /// Where each photo's bare film lies on its scan, by its path, once it was picked or looked for.
+    pub bases: std::collections::HashMap<String, roll::Place>,
+    /// The tone each roll's bare film was guessed to hold by its Prepare, by its folder, while no hand confirmed it.
+    pub guessed: std::collections::HashMap<PathBuf, [f32; 3]>,
 }
 
 impl State {
@@ -255,7 +256,7 @@ impl Core {
         // A photo opens only once prepared: no Undo may leave the open one, or its roll, unprepared.
         store.never_undone_past(oni_engine::prepare::stands);
         store.keep_channels_apart();
-        let state = State { engine: engine.clone(), store, folder: None, photos: Vec::new(), open: None, negatives: negatives.clone(), flat: None, bases: Default::default() };
+        let state = State { engine: engine.clone(), store, folder: None, photos: Vec::new(), open: None, negatives: negatives.clone(), flat: None, bases: Default::default(), guessed: Default::default() };
         Ok(Arc::new(Core {
             state: Arc::new(Mutex::new(state)),
             engine,

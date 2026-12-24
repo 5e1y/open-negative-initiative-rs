@@ -146,8 +146,12 @@ impl Core {
         };
         // Its black read on its own bare film before it is written; not sure, the roll waits on the hand's pick, shown where.
         let sampled: Vec<_> = bare_film::sample(&written).map(|(p, _, s)| (p.clone(), s.clone())).collect();
-        let found = crate::roll::found(&sampled);
-        if let Some((_, Some(reference))) = &found {
+        let found = crate::roll::found(&sampled).ok().flatten();
+        // Asked for while its black was looked for, a stop still finds the roll as it was.
+        if counter.stop.load(Ordering::Relaxed) {
+            return Err(failed(tr("Prepare the Roll was stopped.")));
+        }
+        if let Some(reference) = found.as_ref().and_then(|f| f.laid.as_ref()) {
             for (_, _, s) in &mut written {
                 *s = oni_core::auto::waiting(oni_core::balance::carried(reference, s), Modes::current());
             }
@@ -160,7 +164,6 @@ impl Core {
             )));
         }
         let roll = folder.clone();
-        st.bases.insert(folder.clone(), found.map(|f| f.0));
         let folder = folder.to_string_lossy().into_owned();
         let before = oni_library::folders::roll(&folder);
         let mut after = before.clone().unwrap_or_else(|| oni_settings::Film::new(&oni_library::paths::name(&folder)));
@@ -194,6 +197,18 @@ impl Core {
                     written.len()
                 ),
             ));
+        }
+        // What was known of the roll's bare film was the base it stood on before.
+        for path in &photos {
+            st.bases.remove(path);
+        }
+        st.guessed.remove(&roll);
+        if let Some(found) = found {
+            if found.laid.is_none() {
+                st.guessed.insert(roll.clone(), found.shown.tone);
+            }
+            let s = kept(&found.shown.path);
+            st.bases.insert(found.shown.path, crate::roll::Place::on(&s, Some(found.shown.at)));
         }
         // Each frame's look as Prepare wrote it, which the strip's edited mark reads against.
         Record::update(&self.support, &roll, |record| {
