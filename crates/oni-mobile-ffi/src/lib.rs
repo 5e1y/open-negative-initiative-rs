@@ -242,7 +242,9 @@ impl Core {
         });
         let negatives = Negatives::default();
         let screens = screen::Screens::new(&device, engine.clone(), negatives.clone(), patches);
-        let store = EditorStore::new(Archive::new(Vec::new(), oni_decode::decodes_via_mosaic));
+        let mut store = EditorStore::new(Archive::new(Vec::new(), oni_decode::decodes_via_mosaic));
+        // A photo opens only once prepared: no Undo may leave the open one, or its roll, unprepared.
+        store.never_undone_past(oni_engine::prepare::stands);
         let state = State { engine: engine.clone(), store, folder: None, photos: Vec::new(), open: None, negatives: negatives.clone(), flat: None };
         Ok(Arc::new(Core {
             state: Arc::new(Mutex::new(state)),

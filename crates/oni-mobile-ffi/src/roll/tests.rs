@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 mod exposures;
 mod files;
+mod history;
 mod laboratory;
 mod looks;
 mod own;

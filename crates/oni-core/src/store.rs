@@ -144,6 +144,8 @@ pub struct EditorStore {
     archive: Archive,
     pub board: Board,
     held: bool,
+    /// What no undo takes a photo back from, once a step brought it there (`never_undone_past`).
+    floor: Option<fn(&PipelineSettings) -> bool>,
     /// A hand edit of a Roll Settings field waiting for its step, to write the roll with it.
     roll_touched: bool,
     /// A look laid on the open frame waiting for its step, to lay it on the rest of the roll.
@@ -188,6 +190,7 @@ impl EditorStore {
             archive,
             board: Board::default(),
             held: false,
+            floor: None,
             roll_touched: false,
             deferring: None,
             defers: false,

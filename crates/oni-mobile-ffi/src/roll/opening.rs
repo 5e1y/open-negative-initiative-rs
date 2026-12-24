@@ -198,6 +198,12 @@ impl Core {
         let mut st = self.lock();
         st.store.flush();
         st.store.close();
+        // The steps are the list's: on another they would write photos the screen no longer shows, or their other sidecar.
+        let mut lists = [st.photos.clone(), photos.clone()];
+        lists.iter_mut().for_each(|l| l.sort_unstable());
+        if st.folder.as_ref() != Some(&folder) || apart && lists[0] != lists[1] {
+            st.store.forget_history();
+        }
         // A photo in a roll and among the single photos has a sidecar in each: none may land in the other's.
         let left: Vec<&Path> = st.photos.iter().map(Path::new).collect();
         oni_settings::sidecar::pending::settle(&left);

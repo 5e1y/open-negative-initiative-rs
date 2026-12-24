@@ -5,6 +5,16 @@ use super::*;
 use oni_library::roll_folder::Walk;
 
 impl EditorStore {
+    /// No step takes a photo back from where `stands` holds to where it did not, as from its roll's first Prepare.
+    pub fn never_undone_past(&mut self, stands: fn(&PipelineSettings) -> bool) {
+        self.floor = Some(stands);
+    }
+
+    /// The history begun again: what came before is out of the hand's sight, so no undo may reach it.
+    pub fn forget_history(&mut self) {
+        self.history = History::default();
+    }
+
     pub fn undo(&mut self) -> FieldSet {
         // A step still waiting is recorded first, so the undo takes it back and not the one before; none while a
         // gesture's frames or a roll's, that step's own included, are rewritten, their step yet to land.

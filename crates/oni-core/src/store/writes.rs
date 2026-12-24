@@ -159,6 +159,14 @@ impl EditorStore {
         if let Some(group) = finish.joined.and_then(|key| self.measured.get_mut(&key)) {
             group.extend(step.1.keys().cloned());
         }
+        let floored = |p: &String, was: &PipelineSettings| self.floor.is_some_and(|stands| !stands(was) && step.1.get(p).is_some_and(stands));
+        let above = |before: &Settings| before.iter().filter(|(p, was)| !floored(p, was)).map(|(p, was)| (p.clone(), was.clone())).collect::<Settings>();
+        let risen = step.0.iter().any(|(p, was)| floored(p, was)).then(|| (above(&step.0), step.1.clone()));
+        // A step that only brought its photos to the floor is none, its roll's marker with it.
+        if risen.as_ref().is_some_and(|(before, _)| before.is_empty()) {
+            return count;
+        }
+        let step = risen.as_ref().unwrap_or(step);
         match (finish.label, finish.back_to) {
             (Some(label), Some(mark)) => self.history.record_back(&step.0, &step.1, &label(count), mark),
             (Some(label), None) => self.history.record_marked(&step.0, &step.1, &label(count), finish.marker),

@@ -75,7 +75,12 @@ pub(crate) fn measured_or_slide(s: &oni_settings::PipelineSettings) -> bool {
 pub fn prepared(path: &str) -> bool {
     let path = std::path::Path::new(path);
     let read = oni_settings::sidecar::read(path, oni_decode::decodes_via_mosaic(path));
-    read.map_or(true, |l| !l.writable || measured_or_slide(&l.settings) || l.settings.sheet.is_some())
+    read.map_or(true, |l| !l.writable || stands(&l.settings))
+}
+
+/// Whether a frame on `s` opens with no Prepare.
+pub fn stands(s: &PipelineSettings) -> bool {
+    measured_or_slide(s) || s.sheet.is_some()
 }
 
 /// The scanned stock a roll's stock names written on a frame; a black-and-white stock and a slide's leave it alone.
