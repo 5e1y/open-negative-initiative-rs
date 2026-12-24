@@ -252,6 +252,7 @@ impl Core {
         let mut next = open.settings;
         change(&mut next.corrections);
         if next != *st.settings() {
+            st.store.part();
             st.store.apply(Command::Write(Box::new(next)));
             st.store.flush();
         }

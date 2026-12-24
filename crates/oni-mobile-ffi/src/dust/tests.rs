@@ -91,3 +91,27 @@ fn the_dust_found_goes_in_one_step_and_a_stroke_heals_what_it_covers() {
     assert_eq!(core.dust().unwrap().found.map(|f| f.len()), Some(1));
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[test]
+fn each_touch_is_a_step_of_its_own_however_soon_it_follows_another() {
+    let Some((root, core)) = opened("dust-steps", (450, 200)) else { return crate::skipped("SKIPPED the dust's steps: no device") };
+    let paint = |y: f64| core.paint_dust(vec![0.6, y, 0.65, y], 0.01).expect("painted");
+    paint(0.6);
+    let one = laid(&core);
+    paint(0.8);
+    assert!(laid(&core) > one);
+    core.undo();
+    assert_eq!(laid(&core), one, "the last stroke alone goes");
+    core.undo();
+    assert_eq!(laid(&core), 0);
+    // Twin: the same two laid as a setting's notches are one step.
+    for x in [0.3, 0.7] {
+        let mut st = core.lock();
+        let mut next = st.settings().clone();
+        next.corrections.push(Correction::new(vec![Point { x, y: 0.5 }, Point { x: x + 0.01, y: 0.5 }]));
+        st.store.apply(Command::Write(Box::new(next)));
+    }
+    core.undo();
+    assert_eq!(laid(&core), 0, "notches close in time go together");
+    let _ = std::fs::remove_dir_all(&root);
+}
