@@ -151,9 +151,19 @@ fn baked(layers: &Layers, balance: Balance, is_negative: bool) -> (VirtualNegati
     if is_negative {
         let dyes = |scene: f32| cpu::virtual_dyes([scene, scene, scene, 1.0], &kernel, &table);
         let (bare, white) = (dyes(0.0), dyes(saturation()));
-        kernel = VirtualNegative { bare, span: std::array::from_fn(|c| white[c] - bare[c]), depth: DEPTH, ..kernel };
+        let grey = scene_grey(balance).map(|v| v * saturation());
+        let lit = cpu::virtual_exposure([grey[0], grey[1], grey[2], 1.0], &kernel, &table);
+        let span = std::array::from_fn(|c| white[c] - bare[c]);
+        kernel = VirtualNegative { bare, span, white: [lit[0], lit[1], lit[2]], depth: DEPTH, ..kernel };
     }
     (kernel, table)
+}
+
+/// A grey of the light a RAW's decode balances, as a film balanced for `balance` sees it: blue on a tungsten one.
+fn scene_grey(balance: Balance) -> [f32; 3] {
+    use oni_settings::white;
+    let Some((x, y)) = balance.xy() else { return [1.0; 3] };
+    white::relative(white::uv_of_xy(x, y), white::anchor(true)).map(|row| row.iter().sum())
 }
 
 /// The kernel and table of a film's `layers` lit at `balance`, through the spectra its kind reads.
@@ -176,6 +186,7 @@ fn lit(layers: &Layers, balance: Balance) -> (VirtualNegative, Vec<[f32; 4]>) {
         veil: layers.veil,
         bare: [0.0; 3],
         span: [1.0; 3],
+        white: [1.0; 3],
         depth: 0.0,
     };
     let (w, h) = kernel.table_size();

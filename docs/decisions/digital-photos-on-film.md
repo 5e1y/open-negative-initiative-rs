@@ -44,9 +44,10 @@ Read before touching how a digital photo is converted: virtual films, their grai
 - **A vivid colour prints deeper, never brighter** (owner's call, 2026-12-24, on the leads page): a colour negative's three layer
   densities fall together toward its bare film by the spread of their shares between the bare film and the sensor's white, past 0.0666 of it
   and easing off as it grows (`virtual_negative::deepened`, `film::DEPTH` 1.283). Chosen by eye, one constant for every colour film, no sheet's figure: 1.7 of
-  Oklab lightness for each unit of chroma on ONI Default, read before the paper (0.6 ΔE×100 off that print on eight photos, which it moves by 1.6). A share past
-  the white counts as the white, or a burnt white turned lilac. A tungsten film in daylight darkens a little, its blue being a
-  colour to it. Greys, both ends and so every reference hold: no sidecar migrates. The neutral film, slides and silver take none.
+  Oklab lightness for each unit of chroma on ONI Default, read before the paper (0.9 ΔE×100 off that print on eight photos, which moves them by 1.9). A share past
+  the white counts as the white, or a burnt white turned lilac. The spread is the smaller of the print's and the scene's, whose grey
+  is a daylit one: read on the print alone, the blue a tungsten film lays on daylight took up to a stop off its greys, and read on the
+  scene alone a lamp's light would darken what that film prints neutral. Greys, both ends and so every reference hold: no sidecar migrates. The neutral film, slides and silver take none.
 - **A new digital photo is shot on the neutral film** (owner's calls, 2026-11-24 and 30): a film of no character, first in the list
   (`stocks/generic-neutral.json`, `VirtualStock::NEUTRAL`), its scan the decode as it is, its white on the sensor's saturation, so a paper's
   curve alone lies over it. Each layer's density above its clear bare film is its `range` times the sRGB code of its own working-space
