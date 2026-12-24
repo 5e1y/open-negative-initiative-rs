@@ -952,5 +952,12 @@
     "title": "The picture is found on its scan by small networks, and its roll puts it right",
     "status": "done",
     "detail": "prepare::window_found reads a photo's preview with small networks of 710 kB, run by the engine's own forward pass, in place of the search for the film's bare border: on 111 real scans kept from those who made it, the rectangle read is wholly in the picture on 96 % against 60 %, and the four sides lie within 1 % on 76 % against none. A reading is kept once made, on the file, the format told and the finding's code and weights, and a photo its roll disagrees with is put right by the readings already kept. Core::set_format tells the open roll's film format before it is prepared. Lights and spreads are kept on the window's own numbers."
+  },
+  {
+    "id": 6432,
+    "type": "fix",
+    "title": "Mobile: two quick touches on the dust are two undo steps",
+    "status": "done",
+    "detail": "Two touches within 0.4 s joined one undo step, as a slider's notches do, so a speck taken away then given back left an empty step and Undo gave nothing. EditorStore::part closes the step on top before each touch, stroke and Remove all; the desktop's rule is unchanged."
   }
 ]

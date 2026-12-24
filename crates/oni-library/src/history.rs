@@ -190,6 +190,11 @@ impl History {
         self.record_with(before, after, label, None, marker, None);
     }
 
+    /// The edit on top is whole: the next one opens a step of its own however soon it comes.
+    pub fn close(&mut self) {
+        self.last = None;
+    }
+
     /// Records an edit of the frames open, `selection`, with the other frames it wrote; it joins the edit on top while
     /// the same gesture goes on over the same frames, never one an undo left, so the past is never rewritten. The mark of
     /// the step it laid or joined, `None` where it moved nothing.
