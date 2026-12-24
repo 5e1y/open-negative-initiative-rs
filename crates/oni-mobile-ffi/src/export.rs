@@ -283,14 +283,22 @@ impl Drop for Exporting<'_> {
     }
 }
 
+/// The system's own words for a disk with no room left, by the error of that kind; none for another kind.
+fn full(kind: std::io::ErrorKind) -> Option<String> {
+    use std::io::{Error, ErrorKind};
+    let full = matches!(kind, ErrorKind::StorageFull | ErrorKind::QuotaExceeded);
+    (1..=255).map(Error::from_raw_os_error).find(|e| full && e.kind() == kind).map(|e| system(&e))
+}
+
 /// What stopped an export, in words the screen shows: the photo, the engine's reason, its kind, and for a write the
-/// system's own refusal when the folder gives it again.
+/// system's own refusal: a full disk's, which has room again once the cut file is gone, else what the folder gives again.
 pub(crate) fn refused(photo: &str, to: &Path, why: Failure) -> String {
     let named = format!("{}: {why} [{why:?}]", name_of(photo));
-    match (why, refusal(to)) {
-        (Failure::Write(_), Some(words)) => format!("{named} {words}"),
-        _ => named,
-    }
+    let words = match why {
+        Failure::Write(kind) => full(kind).or_else(|| refusal(to)),
+        _ => None,
+    };
+    words.map_or(named.clone(), |w| format!("{named} {w}"))
 }
 
 #[cfg(test)]
@@ -313,5 +321,21 @@ mod tests {
         // Twin: named in the order they are written, the JPEG would take the RAW's name.
         let renumbered: Vec<_> = turned.iter().zip(0..).map(|((_, p), i)| (i, p.clone())).collect();
         assert_eq!(named(&renumbered)[1], to.join("P1.jpg"));
+    }
+
+    /// A disk filled by a photo has room again once its cut file is gone: the reason still names it, as the phone reads it.
+    #[test]
+    fn a_full_disk_is_named_whatever_its_folder_takes_since() {
+        let to = std::env::temp_dir().join(format!("oni-full-{}", std::process::id()));
+        std::fs::create_dir_all(&to).unwrap();
+        let said = |kind| refused("/roll/P12.NEF", &to, Failure::Write(kind));
+        let full = said(std::io::ErrorKind::StorageFull);
+        assert!(full.contains("(os error 28)"), "{full}");
+        let quota = said(std::io::ErrorKind::QuotaExceeded);
+        assert!(quota.to_lowercase().contains("quota exceeded"), "{quota}");
+        // Twin: a refusal of another kind, which the folder no longer gives, claims no full disk.
+        let other = said(std::io::ErrorKind::PermissionDenied);
+        assert!(!other.contains("os error"), "{other}");
+        let _ = std::fs::remove_dir_all(&to);
     }
 }
