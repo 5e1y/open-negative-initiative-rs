@@ -162,7 +162,7 @@ impl Core {
             _ => st.store.land_roll(&generic(path, film.mode()), None, None).map(|_| ()),
         };
         laid.map_err(|_| failed(tr("The photos could not be written.")))?;
-        if let Some(window) = crate::window::missing(&at, st.settings()) {
+        if let Some(window) = crate::window::missing(&at, st.settings(), &self.scanned()) {
             st.store.lay_found_window(&at, window);
         }
         let photo = st.photo();

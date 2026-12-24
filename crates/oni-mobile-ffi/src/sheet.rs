@@ -68,8 +68,9 @@ impl Core {
         let last = roll.as_ref().and_then(|s| Record::load(&self.support, &folder).file_of(s, None, &to, settings.format().file_extension()));
         let last = last.filter(|f| standing(f, &ledger) == Standing::Export);
         let destination = last.unwrap_or_else(|| plan(&[named], &[], &ledger).renamed().remove(0));
+        let scanned = self.scanned();
         let sheet = ContactSheet {
-            targets: photos.iter().map(|(_, p)| target(p, &held)).collect(),
+            targets: photos.iter().map(|(_, p)| target(p, &held, &scanned)).collect(),
             folders: HashMap::from([(oni_library::paths::normal(&folder.to_string_lossy()).into_owned(), self.lock().photos.iter().map(|p| oni_library::paths::normal(p).into_owned()).collect())]),
             sizes: None,
             metadata: oni_export::ExifMetadata::default(),

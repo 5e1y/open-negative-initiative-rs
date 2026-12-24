@@ -1,11 +1,10 @@
 //! What a photo gives its roll, its tails and its median, read once in its own window and kept beside its reduced copy:
 //! a roll is then measured from what its photos already said, and only one moved since is read again.
 
-use super::{uncropped, window_found};
+use super::uncropped;
 use crate::render::copies;
 use oni_measure::roll::Measured;
 use oni_settings::PipelineSettings;
-use oni_settings::cg::Rect;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
@@ -35,23 +34,17 @@ pub(super) struct Kind<'a> {
 /// 300 bytes a photo: some three thousand photos.
 const LIGHTS: Kind = Kind { ending: "lights", cap: 1_000_000, on: "" };
 
-/// The photo at `path` as its roll counts it, its histogram left out, on what `start` gives for `window`, else for the one
-/// found on its scan: the reading kept, else one made now; none for a photo with nothing to place an end on.
-pub fn of(path: &str, window: Option<Rect>, start: impl FnOnce(Rect) -> PipelineSettings) -> Option<Measured> {
-    lights_with(copies::folder().as_deref(), path, window, start, |path, start| {
+/// The photo at `path` as its roll counts it, its histogram left out, read in `start`'s window: the reading kept, else one
+/// made now; none for a photo with nothing to place an end on.
+pub fn of(path: &str, start: &PipelineSettings) -> Option<Measured> {
+    lights_with(copies::folder().as_deref(), path, start, |path, start| {
         crate::measuring::measurer()?.with(path, start, |r, copy| oni_measure::key::roll_measured(r, copy, path, start))
     })
 }
 
-fn lights_with(
-    dir: Option<&Path>,
-    path: &str,
-    window: Option<Rect>,
-    start: impl FnOnce(Rect) -> PipelineSettings,
-    read: impl FnOnce(&str, &PipelineSettings) -> Option<Measured>,
-) -> Option<Measured> {
+fn lights_with(dir: Option<&Path>, path: &str, start: &PipelineSettings, read: impl FnOnce(&str, &PipelineSettings) -> Option<Measured>) -> Option<Measured> {
     let read = |path: &str, start: &PipelineSettings| read(path, start).map(|Measured { stops, tails, median, .. }| Lights { stops, tails, median });
-    let Lights { stops, tails, median } = kept_with(dir, &LIGHTS, path, window, start, read)?;
+    let Lights { stops, tails, median } = kept_with(dir, &LIGHTS, path, start, read)?;
     Some(Measured { path: path.to_string(), stops, tails, median, counts: Vec::new() })
 }
 
@@ -60,26 +53,31 @@ pub(super) fn kept_with<T: Serialize + DeserializeOwned>(
     dir: Option<&Path>,
     kind: &Kind,
     path: &str,
-    window: Option<Rect>,
-    start: impl FnOnce(Rect) -> PipelineSettings,
+    start: &PipelineSettings,
     read: impl FnOnce(&str, &PipelineSettings) -> Option<T>,
 ) -> Option<T> {
-    let mut start = uncropped(&start(window.unwrap_or(Rect::UNIT)));
-    let found = window.is_none();
-    let kept = dir.and_then(|dir| {
-        let print = oni_measure::key::roll_fingerprint(&start, &format!("{found} {}{}", kind.on, crate::measuring::facts(path, &start)?));
-        Some((dir.join(format!("{:016x}.{}", copies::hashed(path), kind.ending)), print))
-    });
+    let start = uncropped(start);
+    let print = crate::measuring::facts(path, &start).map(|facts| oni_measure::key::roll_fingerprint(&start, &format!("{}{facts}", kind.on)));
+    kept_beside(dir, kind, path, print, || read(path, &start))
+}
+
+/// What `read` says of the photo at `path`, kept in `dir` as `kind` under `print`, and read again once that moves; a photo
+/// with no print is read each time.
+pub(super) fn kept_beside<T: Serialize + DeserializeOwned>(
+    dir: Option<&Path>,
+    kind: &Kind,
+    path: &str,
+    print: Option<String>,
+    read: impl FnOnce() -> Option<T>,
+) -> Option<T> {
+    let kept = dir.zip(print).map(|(dir, print)| (dir.join(format!("{:016x}.{}", copies::hashed(path), kind.ending)), print));
     if let Some((at, print)) = &kept
         && let Some(k) = std::fs::read(at).ok().and_then(|b| serde_json::from_slice::<Kept<T>>(&b).ok())
         && k.print == *print
     {
         return Some(k.read);
     }
-    if found {
-        start.geometry.measure_window = Some(window_found::window_of(Path::new(path), &start.geometry));
-    }
-    let read = read(path, &start)?;
+    let read = read()?;
     let Some((at, print)) = kept else { return Some(read) };
     let k = Kept { print, read };
     // One the disk refuses is read again at the next ask.
@@ -95,6 +93,7 @@ pub(super) fn kept_with<T: Serialize + DeserializeOwned>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use oni_settings::cg::Rect;
     use oni_settings::ConversionMode;
     use std::cell::Cell;
 
@@ -109,9 +108,9 @@ mod tests {
         oni_fixtures::tiff::pixels_tiff(&photo, 60, 40, |_, _| [0.4; 3]);
         let path = photo.to_string_lossy().into_owned();
         let reads = Cell::new(0);
-        let ask = |window: Option<Rect>, s: &PipelineSettings| {
-            let start = |w: Rect| oni_measure::roll::start(s, s.mode, w, None, 0.0);
-            lights_with(Some(&dir.join("kept")), &path, window, start, |path, start| {
+        let ask = |window: Rect, s: &PipelineSettings| {
+            let start = oni_measure::roll::start(s, s.mode, window, None, 0.0);
+            lights_with(Some(&dir.join("kept")), &path, &start, |path, start| {
                 reads.set(reads.get() + 1);
                 let x = start.geometry.measure_window.unwrap().x as f32;
                 Some(Measured { path: path.into(), stops: [0.0; 3], tails: [[x, 0.5]; 3], median: None, counts: vec![[1.0; 3]] })
@@ -119,21 +118,18 @@ mod tests {
             .expect("read")
         };
         let mut s = PipelineSettings::rest(ConversionMode::Negative, false);
-        let window = Some(Rect::new(0.1, 0.1, 0.8, 0.8));
+        let window = Rect::new(0.1, 0.1, 0.8, 0.8);
         let first = ask(window, &s);
         s.print.contrast = 0.4;
         s.roll_reference = oni_measure::roll::generic(None, ConversionMode::Negative);
         assert_eq!(ask(window, &s).tails, first.tails);
         assert_eq!(reads.get(), 1, "kept through an edit and a roll's reference");
-        // Twins: another window, the window found, and the file rewritten, are each read.
-        assert_ne!(ask(Some(Rect::new(0.2, 0.1, 0.7, 0.8)), &s).tails, first.tails);
+        // Twins: another window, and the file rewritten, are each read.
+        assert_ne!(ask(Rect::new(0.2, 0.1, 0.7, 0.8), &s).tails, first.tails);
         assert_eq!(reads.get(), 2);
-        ask(None, &s);
-        ask(None, &s);
-        assert_eq!(reads.get(), 3, "the window found is kept as its own");
         oni_fixtures::tiff::pixels_tiff(&photo, 90, 40, |_, _| [0.4; 3]);
-        ask(None, &s);
-        assert_eq!(reads.get(), 4);
+        ask(window, &s);
+        assert_eq!(reads.get(), 3);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

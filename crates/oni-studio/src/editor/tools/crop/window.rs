@@ -35,7 +35,7 @@ impl Studio {
     pub fn toggle_window(&mut self, cx: &mut Context<Self>) {
         if !self.editor.crop.window {
             let mut g = self.settings().geometry;
-            g.propose_measure_window(self.settings().sheet.is_some());
+            g.propose_measure_window();
             self.lay_window(g.measure_window, cx);
         }
         self.editor.crop.window = !self.editor.crop.window;

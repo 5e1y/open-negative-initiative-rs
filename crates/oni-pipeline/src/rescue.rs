@@ -7,7 +7,7 @@ use oni_rescue::{Densities, LIGHT, Recipe, SIDE};
 use oni_settings::axis::{density_axis, graduation};
 use oni_settings::cg::Point;
 use oni_settings::frame::{Geometry, RollReference};
-use oni_settings::geometry::proposal;
+use oni_settings::geometry::clear_of_margin;
 
 /// What a map was drawn from: the scan at its size, the recipe, the window's gains and black, and where the picture lies.
 pub(crate) type Key = (u64, Recipe, [[u32; 3]; 2], [usize; 4]);
@@ -30,10 +30,10 @@ fn kernel(s: &PipelineSettings, r: &RollReference, amount: f32) -> oni_render::R
     }
 }
 
-/// Where the picture lies on its scan of `w` by `h`: the measuring window, whatever the turn, else clear of the edges.
+/// Where the picture is read on its scan of `w` by `h`: the measuring window clear of its margin, whatever the turn.
 fn seen(g: &Geometry, (w, h): (usize, usize)) -> [usize; 4] {
     let size = (w as f64, h as f64);
-    let window = g.measure_window.unwrap_or_else(|| proposal(oni_settings::cg::Rect::UNIT, false));
+    let window = clear_of_margin(g.measure_window.unwrap_or(oni_settings::cg::Rect::UNIT));
     let upright = Geometry { quarter_turns: g.quarter_turns, mirrored: g.mirrored, mirrored_vertically: g.mirrored_vertically, ..Geometry::default() };
     let placing = upright.placing(size);
     // A window counts its rows from the bottom, a placing from the top.

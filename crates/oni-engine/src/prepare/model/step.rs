@@ -22,12 +22,12 @@ impl Step {
 
     pub fn detail(self, film: ConversionMode) -> &'static str {
         match self {
-            Step::Window if film == ConversionMode::Positive => tr("Draw the window inside the picture, clear of the holder and the film's edges, and use the slider to check it on every scan. Every slide keeps it as its measuring window."),
+            Step::Window if film == ConversionMode::Positive => tr("Draw the window on the picture's edges, clear of the holder and the film's border, and use the slider to check it on every scan. Every slide keeps it as its measuring window."),
             Step::Film if film == ConversionMode::Digital => {
                 tr("A digital photo has no film to measure: PREPARE ROLL sets every photo of the roll as digital, its colour then set by Temperature and Tint.")
             }
             Step::Film => tr("Choose the film type, the film stock and what the roll was digitised with. The wrong film type converts every frame of the roll wrong; the stock names the film, in every frame's EXIF and on its box."),
-            Step::Window => tr("Draw the window inside the picture, clear of the holder and the film's edges, and use the slider to check it on every scan. An edge caught inside skews the whole roll."),
+            Step::Window => tr("Draw the window on the picture's edges, clear of the holder and the film's border, and use the slider to check it on every scan. An edge caught inside skews the whole roll."),
         }
     }
 

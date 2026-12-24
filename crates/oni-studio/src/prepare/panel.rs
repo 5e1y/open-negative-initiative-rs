@@ -22,7 +22,7 @@ impl Studio {
         let measuring = self.prepare.progress;
         let help = crate::help::card::Card {
             subject: oni_i18n::marked("Measuring Window"),
-            note: tr("Keep the window inside the picture, off the film's border and the holder. A border caught inside skews the whole roll, most often washing it out.").into(),
+            note: tr("Lay the window on the picture's edges, off the film's border and the holder. A border caught inside skews the whole roll, most often washing it out.").into(),
             page: None,
         };
         let heading = match measuring {

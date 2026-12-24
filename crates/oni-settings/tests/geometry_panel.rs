@@ -3,7 +3,7 @@
 
 use oni_settings::cg::Rect;
 use oni_settings::frame::{AspectRatio, Geometry};
-use oni_settings::geometry::{Driving, Framing, MEASURE_WINDOW_INSET, rotated_crop};
+use oni_settings::geometry::{Driving, Framing, rotated_crop};
 
 const SIZE: (f64, f64) = (8368.0, 5584.0);
 
@@ -66,19 +66,18 @@ fn a_quarter_turn_and_a_mirror_carry_the_balance_window_and_a_ratio_moves_the_cr
 }
 
 #[test]
-fn arming_proposes_a_window_inside_the_crop_once_and_a_remembered_framing_cuts_the_frame() {
+fn arming_proposes_a_window_on_the_crop_once_and_a_remembered_framing_cuts_the_frame() {
     let mut following = Geometry { crop: rect(0.2, 0.2, 0.5, 0.4), ..Geometry::default() };
-    assert!(following.measure_window.is_none() && following.measure_window_in_crop().is_none());
-    following.propose_measure_window(false);
-    let i = MEASURE_WINDOW_INSET;
+    assert!(following.measure_window.is_none());
+    following.propose_measure_window();
     let proposed = following.measure_window.unwrap();
-    assert!(close(proposed, rect(0.2 + 0.5 * i, 0.2 + 0.4 * i, 0.5 * (1.0 - 2.0 * i), 0.4 * (1.0 - 2.0 * i))), "{proposed:?}");
+    assert_eq!(proposed, rect(0.2, 0.2, 0.5, 0.4));
     following.crop = Rect::UNIT;
-    following.propose_measure_window(false);
+    following.propose_measure_window();
     assert_eq!(following.measure_window, Some(proposed), "a placed window stays whatever the crop became");
     // Twin: the proposal depends on the crop it is made in.
     let mut bare = Geometry::default();
-    bare.propose_measure_window(false);
+    bare.propose_measure_window();
     assert_ne!(bare.measure_window, Some(proposed));
 
     let remembered = Framing::new(Some(AspectRatio::ThreeTwo), true).unwrap();

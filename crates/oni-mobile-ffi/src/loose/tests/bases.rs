@@ -120,7 +120,7 @@ fn a_holder_round_the_photo_never_stands_for_its_lights() {
     assert!((0..3).all(|c| (bare[c] - framed[c]).abs() < 0.02), "{framed:?} with the holder, {bare:?} without");
     // Twin: read to the frame's edges, the holder stands for its lights on every channel.
     let mut whole = crate::roll::start(&s);
-    whole.geometry.measure_window = Some(s.geometry.crop);
+    whole.geometry.measure_window = Some(oni_settings::geometry::read_as(s.geometry.crop));
     let read = oni_engine::measuring::measurer().unwrap().tails(&held, &whole).expect("the whole frame");
     assert!((0..3).all(|c| read[c] > framed[c] + 0.1), "{read:?} for {framed:?}");
     let _ = std::fs::remove_dir_all(&root);

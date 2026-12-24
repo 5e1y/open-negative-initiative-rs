@@ -9,6 +9,7 @@ use oni_export::Failure;
 use oni_export::file::{Ledger, Standing, standing};
 use oni_export::landing::plan;
 use oni_i18n::tr;
+use oni_engine::prepare::window_found::Scanned;
 use oni_settings::PipelineSettings;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
@@ -116,13 +117,14 @@ impl Core {
         let traced = !crate::loose::is_loose(&folder);
         let own = |k: usize| record.file_of(sources[k].as_ref()?, traced.then(|| Path::new(&photos[k].1)), &to, settings.format().file_extension());
         let destinations = destinations(&photos, &to, settings.format(), &ledger, own);
+        let scanned = self.scanned();
         let jobs: Vec<Job> = photos
             .iter()
             .zip(destinations)
             .map(|((_, p), destination)| {
                 // The line its sidecar keeps, written in the file and left as it is.
                 let typed = line(p);
-                Job { target: target(p, &held), destination, metadata: typed.over(&Default::default()), typed }
+                Job { target: target(p, &held, &scanned), destination, metadata: typed.over(&Default::default()), typed }
             })
             .collect();
         self.counter
@@ -229,8 +231,8 @@ impl Core {
 pub(crate) type Asked = (PathBuf, Vec<(u32, String)>, Vec<(String, PipelineSettings)>);
 
 /// The photo at `path` as an export renders it, on its settings among `held`, else its sidecar's.
-pub(crate) fn target(path: &str, held: &[(String, PipelineSettings)]) -> oni_engine::export::Target {
-    oni_engine::export::Target { path: PathBuf::from(path), settings: crate::roll::own::settled(path, current(path, held)) }
+pub(crate) fn target(path: &str, held: &[(String, PipelineSettings)], scanned: &Scanned) -> oni_engine::export::Target {
+    oni_engine::export::Target { path: PathBuf::from(path), settings: crate::roll::own::settled(path, current(path, held), scanned) }
 }
 
 /// The EXIF line a hand gave the photo at `path`, as its sidecar keeps it.

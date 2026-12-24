@@ -2,12 +2,13 @@
 
 use super::*;
 use oni_measure::roll::Measured;
+use oni_settings::frame::Geometry;
 use std::sync::MutexGuard;
 use std::sync::atomic::Ordering;
 
-/// What the photo at `path` gives its roll on its settings `s`, read in its window, else in the one its picture is found in.
+/// What the photo at `path` gives its roll on its settings `s`, read in its window.
 pub(crate) fn of(path: &str, s: &PipelineSettings) -> Option<Measured> {
-    oni_engine::prepare::lights::of(path, s.geometry.measure_window, |window| start_in(s, window))
+    oni_engine::prepare::lights::of(path, &start(s))
 }
 
 /// A photo's high tails, each channel's (`oni_measure::key::high_tails`).
@@ -59,7 +60,7 @@ impl Core {
             }
             (st, read, black) = self.roll_read(st, &live, &on, colour, (|_| (), || ()), going)?;
         };
-        let to = own::read(&st.path()?, &live, to);
+        let to = own::read(&st.path()?, &live, to, &self.scanned());
         self.laid_on_roll(&mut st, |st| st.lay_carried(to.id, &to, None, oni_i18n::marked("Conversion")))?;
         let photo = st.photo();
         drop(st);
@@ -94,9 +95,12 @@ impl Core {
         };
         let mut read: Vec<(String, PipelineSettings, Measured)> = Vec::new();
         let mut said = Vec::new();
+        // Every picture of the roll is found before one is read: together they say where each one's window stands.
+        let scanned = self.scanned();
+        scanned.windows(&photos.iter().map(|p| (p.clone(), Geometry::default())).collect::<Vec<_>>());
         for path in photos {
             goes()?;
-            let own = if path == open { s.clone() } else { kept(&path) };
+            let own = windowed(&path, &if path == open { s.clone() } else { kept(&path) }, &scanned);
             if reference(&own).is_some_and(|_| own.mode == s.mode)
                 && let Some(one) = of(&path, &own)
             {

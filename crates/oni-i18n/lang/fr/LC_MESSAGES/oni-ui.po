@@ -234,8 +234,8 @@ msgid "Place the Measuring Window"
 msgstr "Placer la fenêtre de mesure"
 
 #: crates/oni-engine/src/prepare/model/step.rs
-msgid "Draw the window inside the picture, clear of the holder and the film's edges, and use the slider to check it on every scan. Every slide keeps it as its measuring window."
-msgstr "Tracez la fenêtre dans l’image, à l’écart du support et des bords du film, et vérifiez-la sur chaque scan avec le curseur. Chaque diapositive la garde comme fenêtre de mesure."
+msgid "Draw the window on the picture's edges, clear of the holder and the film's border, and use the slider to check it on every scan. Every slide keeps it as its measuring window."
+msgstr "Tracez la fenêtre sur les bords de l’image, à l’écart du support et du bord du film, et vérifiez-la sur chaque scan avec le curseur. Chaque diapositive la garde comme fenêtre de mesure."
 
 #: crates/oni-engine/src/prepare/model/step.rs
 msgid "A digital photo has no film to measure: PREPARE ROLL sets every photo of the roll as digital, its colour then set by Temperature and Tint."
@@ -246,8 +246,8 @@ msgid "Choose the film type, the film stock and what the roll was digitised with
 msgstr "Choisissez le type de film, l’émulsion et ce qui a numérisé le rouleau. Un mauvais type de film convertit mal toutes les vues du rouleau ; l’émulsion nomme le film, dans les EXIF de chaque vue et sur sa boîte."
 
 #: crates/oni-engine/src/prepare/model/step.rs
-msgid "Draw the window inside the picture, clear of the holder and the film's edges, and use the slider to check it on every scan. An edge caught inside skews the whole roll."
-msgstr "Tracez la fenêtre à l’intérieur de l’image, à l’écart du passe-vue et des bords du film, et vérifiez-la sur chaque scan avec le curseur. Un bord pris dedans fausse toute la pellicule."
+msgid "Draw the window on the picture's edges, clear of the holder and the film's border, and use the slider to check it on every scan. An edge caught inside skews the whole roll."
+msgstr "Tracez la fenêtre sur les bords de l’image, à l’écart du passe-vue et du bord du film, et vérifiez-la sur chaque scan avec le curseur. Un bord pris dedans fausse toute la pellicule."
 
 #: crates/oni-engine/src/prepare/passes.rs
 msgid "Shift the grouping by one file, or leave a stray file out of the selection before preparing the roll."
@@ -5604,7 +5604,7 @@ msgid "B&W"
 msgstr "N&B"
 
 #: crates/oni-studio/src/prepare/panel.rs
-msgid "Keep the window inside the picture, off the film's border and the holder. A border caught inside skews the whole roll, most often washing it out."
+msgid "Lay the window on the picture's edges, off the film's border and the holder. A border caught inside skews the whole roll, most often washing it out."
 msgstr "Gardez la fenêtre dans l’image, hors du bord du film et du support. Un bord pris dedans fausse toute la pellicule, le plus souvent en la délavant."
 
 #: crates/oni-studio/src/prepare/panel.rs

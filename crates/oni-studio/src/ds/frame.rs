@@ -59,6 +59,9 @@ const HATCH_TILE: f64 = 12.0;
 const HATCH_STROKE: f32 = 2.0;
 const HATCH_INK: f32 = 0.6;
 
+/// The share of the window's ink that lines what is read inside it, its margin left out.
+const READ_INK: f32 = 0.4;
+
 /// `bands` hatched with stripes rising to the right, each on a dark shade a point below, anchored on the box's corner
 /// so they hold still as the window moves.
 fn hatch(bands: [(f64, f64, f64, f64); 4]) -> AnyElement {
@@ -99,7 +102,8 @@ pub fn badge(text: String, (bx, by): (f64, f64)) -> AnyElement {
     anchor.child(badge).into_any_element()
 }
 
-/// A frame's crop thirds, border, brackets, bars and cursors over its outside, as `marks` says.
+/// A frame's crop thirds, or the line round what the measuring window reads, then its border, brackets, bars and cursors
+/// over its outside, as `marks` says.
 fn framed((x, y, w, h): (f64, f64, f64, f64), crop: bool, active: Option<Handle>, held: bool) -> Vec<AnyElement> {
     let mut marks = Vec::new();
     let (line, edge) = (f64::from(theme::GUIDE_LINE), c(theme::CONTRAST_EDGE));
@@ -116,6 +120,11 @@ fn framed((x, y, w, h): (f64, f64, f64, f64), crop: bool, active: Option<Handle>
         (None, false) => (theme::GUIDE_LINE, theme::WINDOW_INK),
     };
     marks.push(at(x, y, w, h).border(px(border)).border_color(c(frame)).into_any_element());
+    if !crop {
+        let m = oni_settings::geometry::MEASURE_MARGIN;
+        let read = at(x + w * m, y + h * m, w * (1.0 - 2.0 * m), h * (1.0 - 2.0 * m));
+        marks.push(read.border(px(theme::GUIDE_LINE)).border_color(theme::brand::faded(theme::WINDOW_INK, READ_INK)).into_any_element());
+    }
     let (stroke, halo) = (f64::from(theme::CROP_STROKE), f64::from(theme::CROP_HALO));
     let corner = f64::from(theme::CROP_CORNER).min(w.min(h) / 3.0);
     let span = f64::from(theme::CROP_EDGE).min((w.min(h) - 2.0 * corner).max(4.0 * stroke));

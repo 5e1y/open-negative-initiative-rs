@@ -1,183 +1,216 @@
-//! The picture found on scans drawn of every format, and on real ones.
+//! The picture found on scans drawn of every kind of film, kept once read, and put right by its roll.
 
+use super::picture::Scan;
 use super::*;
 
-/// A scan `w` by `h`: the opaque holder `held` pixels in, the bare film `rebate` more, perforated along its length,
-/// then `scene` of each pixel's place in the picture.
-fn scan(w: usize, h: usize, held: usize, rebate: usize, scene: impl Fn(f32, f32) -> [f32; 3]) -> Vec<[f32; 3]> {
-    const FILM: [f32; 3] = [0.6, 0.26, 0.18];
-    let inside = |v: usize, all: usize, by: usize| v >= by && v < all - by;
-    (0..w * h)
-        .map(|i| {
-            let (x, y) = (i % w, i / w);
-            if !(inside(x, w, held) && inside(y, h, held)) {
-                return [0.001; 3];
-            }
-            if !(inside(x, w, held + rebate) && inside(y, h, held + rebate)) {
-                let punched = !inside(y, h, held + rebate / 2) && x % 40 < 14;
-                return if punched { [1.0; 3] } else { FILM };
-            }
-            let all = held + rebate;
-            let d = scene((x - all) as f32 / (w - 2 * all) as f32, (y - all) as f32 / (h - 2 * all) as f32);
-            [0, 1, 2].map(|c| FILM[c] * 10f32.powf(-d[c]))
-        })
-        .collect()
+const HOLDER: [f32; 3] = [0.02; 3];
+
+/// What a scan is of: the film's bare border, and how light and shade of the scene lie on it.
+#[derive(Clone, Copy)]
+enum Film {
+    Colour,
+    Grey,
+    Slide,
 }
 
-fn edges(r: Rect) -> [f64; 4] {
-    [r.x, r.y, 1.0 - r.x - r.width, 1.0 - r.y - r.height]
-}
-
-#[test]
-fn the_window_stands_just_inside_the_picture_clear_of_the_holder_and_the_film_s_edge() {
-    let (w, h) = (640, 430);
-    let bright = scan(w, h, 12, 16, |x, y| [0.3 + 0.8 * x, 0.3 + 0.8 * y, 0.5 + 0.5 * x * y]);
-    let found = edges(picture(&bright, w, h).expect("a film's edges"));
-    for (got, all) in found.into_iter().zip([w, h, w, h]) {
-        let edge = 28.0 / all as f64;
-        assert!(got > edge && got < edge + 0.025, "{found:?} for {edge}");
-    }
-    // Twin: the holder and the bare film alone out of the way, the window stands on them.
-    let nothing = scan(w, h, 0, 0, |x, y| [0.3 + 0.8 * x, 0.3 + 0.8 * y, 0.5 + 0.5 * x * y]);
-    assert!(picture(&nothing, w, h).is_none_or(|r| edges(r)[0] < 28.0 / w as f64), "a scan cropped to its picture has no edge to find");
-}
-
-/// A night photo's edges are as clear as the bare film: the window clears the holder and the perforations, and a lit
-/// room inside the picture is no edge of it.
-#[test]
-fn a_night_photo_s_window_clears_the_holder_and_a_lit_room_in_it_is_no_edge() {
-    let (w, h) = (640, 430);
-    let lit = |from: f32| scan(w, h, 12, 16, move |x, y| if (from..1.0 - from).contains(&x) && (from..1.0 - from).contains(&y) { [1.0; 3] } else { [0.0; 3] });
-    let found = edges(picture(&lit(0.25), w, h).expect("a film's edges"));
-    assert!(found.iter().zip([w, h, w, h]).all(|(got, all)| *got > 13.0 / all as f64 && *got < 0.09), "{found:?}");
-    // Twin: the same room up to the picture's edge is its edge.
-    let edge = edges(picture(&lit(0.0), w, h).unwrap());
-    assert!(edge.iter().zip(&found).all(|(a, b)| a >= b) && edge[0] > 28.0 / w as f64, "{edge:?}");
-}
-
-/// Real scans where `ONI_RAW_DIR` names a folder of negatives: no window holds a pixel of the holder.
-#[test]
-fn no_real_scan_s_window_holds_its_holder() {
-    let Some(dir) = std::env::var_os("ONI_RAW_DIR") else { return eprintln!("SKIPPED: no ONI_RAW_DIR") };
-    let paths: Vec<String> = std::fs::read_dir(dir).unwrap().filter_map(Result::ok).map(|e| e.path().to_string_lossy().into_owned()).filter(|p| !p.ends_with(".json")).collect();
-    let dark = |p: &String, r: Rect| {
-        let (rgba, w, h) = crate::preview::preview(Path::new(p), SIDE, Screen::Srgb, &Geometry::default())?;
-        let inside = |v: usize, all: usize, from: f64, size: f64| (from..from + size).contains(&((v as f64 + 0.5) / all as f64));
-        let seen: Vec<bool> = (0..w * h).filter(|i| inside(i % w, w, r.x, r.width) && inside(h - 1 - i / w, h, r.y, r.height)).map(|i| rgba[i * 4..i * 4 + 3].iter().all(|c| *c < 12)).collect();
-        Some(seen.iter().filter(|d| **d).count() as f64 / seen.len() as f64)
-    };
-    let read: Vec<_> = each(&paths, |p| super::read(Path::new(p), &Geometry::default()).and_then(|r| Some((r, dark(p, r)?, dark(p, Rect::UNIT)?)))).into_iter().flatten().collect();
-    assert!(read.len() * 10 >= paths.len() * 9, "{} of {} scans", read.len(), paths.len());
-    assert!(read.iter().all(|(r, held, _)| *held < 0.01 && r.width > 0.75 && r.height > 0.75), "{read:?}");
-    // Twin: the whole scan holds it.
-    assert!(read.iter().filter(|(_, _, whole)| *whole > 0.02).count() * 2 > read.len());
-    let photos: Vec<_> = paths.into_iter().map(|p| (p, Geometry::default())).collect();
-    let roll = window_over(&photos).expect("the roll's window");
-    assert!(roll.width > 0.75 && roll.height > 0.75, "{roll:?}");
-}
-
-/// A scan `w` by `h` of a frame `size` in its middle on a strip of film, `rebate` of bare film along it and between its
-/// frames: a holder masks it, a bare lamp lights it all round, or its neighbours show on both sides.
-fn strip((w, h): (usize, usize), size: (usize, usize), rebate: usize, round: Round) -> Vec<[f32; 3]> {
-    const FILM: [f32; 3] = [0.6, 0.26, 0.18];
-    let (left, top) = ((w - size.0) / 2, (h - size.1) / 2);
-    let past = |v: usize, from: usize, size: usize| from.saturating_sub(v).max((v + 1).saturating_sub(from + size));
-    (0..w * h)
-        .map(|i| {
-            let (x, y) = (past(i % w, left, size.0), past(i / w, top, size.1));
-            let shown = y == 0 && (x == 0 || round == Round::Neighbours && x > rebate);
-            let film = y <= rebate && (x <= rebate || round == Round::Neighbours);
-            match (shown, film) {
-                (true, _) => {
-                    let d = [0.3 + (i % w) as f32 / w as f32, 0.4 + (i / w) as f32 / h as f32, 0.6];
-                    [0, 1, 2].map(|c| FILM[c] * 10f32.powf(-d[c]))
-                }
-                (_, true) => FILM,
-                _ if round == Round::Lamp => [1.0; 3],
-                _ => [0.001; 3],
-            }
-        })
-        .collect()
-}
-
-#[derive(Debug, Clone, Copy, PartialEq)]
-enum Round {
-    Mask,
-    Lamp,
-    Neighbours,
-}
-
-/// Every camera's frame on a 3:2 scan, whatever stands round it: the window lies in the one in the middle.
-#[test]
-fn every_format_s_picture_is_found_on_a_scan_of_another() {
-    let scan = (640, 427);
-    for (name, long, tall) in [("6x7", 1.24, 360), ("6x6", 1.0, 370), ("645", 1.35, 350), ("half", 0.74, 370), ("6x9", 1.5, 340), ("xpan", 2.7, 210), ("6x17", 3.0, 190)] {
-        let size = ((long * tall as f64) as usize, tall);
-        for round in [Round::Mask, Round::Lamp, Round::Neighbours] {
-            let found = edges(picture(&strip(scan, size, 12, round), scan.0, scan.1).unwrap_or_else(|| panic!("{name}, {round:?}: none")));
-            let frame = [(scan.0 - size.0) as f64 / 2.0 / scan.0 as f64, (scan.1 - size.1) as f64 / 2.0 / scan.1 as f64];
-            let within = |k: usize| found[k] > frame[k % 2] - 0.002 && found[k] < frame[k % 2] + 0.05;
-            assert!((0..4).all(within), "{name}, {round:?}: {found:?} for {frame:?}");
+impl Film {
+    fn bare(self) -> [f32; 3] {
+        match self {
+            Film::Colour => [0.86, 0.62, 0.47],
+            Film::Grey => [0.8; 3],
+            Film::Slide => [0.05, 0.045, 0.05],
         }
     }
-    // Twin: a window the scan's own edges place holds the holder beside a 6x7.
-    let blind = edges(proposal(Rect::UNIT, false));
-    assert!(blind[0] < (640.0 - 446.0) / 2.0 / 640.0, "{blind:?}");
-}
 
-/// A painting on a clear wall inside a photo: no picture lies past the wall, so it is no film between two frames.
-#[test]
-fn a_clear_wall_round_a_painting_parts_no_frames() {
-    let (w, h) = (640, 430);
-    let hung = |x: f32, y: f32| if (0.3..0.7).contains(&x) && (0.1..0.9).contains(&y) { [0.8, 0.7, 0.6] } else { [0.0; 3] };
-    let found = picture(&scan(w, h, 12, 16, hung), w, h).expect("a film's edges");
-    assert!(found.width > 0.8, "{found:?}");
-    // Twin: the same clear band with a picture past it parts two.
-    let parted = |x: f32, _: f32| if (0.24..0.27).contains(&x) || (0.73..0.76).contains(&x) { [0.0; 3] } else { [0.8, 0.7, 0.6] };
-    let one = picture(&scan(w, h, 12, 16, parted), w, h).expect("a film's edges");
-    assert!(one.width < 0.5, "{one:?}");
-}
-
-/// A 35 mm film scanned with its whole border, its middle frame `off` millimetres from the scan's top, eighteen pixels a
-/// millimetre: perforations along both edges, the maker's print outside them, a neighbour each side, `round` past the film.
-fn whole_film((w, h): (usize, usize), off: f32, round: [f32; 3]) -> Vec<[f32; 3]> {
-    const FILM: [f32; 3] = [0.6, 0.26, 0.18];
-    const MM: f32 = 18.0;
-    (0..w * h)
-        .map(|i| {
-            let (x, y) = ((i % w) as f32 / MM - w as f32 / MM / 2.0, (i / w) as f32 / MM - off);
-            if !(0.0..35.0).contains(&y) {
-                return round;
-            }
-            let (edge, along) = (y.min(35.0 - y), (x + 19.0).rem_euclid(38.0));
-            if (2.0..4.8).contains(&edge) && x.rem_euclid(4.75) < 2.0 {
-                return [1.0; 3];
-            }
-            let printed = edge < 1.6 && edge > 0.5 && x.rem_euclid(9.5) < 5.0 && x.rem_euclid(0.8) < 0.4;
-            let shown = (5.5..29.5).contains(&y) && (1.0..37.0).contains(&along);
-            let d = match (shown, printed) {
-                (true, _) => [0.3 + along / 60.0, 0.35 + y / 60.0, 0.5 + along * y / 2000.0],
-                (_, true) => [0.9; 3],
-                _ => [0.0; 3],
-            };
-            [0, 1, 2].map(|c| FILM[c] * 10f32.powf(-d[c]))
+    /// A scene of uneven patches and grain, at `x` and `y`.
+    fn scene(self, x: usize, y: usize) -> [f32; 3] {
+        let wave = |a: f32, b: f32, c: f32| 0.5 + 0.3 * (x as f32 / a + c).sin() * (y as f32 / b + c).cos() + 0.15 * ((x * y) as f32 / 900.0 + c).sin();
+        let grain = ((x * 7919 + y * 104_729) % 97) as f32 / 97.0 * 0.03;
+        let light = [wave(37.0, 29.0, 0.3), wave(41.0, 23.0, 0.9), wave(31.0, 43.0, 1.7)];
+        [0, 1, 2].map(|c| match self {
+            Film::Slide => 0.15 + 0.8 * light[c] + grain,
+            _ => self.bare()[c] * (0.85 - 0.6 * light[if matches!(self, Film::Grey) { 0 } else { c }]) + grain,
         })
-        .collect()
+    }
 }
 
-/// A film scanned with its border whole gives the picture alone: no perforation, no print of its edge and no neighbour, on
-/// a bare lamp, in a holder, or with its perforations cut by the scan's edge.
+/// A scan `w` by `h` of `film`: the `frames` it shows, left, top, right and bottom in pixels, on the bare film that
+/// `opening`, the holder's, leaves in view, perforated along the top and the bottom where `perforated`.
+fn drawn(film: Film, (w, h): (usize, usize), opening: [usize; 4], frames: &[[usize; 4]], perforated: bool) -> Scan {
+    let within = |[l, t, r, b]: [usize; 4], x: usize, y: usize| (l..r).contains(&x) && (t..b).contains(&y);
+    let pixel = |i: usize| {
+        let (x, y) = (i % w, i / w);
+        let hole = |from: usize| (from..from + 28).contains(&y) && x % 50 < 20;
+        match () {
+            () if !within(opening, x, y) => HOLDER,
+            () if frames.iter().any(|f| within(*f, x, y)) => film.scene(x, y),
+            () if perforated && (hole(opening[1] + 12) || hole(opening[3] - 40)) => [1.0; 3],
+            () => film.bare(),
+        }
+    };
+    Scan { pixels: (0..w * h).map(pixel).collect(), w, h }
+}
+
+/// The farthest a side of `found` lies from `frame`'s, a share of the picture.
+fn off(found: [f64; 4], frame: [usize; 4], scan: &Scan) -> f64 {
+    let size = [frame[2] - frame[0], frame[3] - frame[1]].map(|v| v as f64);
+    let all = [scan.w, scan.h].map(|v| v as f64);
+    (0..4).map(|s| (found[s] * all[s % 2] - frame[s] as f64).abs() / size[s % 2]).fold(0.0, f64::max)
+}
+
 #[test]
-fn a_whole_35_mm_border_leaves_the_window_on_the_picture() {
-    let lamp = [1.0; 3];
-    for (h, off, round) in [(690, 1.7, lamp), (690, 1.7, [0.001; 3]), (560, -1.9, lamp), (530, -2.8, lamp)] {
-        let (w, scan) = (760, whole_film((760, h), off, round));
-        let r = edges(picture(&scan, w, h).expect("the picture"));
-        // The picture's own edges, shares of the scan from its left, its bottom, its right and its top.
-        let (side, low, high) = ((w as f32 / 18.0 - 36.0) / 2.0, h as f32 / 18.0 - off - 29.5, off + 5.5);
-        let own = [side * 18.0 / w as f32, low * 18.0 / h as f32, side * 18.0 / w as f32, high * 18.0 / h as f32].map(f64::from);
-        assert!(r.iter().zip(own).all(|(got, own)| *got >= own - 1e-3 && *got < own + 0.06), "{r:?} for {own:?}, {h} lines, {round:?}");
-        // Twin: a window clear of the scan's edges alone holds the perforations of a border scanned whole.
-        assert!(h < 690 || edges(proposal(Rect::UNIT, false))[3] < own[3], "{own:?}");
+fn a_picture_is_found_on_its_edges_whatever_the_film_and_what_stands_round_it() {
+    let whole = [0, 0, 640, 430];
+    let frame = [44, 60, 596, 370];
+    let cases = [
+        ("colour in a holder", drawn(Film::Colour, (640, 430), [20, 40, 620, 390], &[frame], false), frame),
+        ("grey in a holder", drawn(Film::Grey, (640, 430), [20, 40, 620, 390], &[frame], false), frame),
+        ("a slide in its black border", drawn(Film::Slide, (640, 430), whole, &[frame], false), frame),
+        ("perforations in view", drawn(Film::Colour, (640, 520), [0, 20, 640, 500], &[[56, 86, 584, 434]], true), [56, 86, 584, 434]),
+        ("a neighbour on each side", drawn(Film::Colour, (640, 300), [0, 20, 640, 280], &[[0, 34, 126, 266], [146, 34, 494, 266], [514, 34, 640, 266]], false), [146, 34, 494, 266]),
+        ("cropped to its picture", drawn(Film::Colour, (640, 430), whole, &[whole], false), whole),
+        ("upright", drawn(Film::Colour, (430, 640), [40, 20, 390, 620], &[[60, 44, 370, 596]], false), [60, 44, 370, 596]),
+    ];
+    for (what, scan, frame) in &cases {
+        let found = picture::found(scan, None);
+        assert!(off(found, *frame, scan) < 0.015, "{what}: {found:?}, {:.3} off", off(found, *frame, scan));
     }
+    // Twin: the opening of the holder, bare film in it, is not the picture.
+    let (_, scan, _) = &cases[0];
+    assert!(off(picture::found(scan, None), [20, 40, 620, 390], scan) > 0.03);
+}
+
+/// Two half frames that all but touch read as one picture by their outline, and as one frame of their format once it is told.
+#[test]
+fn a_format_told_parts_two_frames_read_as_one() {
+    let two = [[40, 40, 318, 410], [322, 40, 600, 410]];
+    let scan = drawn(Film::Colour, (640, 450), [10, 20, 630, 430], &two, false);
+    let told = picture::found(&scan, Some(4.0 / 3.0));
+    assert!(two.iter().any(|f| off(told, *f, &scan) < 0.02), "{told:?}");
+    // Twin: told they are one frame of 3:2, neither half is found.
+    let wrong = picture::found(&scan, Some(1.5));
+    assert!(two.iter().all(|f| off(wrong, *f, &scan) > 0.02), "{wrong:?}");
+}
+
+fn read_as(sides: [f64; 4]) -> Read {
+    Read { sides, shape: 1.5 }
+}
+
+#[test]
+fn a_roll_puts_right_the_photo_it_disagrees_with() {
+    let right = |by: f64| [0.05 + by, 0.06, 0.95 + by, 0.94];
+    // The last reads its left side deep in a dark scene, the one before is upright, its top where the others have a side.
+    let upright = Read { sides: [0.06, 0.05, 0.94, 0.95], shape: 1.0 / 1.5 };
+    let mut reads: Vec<Read> = [0.0, 0.002, -0.003, 0.001].map(|by| read_as(right(by))).to_vec();
+    reads.extend([upright, read_as([0.3, 0.06, 0.952, 0.94])]);
+    let agreed = agree::agreed(&reads);
+    let near = |a: [f64; 4], b: [f64; 4]| a.iter().zip(b).all(|(a, b)| (a - b).abs() < 0.004);
+    assert!(near(agreed[5], [0.052, 0.06, 0.952, 0.94]), "{:?}", agreed[5]);
+    assert!((0..5).all(|i| near(agreed[i], reads[i].sides)), "those read right stay: {agreed:?}");
+    // Twin: two photos say nothing of each other.
+    let two = [reads[0], reads[5]];
+    assert_eq!(agree::agreed(&two), two.map(|r| r.sides));
+}
+
+/// The holder's opening, taken for the picture on as many dark photos as read it right, makes no camera's frame: it loses.
+#[test]
+fn a_roll_keeps_the_length_that_makes_a_frame() {
+    let (right, opening) = ([0.05, 0.05, 0.95, 0.95], [0.01, 0.05, 0.99, 0.95]);
+    let reads = |right| [read_as(right), read_as(opening), read_as(right), read_as(opening)];
+    let near = |a: [f64; 4], b: [f64; 4]| a.iter().zip(b).all(|(a, b)| (a - b).abs() < 0.004);
+    let agreed = agree::agreed(&reads(right));
+    assert!(agreed.iter().all(|r| near(*r, right)), "{agreed:?}");
+    // Twin: where neither length makes a frame, the longer one stands.
+    let cut = [0.08, 0.05, 0.92, 0.95];
+    assert!(!near(agree::agreed(&reads(cut))[1], cut));
+}
+
+/// A photo is found once for a format, kept without its networks run again; a photo misread is put right by the readings its
+/// roll keeps, the photos not read yet left unread.
+#[test]
+fn a_reading_is_kept_and_the_roll_s_put_right_a_photo_misread() {
+    let dir = std::env::temp_dir().join(format!("oni-window-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let photos: Vec<String> = (0..5).map(|i| dir.join(format!("P{i}.png")).to_string_lossy().into_owned()).collect();
+    photos.iter().for_each(|p| image::RgbImage::from_pixel(60, 40, image::Rgb([90, 60, 40])).save(p).unwrap());
+    let kept_in = dir.join("kept");
+    let at = Some(kept_in.as_path());
+    let lay = |i: usize, sides: [f64; 4]| {
+        let print = print(&photos[i], &Geometry::default(), None);
+        kept_beside(at, &FOUND, &photos[i], print, || Some((sides, 1.5))).expect("kept");
+    };
+    let g = Geometry::default();
+    let scanned = Scanned { photos: Arc::new(photos.clone()), format: None };
+    lay(0, [0.3, 0.1, 0.9, 0.9]);
+    let alone = scanned.window_in(at, &photos[0], &g);
+    assert!((alone.x - 0.3).abs() < 1e-9, "read off what was kept: {alone:?}");
+    (1..4).for_each(|i| lay(i, [0.1, 0.1, 0.9, 0.9]));
+    let together = scanned.window_in(at, &photos[0], &g);
+    assert!((together.x - 0.1).abs() < 1e-9 && (together.width - 0.8).abs() < 1e-9, "{together:?}");
+    assert!(kept(at, &photos[4], None).is_none(), "a photo not read yet is left unread");
+    // Twins: a format told is another reading, and so is a photo rewritten.
+    assert!(kept(at, &photos[1], Some(1.5)).is_none());
+    image::RgbImage::from_pixel(66, 40, image::Rgb([90, 60, 40])).save(&photos[1]).unwrap();
+    assert!(kept(at, &photos[1], None).is_none() && kept(at, &photos[2], None).is_some());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A window found on the scan stands on its picture however the photo is turned and mirrored.
+#[test]
+fn a_window_turns_with_its_photo() {
+    let dir = std::env::temp_dir().join(format!("oni-window-turned-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("scan.png");
+    let within = |x: u32, y: u32| (6..36).contains(&x) && (4..14).contains(&y);
+    image::RgbImage::from_fn(60, 40, |x, y| image::Rgb(if within(x, y) { [250; 3] } else { [5; 3] })).save(&file).unwrap();
+    let sides = [0.1, 0.1, 0.6, 0.35];
+    for case in 0..16 {
+        let g = Geometry { quarter_turns: case % 4, mirrored: case & 4 > 0, mirrored_vertically: case & 8 > 0, ..Geometry::default() };
+        let (rgba, w, h) = crate::preview::preview(&file, 60, Screen::Srgb, &g).expect("a preview");
+        let light: Vec<(usize, usize)> = (0..w * h).filter(|i| rgba[i * 4] > 128).map(|i| (i % w, i / w)).collect();
+        let ends = |of: fn(&(usize, usize)) -> usize| (light.iter().map(of).min().unwrap(), light.iter().map(of).max().unwrap() + 1);
+        let ((l, r), (t, b)) = (ends(|p| p.0), ends(|p| p.1));
+        let shown = Rect { x: l as f64 / w as f64, y: 1.0 - b as f64 / h as f64, width: (r - l) as f64 / w as f64, height: (b - t) as f64 / h as f64 };
+        let near = |a: Rect| [a.x - shown.x, a.y - shown.y, a.width - shown.width, a.height - shown.height].iter().all(|d| d.abs() < 0.02);
+        assert!(near(laid(sides, &g)), "{g:?}: {:?} for {shown:?}", laid(sides, &g));
+        // Twin: turned the other way it stands off its picture.
+        assert!(case % 2 == 0 || !near(laid(sides, &Geometry { quarter_turns: (case + 2) % 4, ..g })));
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A picture cut from a scan is measured on its own part, and read again once its cut is moved.
+#[test]
+fn a_picture_cut_from_a_strip_is_found_on_its_own_part() {
+    use oni_settings::cut::{Frame, lay};
+    let dir = std::env::temp_dir().join(format!("oni-window-cut-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let (file, kept_in) = (dir.join("strip.png"), dir.join("kept"));
+    let two = [[60, 60, 612, 370], [668, 60, 1220, 370]];
+    let strip = drawn(Film::Colour, (1280, 430), [0, 20, 1280, 410], &two, false);
+    let rows: Vec<u8> = strip.pixels.iter().flat_map(|p| p.map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8)).collect();
+    image::RgbImage::from_raw(1280, 430, rows).unwrap().save(&file).unwrap();
+    let scanned = Scanned::default();
+    // The picture on the whole strip, from the part of it `cut` shows, its rows from the top.
+    let on_strip = |path: &Path, cut: Frame| {
+        let r = scanned.window_in(Some(&kept_in), path.to_str().unwrap(), &Geometry::default());
+        let wide = cut.right - cut.left;
+        [cut.left + r.x * wide, 1.0 - r.y - r.height, cut.left + (r.x + r.width) * wide, 1.0 - r.y]
+    };
+    let part = |left, right| Frame { left, top: 0.0, right, bottom: 1.0 };
+    let halves = [part(0.0, 0.5), part(0.5, 1.0)];
+    let cuts = lay(&file, &dir, &halves).unwrap();
+    for ((path, cut), frame) in cuts.iter().zip(halves).zip(two) {
+        let found = on_strip(path, cut);
+        assert!(off(found, frame, &strip) < 0.015, "{found:?}");
+        // Twin: the scan's whole width taken for the part's lands on neither picture.
+        assert!(two.iter().all(|f| off(on_strip(path, part(0.0, 1.0)), *f, &strip) > 0.03));
+    }
+    let moved = [part(0.02, 0.5), halves[1]];
+    assert_eq!(lay(&file, &dir, &moved).unwrap(), cuts, "a cut moved keeps its file");
+    let found = on_strip(&cuts[0], moved[0]);
+    assert!(off(found, two[0], &strip) < 0.015, "{found:?}");
+    let _ = std::fs::remove_dir_all(&dir);
 }
