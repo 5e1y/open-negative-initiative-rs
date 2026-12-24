@@ -24,10 +24,7 @@ pub const SHARE_FOOT: f32 = 0.05;
 /// The odds a log of exposure lays on the share's own development: a stop either side of the scene's grey moves its odds
 /// as the pure inversion's code of twice and half that grey's light does, so a stop of Exposure reads as one.
 pub(crate) fn share_odds() -> f32 {
-    let code = |l: f32| 1.055 * l.powf(1.0 / 2.4) - 0.055;
-    let odds = |u: f32| (u / (1.0 - u)).ln();
-    let grey = crate::film::GREY;
-    0.5 * (odds(code(2.0 * grey)) - odds(code(0.5 * grey))) / std::f32::consts::LOG10_2
+    oni_settings::tone::stop_odds() / std::f32::consts::LOG10_2
 }
 
 /// The share's development, every negative's, colour or black and white, a slide's and a digital photo's: its window's

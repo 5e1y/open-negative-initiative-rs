@@ -1626,8 +1626,8 @@ msgid "Auto"
 msgstr "Auto"
 
 #: crates/oni-params/src/automation.rs
-msgid "White point on this photo's own lights"
-msgstr "Punto blanco en las propias luces de esta foto"
+msgid "This photo's lights on the white of a photo paper, Exposure holding its greys"
+msgstr "Las luces de esta foto en el blanco de un papel fotográfico, la exposición mantiene sus grises"
 
 #: crates/oni-params/src/curves.rs crates/oni-studio/src/app/card.rs crates/oni-studio/src/gallery/tile_marks.rs
 msgid "RGB"
@@ -3777,7 +3777,7 @@ msgstr "Pegar ventana"
 msgid "Paste Measuring Window"
 msgstr "Pegar ventana de medición"
 
-#: crates/oni-studio/src/editor/tools/crop/window.rs crates/oni-studio/src/prepare/panel.rs
+#: crates/oni-mobile-ffi/src/window.rs crates/oni-studio/src/editor/tools/crop/window.rs crates/oni-studio/src/prepare/panel.rs
 msgid "Measuring Window"
 msgstr "Ventana de medición"
 
@@ -6079,11 +6079,11 @@ msgstr "Fotos sueltas"
 msgid "This photo has no film to choose."
 msgstr "Esta foto no tiene película que elegir."
 
-#: crates/oni-mobile-ffi/src/panel.rs
+#: crates/oni-mobile-ffi/src/panel.rs crates/oni-mobile-ffi/src/panel/field.rs
 msgid "Not a slider."
 msgstr "No es un control deslizante."
 
-#: crates/oni-mobile-ffi/src/panel.rs
+#: crates/oni-mobile-ffi/src/panel.rs crates/oni-mobile-ffi/src/panel/field.rs
 msgid "The slider is out of reach."
 msgstr "El control deslizante no está disponible."
 
@@ -6105,9 +6105,17 @@ msgctxt "phone"
 msgid "Available with a flat-field"
 msgstr "Disponible con una foto de la luz sola"
 
+#: crates/oni-mobile-ffi/src/prepare.rs crates/oni-mobile-ffi/src/roll/lights.rs
+msgid "Prepare the Roll was stopped."
+msgstr "Preparar el rollo se ha detenido."
+
+#: crates/oni-mobile-ffi/src/prepare.rs crates/oni-mobile-ffi/src/roll/lights.rs
+msgid "Another roll was opened while this one was prepared."
+msgstr "Se abrió otro rollo mientras se preparaba este."
+
 #: crates/oni-mobile-ffi/src/prepare.rs
-msgid "This roll was never prepared."
-msgstr "Este carrete no se ha preparado nunca."
+msgid "The roll could not be written."
+msgstr "No se pudo escribir el rollo."
 
 #: crates/oni-mobile-ffi/src/prepare.rs crates/oni-mobile-ffi/src/roll/tests.rs
 msgid "An export is running."
@@ -6117,17 +6125,13 @@ msgstr "Hay una exportación en curso."
 msgid "Prepare the Roll is already running."
 msgstr "Preparar el rollo ya está en curso."
 
-#: crates/oni-mobile-ffi/src/prepare.rs
-msgid "Prepare the Roll was stopped."
-msgstr "Preparar el rollo se ha detenido."
+#: crates/oni-mobile-ffi/src/roll/base.rs crates/oni-mobile-ffi/src/window.rs
+msgid "This photo has no film to place its whites on."
+msgstr "Esta foto no tiene película sobre la que situar sus blancos."
 
-#: crates/oni-mobile-ffi/src/prepare.rs
-msgid "Another roll was opened while this one was prepared."
-msgstr "Se abrió otro rollo mientras se preparaba este."
-
-#: crates/oni-mobile-ffi/src/prepare.rs
-msgid "The roll could not be written."
-msgstr "No se pudo escribir el rollo."
+#: crates/oni-mobile-ffi/src/roll/base.rs crates/oni-mobile-ffi/src/roll/lights.rs
+msgid "Nothing could be read on this photo."
+msgstr "No se ha podido leer nada en esta foto."
 
 #: crates/oni-mobile-ffi/src/roll/base.rs
 msgid "The reader is not ready."
@@ -6137,29 +6141,21 @@ msgstr "La lectura no está lista."
 msgid "This photo has no roll to pick a base for."
 msgstr "Esta foto no tiene rollo cuyo soporte elegir."
 
-#: crates/oni-mobile-ffi/src/roll/base.rs crates/oni-mobile-ffi/src/window.rs
-msgid "This photo has no film to place its whites on."
-msgstr "Esta foto no tiene película sobre la que situar sus blancos."
-
-#: crates/oni-mobile-ffi/src/roll/base.rs
-msgid "Nothing could be read on this photo."
-msgstr "No se ha podido leer nada en esta foto."
-
-#: crates/oni-mobile-ffi/src/roll/base.rs
-msgid "This roll was never measured."
-msgstr "Este rollo nunca se ha medido."
-
 #: crates/oni-mobile-ffi/src/roll/base.rs
 msgid "This photo stands on its roll: measure the roll instead."
 msgstr "Esta foto forma parte de su carrete: mida mejor el carrete."
 
-#: crates/oni-mobile-ffi/src/roll/base.rs
+#: crates/oni-mobile-ffi/src/roll/base.rs crates/oni-mobile-ffi/src/roll/lights.rs crates/oni-mobile-ffi/src/roll/own.rs
 msgid "Conversion"
 msgstr "Conversión"
 
 #: crates/oni-mobile-ffi/src/roll/base.rs
 msgid "Photos Read Together"
 msgstr "Fotos leídas juntas"
+
+#: crates/oni-mobile-ffi/src/roll/lights.rs
+msgid "This roll was never prepared."
+msgstr "Este carrete no se ha preparado nunca."
 
 #: crates/oni-mobile-ffi/src/roll/opening.rs
 msgid "Another photo was asked."
@@ -6180,6 +6176,10 @@ msgstr "La foto de la luz sola no se mide con su rollo."
 #: crates/oni-mobile-ffi/src/roll/opening.rs
 msgid "No photo of this roll is prepared yet: prepare the roll first."
 msgstr "Ninguna foto de este rollo está preparada todavía: prepara primero el rollo."
+
+#: crates/oni-mobile-ffi/src/roll/own.rs
+msgid "This roll was never measured."
+msgstr "Este rollo nunca se ha medido."
 
 #: crates/oni-mobile-ffi/src/roll/pictures.rs
 msgid "No such photo."
