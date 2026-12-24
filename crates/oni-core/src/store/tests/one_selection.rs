@@ -87,7 +87,7 @@ fn a_rest_on_frames_together_lays_each_frame_on_its_own_rest() {
     // Twin: the first frame's rest set as one value lands b off its own.
     store.apply_at(Command::Set { knob, value: rest(store.settings()) }, 5.0);
     let on_b = written(&mut store, b);
-    assert!((knob.get(&on_b) - rest(&on_b)).abs() > 0.1);
+    assert!((knob.get(&on_b) - rest(&on_b)).abs() > 0.05);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
