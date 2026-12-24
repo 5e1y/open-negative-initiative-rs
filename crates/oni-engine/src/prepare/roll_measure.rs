@@ -21,6 +21,25 @@ pub struct Asked {
     pub open: Option<(String, PipelineSettings)>,
     /// Where a negative roll's whites stand.
     pub whites: Whites,
+    /// Whether a negative roll lit unevenly is evened out on its photos' own bare film, past what their files tell.
+    pub even: bool,
+}
+
+impl Asked {
+    /// Each frame's stops past the roll's common exposure: what its file tells, and what its bare film adds where asked.
+    fn stops(&self) -> impl Fn(&str) -> f32 + use<> {
+        let told = captures::stops(&self.frames);
+        let start = |path: &str| {
+            let before = match &self.open {
+                Some((p, live)) if p == path => live.clone(),
+                _ => sidecar::read(Path::new(path), mosaic(path)).ok()?.settings,
+            };
+            Some(measuring_start(&before, self.film, self.window, self.mask.as_ref(), told(path), self.stock.as_deref()))
+        };
+        let past = if self.even { bare_film::apart(&self.frames, start) } else { Vec::new() };
+        let past: std::collections::HashMap<String, f32> = self.frames.iter().cloned().zip(past).collect();
+        move |path: &str| told(path) + past.get(path).copied().unwrap_or(0.0)
+    }
 }
 
 /// A frame read: its tile, uncropped, where one was drawn, and the roll so far.
@@ -70,11 +89,11 @@ pub fn measure_until(
 /// A colour negative roll laid with no frame read, on the generic film: every writable frame waits on the base's pick. Its
 /// whites are to stand on each photo's own lights, so Auto White Point lays its aim from there; `asked`'s window not read.
 pub fn generic(asked: Asked) -> Ended {
-    let Asked { frames: paths, film, window, mask, stock, modes, open, whites } = asked;
+    let stops = asked.stops();
+    let Asked { frames: paths, film, window, mask, stock, modes, open, whites, .. } = asked;
     let unwritten = Ended { written: None, blank: Vec::new(), stopped: false };
     let Some(reference) = oni_measure::roll::generic(stock.as_deref(), film) else { return unwritten };
     let reference = RollReference { whites, ..reference };
-    let stops = captures::stops(&paths);
     let written = paths
         .iter()
         .filter_map(|path| {
@@ -94,8 +113,8 @@ pub fn generic(asked: Asked) -> Ended {
 }
 
 fn negatives(asked: Asked, stop: &AtomicBool, enough: &AtomicBool, reading: &dyn Fn(&str), mut landed: impl FnMut(Landed), laying: &(dyn Fn(usize, usize) + Sync)) -> Ended {
-    let Asked { frames: paths, film, window, mask, stock, modes, open, whites } = asked;
-    let stops = captures::stops(&paths);
+    let stops = asked.stops();
+    let Asked { frames: paths, film, window, mask, stock, modes, open, whites, .. } = asked;
     let m = crate::measuring::measurer();
     // RGB passes: each band's magnification read once on the first frames, then each frame's shifts on its own preview.
     let triplets: Vec<(String, RgbPasses)> = paths.iter().filter_map(|p| rgb_passes::named_by(p).map(|r| (p.clone(), r))).collect();
@@ -284,7 +303,7 @@ mod tests {
     }
 
     fn asked(frames: Vec<String>) -> Asked {
-        Asked { frames, film: ConversionMode::Negative, window: Rect::UNIT, mask: None, stock: None, modes: Modes::OFF, open: None, whites: Whites::Extremes }
+        Asked { frames, film: ConversionMode::Negative, window: Rect::UNIT, mask: None, stock: None, modes: Modes::OFF, open: None, whites: Whites::Extremes, even: false }
     }
 
     #[test]

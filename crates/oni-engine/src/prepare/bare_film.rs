@@ -61,6 +61,25 @@ pub fn shown(photos: &[(String, PipelineSettings)]) -> Result<Option<Shown>, Unr
     }))
 }
 
+/// The stops of each of `paths` past the exposure most of them share, as their own bare film tells it on the settings `on`
+/// gives; none where a few of them tell the same light, the roll then read no further.
+pub fn apart(paths: &[String], on: impl Fn(&str) -> Option<PipelineSettings> + Sync) -> Vec<f32> {
+    let even = vec![0.0; paths.len()];
+    // A photo of three passes takes its light from three files.
+    if paths.iter().any(|p| oni_library::rgb_passes::named_by(p).is_some()) {
+        return even;
+    }
+    let tone = |path: &str| {
+        let photo = (path.to_string(), on(path)?);
+        shown(&[photo]).ok().flatten().filter(|s| s.sure).map(|s| s.tone)
+    };
+    let few: Vec<&String> = sample(paths).collect();
+    if oni_measure::bare_film::alike(&crate::across::each(&few, |p| tone(p))) {
+        return even;
+    }
+    oni_measure::bare_film::stops(&crate::across::each(paths, |p| tone(p)))
+}
+
 /// Where the photo at `path` holds bare film of `tone`, its roll's, in fractions of its scan; none where it shows none.
 pub fn held(path: &str, s: &PipelineSettings, tone: [f32; 3]) -> Result<Option<Point>, Unread> {
     let Some(film) = film(s.mode) else { return Ok(None) };

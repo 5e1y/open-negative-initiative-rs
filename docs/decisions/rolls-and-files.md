@@ -129,6 +129,11 @@ Read before touching Prepare the Roll, a roll's or a single photo's reference, t
   Android writes a DNG's. A lens that tells no aperture leaves the shutter and the ISO. A photo added later is evened out with the roll it joins. A
   roll prepared before keeps what it stands on until it is prepared again. One frame of a real roll at half its counts and half its
   shutter: 72 levels off its twin before, 0.1 after.
+- **A roll lit unevenly with nothing to tell it is evened out on its own bare film, on the phone** (2026-12-24, `prepare::bare_film::apart`):
+  where the six photos looked at for the black disagree, every photo is read, and the neutral step from its base to the roll's middle one is laid
+  over what its file tells (`Asked::even`), the black then found on a roll lit alike. A photo not sure of its base keeps its file's, and one whose
+  base parts in colour too. On 18 real frames that wrote their shutter apart, none was off by more than 0.09 stop; a roll lit alike is read no further
+  and moves no pixel, the owner's two included. It also sees a lamp that dimmed under one exposure, as one frame did by 0.9 stop.
 - **An ISO counts for what the decode gives, not for its name**: a Lumix S1R writes ISO 50 as ISO 100 at half the counts under half the
   white level, so both decode alike and no stop parts them (`CaptureExposure::reach`). A body that writes its lowest, extended ISO with the
   counts and the white of the one above says so nowhere: a roll mixing the two on such a body is evened a stop too far.

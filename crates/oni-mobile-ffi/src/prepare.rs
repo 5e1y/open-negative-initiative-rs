@@ -101,6 +101,7 @@ impl Core {
             modes: Modes::current(),
             open: None,
             whites: if measured { oni_settings::frame::Whites::Extremes } else { Whites::at_first(film) },
+            even: true,
         };
         let counter = &self.counter;
         let ended = if !measured {

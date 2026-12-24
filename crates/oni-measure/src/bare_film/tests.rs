@@ -175,3 +175,17 @@ fn a_quantile_lies_between_its_neighbours() {
     assert_ne!(of(0.5), Some(2.0));
     assert_eq!(grid::quantile(&mut [], 0.5), None);
 }
+
+#[test]
+fn a_roll_lit_unevenly_tells_each_photo_s_stops_by_its_bare_film() {
+    let base = [-0.3f32, -0.55, -0.8];
+    let lit = |stops: f32| Some(base.map(|v| v + stops * std::f32::consts::LOG10_2));
+    let near = |read: Vec<f32>, told: &[f32]| assert!(read.iter().zip(told).all(|(a, b)| (a - b).abs() < 1e-4), "{read:?} for {told:?}");
+    // One whose base was not read stays where its file puts it.
+    let roll = [lit(0.0), lit(0.75), None, lit(0.0), lit(-0.9)];
+    assert!(!alike(&roll));
+    near(stops(&roll), &[0.0, 0.75, 0.0, 0.0, -0.9]);
+    assert!(alike(&[lit(0.0), None, lit(0.05), lit(-0.05)]) && alike(&[]) && stops(&[None, None]) == [0.0, 0.0]);
+    // Twin: a tone that parts in colour is no longer exposure.
+    near(stops(&[lit(0.0), lit(0.0), Some([base[0], base[1], base[2] + 0.2])]), &[0.0; 3]);
+}

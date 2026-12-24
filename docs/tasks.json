@@ -1071,5 +1071,12 @@
     "title": "The phone's found black stands where each photo holds it, and never takes the lamp for the film",
     "status": "done",
     "detail": "Core::find_base looks on the open photo for the bare film of the black it wears (bare_film::held), so its point is never another photo's place, comes back after a restart and goes with an undo. A colour film with a hole and no mask, a lamp falling off, a sliver under 60 rows are never sure; both readings agreeing clear of the lamp are. A photo that cannot be read is no longer taken for one without a base, a lone photo's search can be called off, and Stop holds during a roll's. Judged on 414 real scans, cut, turned and darkened."
+  },
+  {
+    "id": 6490,
+    "type": "feature",
+    "title": "A roll scanned at exposures no file tells is evened out on its photos' bare film",
+    "status": "done",
+    "detail": "Where the six photos Prepare looks at disagree on the base, bare_film::apart reads every photo and lays the neutral step from its base to the roll's middle one as capture_stops, past what its file tells (roll_measure::Asked::even, on for the phone's rolls alone). Within 0.09 stop of the shutter on 18 real frames; a roll lit alike is untouched."
   }
 ]

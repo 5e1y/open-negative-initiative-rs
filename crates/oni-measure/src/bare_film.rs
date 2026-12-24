@@ -56,6 +56,23 @@ pub fn find(scans: &[Scan], film: Film) -> Option<Spot> {
     Some(Spot { scan: found.scan, at, tone: look.evened(found.tone), sure })
 }
 
+/// Each photo's stops past the exposure most of `tones` share, its own bare film as each photo surely reads it: a longer
+/// exposure lifts every channel alike, so a tone that parts from the others in colour is another film's and stays at zero.
+pub fn stops(tones: &[Option<[f32; 3]>]) -> Vec<f32> {
+    let Some(middle) = median_tone(tones.iter().flatten().copied()) else { return vec![0.0; tones.len()] };
+    let past = |tone: [f32; 3]| {
+        let by = [0, 1, 2].map(|c| tone[c] - middle[c]);
+        let light = by.iter().sum::<f32>() / 3.0;
+        by.iter().all(|d| (d - light).abs() <= AGREED).then_some(light / std::f32::consts::LOG10_2)
+    };
+    tones.iter().map(|t| t.and_then(past).unwrap_or(0.0)).collect()
+}
+
+/// Whether photos whose bare film reads `tones` were lit alike, as far as one black tells.
+pub fn alike(tones: &[Option<[f32; 3]>]) -> bool {
+    median_tone(tones.iter().flatten().copied()).is_none_or(|middle| tones.iter().flatten().all(|t| distance(*t, middle) <= AGREED))
+}
+
 /// Where `scan` holds bare film of `tone`, a density at its roll's exposure, as a pick's disc reads it: the place nearest its
 /// border, where a rebate lies and a shadow as light seldom does; none where the photo shows none.
 pub fn held(scan: &Scan, film: Film, tone: [f32; 3]) -> Option<[f64; 2]> {

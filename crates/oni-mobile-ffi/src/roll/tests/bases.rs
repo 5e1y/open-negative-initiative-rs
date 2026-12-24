@@ -5,6 +5,11 @@ use oni_settings::frame::RollReference;
 
 /// A colour negative with its rebate round the picture, or cut to the picture, saved at `file`.
 fn negative(file: &Path, scene: u32, rebate: bool) {
+    lit(file, scene, rebate, 0.0);
+}
+
+/// `negative` scanned `stops` past the others.
+fn lit(file: &Path, scene: u32, rebate: bool, stops: f32) {
     let (w, h, margin) = (600u32, 400u32, if rebate { 36 } else { 0 });
     let picture = |x: u32, y: u32| {
         let (u, v) = (x as f32 / 60.0 + scene as f32, y as f32 / 45.0 + 2.0 * scene as f32);
@@ -20,7 +25,7 @@ fn negative(file: &Path, scene: u32, rebate: bool) {
             false if x.min(w - 1 - x).min(y).min(h - 1 - y) < 8 => [3.0; 3],
             false => [0.3, 0.55, 0.8],
         };
-        image::Rgb(d.map(|d| crate::srgb_code(10f32.powf(-d))))
+        image::Rgb(d.map(|d| crate::srgb_code(10f32.powf(-d) * stops.exp2())))
     })
     .save(file)
     .unwrap();
@@ -122,5 +127,26 @@ fn the_point_lies_where_each_photo_holds_the_black_laid() {
     core.undo();
     let (back, off) = near(&core, 0);
     assert!(off < 1e-2 && (back.x, back.y) != (0.5, 0.5), "{back:?} {off}");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// Files that tell no exposure, scanned apart: each photo is evened out on its own bare film, and the roll's one black is then sure.
+#[test]
+fn a_roll_scanned_unevenly_is_evened_out_on_its_bare_film() {
+    let Some((root, core)) = roll("bases-uneven", 0, None) else { return crate::skipped("SKIPPED the uneven roll: no device") };
+    let folder = root.join("roll");
+    let told = [0.0, -0.8, 0.0, 0.5];
+    (0..4).for_each(|i| lit(&folder.join(format!("N{i}.png")), i as u32, true, told[i]));
+    core.open_roll(folder.to_string_lossy().into_owned()).expect("the roll");
+    core.prepare_generic("kodak-portra400".into()).expect("a roll laid");
+    assert!(core.awaiting().is_empty(), "no photo asks its base");
+    let read: Vec<f32> = (0..4).map(|i| kept(&core.path_of(i).expect("a photo")).capture_stops).collect();
+    let past = read[0];
+    assert!(read.iter().zip(told).all(|(r, t)| (r - past - t).abs() < 0.06), "{read:?}");
+    // Twin: lit alike, nothing is touched.
+    (0..4).for_each(|i| negative(&folder.join(format!("N{i}.png")), i, true));
+    core.open_roll(folder.to_string_lossy().into_owned()).expect("the roll");
+    core.prepare_generic("kodak-portra400".into()).expect("laid again");
+    assert!((0..4).all(|i| kept(&core.path_of(i).expect("a photo")).capture_stops == 0.0));
     let _ = std::fs::remove_dir_all(&root);
 }
