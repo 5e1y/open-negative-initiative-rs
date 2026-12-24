@@ -1,18 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-caps="tin" data-shade="soft">
-  <rect x="-20" y="-20" width="420" height="408" fill="#161616"/>
-  <!-- paper label -->
-  <rect x="-20" y="62" width="420" height="252" fill="#f8f6ee"/>
-  <rect x="127" y="62" width="65" height="252" fill="#fdc748"/>
-  <!-- sunburst -->
-  <path d="M102.9 268L110.8 268L119.1 265.8M110.8 268L117.7 270.1M102.5 270.8L110 273.6L118.5 274.4M110 273.6L116 278.1M101.4 273.3L107.8 278.7L115.6 282.5M107.8 278.7L112.3 285.1M99.6 275.4L104.3 282.7L110.7 289.1M104.3 282.7L106.9 290.4M97.4 276.6L99.9 285.3L104.3 293.7M99.9 285.3L100.3 293.5M95 277.1L95 286.2L96.9 295.7M95 286.2L93.2 294.1M92.6 276.6L90.1 285.3L89.4 295.1M90.1 285.3L86.2 292.2M90.4 275.4L85.7 282.7L82.4 291.7M85.7 282.7L80.2 287.9M88.6 273.3L82.2 278.7L76.6 286.1M82.2 278.7L75.6 281.7M87.5 270.8L80 273.6L72.7 278.7M80 273.6L72.8 274.1M87.1 268L79.2 268L70.9 270.2M79.2 268L72.3 265.9M87.5 265.2L80 262.4L71.5 261.6M80 262.4L74 257.9M88.6 262.7L82.2 257.3L74.4 253.5M82.2 257.3L77.7 250.9M90.4 260.6L85.7 253.3L79.3 246.9M85.7 253.3L83.1 245.6M92.6 259.4L90.1 250.7L85.7 242.3M90.1 250.7L89.7 242.5M95 258.9L95 249.8L93.1 240.3M95 249.8L96.8 241.9M97.4 259.4L99.9 250.7L100.6 240.9M99.9 250.7L103.8 243.8M99.6 260.6L104.3 253.3L107.6 244.3M104.3 253.3L109.8 248.1M101.4 262.7L107.8 257.3L113.4 249.9M107.8 257.3L114.4 254.3M102.5 265.2L110 262.4L117.3 257.3M110 262.4L117.2 261.9" fill="none" stroke="#1a1a1a" stroke-width="2.1"/>
-  <!-- ILFORD -->
-  <path transform="translate(75 233) rotate(-90) scale(0.392 .42)" d="M8 0V100 M38 0V92H86 M106 100V8H156 M106 51H150 M196 8Q170 8 170 34V66Q170 92 196 92Q222 92 222 66V34Q222 8 196 8Z M246 100V8H272Q292 8 292 30Q292 53 272 53H246 M270 53Q290 54 291 74V100 M314 8H336Q362 8 362 36V64Q362 92 336 92H314Z" fill="none" stroke="#1a1a1a" stroke-width="13"/>
-  <text transform="translate(181 236) rotate(-90) scale(0.514 0.614)" font-family="Barlow Semi Condensed" font-weight="500" font-size="100" fill="#fffdf6">PAN F</text>
-  <text transform="translate(250 229) rotate(-90) scale(0.702 0.773)" font-family="Archivo Narrow" font-weight="500" font-size="100" fill="#1a1a1a">36</text>
-  <text transform="translate(211 148) rotate(-90) scale(0.194 0.2)" font-family="Barlow" font-weight="600" font-size="100" fill="#1a1a1a">exp</text>
-  <text transform="translate(230 148) rotate(-90) scale(0.212 0.2)" font-family="Barlow" font-weight="600" font-size="100" fill="#1a1a1a">vues</text>
-  <text transform="translate(250.5 148) rotate(-90) scale(0.211 0.2)" font-family="Barlow" font-weight="600" font-size="100" fill="#1a1a1a">Aufn.</text>
-  <text transform="translate(278 227) rotate(-90) scale(0.208 0.193)" font-family="Barlow" font-weight="600" font-size="100" fill="#1a1a1a">24x36 mm</text>
-  <text transform="translate(301 227) rotate(-90) scale(0.241 0.193)" font-family="Barlow" font-weight="600" font-size="100" fill="#1a1a1a">ASA 50 DIN 18</text>
-  <text transform="translate(328 221) rotate(-90) scale(0.151 0.086)" font-family="Barlow" font-weight="400" font-size="100" fill="#1a1a1a">ILFORD LIMITED</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
+  <rect x="-20" y="-20" width="420" height="408" fill="#f5f5f3"/>
+  <!-- the lip strip, in the film's colour -->
+  <rect x="-20" y="-20" width="76" height="408" fill="#f39c1f"/>
+  <path transform="translate(68 306) rotate(-90) scale(0.484 0.545)" fill="#1c1b1d" fill-rule="evenodd" d="M0 0H34V100H0Z M38 0H73V73H100V100H38Z M103 0H172V27H139V39H168V65H139V100H103Z M226 -2C256 -2 279 20 279 50C279 80 256 102 226 102C196 102 173 80 173 50C173 20 196 -2 226 -2ZM226 26C215 26 209 37 209 50C209 63 215 74 226 74C237 74 243 63 243 50C243 37 237 26 226 26Z M283 0H337Q369 0 369 32Q369 52 351 60L377 100H338L321 66H318V100H283ZM318 25V45H325Q335 45 335 35Q335 25 325 25Z M381 0H423Q475 0 475 50Q475 100 423 100H381ZM416 27V73H422Q439 73 439 50Q439 27 422 27Z"/>
+  <path transform="translate(128 309) rotate(-90) scale(0.92 0.73)" fill="#f39c1f" fill-rule="evenodd" d="M0 0H36Q67 0 67 35Q67 70 38 70H27V100H0ZM25 27V48H29Q38 48 38 37.5Q38 27 29 27ZM81 0H112L133 92V0H159L180.5 55V0H203V100H179L158 50V100H110.5L108 89H86L84 100H56ZM95 35L90 66H101ZM212 0H256.5V27H236V38H253V64H236V100H212Z"/>
+  <rect x="207" y="76" width="50" height="232" fill="#1c1b1d"/>
+  <path transform="translate(209.5 260) rotate(-90) scale(0.408 0.45)" fill="#f5f5f3" fill-rule="evenodd" d="M0 0H52Q87 0 87 35Q87 70 52 70H35V100H0ZM35 26V45H44Q54 45 54 35.5Q54 26 44 26Z M91 0H126V73H153V100H91Z M157 0H192V56Q192 74 203 74Q214 74 214 56V0H249V58Q249 102 203 102Q157 102 157 58Z M329 4C319 0 309 -2 298 -2C271 -2 254 14 254 34C254 52 267 60 281 64C290 66.5 295 68 295 72C295 76 290 77 285 77C275 77 265 72 258 67L253 94C265 100 277 102 291 102C317 102 333 88 333 66C333 48 321 40 307 36C297 33 292 31 292 28C292 24 297 23 303 23C310 23 316 26 321 29Z"/>
+  <path transform="translate(261 220.5) rotate(-90) scale(0.288 0.26)" fill="#1c1b1d" fill-rule="evenodd" d="M9 0H82V25H38L35 36C62 33 88 42 88 67C88 90 68 102 42 102C26 102 10 98 0 93L6 72C14 76 24 78 34 77C46 76 52 71 52 65C52 57 44 54 32 54C22 54 12 56 2 60Z M145 -2C175 -2 198 20 198 50C198 80 175 102 145 102C115 102 92 80 92 50C92 20 115 -2 145 -2ZM145 26C134 26 128 37 128 50C128 63 134 74 145 74C156 74 162 63 162 50C162 37 156 26 145 26Z"/>
+  <text transform="translate(306 307) rotate(-90) scale(0.251 0.2)" font-family="Jost" font-weight="300" font-size="100" fill="#1c1b1d">BLACK &amp; WHITE FILM</text>
 </svg>

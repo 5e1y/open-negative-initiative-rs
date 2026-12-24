@@ -3,11 +3,11 @@
   <!-- The lip's white strip: the count, the format, the edge code. -->
   <text transform="translate(68 106) scale(0.548 1.137)" font-family="Archivo Narrow" font-weight="500" font-size="100" fill="#3a3a3c">36</text>
   <text transform="translate(69 131) scale(0.175 0.262)" font-family="Archivo Narrow" font-weight="500" font-size="100" fill="#3a3a3c">135</text>
-  <text transform="translate(115 270) rotate(-90) scale(0.172 0.087)" font-family="Archivo Narrow" font-weight="500" font-size="100" fill="#77777b">PRO 400H·36·400/27°</text>
+  <text transform="translate(115 260) rotate(-90) scale(0.172 0.087)" font-family="Archivo Narrow" font-weight="500" font-size="100" fill="#77777b">PRO 400H·36·400/27°</text>
   <!-- The three fields. -->
   <rect x="122" y="-20" width="300" height="195" fill="#262628"/>
   <rect x="122" y="175" width="300" height="31" fill="#8f4aa0"/>
-  <rect x="122" y="206" width="300" height="190" fill="#14b53f"/>
+  <rect x="122" y="206" width="300" height="190" fill="#0cb737"/>
   <path transform="translate(135 25) scale(0.635 0.62)" fill="#f6c91f" fill-rule="evenodd" d="M0 100V14Q0 0 14 0H60Q93 0 93 28Q93 57 60 57H26V100Z M26 13V45H51Q67 45 67 29Q67 13 51 13Z M105 100V16Q105 0 121 0H171Q204 0 204 28Q204 54 180 57L204 100H174L139 45H159Q177 45 177 29Q177 13 159 13H141Q133 13 133 21V100Z M258 -2C288 -2 304 18 304 50C304 82 288 102 258 102C228 102 212 82 212 50C212 18 228 -2 258 -2ZM258 13C244 13 238 26 238 50C238 74 244 87 258 87C272 87 278 74 278 50C278 26 272 13 258 13Z"/>
   <text transform="translate(132 162) scale(0.679 0.863)" font-family="Libre Franklin" font-weight="700" font-size="100" fill="#f6c91f">400H</text>
   <text transform="translate(134 197) scale(0.135 0.182)" font-family="Archivo" font-weight="700" font-size="100" fill="#ffffff">COLOR NEGATIVE FILM</text>
@@ -17,7 +17,8 @@
   <path transform="translate(134 314) scale(0.219 0.26)" fill="#ffffff" fill-rule="evenodd" d="M0 100V6Q0 0 6 0H70V11H36Q30 11 30 17V37H70V50H30V100ZM82 0H111V72Q111 87 127 87Q143 87 143 72V0H173V72Q173 103 127.5 103Q82 103 82 72ZM180 91H200Q217 91 217 76V0H246V72Q246 103 212 103H180ZM265 0H294.5V31L265 50ZM265 50H294.5V100H265ZM301 50L319 38V6Q319 0 325 0H386V11H355Q349 11 349 17V37H386V50H349V100H319V50ZM400 0H430V100H400ZM449 0H479V79Q479 87 487 87H515V100H466Q449 100 449 83ZM525 0H554L575 70L588 0H630V100H600V24L583 100H562L540 26V100H525Z"/>
   <!-- What turns away at the right. -->
   <text transform="translate(303 236) scale(0.156 0.204)" font-family="Archivo" font-weight="700" font-size="100" fill="#ffffff">DAYLIGHT</text>
-  <text transform="translate(312 284) scale(0.123 0.117)" font-family="Archivo" font-weight="600" font-size="100" fill="#ffffff">PROCESS</text>
-  <rect x="313" y="290" width="90" height="36" fill="none" stroke="#ffffff" stroke-width="2"/>
-  <text transform="translate(319 315) scale(0.124 0.204)" font-family="Archivo" font-weight="600" font-size="100" fill="#ffffff">CN-16</text>
+  <rect x="337" y="243" width="20" height="25" fill="#ffffff"/>
+  <text transform="translate(312 293) scale(0.123 0.117)" font-family="Archivo" font-weight="600" font-size="100" fill="#ffffff">PROCESS</text>
+  <rect x="313" y="299" width="90" height="38" fill="none" stroke="#ffffff" stroke-width="2"/>
+  <text transform="translate(319 325) scale(0.124 0.204)" font-family="Archivo" font-weight="600" font-size="100" fill="#ffffff">CN-16</text>
 </svg>

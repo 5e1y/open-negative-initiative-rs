@@ -200,11 +200,12 @@ def can(key):
     svg = CHASSIS.read_text().replace("{ground}", ground)
     note = f"<!-- Wrapped by scripts/canister-wrap.py from labels/{key}.svg, its label drawn flat: edit that file, then run the script again. -->\n"
     svg = svg.replace('<g id="oni-detailed">', note + '<g id="oni-detailed">', 1).replace("<!--label-->", "".join(out))
-    if root.get("data-caps") == "tin":
+    caps = root.get("data-caps")
+    if caps:
         for name in ("metal", "rim", "face"):
             block = re.search(rf'<linearGradient id="{name}".*?</linearGradient>', svg, re.S)
-            tin = re.sub(r'stop-color="#(\w\w)\w{4}"', lambda m: 'stop-color="#%02x%02x%02x"' % tinned(int(m.group(1), 16)), block.group(0))
-            svg = svg[: block.start()] + tin + svg[block.end() :]
+            bare = re.sub(r'stop-color="#(\w\w)\w{4}"', lambda m: 'stop-color="#%02x%02x%02x"' % capped(caps, int(m.group(1), 16)), block.group(0))
+            svg = svg[: block.start()] + bare + svg[block.end() :]
     if root.get("data-shade") == "soft":
         block = re.search(r'<linearGradient id="lshade".*?</linearGradient>', svg, re.S)
         soft = re.sub(r'stop-opacity="([\d.]+)"', lambda m: f'stop-opacity="{float(m.group(1)) * SOFT:.2f}"', block.group(0))
@@ -212,9 +213,14 @@ def can(key):
     return svg
 
 
-def tinned(grey):
-    v = min(238, round(TIN + grey * 0.95))
-    return v, v, min(255, v + 2)
+def capped(caps, grey):
+    if caps == "tin":
+        v = min(238, round(TIN + grey * 0.95))
+        return v, v, min(255, v + 2)
+    # Paint keeps its hue in the shade and pales only under the lamp's streak.
+    lit = 0.66 + min(grey, 0x50) / 0x50 * 0.34
+    pale = max(0, grey - 0x50) / 0xFF * 0.8
+    return tuple(round((c * lit) + (255 - c * lit) * pale) for c in bytes.fromhex(caps[1:]))
 
 
 def main(argv):

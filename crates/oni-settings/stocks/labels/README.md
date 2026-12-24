@@ -22,7 +22,8 @@ Every canister is its label drawn flat here, `<key>.svg`, wrapped onto the share
   (rotate a line of text for a vertical one), flat `fill` and `stroke` colours, `opacity`, `fill-opacity`.
 - No gradient, pattern, filter, mask, clip path or image: the can lays its own light, shade and grain over the label.
 - Slanted lettering is upright text under `skewX(-12)` in its `transform`, for the faces carry no italic.
-- A can whose caps are bare tin, not black, says so with `data-caps="tin"` on its root.
+- A can whose caps are bare tin, not black, says so with `data-caps="tin"` on its root;
+  painted ones name their colour, `data-caps="#e94b32"`. The knob stays black.
 - A light label may ask a softer shade with `data-shade="soft"` on its root.
 - Text names one of the faces in `assets/canister-fonts` by `font-family` and `font-weight` (`font-style` normal):
   Abril Fatface, Alfa Slab One, Anton, Archivo (100 to 900), Archivo Black, Archivo Narrow (400 to 700), Barlow,

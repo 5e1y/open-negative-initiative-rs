@@ -38,11 +38,10 @@
   <rect x="187" y="-20" width="12" height="105" fill="#1550a4"/>
   <rect x="177" y="287" width="4" height="101" fill="#fff6e6"/>
   <rect x="187" y="287" width="12" height="101" fill="#1550a4"/>
-  <rect x="255" y="-20" width="145" height="408" fill="#f8f8f3"/>
-  <rect x="311" y="-20" width="89" height="408" fill="#d9981c"/>
-  <rect x="361" y="-20" width="39" height="408" fill="#e8601f"/>
-  <rect x="88" y="80" width="27" height="198" fill="#ffffff" stroke="#14110f" stroke-width="1.4"/>
-  <text transform="translate(108.5 179) rotate(-90)" text-anchor="middle" font-family="Montserrat" font-weight="500" font-size="19" textLength="172" lengthAdjust="spacingAndGlyphs" fill="#14110f">CHS100II/21° – 36 EXP</text>
+  <rect x="263" y="-20" width="137" height="408" fill="#f8f8f3"/>
+  <rect x="319" y="-20" width="81" height="408" fill="#d9981c"/>
+  <rect x="85" y="80" width="30" height="198" fill="#ffffff" stroke="#14110f" stroke-width="1.4"/>
+  <text transform="translate(107 179) rotate(-90)" text-anchor="middle" font-family="Montserrat" font-weight="600" font-size="19" textLength="172" lengthAdjust="spacingAndGlyphs" fill="#14110f">CHS100II/21° – 36 EXP</text>
   <g transform="translate(187 186) rotate(-90)">
     <g fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linejoin="round">
       <path d="M0 -35.7A50 50 0 1 1 0 35.7A50 50 0 1 1 0 -35.7Z"/>
@@ -50,10 +49,10 @@
     </g>
     <path fill-rule="evenodd" fill="#ffffff" d="M-60.9 18.0L-48.8 -18.0L-39.4 -18.0L-28.5 18.0L-36.0 18.0L-38.0 11.1L-50.8 11.1L-52.7 18.0ZM-48.2 2.4L-41.0 2.4L-44.4 -8.5ZM31.9 -18.0L41.5 -18.0L46.1 -9.3L50.6 -18.0L60.7 -18.0L50.5 -1.4L61.1 18.0L51.5 18.0L45.6 6.7L39.9 18.0L30.2 18.0L40.9 -1.4ZM-25.7 -18.0L-14.4 -18.0C-5.8 -18.0 -0.6 -10.8 -0.6 -0.1C-0.6 10.9 -5.8 18.0 -14.4 18.0L-25.7 18.0ZM-18.4 -9.2L-18.4 9.2L-15.3 9.2C-10.5 9.2 -7.9 5.5 -7.9 -0.1C-7.9 -5.5 -10.5 -9.2 -15.3 -9.2ZM1.7 0.0C1.7 -10.4 8.6 -18.9 17.0 -18.9C25.5 -18.9 32.4 -10.4 32.4 0.0C32.4 10.4 25.5 18.9 17.0 18.9C8.6 18.9 1.7 10.4 1.7 0.0ZM9.1 -0.3C9.1 -5.8 12.6 -10.3 16.9 -10.3C21.2 -10.3 24.7 -5.8 24.7 -0.3C24.7 5.1 21.2 9.6 16.9 9.6C12.6 9.6 9.1 5.1 9.1 -0.3Z"/>
   </g>
-  <text transform="translate(298 186) rotate(-90)" text-anchor="middle" font-family="Montserrat" font-weight="700" font-size="46" textLength="192" lengthAdjust="spacingAndGlyphs" fill="#14110f">CHS 100 II</text>
-  <text transform="translate(336 337.0) rotate(-90)" font-family="Montserrat" font-weight="600" font-size="19" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#14110f">Schwarzweissfilm</text>
-  <circle cx="329.7" cy="183.1" r="3.2" fill="#14110f"/>
-  <text transform="translate(336 173.1) rotate(-90)" font-family="Montserrat" font-weight="600" font-size="19" textLength="150" lengthAdjust="spacingAndGlyphs" fill="#14110f">Black &amp; White Film</text>
+  <text transform="translate(306 186) rotate(-90)" text-anchor="middle" font-family="Montserrat" font-weight="700" font-size="46" textLength="192" lengthAdjust="spacingAndGlyphs" fill="#14110f">CHS 100 II</text>
+  <text transform="translate(339 337.0) rotate(-90)" font-family="Montserrat" font-weight="600" font-size="19" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#14110f">Schwarzweissfilm</text>
+  <circle cx="332.7" cy="183.1" r="3.2" fill="#14110f"/>
+  <text transform="translate(339 173.1) rotate(-90)" font-family="Montserrat" font-weight="600" font-size="19" textLength="150" lengthAdjust="spacingAndGlyphs" fill="#14110f">Black &amp; White Film</text>
   <text x="69" y="46" text-anchor="middle" font-family="Montserrat" font-weight="700" font-size="32" textLength="40" lengthAdjust="spacingAndGlyphs" fill="#14110f">36</text>
   <text x="69" y="66" text-anchor="middle" font-family="Montserrat" font-weight="700" font-size="21" textLength="38" lengthAdjust="spacingAndGlyphs" fill="#14110f">135</text>
   <text transform="translate(75 335) rotate(-90)" font-family="Montserrat" font-weight="700" font-size="24" textLength="116" lengthAdjust="spacingAndGlyphs" fill="#14110f">ISO 100/21°</text>
