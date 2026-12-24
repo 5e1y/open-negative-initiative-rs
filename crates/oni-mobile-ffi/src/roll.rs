@@ -28,7 +28,7 @@ pub(crate) use opening::is_photo;
 #[cfg(test)]
 pub(crate) mod tests;
 
-pub(crate) use base::{found, start};
+pub(crate) use base::{Place, found, start};
 pub use kinds::*;
 pub(crate) use pictures::tile_key;
 

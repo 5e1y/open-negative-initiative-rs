@@ -180,7 +180,8 @@ impl Core {
         if let Some(window) = crate::window::missing(path, st.settings(), &self.scanned()) {
             st.store.lay_found_window(path, window);
         }
-        if st.unfound() {
+        // A photo alone is laid on the base it shows; a roll's is laid by its Prepare or a pick.
+        if st.stands_alone() && st.unfound() {
             let s = st.settings().clone();
             drop(st);
             let found = {
@@ -188,7 +189,14 @@ impl Core {
                 base::found(&[(path.to_string(), s)])
             };
             st = again()?;
-            st.lay_found(path, found);
+            if let Ok(found) = found {
+                let at = found.as_ref().map(|f| f.shown.at);
+                if let Some(r) = found.and_then(|f| f.laid) {
+                    st.store.lay_own_reading(path, &r);
+                }
+                let place = Place::on(st.settings(), at);
+                st.bases.insert(path.to_string(), place);
+            }
         }
         if reference(st.settings()).is_some_and(RollReference::unread) {
             let s = st.settings().clone();

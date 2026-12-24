@@ -34,6 +34,8 @@ pub struct Scan<'a> {
 pub struct Spot {
     pub scan: usize,
     pub at: [f64; 2],
+    /// Each channel's density under the decode's white there, at its roll's exposure.
+    pub tone: [f32; 3],
     pub sure: bool,
 }
 
@@ -51,7 +53,18 @@ pub fn find(scans: &[Scan], film: Film) -> Option<Spot> {
     let at = readable(scan, look, &looks, &found);
     // A tone no disc reads back would lay another black than the one found.
     let sure = found.sure && disc(scan, at).is_some_and(|(tone, _)| distance(tone, found.tone) <= AGREED);
-    Some(Spot { scan: found.scan, at, sure })
+    Some(Spot { scan: found.scan, at, tone: look.evened(found.tone), sure })
+}
+
+/// Where `scan` holds bare film of `tone`, a density at its roll's exposure, as a pick's disc reads it: the place nearest its
+/// border, where a rebate lies and a shadow as light seldom does; none where the photo shows none.
+pub fn held(scan: &Scan, film: Film, tone: [f32; 3]) -> Option<[f64; 2]> {
+    let look = Look::of(scan, film);
+    let own = look.exposed(tone);
+    let mut tiles = look.nearest(own);
+    let inside = |p: &[f64; 2]| p[0].min(1.0 - p[0]).min(p[1]).min(1.0 - p[1]);
+    tiles.sort_by(|a, b| inside(a).total_cmp(&inside(b)));
+    tiles.into_iter().find(|p| disc(scan, *p).is_some_and(|(t, _)| distance(t, own) <= AGREED))
 }
 
 /// A tone read as the bare film on one of the scans, in densities of its own light.
@@ -88,10 +101,15 @@ fn alone(scans: &[Scan], looks: &[Look], film: Film) -> Option<Found> {
 /// A photo read by its tones, then by its straight edges, which alone tell a silver film from its lamp.
 fn one(scan: &Scan, look: &Look, film: Film) -> Option<Found> {
     let by_tones = look.alone().map(|f| Found { sure: f.sure && film == Film::Colour, ..f });
-    let by_sides = sides::read(scan, film);
+    // A lamp told by its tones is no film, however straight its edge.
+    let by_sides = sides::read(scan, film).map(|f| Found { sure: f.sure && !(film == Film::Colour && look.lit(f.tone)), ..f });
     match (by_tones, by_sides) {
         (Some(a), Some(b)) if a.sure && b.sure && distance(a.tone, b.tone) > OPPOSED => Some(Found { sure: false, ..a }),
-        (Some(a), Some(b)) => Some(if b.sure && !a.sure { b } else { a }),
+        // Two readings that miss a proof each make one by naming the same tone; else straight sides guess better than a tone.
+        (Some(a), Some(b)) if !a.sure => {
+            let agreed = film == Film::Colour && distance(a.tone, b.tone) <= AGREED && look.stands(a.tone);
+            Some(Found { sure: b.sure || agreed, ..b })
+        }
         (a, b) => a.or(b),
     }
 }

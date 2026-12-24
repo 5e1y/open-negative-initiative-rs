@@ -164,7 +164,7 @@ impl Core {
         };
         laid.map_err(|_| failed(tr("The photos could not be written.")))?;
         // The other film's base lies elsewhere, its lamp told another way.
-        st.bases.remove(Path::new(&at));
+        st.bases.remove(&at);
         let asked = st.open.map(|i| self.screens.asking.of(i as u32)).unwrap_or_default();
         let st = self.read_open(st, &at, &asked).map_err(|_| failed(tr("Another photo was asked.")))?;
         let photo = st.photo();

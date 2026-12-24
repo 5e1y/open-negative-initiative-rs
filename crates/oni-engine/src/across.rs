@@ -1,8 +1,11 @@
 //! A roll's files read across the cores: each waits on the disk, and on a phone on the system's own file service.
 
-/// `read` on every item, in order, a share of them on each core.
+/// `read` on every item, in order, a share of them on each core; one alone on the caller's thread, under what it runs under.
 pub fn each<P: Sync, T: Send>(items: &[P], read: impl Fn(&P) -> T + Sync) -> Vec<T> {
     let share = items.len().div_ceil(std::thread::available_parallelism().map_or(1, |n| n.get())).max(1);
+    if share >= items.len() {
+        return items.iter().map(read).collect();
+    }
     let read = &read;
     std::thread::scope(|scope| {
         let parts: Vec<_> = items.chunks(share).map(|of| scope.spawn(move || of.iter().map(read).collect::<Vec<_>>())).collect();

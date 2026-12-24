@@ -51,7 +51,7 @@ fn a_prepare_lays_the_black_its_photos_show() {
     assert!(laid.iter().all(|r| r.base.is_some() && r.black == laid[0].black && r.own.is_some_and(|o| o.black == r.black)), "{laid:?}");
     core.ask_photo(0);
     let photo = core.open_photo(0).expect("a prepared photo");
-    let at = photo.base_shown.expect("where it was read");
+    let at = core.find_base().expect("where it was read");
     assert!(!photo.awaiting_base && at.x.min(1.0 - at.x).min(at.y).min(1.0 - at.y) < 0.09, "on the rebate: {at:?}");
     core.pick_base(at.x, at.y).expect("a pick there");
     let picked = references(&core)[0].black;
@@ -70,7 +70,7 @@ fn a_roll_showing_no_rebate_waits_on_the_hand() {
     assert_eq!(core.awaiting(), vec![0, 1, 2, 3]);
     core.ask_photo(1);
     let photo = core.open_photo(1).expect("a prepared photo");
-    assert!(photo.awaiting_base && photo.base_shown.is_some());
+    assert!(photo.awaiting_base && core.find_base().is_some());
     let _ = std::fs::remove_dir_all(&root);
 }
 
@@ -91,5 +91,34 @@ fn a_photo_alone_opens_on_the_black_it_shows() {
     // Twin: nothing of the other's black lies on this one.
     let cut = core.open_photo(1).expect("a photo");
     assert!(cut.awaiting_base && cut.base_shown.is_some());
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// The point follows the black on every photo of a roll, whatever was forgotten since: the engine started again, a photo
+/// turned over on its scan, the black picked elsewhere and that pick undone.
+#[test]
+fn the_point_lies_where_each_photo_holds_the_black_laid() {
+    let Some((root, core)) = rolled("bases-each", true) else { return crate::skipped("SKIPPED the black on each photo: no device") };
+    let laid = references(&core)[0].black;
+    let near = |core: &Core, index: u32| {
+        core.ask_photo(index);
+        core.open_photo(index).expect("a photo");
+        let at = core.find_base().expect("a place");
+        let mut st = core.lock();
+        let (read, _, r, s) = st.base_at(at.x, at.y).expect("a reading");
+        let black = oni_measure::roll::rebased(&r, read.fractions, s.mode).black;
+        (at, (0..3).map(|c| (black[c] - laid[c]).abs()).fold(0.0, f32::max))
+    };
+    for index in 0..4 {
+        assert!(near(&core, index).1 < 1e-2, "photo {index}");
+    }
+    core.lock().bases.clear();
+    assert!(near(&core, 0).1 < 1e-2, "looked for again");
+    // Twin: the middle of the picture reads another black, picked there the point stands there, and undone it goes back.
+    let picked = core.pick_base(0.5, 0.5).expect("a pick").base_shown.expect("the pick's place");
+    assert_eq!((picked.x, picked.y), (0.5, 0.5));
+    core.undo();
+    let (back, off) = near(&core, 0);
+    assert!(off < 1e-2 && (back.x, back.y) != (0.5, 0.5), "{back:?} {off}");
     let _ = std::fs::remove_dir_all(&root);
 }

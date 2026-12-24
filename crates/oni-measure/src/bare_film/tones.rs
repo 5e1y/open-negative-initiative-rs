@@ -37,7 +37,8 @@ struct Group {
     lines: Vec<Line>,
 }
 
-/// Whether a tone is the lamp: a hole under it as deep as a base says so on a colour film, and leaves it open on silver.
+/// Whether a tone is the lamp: a hole under it as deep as a base says so where an orange mask lies past it, and leaves it
+/// open where none does, on silver or on a colour film made without a mask.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Lamp {
     Yes,
@@ -106,6 +107,11 @@ impl Look {
         tone.map(|v| v - self.exposure)
     }
 
+    /// A roll's `tone` as the photo holds it at its own exposure.
+    pub fn exposed(&self, tone: Tone) -> Tone {
+        tone.map(|v| v + self.exposure)
+    }
+
     fn middle(&self, (x, y): (usize, usize)) -> [f64; 2] {
         [(x as f64 + 0.5) * self.share[0], (y as f64 + 0.5) * self.share[1]]
     }
@@ -161,7 +167,7 @@ impl Look {
         let hole = self.under(tone) < 12;
         match self.film {
             Film::Colour if step[2] - step[0] > ORANGE && hole => Lamp::Yes,
-            Film::Silver if light(step) > GAP && hole => Lamp::Open,
+            _ if light(step) > GAP && hole => Lamp::Open,
             _ => Lamp::No,
         }
     }
@@ -178,10 +184,21 @@ impl Look {
         median_tone(held.into_iter().take(first))
     }
 
+    /// How many of the lightest groups are the lamp by one just under them, of the same hue: its light falling off.
+    fn falling(&self) -> usize {
+        let Some(first) = self.groups.first().filter(|_| self.film == Film::Colour) else { return 0 };
+        let near = |g: &&Group| {
+            let d = minus(first.tone, g.tone);
+            light(d) < 2.0 * SAME && largest(d) - smallest(d) < SAME
+        };
+        self.groups.iter().take_while(near).collect::<Vec<_>>().iter().rposition(|g| self.lamp(g.tone) == Lamp::Yes).unwrap_or(0)
+    }
+
     fn base(&self) -> Base {
         let mut lamp = None;
+        let falling = self.falling();
         for (i, g) in self.groups.iter().enumerate() {
-            let said = self.lamp(g.tone);
+            let said = if i < falling { Lamp::Yes } else { self.lamp(g.tone) };
             if said == Lamp::Yes {
                 lamp = Some((g.tone, light(g.tone) - GAP * 0.5));
                 continue;
@@ -202,7 +219,7 @@ impl Look {
     }
 
     /// How many of the scan's sides a whole line of `tone` runs along, a gap between two frames counting for two.
-    fn framed(&self, tone: Tone) -> usize {
+    pub fn framed(&self, tone: Tone) -> usize {
         let opaque = (light(tone) - HOLDER).max(-2.3);
         let film = self.tiles.map(|t| light(t) > opaque && self.base.lamp.is_none_or(|l| light(t) < l.1));
         let bare = Grid::of(film.width, film.height, |x, y| film.at(x, y) && distance(self.tiles.at(x, y), tone) < 2.5 * SAME);
@@ -222,6 +239,18 @@ impl Look {
             || share(self.tiles.values.iter().filter(|t| past_mask(minus(**t, tone))).count(), w * h) > 0.004
     }
 
+    /// Whether `tone` is as light as the lamp the photo shows.
+    pub fn lit(&self, tone: Tone) -> bool {
+        self.base.lamp.is_some_and(|(_, from)| light(tone) > from)
+    }
+
+    /// Whether `tone` frames the picture on a scan that sees past it, clear of the lamp and of the sensor's ceiling.
+    pub fn stands(&self, tone: Tone) -> bool {
+        let near_lamp = self.base.lamp.is_some_and(|(lamp, _)| light(minus(lamp, tone)) < GAP);
+        let near_ceiling = largest(tone) > CLIPPED - 0.055;
+        !self.base.open && !near_lamp && !near_ceiling && self.framed(tone) >= 2 && self.past(tone)
+    }
+
     /// The bare film the photo holds by itself: sure where a line of it frames the picture, the picture's shadows or the
     /// lamp's step prove it, and nothing on the film is lighter.
     pub fn alone(&self) -> Option<Found> {
@@ -235,9 +264,7 @@ impl Look {
         }
         let step = self.base.lamp.map(|(lamp, _)| minus(lamp, tone));
         let proven = self.under(tone) >= 12 || step.is_some_and(|d| self.film == Film::Colour && d[2] - d[0] > ORANGE);
-        let near_lamp = step.is_some_and(|d| light(d) < GAP);
-        let near_ceiling = largest(tone) > CLIPPED - 0.055;
-        let sure = framed && !lighter && !self.base.open && !near_ceiling && !near_lamp && proven && self.past(tone);
+        let sure = framed && !lighter && proven && self.stands(tone);
         Some(Found { scan: 0, tone, at: self.place(&group.lines, tone), sure })
     }
 }
@@ -341,6 +368,6 @@ pub fn shared(looks: &[Look]) -> Option<Found> {
     }
     let nearest = framed.into_iter().min_by(|a, b| distance(a.evened, tone).total_cmp(&distance(b.evened, tone)))?;
     let look = &looks[nearest.photo];
-    let own = tone.map(|v| v + look.exposure);
+    let own = look.exposed(tone);
     Some(Found { scan: nearest.photo, tone: own, at: look.place(&nearest.group.lines, own), sure: true })
 }
