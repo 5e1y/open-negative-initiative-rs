@@ -22,12 +22,17 @@ pub(super) fn luma(v: V3) -> f32 {
 /// The share of every window Lighting's moves turn about: where the frame's paper prints a scene grey, read on its baked
 /// curves, or with no paper where the pure inversion shows it, its sRGB code.
 pub fn grey_share(s: &PipelineSettings) -> f32 {
-    s.paper().and_then(printed_grey).unwrap_or(1.055 * crate::film::GREY.powf(1.0 / 2.4) - 0.055)
+    s.paper().and_then(printed_grey).unwrap_or(oni_settings::tone::code(crate::film::GREY))
 }
 
 /// The share a paper prints a scene grey at on its own ends, the window's black on its black and its white on its white:
 /// one constant a paper, never a measure on the photo; the same on the three channels, so a grey stays grey.
 pub fn printed_grey(paper: oni_settings::PaperStock) -> Option<f32> {
+    printed_share(paper, crate::film::GREY)
+}
+
+/// The share a paper prints at `light` on those ends.
+pub fn printed_share(paper: oni_settings::PaperStock, light: f32) -> Option<f32> {
     let sheet = sheet(paper)?;
     let p = Paper {
         curves: sheet.curves,
@@ -41,7 +46,7 @@ pub fn printed_grey(paper: oni_settings::PaperStock) -> Option<f32> {
         luma: false,
     };
     let ended = super::lighting::laid(&p, [0.0; 3], p.printed([1.0; 3]));
-    Some(bisected(0.0, 1.0, crate::film::GREY, |u| luma(ended.shown([u; 3]))))
+    Some(bisected(0.0, 1.0, light, |u| luma(ended.shown([u; 3]))))
 }
 
 /// The frame's reference grey, the scan densities through its gains where every window reads the one share Lighting's

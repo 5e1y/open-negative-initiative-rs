@@ -1,6 +1,8 @@
 //! The automatic modes Settings sets: each photo's own White point, read as the step that writes its roll leaves it and
 //! laid in that step, and its balance's choice, laid as it opens; shown on their controls, a photo's rest lays them again.
 
+pub mod paper_white;
+
 use crate::balance::{self, Auto, Outcome};
 use crate::parameters::imported;
 use oni_settings::PipelineSettings;
@@ -43,7 +45,7 @@ impl Modes {
 
 /// The reading Auto White Point takes on a photo, `None` where its frame reads nothing.
 pub trait Reads {
-    /// The White point that lays the photo's lights on white.
+    /// The White point that would lay the photo's lights on the screen's white, which `whitened` aims from.
     fn white_point(&self, path: &str, s: &PipelineSettings) -> Option<f32>;
 }
 
@@ -53,11 +55,9 @@ pub fn whitens(s: &PipelineSettings) -> bool {
     !s.mode.is_digital()
 }
 
-/// Lighting's White point laid, nothing else moved: what Lighting's Auto key writes.
+/// The photo's lights laid on a photo paper's white, `white` being its reading: what Lighting's Auto key writes.
 pub fn whitened(s: &PipelineSettings, white: f32) -> PipelineSettings {
-    let mut out = s.clone();
-    out.print.white_point = white;
-    out
+    paper_white::laid(s, white)
 }
 
 /// What the modes lay on one photo: its balance's outcome with the choice that lays it, and its White point; each `None`
@@ -135,7 +135,8 @@ mod tests {
         let at_rest = PipelineSettings::rest(ConversionMode::Digital, true).print.white_point;
         assert_eq!(taken(ConversionMode::Digital), (at_rest, at_rest, None, at_rest, None));
         // Twin: a negative takes each of the three.
-        assert_eq!(taken(ConversionMode::Negative), (0.12, 0.2, Some(0.2), 0.2, Some(0.2)));
+        let at = |white: f32| whitened(&PipelineSettings::rest(ConversionMode::Negative, true), white).print.white_point;
+        assert_eq!(taken(ConversionMode::Negative), (at(0.12), at(0.2), Some(0.2), at(0.2), Some(0.2)));
         assert!(whitens(&PipelineSettings::rest(ConversionMode::Positive, true)), "a slide is served as a negative is");
         // Twin: Settings' Auto White Point off, a negative's rest lays no reading kept for it.
         let negative = PipelineSettings::rest(ConversionMode::Negative, true);
@@ -162,7 +163,8 @@ mod tests {
         let modes = Modes { white: true, balance: Some(Auto::Warm) };
         let laid = |p: &str, modes: Modes| Found::read(p, &rest, modes, &Photos).laid(&rest);
         let [a, b, c] = ["a", "b", "c"].map(|p| laid(p, modes));
-        assert_eq!((a.print.white_point, b.print.white_point), (0.12, -0.05));
+        assert_eq!((&a.print, &b.print), (&whitened(&rest, 0.12).print, &whitened(&rest, -0.05).print));
+        assert!(a.print.white_point != b.print.white_point, "twin: each its own");
         assert_eq!((a.print.exposure, b.print.exposure), (0.4, 0.4), "Exposure stays where it was");
         assert_eq!((a.print.filters(), a.balance_mode), (rest.print.filters(), None), "the balance waits on the photo's opening");
         assert_eq!(c.print.white_point, rest.print.white_point);

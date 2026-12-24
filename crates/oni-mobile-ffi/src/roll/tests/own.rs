@@ -139,3 +139,34 @@ fn each_conversion_is_pictured_as_it_would_be_laid() {
     assert!(core.whites_picture(0, Whites::Camps, 96).expect("no fault").is_none(), "another photo's is not drawn on this one");
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// A photo laid with no frame read opens on the automatic White point's aim, and one laid before it keeps its look until a
+/// press; the Exposure a hand set outlives that press.
+#[test]
+fn a_one_shot_photo_opens_on_the_paper_s_white_and_one_laid_before_moves_on_a_press_alone() {
+    let Some((root, core)) = negatives("own-paper-white") else { return crate::skipped("SKIPPED the paper's white: no device") };
+    core.prepare_generic("kodak-portra400".into()).expect("a roll laid");
+    core.ask_photo(1);
+    core.open_photo(1).expect("a prepared photo");
+    core.pick_base(0.05, 0.05).expect("a pick");
+    core.behind.idle();
+    let print = || core.lock().settings().print;
+    let opened = print();
+    assert!(opened.white_point < 0.0 && opened.exposure > 0.0, "{opened:?}");
+    core.flush();
+    // The photo as it was laid before the aim, its lights on the screen's white.
+    let path = core.path_of(2).expect("a photo");
+    oni_settings::sidecar::update(Path::new(&path), false, |s| PipelineSettings { print: Default::default(), auto_white_point: None, ..s.clone() }).expect("written");
+    core.ask_photo(2);
+    core.open_photo(2).expect("a photo laid before");
+    core.behind.idle();
+    assert_eq!((print().white_point, print().exposure), (0.0, 0.0), "nothing moves as it opens");
+    core.press("lighting.auto-white".into()).expect("a press");
+    assert!(print().white_point < 0.0 && print().exposure == opened.exposure);
+    // Twin: the hand's own Exposure stays, the White point alone laid for it.
+    core.set_slider("lighting.exposure".into(), 0.55).expect("a slider");
+    let hand = print().exposure;
+    core.press("lighting.auto-white".into()).expect("a press");
+    assert!(print().exposure == hand && hand != opened.exposure);
+    let _ = std::fs::remove_dir_all(&root);
+}
