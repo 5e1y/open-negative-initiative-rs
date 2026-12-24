@@ -82,6 +82,15 @@ Read before touching Prepare the Roll, a roll's or a single photo's reference, t
   hand's stretch kept; a file away waits, as stored. A roll an older Mac measured through one keeps its picture until measured again.
 - **No reference carries a gain** (owner's call, 2026-12-20): a gain is a translation the black follows, so it is folded into the black
   and Prepare moves no channel onto another's.
+- **A roll's scans are evened out on their own exposures** (owner's ask, 2026-12-24, `prepare::captures`): Prepare writes on each photo its
+  stops off the settings most of the roll shares (`captureStops`), so one black lies on every photo's bare film. A RAW's shutter, aperture and
+  ISO are read by LibRaw, whatever place its maker keeps them in (a Lumix's ISO lies out of its EXIF), then by its first directory, where
+  Android writes a DNG's. A lens that tells no aperture leaves the shutter and the ISO. A photo added later is evened out with the roll it joins. A
+  roll prepared before keeps what it stands on until it is prepared again. One frame of a real roll at half its counts and half its
+  shutter: 72 levels off its twin before, 0.1 after.
+- **An ISO counts for what the decode gives, not for its name**: a Lumix S1R writes ISO 50 as ISO 100 at half the counts under half the
+  white level, so both decode alike and no stop parts them (`CaptureExposure::reach`). A body that writes its lowest, extended ISO with the
+  counts and the white of the one above says so nowhere: a roll mixing the two on such a body is evened a stop too far.
 - **Single photos stand on no roll** (owner's call, 2026-12-20, the phone): `open_photos` keeps them listed in a folder of the app's own,
   their sidecars there and never beside the photo (`sidecar::keep_apart`), a roll's photo among them keeping one in each place, its roll opened again reading its own (`keep_beside`); each is laid on its own generic reference, colour or black and
   white as its embedded preview's hues spread, a colour one under no orange mask a digital photo shot on the neutral film

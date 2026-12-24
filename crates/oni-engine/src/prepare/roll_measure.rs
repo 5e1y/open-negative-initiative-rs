@@ -74,7 +74,7 @@ pub fn generic(asked: Asked) -> Ended {
     let unwritten = Ended { written: None, blank: Vec::new(), stopped: false };
     let Some(reference) = oni_measure::roll::generic(stock.as_deref(), film) else { return unwritten };
     let reference = RollReference { whites, ..reference };
-    let stops = stops_of(&paths);
+    let stops = captures::stops(&paths);
     let written = paths
         .iter()
         .filter_map(|path| {
@@ -93,18 +93,9 @@ pub fn generic(asked: Asked) -> Ended {
     Ended { written: Some(written), blank: Vec::new(), stopped: false }
 }
 
-/// Each frame's exposure in stops off the roll's common one, where both are read.
-fn stops_of(paths: &[String]) -> impl Fn(&str) -> f32 {
-    let common = CaptureExposure::common(&paths.iter().map(|p| CaptureExposure::read(Path::new(p))).collect::<Vec<_>>());
-    move |path: &str| match (common, CaptureExposure::read(Path::new(path))) {
-        (Some(c), Some(own)) => own.stops() - c.stops(),
-        _ => 0.0,
-    }
-}
-
 fn negatives(asked: Asked, stop: &AtomicBool, enough: &AtomicBool, reading: &dyn Fn(&str), mut landed: impl FnMut(Landed), laying: &(dyn Fn(usize, usize) + Sync)) -> Ended {
     let Asked { frames: paths, film, window, mask, stock, modes, open, whites } = asked;
-    let stops = stops_of(&paths);
+    let stops = captures::stops(&paths);
     let m = crate::measuring::measurer();
     // RGB passes: each band's magnification read once on the first frames, then each frame's shifts on its own preview.
     let triplets: Vec<(String, RgbPasses)> = paths.iter().filter_map(|p| rgb_passes::named_by(p).map(|r| (p.clone(), r))).collect();
@@ -194,7 +185,7 @@ fn negatives(asked: Asked, stop: &AtomicBool, enough: &AtomicBool, reading: &dyn
 /// the densest its scan still resolves, to the backlight; never a roll reference.
 fn slides(asked: Asked, stop: &AtomicBool, enough: &AtomicBool, reading: &dyn Fn(&str), mut landed: impl FnMut(Landed), laying: &(dyn Fn(usize, usize) + Sync)) -> Ended {
     let Asked { frames: paths, window, mask, modes, open, .. } = asked;
-    let stops = stops_of(&paths);
+    let stops = captures::stops(&paths);
     let m = crate::measuring::measurer();
     let film = ConversionMode::Positive;
     let side = oni_measure::tiles::roll_tile();

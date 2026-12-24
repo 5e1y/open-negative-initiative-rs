@@ -157,23 +157,28 @@ impl Core {
     /// Photo `index`, which its roll's Prepare left out, joined to the roll and opened: the roll's preparation and settings
     /// laid on it from the open photo, else the roll's first prepared one, its own look kept, written outside the undo.
     pub fn measure_photo(&self, index: u32) -> Done<Photo> {
-        let (path, donor) = {
+        let (path, donor, by) = {
             let mut st = self.lock();
             let path = st.photos.get(index as usize).cloned().ok_or_else(|| failed(tr("This photo is no longer in the roll.")))?;
             if self.flat_field(&st) == Some(index as usize) {
                 return Err(failed(tr("The light source photo is not measured with its roll.")));
             }
             st.store.flush();
-            let open = st.path().ok().filter(|p| oni_engine::prepare::prepared(p)).map(|_| st.settings().clone());
-            let first = || st.photos.iter().find(|p| oni_engine::prepare::prepared(p)).map(|p| kept(p));
-            let donor = open.or_else(first).ok_or_else(|| failed(tr("No photo of this roll is prepared yet: prepare the roll first.")))?;
-            (path, donor)
+            let open = st.path().ok().filter(|p| oni_engine::prepare::prepared(p)).map(|p| (st.settings().clone(), p));
+            let first = || st.photos.iter().find(|p| oni_engine::prepare::prepared(p)).map(|p| (kept(p), p.clone()));
+            let (donor, by) = open.or_else(first).ok_or_else(|| failed(tr("No photo of this roll is prepared yet: prepare the roll first.")))?;
+            (path, donor, by)
         };
         // Measured, the photo is the one asked.
         self.ask_photo(index);
         if !oni_engine::prepare::prepared(&path) {
             let file = Path::new(&path);
-            let joined = |loaded: &PipelineSettings| oni_core::store::joining(&donor, &path, loaded).unwrap_or_else(|| loaded.clone());
+            // Evened out with the roll as its Prepare would have: the shared black lies on every photo's bare film alike.
+            let stops = oni_engine::prepare::captures::joining(&path, &by, donor.capture_stops);
+            let joined = |loaded: &PipelineSettings| match oni_core::store::joining(&donor, &path, loaded) {
+                Some(joined) => PipelineSettings { capture_stops: stops, ..joined },
+                None => loaded.clone(),
+            };
             oni_settings::sidecar::update(file, oni_decode::decodes_via_mosaic(file), joined).map_err(|e| failed(e.to_string()))?;
             // Written beside the store, which holds the roll's frames it found: they are found again, this one with them.
             self.lock().store.forget_measured();

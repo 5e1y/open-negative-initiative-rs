@@ -20,13 +20,15 @@ pub fn differ_text(captures: &[Option<CaptureExposure>]) -> Option<String> {
         return None;
     }
     // The verb follows the frames apart, which `{n}` counts.
-    let said = match captures.iter().flatten().all(|c| c.aperture == common.aperture) {
-        true => oni_i18n::trn(
+    let opened = captures.iter().flatten().any(|c| c.aperture.is_some_and(|a| common.aperture.is_some_and(|b| a != b)));
+    let aperture = common.f_number().filter(|_| opened);
+    let said = match aperture {
+        None => oni_i18n::trn(
             "{n} of {count} frames was digitised with other settings than the roll's {capture}. Its exposure is evened out to it: nothing to do.",
             "{n} of {count} frames were digitised with other settings than the roll's {capture}. Their exposure is evened out to it: nothing to do.",
             apart as u64,
         ),
-        false => oni_i18n::trn(
+        Some(_) => oni_i18n::trn(
             "{n} of {count} frames was digitised with other settings than the roll's {capture}. Its exposure is evened out to it. Shoot the \
                 light panel at {aperture}, as most of the roll; a frame at another aperture may keep slightly uneven corners.",
             "{n} of {count} frames were digitised with other settings than the roll's {capture}. Their exposure is evened out to it. Shoot the \
@@ -34,7 +36,7 @@ pub fn differ_text(captures: &[Option<CaptureExposure>]) -> Option<String> {
             apart as u64,
         ),
     };
-    Some(said.replace("{count}", &count.to_string()).replace("{capture}", &capture).replace("{aperture}", &common.f_number()))
+    Some(said.replace("{count}", &count.to_string()).replace("{capture}", &capture).replace("{aperture}", &aperture.unwrap_or_default()))
 }
 
 impl Studio {
@@ -72,7 +74,7 @@ impl Studio {
         }
         self.prepare.exposures.extend(files.iter().map(|f| (f.clone(), None)));
         let read = cx.background_executor().spawn(async move {
-            files.into_iter().map(|f| (CaptureExposure::read(std::path::Path::new(&f)), f)).collect::<Vec<_>>()
+            files.into_iter().map(|f| (oni_engine::prepare::captures::read(&f), f)).collect::<Vec<_>>()
         });
         cx.spawn(async move |this, cx| {
             let read = read.await;
@@ -90,7 +92,7 @@ mod tests {
     use super::*;
 
     fn at(shutter: f64, aperture: f64) -> Option<CaptureExposure> {
-        Some(CaptureExposure { shutter, aperture, iso: 100.0 })
+        Some(CaptureExposure { shutter, aperture: Some(aperture), iso: 100.0, reach: 1.0 })
     }
 
     #[test]
