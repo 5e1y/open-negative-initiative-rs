@@ -157,3 +157,20 @@ fn an_export_carries_the_edits_the_disk_refused() {
     assert!(refused[0] != bare[0] && refused[1] != bare[1]);
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[test]
+fn an_export_keeps_the_line_a_photo_was_given_and_writes_it() {
+    let Some((root, core)) = roll("line", 2, None) else { return crate::skipped("SKIPPED the line: no device") };
+    let photo = PathBuf::from(core.path_of(0).expect("a photo"));
+    let line = oni_settings::ExifLine { artist: Some("Berenice Abbott".into()), date: Some("1936:05:01 10:00:00".into()), ..Default::default() };
+    oni_settings::sidecar::set_exif(line, &photo, false).expect("a line");
+    let line = oni_settings::sidecar::read(&photo, false).unwrap().exif;
+    let to = root.join("out");
+    let written = files(&core, &[0, 1], &to);
+    assert_eq!(oni_settings::sidecar::read(&photo, false).unwrap().exif, line, "the line stays");
+    let named = |i: u32| std::fs::read(&written[&i]).unwrap().windows(15).any(|w| w == b"Berenice Abbott");
+    assert!(named(0));
+    // Twin: a photo given no line writes none and gains no sidecar.
+    assert!(!named(1) && !oni_settings::sidecar::url_for(Path::new(&core.path_of(1).unwrap())).exists());
+    let _ = std::fs::remove_dir_all(&root);
+}

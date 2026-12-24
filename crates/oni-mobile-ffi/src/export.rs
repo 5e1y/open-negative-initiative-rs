@@ -112,11 +112,10 @@ impl Core {
         let jobs: Vec<Job> = photos
             .iter()
             .zip(destinations)
-            .map(|((_, p), destination)| Job {
-                target: target(p, &held),
-                destination,
-                metadata: oni_export::ExifMetadata::default(),
-                typed: Default::default(),
+            .map(|((_, p), destination)| {
+                // The line its sidecar keeps, written in the file and left as it is.
+                let typed = line(p);
+                Job { target: target(p, &held), destination, metadata: typed.over(&Default::default()), typed }
             })
             .collect();
         self.counter
@@ -216,6 +215,12 @@ pub(crate) type Asked = (PathBuf, Vec<(u32, String)>, Vec<(String, PipelineSetti
 /// The photo at `path` as an export renders it, on its settings among `held`, else its sidecar's.
 pub(crate) fn target(path: &str, held: &[(String, PipelineSettings)]) -> oni_engine::export::Target {
     oni_engine::export::Target { path: PathBuf::from(path), settings: crate::roll::own::settled(path, current(path, held)) }
+}
+
+/// The EXIF line a hand gave the photo at `path`, as its sidecar keeps it.
+fn line(path: &str) -> oni_settings::ExifLine {
+    let file = Path::new(path);
+    oni_settings::sidecar::read(file, oni_decode::decodes_via_mosaic(file)).map(|l| l.exif).unwrap_or_default()
 }
 
 /// Folder `to` made, or what refused it: an export that wrote nothing, said as a write refused.
