@@ -31,6 +31,16 @@ Read before touching how a digital photo is converted: virtual films, their grai
   ramp of greys balanced by a hand keeps its tints: the chart alone left 500T in daylight a wider crossover once filtered (0.138 between
   channels, 0.111 with the ramp). Past the white the slope comes back to the screen's in a tenth of a log, or a soft film's saturated reds
   ran away. Both ends' densities stay, so no reference moved and no sidecar migrates.
+- **A grey takes the tint its film's sheet gives a scanner** (owner's call, 2026-12-24, on the leads page; `scripts/film-tones.py`,
+  `scanned`): a sheet's three curves are not parallel, so a neutral scale is tinted from shadow to light, which every film's fit had thrown away.
+  The balance decides which tint shows. A print balances the grey alone: quiet, and against the films' names (Superia 200 violet below).
+  A scanner sets each channel's bare film on black and its grey on grey: Gold warm at both ends, Portra 400 cool below and warm above,
+  Superia 1600 green below and pink above, nothing tuned by eye. The mean of Kodak's mean and Fujifilm's is taken off, so a film of no character
+  stays neutral; the tint eases off from the grey (0.8 log) and is nil at both ends, so no reference moved and no sidecar migrates. It is laid
+  after the couplers' fit, which would undo it, and moves a film's colours by 0.1 to 1.4 Oklab ΔE×100 on average. Signs are sure, sizes less: real negatives
+  prove that films cross, not each sheet (public scans, ColorPlus 200's step test). X-TRA 400 shows no green, whatever its name.
+- **Six scanned sheets were traced again** (2026-12-24; `scripts/retraced-sheets.json`): the traces stuck to the grid lines they crossed, and
+  Fujifilm 160NL's green stood 0.03 D high. Kodak's six current sheets and the other vector ones are within 0.003 D of the print.
 - **A sheet is held at its first density down to 2.7 log under a grey**: Foma's start at 1.2, and the black read on a sheet's first
   density cut everything under it to black.
 - **A digital photo's virtual negative is a scan made once** (owner's call, 2026-11-26): its scene shot on its film (shooting

@@ -1,5 +1,5 @@
-//! Every virtual negative develops its own sheet's contrast over a photo's whole range (`scripts/film-tones.py`): black,
-//! grey and white in one place for all, a light's steps from the grey scaled as its sheet's are over its family's mean.
+//! Every virtual negative takes its own sheet's contrast and its grey's tint over a photo's whole range, black, grey and
+//! white in one place for all (`scripts/film-tones.py`).
 
 use std::path::Path;
 
@@ -90,6 +90,74 @@ fn films() -> Vec<Film> {
         }
     }
     out
+}
+
+/// A colour film's grey a stop either side of the middle one: the tint its curves lay, and the one its sheet's give a scanner,
+/// each layer less the three's mean.
+fn tints(b: &Value) -> [[f64; 3]; 4] {
+    let data = &b["profile"]["data"];
+    let le = numbers(&data["log_exposure"]);
+    let layer = |rows: &[Vec<f64>], c: usize| {
+        let low = rows.iter().map(|r| r[c]).fold(f64::INFINITY, f64::min);
+        rows.iter().map(|r| r[c] - low).collect::<Vec<f64>>()
+    };
+    let less_mean = |v: [f64; 3]| v.map(|x| x - v.iter().sum::<f64>() / 3.0);
+    let (curves, fitted, sheet) = (rows(&b["curves"]), rows(&b["tone"]), rows(&data["sheet_density_curves"]));
+    let share = |rows: &[Vec<f64>], x: f64| less_mean([0, 1, 2].map(|c| interp(x, &le, &layer(rows, c)) / interp(white(), &le, &layer(rows, c))));
+    // Its bare film on black and its grey on grey, each layer reads its own density over its grey's.
+    let read = |x: f64| [0, 1, 2].map(|c| interp(x, &le, &layer(&sheet, c)) / interp(0.0, &le, &layer(&sheet, c)));
+    let scanned = |x: f64| {
+        let rise = (read(x + 0.05).iter().sum::<f64>() - read(x - 0.05).iter().sum::<f64>()) / 0.3;
+        less_mean(read(x)).map(|v| v / rise)
+    };
+    let laid = |x: f64| {
+        let (now, before) = (share(&curves, x), share(&fitted, x));
+        [0, 1, 2].map(|c| now[c] - before[c])
+    };
+    let stop = 2f64.log10();
+    [laid(-stop), laid(stop), scanned(-stop), scanned(stop)]
+}
+
+#[test]
+fn a_grey_takes_the_tint_its_sheet_gives_a_scanner() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../oni-settings/stocks");
+    let (mut films, mut makers) = (Vec::new(), Vec::new());
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_none_or(|e| e != "json") || path.file_name().unwrap().to_string_lossy().starts_with('.') {
+            continue;
+        }
+        let stock: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        if stock["type"] == "colour-negative" && stock["film"].is_object() && stock["film"]["neutral"].as_bool() != Some(true) {
+            films.push(tints(&stock["film"]));
+            makers.push(stock["brand"].as_str().unwrap().to_string());
+        }
+    }
+    assert!(films.len() > 35, "{} colour negatives", films.len());
+    // A film of no character is the mean of its makers' means: what a film reads apart from it is its own.
+    let mean = |maker: &str, side: usize, c: usize| {
+        let of: Vec<f64> = films.iter().zip(&makers).filter(|(_, m)| *m == maker).map(|(t, _)| t[side][c]).collect();
+        of.iter().sum::<f64>() / of.len() as f64
+    };
+    let common = |side: usize, c: usize| (mean("Kodak", side, c) + mean("Fujifilm", side, c)) / 2.0;
+    let own = |t: &[[f64; 3]; 4], side: usize| [0, 1, 2].map(|c| t[side][c] - common(side, c));
+    // How alike the tints laid and the sheets' are, a film's read against the sheet `apart` places further.
+    let alike = |apart: usize| {
+        let (mut xy, mut xx, mut yy) = (0.0, 0.0, 0.0);
+        for (i, laid) in films.iter().enumerate() {
+            for side in 0..2 {
+                let (a, b) = (own(laid, side), own(&films[(i + apart) % films.len()], side + 2));
+                for c in 0..3 {
+                    (xy, xx, yy) = (xy + a[c] * b[c], xx + a[c] * a[c], yy + b[c] * b[c]);
+                }
+            }
+        }
+        xy / (xx * yy).sqrt()
+    };
+    println!("tints alike their own sheets' {:.3}, another's {:.3}", alike(0), alike(7));
+    assert!(alike(0) > 0.9, "a grey's tint is {:.3} alike its sheet's", alike(0));
+    // Twin: another film's sheet does not pass for its own.
+    assert!((1..films.len()).all(|apart| alike(apart) < 0.7), "twin: another film's sheet gives the same tints");
 }
 
 fn logit(share: f64) -> f64 {

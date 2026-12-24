@@ -6,7 +6,8 @@ profile per stock, each with its sheet's reference, URL and SHA-256 and a list o
 inferred, into the "profile" of the stock's or the paper's file in crates/oni-settings/stocks/ (README.md there),
 every other field of the file kept; a profile no file holds yet gets a file of its own, its name and brand to check.
 A film whose profile moved has its reference derived again by the pipeline (examples/stock_references.rs).
-Run: scripts/datasheet-profiles.py <emulsion-dataset folder>. Needs numpy and cargo.
+Run: scripts/datasheet-profiles.py <emulsion-dataset folder>. Needs numpy and cargo. `--retraced` lays the curves traced
+again (`retraced-sheets.json`) alone, without the dataset; scripts/film-tones.py runs after it.
 
 What each part of a profile is:
 - log_sensitivity: the sheet's three layers on 380-780 nm, linear in log between its points; past the first and
@@ -284,6 +285,33 @@ def nulls(v):
     return [None if (isinstance(x, float) and math.isnan(x)) else round(float(x), 6) for x in v]
 
 
+# Six scanned charts traced again at the pixel: the dataset's traces stick to the grid lines they cross (0.01 to 0.02 D),
+# and 160NL's green least density was read 0.03 D low. Red first, density over each layer's least.
+RETRACED = json.loads((Path(__file__).resolve().parent / "retraced-sheets.json").read_text())
+
+
+def retraced(name, le):
+    """The sheet's curves traced again, on the profile's log exposure `le`."""
+    again = RETRACED[name]
+    density = np.array(again["density"])
+    at = np.linspace(*again["log_exposure"], len(density))
+    return np.maximum.accumulate(np.array([np.interp(le, at, density[:, c]) for c in range(3)]).T)
+
+
+def lay_retraced():
+    """The sheets traced again laid into their files, their dyes' amounts unmixed again; their curves are film-tones.py's."""
+    holed = lambda rows: np.array([[np.nan if v is None else v for v in np.atleast_1d(row)] for row in rows], dtype=float)
+    for path in stock_files():
+        stock_file = json.loads(path.read_text())
+        for block in [b for b in blocks(stock_file) if b["profile"]["info"]["stock"] in RETRACED]:
+            data = block["profile"]["data"]
+            sheet = retraced(block["profile"]["info"]["stock"], data["log_exposure"])
+            amounts_ = unmixed(sheet, holed(data["base_density"])[:, 0], holed(data["channel_density"]), STATUS_M)
+            data["sheet_density_curves"] = [[round(float(v), 6) for v in row] for row in sheet]
+            data["density_curves"] = [[round(float(v), 6) for v in row] for row in amounts_]
+            path.write_text(json.dumps(stock_file, indent=1, ensure_ascii=False) + "\n")
+
+
 def convert(stock_id, push, reference_offset, basis):
     stock = STOCK[stock_id]
     measured, inferred = [], []
@@ -298,6 +326,8 @@ def convert(stock_id, push, reference_offset, basis):
     curves_chart = chart(stock, "characteristic_curves", f"characteristic_curves_push{push}") if push else normal
     grey = speed_point(normal) + reference_offset - (push or 0) * LOG2
     le, density = curves(curves_chart, grey)
+    if not push and file_name(stock_id, push) in RETRACED:
+        density = retraced(file_name(stock_id, push), le)
     measured.append(f"characteristic curves, Status M, as printed ({curves_chart['confidence']} confidence), each less its D-min")
     inferred.append(f"the grey's exposure: ISO 5800 speed point + {reference_offset:.2f} log (Kodak Gold 200's Log H Ref)"
                     + (f", less {push} stop{'s' if push > 1 else ''} for the push" if push else ""))
@@ -965,6 +995,8 @@ def main():
     global STOCK
     if sys.argv[1] == "--grain":
         return lay_grain()
+    if sys.argv[1] == "--retraced":
+        return lay_retraced()
     dataset = Path(sys.argv[1])
     STOCK = {s["id"]: s for s in json.loads((dataset / "export/filmstocks.json").read_text())["stocks"]}
     gold = chart(STOCK[REFERENCE_SHEET], "characteristic_curves", "characteristic_curves")
