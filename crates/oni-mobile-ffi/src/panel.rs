@@ -43,7 +43,7 @@ fn caps(name: &str) -> String {
 }
 
 fn prefs() -> Prefs {
-    Prefs { base_radius: oni_measure::pipette::radius(oni_measure::roll::BASE_RADIUS), ..Prefs::default() }
+    Prefs { base_radius: oni_measure::pipette::radius(oni_measure::roll::BASE_RADIUS), laboratory: true, ..Prefs::default() }
 }
 
 /// Whether the phone lays `p` on `s`: the Roll and Colour tabs, and the Crop tab's sliders (its angle) beside its turn.

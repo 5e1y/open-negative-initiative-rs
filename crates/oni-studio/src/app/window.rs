@@ -180,7 +180,7 @@ pub fn run() {
     let stored = preferences.value(oni_measure::roll::BASE_RADIUS_KEY).and_then(|v| v.as_f64());
     let base_radius = oni_measure::pipette::radius(stored.unwrap_or(oni_measure::roll::BASE_RADIUS));
     let brush = preferences.value(oni_engine::preferences::BRUSH_RADIUS).and_then(|v| v.as_f64()).unwrap_or(oni_settings::frame::Correction::DEFAULT_RADIUS);
-    let prefs = oni_params::Prefs { enlarger: preferences.filtration_cmy(), base_radius, brush, undeclared: None, proofing_paper: false };
+    let prefs = oni_params::Prefs { enlarger: preferences.filtration_cmy(), base_radius, brush, undeclared: None, proofing_paper: false, laboratory: false };
     let folded = folds(&preferences);
     let background = std::env::var("ONI_BACKGROUND").is_ok_and(|v| v == "1");
     let shown = crate::app::launch::shown(&support, &preferences);

@@ -16,6 +16,7 @@ pub mod layers;
 mod healing;
 pub mod negative;
 pub mod paper;
+mod rescue;
 pub mod resident;
 pub mod stages;
 pub mod stocks;
@@ -64,8 +65,8 @@ pub struct Inputs<'a> {
     pub patches: HashMap<Id, &'a Source>,
     pub custom_flat_field: Option<&'a CustomFlatField>,
     pub seed: [u32; 2],
-    /// The photo's whole frame at the preview's side, the film's plate its halation's glow is drawn on; none draws it
-    /// on the render's own source reduced to that side.
+    /// The photo's whole frame at the preview's side: the film's plate its halation's glow is drawn on, and what the
+    /// laboratory reads a ruined negative on. None draws them on the render's own source reduced.
     pub plate: Option<&'a Source>,
     /// The recipe asked for its key alone, to find a scan already made: nothing is drawn on the GPU, the halation's glow
     /// left a recipe, so a lookup never evicts nor redraws the glow a scan being made reads.
@@ -83,6 +84,8 @@ pub struct Pipeline {
     healing: healing::Healing,
     /// The halation's glow on the film's plate, with its recipe.
     glow: Option<(u64, Source)>,
+    /// The laboratory's maps last drawn, the oldest first.
+    rescues: Vec<(rescue::Key, Source)>,
 }
 
 /// A render's pixel centre onto itself.
@@ -102,6 +105,7 @@ impl Pipeline {
     pub fn trim(&mut self) {
         self.healing = Default::default();
         self.glow = None;
+        self.rescues.clear();
     }
 
     /// The recipe evaluated on the request's region and read back, with that region.
@@ -129,11 +133,15 @@ impl Pipeline {
         Ok(if s.inverted_source && !s.mode.is_digital() { out.then(stages::reciprocal(conversion::INVERSION, conversion::INVERSION_FLOOR)) } else { out })
     }
 
-    /// The scan in its own frame, before stage 0: its corrections, then the capture's exposure evened and
-    /// the flat-field, so a patch takes the gains of the place it lies on and none slides as the crop moves.
-    /// A digital photo was shot on no copy stand: its corrections, then its lens's vignetting where the
-    /// optics darkened the scene.
+    /// The scan in its own frame, before stage 0, evened then drawn by the laboratory's recipe where a ruined negative has one.
     pub fn healed(&mut self, graph: &mut Graph, image: Image, s: &PipelineSettings, scale: f64, inputs: &Inputs) -> Result<Image> {
+        let evened = self.evened(graph, image, s, scale, inputs)?;
+        self.rescued(graph, evened, s, scale, inputs)
+    }
+
+    /// The scan corrected, its exposure evened and its flat-field laid, so a patch takes the gains of the place it lies on.
+    /// A digital photo was shot on no copy stand: its corrections, then its lens's vignetting.
+    fn evened(&mut self, graph: &mut Graph, image: Image, s: &PipelineSettings, scale: f64, inputs: &Inputs) -> Result<Image> {
         let mut out = self.patched(graph, image, s, scale, inputs)?;
         if s.mode.is_digital() {
             return Ok(match s.optical_vignetting() {

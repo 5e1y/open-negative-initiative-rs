@@ -4668,6 +4668,7 @@ dependencies = [
  "oni-hack",
  "oni-packed",
  "oni-render",
+ "oni-rescue",
  "oni-settings",
  "png",
  "serde",
@@ -4680,6 +4681,15 @@ version = "0.1.0"
 dependencies = [
  "bytemuck",
  "oni-hack",
+]
+
+[[package]]
+name = "oni-rescue"
+version = "0.1.0"
+dependencies = [
+ "oni-hack",
+ "oni-settings",
+ "oni-spreads",
 ]
 
 [[package]]
