@@ -282,6 +282,10 @@ msgid "it is Nikon’s High Efficiency RAW (HE or HE*), which ONI reads as a DNG
 msgstr "c’est le RAW High Efficiency de Nikon (HE ou HE*), qu’ONI lit en DNG : convertissez-le, ou réglez le boîtier sur RAW compression sans perte"
 
 #: crates/oni-engine/src/render/decode.rs
+msgid "it is a DNG packed as JPEG XL, which ONI does not read: set the phone’s RAW to JPEG lossless, its most compatible format"
+msgstr "c’est un DNG compressé en JPEG XL, qu’ONI ne lit pas : réglez le RAW du téléphone sur JPEG sans perte, son format le plus compatible"
+
+#: crates/oni-engine/src/render/decode.rs
 msgid "its samples are unreadable"
 msgstr "ses échantillons sont illisibles"
 
@@ -1681,7 +1685,7 @@ msgstr "Pellicule"
 msgid "Crop"
 msgstr "Recadrage"
 
-#: crates/oni-params/src/lib.rs crates/oni-studio/src/app/bar.rs
+#: crates/oni-mobile-ffi/src/panel.rs crates/oni-params/src/lib.rs crates/oni-studio/src/app/bar.rs
 msgid "De-dust"
 msgstr "Dépoussiérage"
 
@@ -6051,6 +6055,10 @@ msgstr "Publiez les cartes en story et identifiez {} avec {}. Un clic sur une ca
 msgid "Save card {number}"
 msgstr "Enregistrer la carte {number}"
 
+#: crates/oni-mobile-ffi/src/dust.rs crates/oni-mobile-ffi/src/roll/opening.rs
+msgid "Another photo was asked."
+msgstr "Une autre photo a été demandée."
+
 #: crates/oni-mobile-ffi/src/export.rs crates/oni-mobile-ffi/src/prepare.rs
 msgid "No roll is open."
 msgstr "Aucun rouleau n’est ouvert."
@@ -6152,10 +6160,6 @@ msgstr "Photos lues ensemble"
 #: crates/oni-mobile-ffi/src/roll/lights.rs
 msgid "This roll was never prepared."
 msgstr "Ce rouleau n’a jamais été préparé."
-
-#: crates/oni-mobile-ffi/src/roll/opening.rs
-msgid "Another photo was asked."
-msgstr "Une autre photo a été demandée."
 
 #: crates/oni-mobile-ffi/src/roll/opening.rs
 msgid "The roll changed while this photo opened."

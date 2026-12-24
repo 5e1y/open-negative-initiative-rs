@@ -282,6 +282,10 @@ msgid "it is Nikon’s High Efficiency RAW (HE or HE*), which ONI reads as a DNG
 msgstr "es el RAW High Efficiency de Nikon (HE o HE*), que ONI lee como DNG: conviértalo o ajuste la cámara en RAW con compresión sin pérdida"
 
 #: crates/oni-engine/src/render/decode.rs
+msgid "it is a DNG packed as JPEG XL, which ONI does not read: set the phone’s RAW to JPEG lossless, its most compatible format"
+msgstr "es un DNG comprimido en JPEG XL, que ONI no lee: ajuste el RAW del teléfono en JPEG sin pérdida, su formato más compatible"
+
+#: crates/oni-engine/src/render/decode.rs
 msgid "its samples are unreadable"
 msgstr "sus muestras son ilegibles"
 
@@ -1681,7 +1685,7 @@ msgstr "Rollo"
 msgid "Crop"
 msgstr "Recorte"
 
-#: crates/oni-params/src/lib.rs crates/oni-studio/src/app/bar.rs
+#: crates/oni-mobile-ffi/src/panel.rs crates/oni-params/src/lib.rs crates/oni-studio/src/app/bar.rs
 msgid "De-dust"
 msgstr "Polvo"
 
@@ -6051,6 +6055,10 @@ msgstr "Publica las tarjetas en tu historia y etiqueta a {} con {}. Un clic en u
 msgid "Save card {number}"
 msgstr "Guardar la tarjeta {number}"
 
+#: crates/oni-mobile-ffi/src/dust.rs crates/oni-mobile-ffi/src/roll/opening.rs
+msgid "Another photo was asked."
+msgstr "Se pidió otra foto."
+
 #: crates/oni-mobile-ffi/src/export.rs crates/oni-mobile-ffi/src/prepare.rs
 msgid "No roll is open."
 msgstr "No hay ningún rollo abierto."
@@ -6152,10 +6160,6 @@ msgstr "Fotos leídas juntas"
 #: crates/oni-mobile-ffi/src/roll/lights.rs
 msgid "This roll was never prepared."
 msgstr "Este carrete no se ha preparado nunca."
-
-#: crates/oni-mobile-ffi/src/roll/opening.rs
-msgid "Another photo was asked."
-msgstr "Se pidió otra foto."
 
 #: crates/oni-mobile-ffi/src/roll/opening.rs
 msgid "The roll changed while this photo opened."

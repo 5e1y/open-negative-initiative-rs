@@ -112,10 +112,11 @@ int oni_open(const char *path, void *stream, float exposure_gain, int min_side, 
     int rc = oni_attach(lr, path, stream);
     if (rc != LIBRAW_SUCCESS) { oni_release(out); return rc; }
     // -6 for Nikon's High Efficiency RAW, read through a DNG of it: LibRaw's own decoder of it cannot be cancelled.
+    // -7 for a DNG packed as JPEG XL, which LibRaw names and has no decoder for.
     libraw_decoder_info_t decoder;
-    if (libraw_get_decoder_info(lr, &decoder) == LIBRAW_SUCCESS && decoder.decoder_name && !strcmp(decoder.decoder_name, "nikon_he_load_raw()")) {
-        oni_release(out);
-        return -6;
+    if (libraw_get_decoder_info(lr, &decoder) == LIBRAW_SUCCESS && decoder.decoder_name) {
+        int refused = !strcmp(decoder.decoder_name, "nikon_he_load_raw()") ? -6 : !strcmp(decoder.decoder_name, "jxl_dng_load_raw_placeholder()") ? -7 : 0;
+        if (refused) { oni_release(out); return refused; }
     }
     int longest = lr->sizes.width > lr->sizes.height ? lr->sizes.width : lr->sizes.height;
     if (min_side > 0 && longest >= 2 * min_side) {

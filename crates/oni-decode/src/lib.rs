@@ -62,6 +62,8 @@ pub(crate) const NO_COLOUR_MATRIX: i32 = -4;
 pub(crate) const CUT_SHORT: i32 = -5;
 /// Nikon's High Efficiency RAW (HE, HE*), which ONI reads through a DNG of it.
 pub(crate) const NIKON_HE: i32 = -6;
+/// A DNG whose picture is packed as JPEG XL, as recent phones write theirs, which LibRaw cannot unpack.
+pub(crate) const JPEG_XL: i32 = -7;
 /// The decode was called off by its `Abandon` (LibRaw's `LIBRAW_CANCELLED_BY_CALLBACK`).
 pub(crate) const ABANDONED: i32 = -100_010;
 
@@ -72,6 +74,10 @@ impl DecodeError {
 
     pub fn is_nikon_he(&self) -> bool {
         self.0 == NIKON_HE
+    }
+
+    pub fn is_jpeg_xl(&self) -> bool {
+        self.0 == JPEG_XL
     }
 
     pub fn is_abandoned(&self) -> bool {

@@ -99,6 +99,19 @@ fn a_camera_the_table_lists_reads_nothing_of_its_files_matrix() {
     alike("other", &dir.pixels("other.dng", vec![matrix(50721, &LAMP), matrix(50723, &calibration)]), &listed);
 }
 
+#[test]
+fn a_dng_packed_as_jpeg_xl_says_so() {
+    let dir = Folder::new("files-jpeg-xl");
+    let refused = |name: &str, told: Vec<Tag>| {
+        let path = dir.0.join(name);
+        told_dng(&path, told);
+        decode(&path, 1.0).err().map(|e| e.is_jpeg_xl())
+    };
+    assert_eq!(refused("packed.dng", [phone(), vec![(259, 3, 1, 52546u16.to_le_bytes().to_vec())]].concat()), Some(true));
+    // Twin: the same file unpacked reads.
+    assert_eq!(refused("plain.dng", phone()), None);
+}
+
 /// A sensor with no colour filter, its white and its middle on each channel alike.
 #[test]
 fn a_monochrome_sensor_reads_as_greys_on_its_white_level() {
