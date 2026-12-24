@@ -138,6 +138,14 @@ Read before touching Prepare the Roll, a roll's or a single photo's reference, t
   (`prepare::film_read`); `set_stock` lays one stock's reference or virtual film on it, its base kept, and `set_film` reads it again
   as another type where its picture misread it. Its lights are its own until `read_together` reads it with other photos of its roll,
   each then keeping its own base on the reach of them all. A photo whose file is away stays on the list, left out of what opens.
+- **A photo alone tells its film by where the orange lies** (2026-12-24, `prepare::film_read`): a colour negative is orange everywhere, its
+  brightest film and its least orange tenth included, where a sunset keeps a light or a shadow off it. Two things hid it: a white balance
+  picked on the film, which makes the preview neutral, so a RAW whose as-shot balance lifts blue over red past 1.5 in log against its camera's
+  daylight is a negative at once; and the lamp seen through the perforations or beside the film, left out with its glow. A file other than a RAW is
+  read in the colours it shows (`preview::as_shown`), its bare channels making any warm photo orange. Judged on real files, before then after:
+  colour negatives in RAW 74 then 80 of 80, off film archives 149 then 168 of 174, off the web in JPEG 26 then 25 of 41; black and white 64 then 73 of
+  90; digital RAWs 189 then 191 of 198, digital JPEGs 2259 then 2325 of 2500. Still misread: a holder or a table filling the picture, a
+  black and white film tinted by its lamp, a linear scan read in a scanner's own channels, a photo orange all over. The type is one tap to change.
 - **A roll's film base is picked in the editor or skipped** (owner's call, 2026-11-29): a negative roll prepared waits on its bare film,
   PICK FILM BASE armed by its keycap, the line above the loupe saying what to do; Skip beside it lets the roll go on with the blacks its
   frames read, its film's own where none was read, written on every frame so no photo asks again, the pick still offered in its block.

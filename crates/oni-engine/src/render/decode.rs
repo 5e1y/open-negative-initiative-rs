@@ -293,13 +293,14 @@ pub fn plain(path: &Path, side: Option<f64>, reading: Reading) -> Result<Decoded
     Ok(linearised(path, e, &reading))
 }
 
-/// A file other than a RAW read no longer than `side` for a glance, as it holds itself and outside the decodes'
-/// places, so the canvas shows it while the photo's own decode runs; none for a RAW, whose glance is its JPEG.
-pub(crate) fn glance(path: &Path, side: f64) -> Option<Decoded> {
+/// A file other than a RAW read no longer than `side`, outside the decodes' places so the canvas shows it while they run:
+/// its bare channels, or the colours it shows where `converted`; none for a RAW, whose glance is its JPEG.
+pub(crate) fn glance(path: &Path, side: f64, converted: bool) -> Option<Decoded> {
+    let reading = Reading { primaries_converted: converted, ..Reading::default() };
     match oni_decode::route(path) {
         oni_decode::Branch::Mosaic => None,
-        oni_decode::Branch::LinearRgb => scanned(path, Some(side), Reading::default(), oni_decode::container::pixel_size(path)?.0).ok(),
-        oni_decode::Branch::Plain => Some(linearised(path, oni_decode::plain::read_small(path, side)?, &Reading::default())),
+        oni_decode::Branch::LinearRgb => scanned(path, Some(side), reading, oni_decode::container::pixel_size(path)?.0).ok(),
+        oni_decode::Branch::Plain => Some(linearised(path, oni_decode::plain::read_small(path, side)?, &reading)),
     }
 }
 

@@ -1057,5 +1057,12 @@
     "title": "The film base found with no hand on the phone, by Prepare and as a photo alone opens",
     "status": "done",
     "detail": "oni_measure::bare_film finds the bare film on six photos of a roll or on a photo alone, by the flat tone its photos share and by the straight sides of its rebate; prepare::bare_film reads their reduced copies. Sure, the black is laid through the pick's own disc; unsure, the photo waits on the hand with the point on the best guess (Photo.base_shown). Judged on 414 real scans."
+  },
+  {
+    "id": 6488,
+    "type": "fix",
+    "title": "A colour negative scanned alone is told from a digital photo by its orange, whatever the white balance or the lamp",
+    "status": "done",
+    "detail": "A photo opened alone was read as digital or black and white when its white balance had been picked on the orange film, its preview then neutral, or when the lamp showed through the perforations. prepare::film_read reads the as-shot balance against the camera's daylight (oni_decode camera::Description::blue_lift, from LibRaw's metadata), leaves the lamp and its glow out, and asks the orange over the brightest film, the median and the least orange tenth. preview::as_shown reads a file other than a RAW in the colours it shows. On real files: colour negative RAWs 74 then 80 of 80, digital RAWs 189 then 191 of 198, digital JPEGs 2259 then 2325 of 2500, black and white 64 then 73 of 90."
   }
 ]

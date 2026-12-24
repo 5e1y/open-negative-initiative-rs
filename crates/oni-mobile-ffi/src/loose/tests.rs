@@ -13,7 +13,7 @@ fn loose_photos_lay_each_on_its_film_and_keep_their_sidecars_apart() {
     let mono = scans.join("M.png");
     image::RgbImage::from_fn(300, 200, |x, y| match x < 60 {
         true => image::Rgb([214, 140, 96]),
-        false => image::Rgb([(200 - (x + y) / 3) as u8, (60 + x / 3) as u8, (40 + y / 2) as u8]),
+        false => image::Rgb([(200 - (x + y) / 6) as u8, (50 + x / 6) as u8, (40 + y / 4) as u8]),
     })
     .save(&colour)
     .unwrap();
@@ -112,7 +112,7 @@ fn photos_standing_alone_read_together_take_the_same_proportions_each_on_its_own
         let file = scans.join(name);
         image::RgbImage::from_fn(300, 200, |x, y| match x < 60 {
             true => image::Rgb([214, 140, 96]),
-            false => image::Rgb([(220 - (x + y) / 4 - bright).min(255) as u8, (60 + x / 3 + bright / 2) as u8, (40 + y / 2) as u8]),
+            false => image::Rgb([(220 - (x + y) / 6 - bright).min(255) as u8, (50 + x / 6 + bright / 4) as u8, (40 + y / 4) as u8]),
         })
         .save(&file)
         .unwrap();

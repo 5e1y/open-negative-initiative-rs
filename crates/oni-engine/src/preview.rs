@@ -12,7 +12,7 @@ use std::path::Path;
 /// own JPEG, any other file as it holds itself. `None` for a RAW carrying none, or a file no reader takes.
 pub fn preview(path: &Path, side: usize, screen: Screen, geometry: &Geometry) -> Option<(Vec<u8>, usize, usize)> {
     if !oni_decode::decodes_via_mosaic(path) {
-        return read_small(path, side, screen, geometry);
+        return read_small(path, side, screen, geometry, false);
     }
     let (rgb, (w, h), flip) = camera_s(path, side)?;
     // A photo framed as its file holds it reads the JPEG as decoded, the canvas scaling it.
@@ -22,6 +22,15 @@ pub fn preview(path: &Path, side: usize, screen: Screen, geometry: &Geometry) ->
         Some(Framing::new(geometry, embedded::upright(flip, (w, h)), oni_decode::full_size(path)?.0 as f64, side))
     };
     Some(laid(&rgb, (w, h), flip, framing.as_ref(), &ToScreen::new(screen)))
+}
+
+/// `path`'s preview unframed, as RGBA in sRGB, its colours those the file shows rather than its bare channels: what a
+/// reading of its colours takes.
+pub(crate) fn as_shown(path: &Path, side: usize) -> Option<(Vec<u8>, usize, usize)> {
+    if oni_decode::decodes_via_mosaic(path) {
+        return preview(path, side, Screen::Srgb, &Geometry::default());
+    }
+    read_small(path, side, Screen::Srgb, &Geometry::default(), true)
 }
 
 /// The preview a RAW's camera left in it as RGB rows, decoded no smaller than `side` needs, its sides and the `flip` that
@@ -47,9 +56,10 @@ pub(crate) fn camera_s(path: &Path, side: usize) -> Option<(Vec<u8>, (usize, usi
     Some((part, (wide, high), e.flip))
 }
 
-/// A file carrying no JPEG read no longer than `side`, its codes as it holds them carried to `screen`, then framed.
-fn read_small(path: &Path, side: usize, screen: Screen, geometry: &Geometry) -> Option<(Vec<u8>, usize, usize)> {
-    let d = render::glance(path, side as f64)?;
+/// A file carrying no JPEG read no longer than `side`, its codes as it holds them, or as it shows them where
+/// `converted`, carried to `screen`, then framed.
+fn read_small(path: &Path, side: usize, screen: Screen, geometry: &Geometry, converted: bool) -> Option<(Vec<u8>, usize, usize)> {
+    let d = render::glance(path, side as f64, converted)?;
     let (w, h) = (d.linear.width, d.linear.height);
     let rgba = render::encoded(&d.linear, &Params::new(screen, w as u32, h as u32, 0), 1);
     let rgb: Vec<u8> = rgba.chunks_exact(4).flat_map(|p| [p[0], p[1], p[2]]).collect();
@@ -156,6 +166,17 @@ pub(crate) fn rgb_of(bytes: &[u8], side: usize) -> Option<(Vec<u8>, usize, usize
 mod framed_tests {
     use super::*;
     use oni_settings::frame::Geometry;
+
+    /// A picture read for its colours gives the codes any viewer shows; its channels laid bare are not those.
+    #[test]
+    fn a_picture_is_read_as_it_shows() {
+        let file = oni_fixtures::scratch("preview-as-shown").join("Sand.png");
+        image::RgbImage::from_pixel(64, 48, image::Rgb([225, 169, 84])).save(&file).unwrap();
+        let near = |(rgba, _, _): (Vec<u8>, usize, usize)| rgba[..3].iter().zip([225u8, 169, 84]).all(|(a, b)| a.abs_diff(b) <= 2);
+        assert!(near(as_shown(&file, 64).unwrap()));
+        // Twin: the canvas's glance, on the file's bare channels, oversaturates the same sand.
+        assert!(!near(preview(&file, 64, Screen::Srgb, &Geometry::default()).unwrap()));
+    }
 
     /// A 4 by 2 frame whose red names each pixel by its place.
     fn named() -> Vec<u8> {
@@ -293,7 +314,7 @@ mod laid_tests {
 
 #[cfg(test)]
 mod read_small_tests {
-    use super::preview;
+    use super::{as_shown, preview};
     use crate::display::{Params, Screen};
     use crate::render;
     use oni_settings::frame::Geometry;
