@@ -1,6 +1,5 @@
-//! `stock_chart <in.f32> <out> [stock profile,...]`: scene pixels (linear Rec. 2020, as a digital photo's decode holds
-//! them) through each virtual stock at rest on the CPU references: the scene lit at the stock's white, its dye amounts,
-//! its scan, its print on Endura Premier (`-paper`) and its pure inversion (`-oni`). Each as `w h` then f32 RGB.
+//! `stock_chart <in.f32> <out> [stocks]`: scene pixels (`w h` then f32 RGB, linear Rec. 2020) through each stock at rest on
+//! the CPU references: `-scene`, `-dyes`, `-scan`, `-paper` on `ONI_PAPER` (else Endura Premier) and `-oni`, on no paper.
 
 use oni_pipeline::{conversion, film};
 use oni_render::cpu;
@@ -36,13 +35,19 @@ fn main() {
     let out = Path::new(&args[1]);
     std::fs::create_dir_all(out).unwrap();
     let wanted: Option<Vec<String>> = args.get(2).map(|s| s.split(',').map(str::to_string).collect());
+    let paper_key = std::env::var("ONI_PAPER").unwrap_or_else(|_| "kodak-endura-premier".into());
+    // A folder of stock files standing for the shipped ones.
+    if let Some(read) = std::env::var_os("ONI_STOCKS").and_then(|f| oni_pipeline::stocks::Loader::new(f.into()).reload()) {
+        assert!(read.refused.is_empty(), "{:?}", read.refused);
+        oni_settings::stocks::install(read.catalogue);
+    }
     let exposure: f32 = std::env::var("ONI_FILM_EXPOSURE").map_or(0.0, |v| v.parse().unwrap());
     for stock in VirtualStock::sheets() {
         if wanted.as_ref().is_some_and(|w| !w.iter().any(|n| n == stock.key())) {
             continue;
         }
         let mut paper = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(stock);
-        paper.print_paper = Some(oni_settings::PaperStock::of("kodak-endura-premier"));
+        paper.print_paper = Some(oni_settings::PaperStock::of(oni_settings::stocks::intern(&paper_key)));
         if let Some(f) = paper.virtual_film.as_mut() {
             f.exposure = exposure;
         }
