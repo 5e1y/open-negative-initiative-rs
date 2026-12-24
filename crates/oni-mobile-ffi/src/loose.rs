@@ -120,6 +120,7 @@ impl Core {
         if to != *r {
             self.laid_on_roll(&mut st, |st| st.lay_carried(r.id, &to, Some(stock), oni_i18n::marked("Film")))?;
         }
+        self.read_behind();
         st.photo()
     }
 }

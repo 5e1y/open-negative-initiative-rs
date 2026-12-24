@@ -45,6 +45,19 @@ fn lit(path: &str, s: &PipelineSettings, alone: bool, r: RollReference, scanned:
     RollReference { lights: lights::tails(path, &windowed(path, s, scanned)).map(Lights::At), ..r }
 }
 
+/// `r`, the reference of the photo at `path` on `s`, on the bare film read at `fractions`, all it waits on read over it.
+fn rebased_on(path: &str, s: &PipelineSettings, alone: bool, r: RollReference, fractions: [f32; 3], scanned: &Scanned) -> RollReference {
+    let on = oni_measure::roll::rebased(&lit(path, s, alone, r, scanned), fractions, s.mode);
+    own::read(path, s, oni_measure::span::placed(on), scanned)
+}
+
+/// What a pick of the film `aim` stands on asks of its photo, its White point last, read and kept for it.
+pub(crate) fn read_aimed(aim: &Aim) {
+    let Some(r) = reference(&aim.settings).cloned() else { return };
+    let on = rebased_on(&aim.path, &aim.settings, aim.alone, r, aim.fractions, &aim.scanned);
+    own::moved_under(&aim.path, oni_core::balance::rebased(&on, &aim.settings));
+}
+
 /// The reference of the photo at `path` on `s` with its whites as `whites` says, all it waits on read. Refused where nothing
 /// could be read.
 fn on_whites(path: &str, s: &PipelineSettings, alone: bool, whites: Whites, scanned: &Scanned) -> Done<RollReference> {
@@ -94,15 +107,15 @@ impl Core {
         let mut st = self.lock();
         let (read, r, s) = st.base_at(x, y)?;
         let shared = r.spreads.is_some() && !st.stands_alone();
-        let rebased = oni_measure::roll::rebased(&st.lit(r, &s, &self.scanned())?, read.fractions, s.mode);
-        self.behind.picked(rebased.black);
-        let path = st.path()?;
-        let rebased = own::read(&path, &s, oni_measure::span::placed(rebased), &self.scanned());
+        self.behind.picked(oni_measure::roll::rebased(&r, read.fractions, s.mode).black);
+        let rebased = rebased_on(&st.path()?, &s, st.stands_alone(), r, read.fractions, &self.scanned());
         self.laid_on_roll(&mut st, |st| st.lay_roll(st.reach(rebased.id), &rebased, oni_i18n::marked("Pick the Film Base")))?;
-        self.read_behind();
         if shared {
-            // The proportions a roll shares are read over its black: its photos say them again over the one picked.
+            // The proportions a roll shares are read over its black: its photos say them again over the one picked, and
+            // their White points are read once those are laid.
             self.share_again(&st, &rebased);
+        } else {
+            self.read_behind();
         }
         st.photo()
     }
@@ -114,8 +127,9 @@ impl Core {
         let mut st = self.lock();
         let (read, r, s) = st.base_at(x, y).ok()?;
         // What the photo says over the film aimed at is read while the hand stands there, so its pick finds it made.
-        let reference = oni_measure::roll::rebased(&r, read.fractions, s.mode);
-        self.behind.aimed(Aim { path: st.path().ok()?, scanned: self.scanned(), settings: s.clone(), reference, since: Instant::now() });
+        let black = oni_measure::roll::rebased(&r, read.fractions, s.mode).black;
+        let (path, alone, fractions) = (st.path().ok()?, st.stands_alone(), read.fractions);
+        self.behind.aimed(Aim { path, scanned: self.scanned(), settings: s.clone(), alone, fractions, black, since: Instant::now() });
         let negative = st.negative().ok()?;
         let (full, shown) = (negative.full(), negative.shown(&s));
         // The disc's radius is in pixels of the measuring copy, its long side the scan's at most `MEASURE_SIDE`.
@@ -162,6 +176,8 @@ impl Core {
             (st.path()?, st.settings().clone(), st.stands_alone())
         };
         let to = on_whites(&path, &s, alone, whites, &self.scanned())?;
+        // Its White point is read here, kept for the picture and for the hand that picks it.
+        own::moved_under(&path, oni_core::balance::carried(&to, &s));
         self.screens.viewing.yielded(PICTURE_YIELD);
         let mut st = self.lock();
         if !on(&st) {
@@ -219,9 +235,11 @@ impl Core {
                 self.laid_on_roll(&mut st, |st| st.lay_carried(to.id, &to, None, oni_i18n::marked("Photos Read Together")))?;
             } else {
                 let file = Path::new(&path);
-                oni_settings::sidecar::update(file, oni_decode::decodes_via_mosaic(file), |loaded| oni_core::balance::carried(&to, loaded)).map_err(|e| failed(e.to_string()))?;
+                let laid = |loaded: &PipelineSettings| oni_core::auto::waiting(oni_core::balance::carried(&to, loaded), Modes::current());
+                oni_settings::sidecar::update(file, oni_decode::decodes_via_mosaic(file), laid).map_err(|e| failed(e.to_string()))?;
             }
         }
+        self.read_behind();
         st.photo()
     }
 }

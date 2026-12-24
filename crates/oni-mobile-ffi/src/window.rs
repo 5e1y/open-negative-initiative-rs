@@ -159,11 +159,12 @@ impl Core {
         match roll {
             Some(to) => self.laid_on_roll(&mut st, |st| st.lay_moved(to.id, &to, &s, None, oni_i18n::marked("Measuring Window")))?,
             None => {
-                st.store.apply(Command::Write(Box::new(s)));
+                st.store.apply(Command::Write(Box::new(crate::roll::own::moved_under(path, s))));
                 self.draw_as(&st, |s| s.clone());
                 self.told(&mut st);
             }
         }
+        self.read_behind();
         st.photo()
     }
 }

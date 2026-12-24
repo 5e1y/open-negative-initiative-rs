@@ -21,10 +21,12 @@ impl Again {
         filmed(s).is_some_and(|r| r.id == self.id && r.black == self.black)
     }
 
-    /// `s` on these proportions, its own light and every edit kept; none where it stands on them, or on another black.
+    /// `s` on these proportions, its own light and every edit kept, its automatic
+    /// White point to read there; none where it stands on them, or on another black.
     fn laid(&self, s: &PipelineSettings) -> Option<PipelineSettings> {
         let r = filmed(s).filter(|r| self.of(s) && r.spreads != self.spreads && self.spreads.is_some())?;
-        Some(oni_core::balance::carried(&oni_settings::span::placed(RollReference { spreads: self.spreads, ..r.clone() }), s))
+        let on = oni_settings::span::placed(RollReference { spreads: self.spreads, ..r.clone() });
+        Some(oni_core::auto::waiting(oni_core::balance::carried(&on, s), Modes::current()))
     }
 }
 
@@ -67,6 +69,9 @@ impl Core {
         let before = st.settings().clone();
         if let Some(r) = known.laid(&before).and_then(|s| s.roll_reference) {
             st.store.lay_own_reading(&open, &r);
+            if let Some(white) = own::white(&open, st.settings()) {
+                st.store.lay_read_white(&open, white);
+            }
             self.draw_as(st, |s| s.clone());
         }
         let live = st.settings().clone();
@@ -82,6 +87,7 @@ impl Core {
         let pairs: Vec<_> = moved.iter().map(|(p, was, _)| (p.clone(), was.clone())).collect();
         self.followed(st, &pairs, |p| moved.iter().find(|(m, ..)| m == p).map(|(.., next)| next.clone()));
         self.told(st);
+        self.read_behind();
     }
 }
 
@@ -98,6 +104,13 @@ impl Core {
         st = again;
         if let Some(a) = self.again().iter_mut().find(|a| (a.id, a.black) == (on.id, on.black)) {
             a.spreads = read.spreads;
+        }
+        let known = self.again().iter().find_map(|a| a.laid(st.settings()));
+        if let (Some(on), Ok(path)) = (known, st.path()) {
+            // The White point is read there with the engine free, so a hand never waits on it.
+            drop(st);
+            own::white(&path, &on);
+            st = self.lock();
         }
         self.lay_known(&mut st);
     }

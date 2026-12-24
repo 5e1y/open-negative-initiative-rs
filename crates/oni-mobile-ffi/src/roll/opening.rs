@@ -148,7 +148,7 @@ impl Core {
             // Evened out with the roll as its Prepare would have: the shared black lies on every photo's bare film alike.
             let stops = oni_engine::prepare::captures::joining(&path, &by, donor.capture_stops);
             let joined = |loaded: &PipelineSettings| match oni_core::store::joining(&donor, &path, loaded) {
-                Some(joined) => PipelineSettings { capture_stops: stops, ..joined },
+                Some(joined) => oni_core::auto::joined(PipelineSettings { capture_stops: stops, ..joined }, Modes::current()),
                 None => loaded.clone(),
             };
             oni_settings::sidecar::update(file, oni_decode::decodes_via_mosaic(file), joined).map_err(|e| failed(e.to_string()))?;
@@ -204,6 +204,19 @@ impl Core {
             st = again()?;
             if let Some(read) = read {
                 st.store.lay_own_reading(path, &read);
+            }
+        }
+        if own::unwhitened(st.settings()) {
+            let s = st.settings().clone();
+            drop(st);
+            let white = {
+                let _watched = crate::asked::Watched::by(asked);
+                decoded(&s);
+                own::white(path, &s)
+            };
+            st = again()?;
+            if let Some(white) = white {
+                st.store.lay_read_white(path, white);
             }
         }
         for a in oni_params::automations() {

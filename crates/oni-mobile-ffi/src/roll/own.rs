@@ -2,6 +2,7 @@
 //! shown, then written with it, so no other photo and no fixed film decides for it.
 
 use super::*;
+use oni_core::auto::Found;
 use oni_measure::roll::Measured;
 use oni_settings::frame::Own;
 use oni_settings::span::placed;
@@ -35,19 +36,46 @@ pub(crate) fn read(path: &str, s: &PipelineSettings, r: RollReference, scanned: 
     placed(RollReference { own: Some(own), ..r })
 }
 
+/// Whether the whites of a colour photo wait on what it reads of itself.
+fn unread(s: &PipelineSettings) -> bool {
+    s.mode == ConversionMode::Negative && filmed(s).is_some_and(RollReference::unread)
+}
+
 /// The reference of the photo at `path` on `s`, its own reading made; none where it waited on none or none could be made.
 /// A black and white photo stands as stored: only a hand putting it back alone has it read.
 pub(crate) fn made(path: &str, s: &PipelineSettings, scanned: &Scanned) -> Option<RollReference> {
-    let r = filmed(s).filter(|r| r.unread() && s.mode == ConversionMode::Negative)?;
+    let r = filmed(s).filter(|_| unread(s))?;
     Some(read(path, s, r.clone(), scanned)).filter(|read| !read.unread())
 }
 
-/// `s` as the photo at `path` is shown: on its own reading where its whites wait on it.
+/// Whether the photo's automatic White point may be read: it waits on it, its base answered and its whites its own, as
+/// either moves where its lights lie.
+pub(crate) fn unwhitened(s: &PipelineSettings) -> bool {
+    Modes::current().white && reference(s).is_none_or(|r| !r.awaiting_base) && !unread(s) && oni_core::auto::waits(s)
+}
+
+/// The White point the photo at `path` reads on `s`, which holds its window, where its automatic one waits on it.
+pub(crate) fn white(path: &str, s: &PipelineSettings) -> Option<f32> {
+    unwhitened(s).then(|| oni_engine::measuring::white::read(path, s, false)).flatten()
+}
+
+/// `s`, the open photo at `path` once its film's black, whites or window moved, its automatic White point read again there.
+pub(crate) fn moved_under(path: &str, s: PipelineSettings) -> PipelineSettings {
+    let s = oni_core::auto::waiting(s, Modes::current());
+    Found { balance: None, white: white(path, &s) }.laid(&s)
+}
+
+/// `s` as the photo at `path` is shown: on its own reading where its whites wait on it, then on its own White point.
 pub(crate) fn settled(path: &str, s: PipelineSettings, scanned: &Scanned) -> PipelineSettings {
-    match made(path, &s, scanned) {
+    let s = match made(path, &s, scanned) {
         Some(r) => oni_core::balance::carried(&r, &s),
         None => s,
+    };
+    if !unwhitened(&s) {
+        return s;
     }
+    let white = white(path, &windowed(path, &s, scanned));
+    Found { balance: None, white }.laid(&s)
 }
 
 /// The photo at `path` decoded for what reads its copy, the decode kept for its opening, unless its copy is held.
@@ -67,7 +95,7 @@ pub(crate) fn written(roll: &crate::behind::Roll, path: &str, scanned: &Scanned)
         return;
     }
     let before = kept(path);
-    if !filmed(&before).is_some_and(RollReference::unread) {
+    if !unread(&before) && !unwhitened(&before) {
         return;
     }
     for other in scanned.photos.iter() {
@@ -80,16 +108,24 @@ pub(crate) fn written(roll: &crate::behind::Roll, path: &str, scanned: &Scanned)
     // Twenty readings take every core: they wait for the hand to rest.
     roll.viewing.rested();
     copied(path, &before);
-    let Some(own) = made(path, &before, scanned).and_then(|r| r.own) else { return };
+    let read = settled(path, before.clone(), scanned);
+    if read == before {
+        return;
+    }
+    let own = filmed(&read).and_then(|r| r.own);
     let st = lock();
     if !held(&st) {
         return;
     }
     let file = Path::new(path);
-    // The roll may have moved while the photo was read: a reading over another black is made again, never laid.
-    let laid = |s: &PipelineSettings| match filmed(s) {
-        Some(r) if r.unread() && r.black == own.black => oni_core::balance::carried(&placed(RollReference { own: Some(own), ..r.clone() }), s),
-        _ => s.clone(),
+    // The roll may have moved while the photo was read: a reading over another black or other whites is made again, never laid.
+    let laid = |s: &PipelineSettings| {
+        let on = match (filmed(s), own) {
+            (Some(r), Some(own)) if r.unread() && r.black == own.black => oni_core::balance::carried(&placed(RollReference { own: Some(own), ..r.clone() }), s),
+            _ => s.clone(),
+        };
+        let white = read.auto_white_point.filter(|_| on.levels == read.levels && oni_core::auto::waits(&on));
+        Found { balance: None, white }.laid(&on)
     };
     let wrote = oni_settings::sidecar::update(file, oni_decode::decodes_via_mosaic(file), laid);
     if let (Ok(true), Some(folder)) = (wrote, &st.folder) {
@@ -98,7 +134,7 @@ pub(crate) fn written(roll: &crate::behind::Roll, path: &str, scanned: &Scanned)
 }
 
 impl Core {
-    /// Every photo of the open roll whose whites wait on its own reading read behind the hand, one at a time.
+    /// Every photo of the open roll whose whites or White point wait on its own reading read behind the hand, one at a time.
     pub(crate) fn read_behind(&self) {
         let photos = self.paths.lock().unwrap_or_else(PoisonError::into_inner).clone();
         let roll = crate::behind::Roll { state: self.state.clone(), support: self.support.clone(), viewing: self.screens.viewing.clone() };

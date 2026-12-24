@@ -1,7 +1,7 @@
 //! Work nobody waits for, one photo at a time on a thread of its own, behind any decode a hand waits on: a roll's reduced
 //! copies made while its film is chosen, what each photo gives its roll, read once its tile is shown, and what it says alone.
 
-use crate::roll::{Film, kept, lights, own, together};
+use crate::roll::{Film, base, kept, lights, own, together};
 use crate::screen::{Screens, Viewing};
 use crate::window::windowed;
 use crate::{Core, State};
@@ -40,12 +40,15 @@ pub(crate) struct Roll {
     pub viewing: Arc<Viewing>,
 }
 
-/// A bare film aimed at: the photo at `path` on `settings`, the reference a pick would lay, and since when.
+/// A bare film aimed at: the photo at `path` on `settings`, what a pick would lay it from, and since when.
 pub(crate) struct Aim {
     pub path: String,
     pub scanned: Scanned,
     pub settings: PipelineSettings,
-    pub reference: RollReference,
+    /// Whether the photo stands alone, the bare film's window fractions and the black they lay.
+    pub alone: bool,
+    pub fractions: [f32; 3],
+    pub black: [f32; 3],
     pub since: Instant,
 }
 
@@ -93,7 +96,7 @@ impl Behind {
                 None => None,
                 Some(Task::Aimed(aim)) if aim.since.elapsed() < STOOD => Some(STOOD - aim.since.elapsed().min(STOOD)),
                 Some(task) => {
-                    let aiming = if let Task::Aimed(aim) = task { Some(aim.reference.black) } else { None };
+                    let aiming = if let Task::Aimed(aim) = task { Some(aim.black) } else { None };
                     (q.working, q.aiming) = (true, aiming);
                     return q.waiting.pop_front().expect("a task waits");
                 }
@@ -200,7 +203,7 @@ impl Task {
             Task::Lights { path, scanned } => {
                 lights::of(&path, &windowed(&path, &kept(&path), &scanned));
             }
-            Task::Aimed(Aim { path, scanned, settings, reference, .. }) => drop(own::read(&path, &settings, reference, &scanned)),
+            Task::Aimed(aim) => base::read_aimed(&aim),
             Task::Shared { path, on, scanned, viewing } => {
                 viewing.rested();
                 let s = windowed(&path, &kept(&path), &scanned);
