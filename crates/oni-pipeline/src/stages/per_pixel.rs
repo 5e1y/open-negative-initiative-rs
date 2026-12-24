@@ -55,6 +55,7 @@ kernel!(SATURATION, wgsl::SATURATION_CURVE, call "saturation_curve_px(v)");
 kernel!(MATRIX, wgsl::COLOR_MATRIX, call "color_matrix_px(v)");
 kernel!(TEXTURE, [wgsl::TEXTURE], "fn pixel(p: vec2<i32>) -> vec4<f32> { return texture_px(load(p), load1(p), load2(p)); }");
 kernel!(VIGNETTE, wgsl::VIGNETTE, call "vignette_px(v, vec2<f32>(p) + 0.5)");
+kernel!(LAMP, wgsl::LAMP, call "lamp_px(v)");
 kernel!(HALATION_TAIL, [wgsl::HALATION_TAIL], "fn pixel(p: vec2<i32>) -> vec4<f32> { return halation_tail_px(load(p), load1(p), load2(p)); }");
 kernel!(HALATION, [wgsl::HALATION], "fn pixel(p: vec2<i32>) -> vec4<f32> { return halation_px(load(p), load1(p)); }");
 
@@ -159,6 +160,11 @@ pub fn texture(gain: f32) -> PerPixel {
 pub fn optical_vignette(extent: Rect, stops: f32) -> PerPixel {
     let k = Vignette::on_extent([extent.x as f32, extent.y as f32], extent.w as usize, extent.h as usize, stops);
     PerPixel { name: "optical-vignette", kernel: &VIGNETTE, params: uniform(HEAD, &k.rows()) }
+}
+
+/// The scene's cut lights given back what the sensor's saturation took, for the glow drawn from them.
+pub fn lamp(k: &oni_render::Lamp) -> PerPixel {
+    PerPixel { name: "lamp", kernel: &LAMP, params: uniform(HEAD, &k.rows()) }
 }
 
 /// The halation's glow: its light spread by its three Gaussians, the narrowest the input, the others the auxiliary images.

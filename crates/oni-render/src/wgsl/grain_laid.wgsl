@@ -1,4 +1,5 @@
-// The film at `p` read where the grains over it are centred, its layers' field `load1(p)` laid through the gaze.
+// The film at `p` read where the grains over it are centred, its layers' field `load1(p)` laid through the gaze; a silver
+// film's one layer by the square root of its density.
 fn grain_px(p: vec2<i32>) -> vec4<f32> {
     let own = load(p);
     let c = grain_cells(vec2<f32>(p) + 0.5);
@@ -17,6 +18,6 @@ fn grain_px(p: vec2<i32>) -> vec4<f32> {
     let base = select(grain_shared(own.rgb), sample / sampled, sampled > 0.05);
     let delta = load1(p).rgb * P.deviation.xyz;
     var laid = vec3<f32>(dot(P.gaze[0].xyz, delta), dot(P.gaze[1].xyz, delta), dot(P.gaze[2].xyz, delta));
-    if (P.head.z == 2u) { laid = vec3<f32>(delta.x); }
+    if (P.head.z == 2u) { laid = vec3<f32>(delta.x * sqrt(max(base.g, 0.0) * P.window.g)); }
     return vec4<f32>(grain_coded(base + laid), own.a);
 }

@@ -322,7 +322,7 @@ settings: PipelineSettings {
         halo: 0.5,
     },
     grain: Grain {
-        amount: 0.3783,
+        amount: 0.38130003,
         size: 30.0,
     },
     halation: Halation {

@@ -121,7 +121,7 @@ mod tests {
         // A black and white film's reference this step leaves; the sensor's saturation's step lands it on its own.
         let hp5 = VirtualStock::of("ilford-hp5-plus");
         let silver = PipelineSettings { halation: crate::blocks::Halation::default(), print_paper: None, ..PipelineSettings::rest(ConversionMode::Digital, true).on_stock(hp5) };
-        let then = PipelineSettings { levels: super::super::sensor_white::grey_placed(hp5).levels(), ..silver.clone() };
+        let then = PipelineSettings { levels: super::super::sensor_white::grey_placed(hp5).levels(), grain: crate::blocks::Grain { amount: 0.25, size: 30.0 }, ..silver.clone() };
         assert_eq!(read(&then, older), silver.picking(hp5), "format 75 lays the film's effects");
         let scan = PipelineSettings { print_paper: None, ..PipelineSettings::rest(ConversionMode::Negative, true) };
         assert_eq!(read(&scan, older), read(&scan, VERSION));

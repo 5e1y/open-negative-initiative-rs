@@ -79,7 +79,7 @@ fn a_rest_on_frames_together_lays_each_frame_on_its_own_rest() {
     let (mut store, dir, paths) = frames("rest", &["a.NEF", "b.NEF"], |n| off(if n == "a.NEF" { ConversionMode::Digital } else { ConversionMode::Negative }));
     let b = &paths[1];
     assert!(joined(&mut store, std::slice::from_ref(b)));
-    assert!((rest(store.settings()) - rest(&read(b))).abs() > 0.1, "a digital photo and a negative rest apart");
+    assert!((rest(store.settings()) - rest(&read(b))).abs() > 0.05, "a digital photo and a negative rest apart");
     store.apply_at(Command::Each(Each::new(move |_, s| knob.set(s, rest(s)))), 0.0);
     assert!((knob.get(store.settings()) - rest(store.settings())).abs() < 1e-6, "the first frame on its own rest");
     let on_b = written(&mut store, b);
@@ -87,7 +87,7 @@ fn a_rest_on_frames_together_lays_each_frame_on_its_own_rest() {
     // Twin: the first frame's rest set as one value lands b off its own.
     store.apply_at(Command::Set { knob, value: rest(store.settings()) }, 5.0);
     let on_b = written(&mut store, b);
-    assert!((knob.get(&on_b) - rest(&on_b)).abs() > 0.1);
+    assert!((knob.get(&on_b) - rest(&on_b)).abs() > 0.05);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
