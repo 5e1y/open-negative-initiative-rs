@@ -179,3 +179,38 @@ fn a_window_turns_with_its_photo() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A picture cut from a scan is measured on its own part, and read again once its cut is moved.
+#[test]
+fn a_picture_cut_from_a_strip_is_found_on_its_own_part() {
+    use oni_settings::cut::{Frame, lay};
+    let dir = std::env::temp_dir().join(format!("oni-window-cut-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let (file, kept_in) = (dir.join("strip.png"), dir.join("kept"));
+    let two = [[60, 60, 612, 370], [668, 60, 1220, 370]];
+    let strip = drawn(Film::Colour, (1280, 430), [0, 20, 1280, 410], &two, false);
+    let rows: Vec<u8> = strip.pixels.iter().flat_map(|p| p.map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8)).collect();
+    image::RgbImage::from_raw(1280, 430, rows).unwrap().save(&file).unwrap();
+    let scanned = Scanned::default();
+    // The picture on the whole strip, from the part of it `cut` shows, its rows from the top.
+    let on_strip = |path: &Path, cut: Frame| {
+        let r = scanned.window_in(Some(&kept_in), path.to_str().unwrap(), &Geometry::default());
+        let wide = cut.right - cut.left;
+        [cut.left + r.x * wide, 1.0 - r.y - r.height, cut.left + (r.x + r.width) * wide, 1.0 - r.y]
+    };
+    let part = |left, right| Frame { left, top: 0.0, right, bottom: 1.0 };
+    let halves = [part(0.0, 0.5), part(0.5, 1.0)];
+    let cuts = lay(&file, &dir, &halves).unwrap();
+    for ((path, cut), frame) in cuts.iter().zip(halves).zip(two) {
+        let found = on_strip(path, cut);
+        assert!(off(found, frame, &strip) < 0.015, "{found:?}");
+        // Twin: the scan's whole width taken for the part's lands on neither picture.
+        assert!(two.iter().all(|f| off(on_strip(path, part(0.0, 1.0)), *f, &strip) > 0.03));
+    }
+    let moved = [part(0.02, 0.5), halves[1]];
+    assert_eq!(lay(&file, &dir, &moved).unwrap(), cuts, "a cut moved keeps its file");
+    let found = on_strip(&cuts[0], moved[0]);
+    assert!(off(found, two[0], &strip) < 0.015, "{found:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
