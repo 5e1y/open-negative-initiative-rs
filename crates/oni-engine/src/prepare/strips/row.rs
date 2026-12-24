@@ -268,7 +268,9 @@ fn tiled(c: &Columns, wide: usize, between: f32) -> Option<(f32, Vec<(usize, usi
     for x in wide..=n {
         let a = x - wide;
         let shown = (inside[x] - inside[a]) / wide as f32;
-        let own = peak(starts, a).max(if a < 3 && clear[1] < 0.5 { 0.2 } else { 0.0 }) + peak(ends, x).max(if x + 3 > n && clear[n - 2] < 0.5 { 0.2 } else { 0.0 }) + 0.12 + (shown * 0.3).min(0.1) - 0.8 * (gaps[x] - gaps[a]);
+        let first = peak(starts, a).max(if a < 3 && clear[1] < 0.5 { 0.2 } else { 0.0 });
+        let last = peak(ends, x).max(if x + 3 > n && clear[n - 2] < 0.5 { 0.2 } else { 0.0 });
+        let own = first + last + 0.12 + (shown * 0.3).min(0.1) - 0.8 * (gaps[x] - gaps[a]);
         // The first frame: what lies before it is bare, or a frame the scan cuts, shorter than a whole one.
         let before = over(0, a);
         let cut = if a < wide { before.min(edge(0) + 0.35 + over(a.saturating_sub(least), a) * per) / 1.0 } else { before };

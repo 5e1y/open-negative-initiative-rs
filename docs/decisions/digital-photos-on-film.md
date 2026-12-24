@@ -37,37 +37,53 @@ Read before touching how a digital photo is converted: virtual films, their grai
   exposure, halation, bloom, curves, grain) is rendered on the scan's grid before any crop or turn (`Pipeline::scan`) and kept in
   `rgba16float` as a decode is, at the editor's resolution, at full definition only once the view reads past it (100 %, export),
   made in 1 MP bands (`SCAN_BAND`) (`Graph::materialise_half`); the frame is read off it as a scanned negative's (`Pipeline::on_scan`),
-  Lighting included. A film's setting under a hand renders on the preview's scan, sharp once the hand rests. The halation is red
-  alone (`HALATION_COLOUR`): the red layer, the deepest, takes the light the base sends back.
+  Lighting included. A film's setting under a hand renders on the preview's scan, sharp once the hand rests. The halation is red,
+  never orange (owner's call, 2026-12-24): the red layer, the deepest, takes the light the base sends back, a hundredth of it reaching
+  the green one (`HALATION_COLOUR`). CineStill's own sample of 800T (a street lamp on a night sky, discuss.pixls.us/t/48209/343) reads
+  a hue of 4 to 9° around its lamp; a hundredth lays 2 to 12° at a strong light's edge, 0.02 up to 17°, 0.12 orange, none -2°.
 - **A new digital photo is shot on the neutral film** (owner's calls, 2026-11-24 and 30): a film of no character, first in the list
   (`stocks/generic-neutral.json`, `VirtualStock::NEUTRAL`), its scan the decode as it is, its white on the sensor's saturation, so a paper's
   curve alone lies over it. Each layer's density above its clear bare film is its `range` times the sRGB code of its own working-space
   channel's light over the saturation (`neutral_negative`): no spectrum, no coupler, pure dyes, the scene's own light (`balance: scene`), no
   light exactly on the bare film; its scan is written less the pedestal its reading adds (0.2 % of light at mid-tone otherwise), so the
   window's share is that code and the pure inversion gives the light back. Its range, 1.0, is a real colour negative's window (Portra 800's
-  green spans 0.99), so the gains and filters, laid in density, move it as they move a scan. It rests on halation 0.31 on 200 µm, the middle
-  notch, a new photo taking all its rests. Digital (`stocks/generic-digital.json`), listed right after it, is the same film with no effect
+  green spans 0.99), so the gains and filters, laid in density, move it as they move a scan. It rests on halation 0.10 on 200 µm, the low
+  notch (0.31 while a lamp fed its cut light alone, which showed almost nothing), a new photo taking all its rests. Digital (`stocks/generic-digital.json`), listed right after it, is the same film with no effect
   at rest: a lab's TIFF or JPEG on it, on no paper, exports as its file holds it (0.28 of a level at worst). Portra 800 stays what a photo
   storing no film, or a key no file defines, reads.
 - **A digital photo is read on the working primaries, and a file the RAW engine does not read lays its white on a RAW's** (owner's call,
   2026-11-29): `Reading::of` converts a digital photo's primaries whatever `primaries_converted` holds, which stays a scan's;
   `film::exposure` adds the saturation's 0.48 stop to the film's exposure of a digital photo decoded from no mosaic, so a JPEG's white lands
   on every film's white as a RAW's.
-- **The grain lies on the developed film** (owner's call, 2026-11-24): a digital photo's alone, uniform in the film's density after its
-  curve (`grain`), so the inversion weakens it toward the white and strengthens it in the shadows as on film; each layer has its own grains,
-  a colour negative's channel its own layer's, carrying 0.739 of its film's grain Amount (the Amount is the grain a scan shows, which a
-  scanner's channels averaged over three layers: `grain::READ_ALONE`). Halation has no threshold and a long tail (owner's calls, 2026-11-25
-  and 27): each layer's whole exposure, spread as exp(−r / λ) over the width its film's file gives (`HALATION_TAIL`, three Gaussians on the
-  film's plate), a dose of it laid before the film's curve, red alone, so a bright frame takes a light pink veil and its lights a wide glow;
-  the dose is `halation::DOSE_PER_AMOUNT` (0.05 / 0.31) of the amount the files and the slider hold; each film's file gives its rests
-  (halation, Bloom from its MTF, grain amount and size), the sliders free on top. A scan takes none.
+- **The grain lies on the developed film** (owner's call, 2026-11-24): a digital photo's alone, laid in the film's density after its
+  curve (`grain`), so the inversion weakens it toward the white; each layer has its own grains, a colour negative's channel its own
+  layer's, carrying 0.739 of its film's grain Amount (the Amount is the grain a scan shows, which a scanner's channels averaged over
+  three layers: `grain::READ_ALONE`). A colour film's is even over its density; a silver film's grows as the square root of its density
+  (`silver_share`), its granularity being measured at a density of 1: clean blacks, gritty skies. Blue's layer is twice as coarse as green's,
+  red's 0.85 of it, as the Vision3 sheets' curves read (`LAYER_GRAIN`).
+- **Each film's grain is its maker's figure** (asked by the owner, 2026-12-23): `scripts/grain-rms.json` holds each film's diffuse RMS granularity
+  at 48 µm and where it comes from: printed on its sheet (Kodak's black and white, Foma, most Fujifilm), its granularity curve (Vision3),
+  its Print Grain Index (Portra, Ektar, Gold, UltraMax), its family's, or an estimate (Ilford prints none).
+  `scripts/datasheet-profiles.py --grain` lays it alone; the pipeline reads it back within 3 % (`a_films_grain_reads_its_makers_figure`).
+  Colour stands on the owner's real Portra 800 scan, 6 % under the sheets' scale. The survey of reports it replaces spread the films ten
+  times apart where their sheets hold them within three: T-Max 100 had a quarter of its grain, P3200 a third too much.
+- **A lamp's halation starts from the light the sensor cut** (asked by the owner, 2026-12-23): a clipped light holds no more than a white
+  wall, so its halo hardly showed on the highest notch while every bright scene took a pink veil, 8/255 of red in its shadows. The `lamp`
+  stage gives a light past 0.7 of the saturation up to 36 times its own (`LAMP_GAIN`) on the glow's plate alone, never on the picture; the dose
+  is `halation::dose`, 0.074 at 0.92 (CineStill 800T, no anti-halation layer) by the amount's power 1.5. There is still no threshold and
+  a long tail (owner's calls, 2026-11-25 and 27): each layer's exposure spread as exp(−r / λ) over the width its film's file gives
+  (`HALATION_TAIL`), laid before the film's curve. Each film's file gives its rests, the sliders free on top. A scan takes none.
+- **CineStill's films are another's emulsion** (2026-12-24): 800T is Vision3 500T, 50D Vision3 50D and BwXX Double-X, read off that film's
+  file (`emulsion`), so a curve redone there follows; 800T alone parts, its halation high. 400D's emulsion is not published: a roll names
+  it, no digital photo is shot on it. A family's mean counts the emulsion once (`borrowed`).
 - **A digital photo's film effects are notched** (owner's call, 2026-11-27): grain, halation, bloom and the shooting exposure step through
-  named levels (`oni_settings::effect_levels`), each film's rests among them, ticked on the rail; a key, an arrow or the value editor moves
+  named levels (`oni_settings::effect_levels`), each film's rests among them, ticked on the rail; grain's are shares of the film's own
+  (none, half, its own, half again, twice; its width 0.7, 1 and 1.35 of it), so every film is offered less and more than itself; a key, an arrow or the value editor moves
   one notch, the knob standing on it in the same turn, no spring; under a drag the knob rests on each notch it crosses, the readout with
   it; a number typed lands on the nearest. At rest the render thread makes the preview scans one notch either side of each of the six
   fields, the one the hand moved last first, while no job waits (the studio's `canvas::rest`, twelve kept, about 255 MB on a 47 Mpx photo), so the
   notch beside lands in the next frame. Format 82 lays an older photo's values on their nearest levels, the person's own stock files
-  read first.
+  read first; format 105 keeps the share of its film's former rest a stored grain held (`migrate::measured_grain`).
 - **A digital photo is shot on no reversal film** (owner's call, 2026-12-01): Velvia 50, Velvia 100, Provia 100F and Ektachrome E100
   ship their identity alone, which a slide roll still names; their whole files lie in `crates/oni-settings/stocks/reversal/`, out of the
   build, kept for the work going on, and one copied into the support folder's `Stocks` shoots a digital photo again. A digital photo

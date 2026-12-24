@@ -1,0 +1,367 @@
+{
+ "foma-cine-ortho400": {
+  "rms": 17.5,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "foma-fomapan-cine100": {
+  "rms": 13.5,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "foma-fomapan-cine400": {
+  "rms": 17.5,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "foma-fomapan100": {
+  "rms": 13.5,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "foma-fomapan200": {
+  "rms": 14,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "foma-fomapan400": {
+  "rms": 17.5,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "foma-ortho400": {
+  "rms": 17.5,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "foma-retropan320": {
+  "rms": 15,
+  "from": "estimate",
+  "note": "no maker's figure: by its speed and its emulsion's family against the films whose sheet prints one"
+ },
+ "fujifilm-160nc": {
+  "rms": 4,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "fujifilm-160nl": {
+  "rms": 4,
+  "from": "family",
+  "note": "no figure read on its own sheet: the one printed for the films of its maker and speed"
+ },
+ "fujifilm-160npc": {
+  "rms": 4,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "fujifilm-160ns": {
+  "rms": 4,
+  "from": "family",
+  "note": "no figure read on its own sheet: the one printed for the films of its maker and speed"
+ },
+ "fujifilm-200": {
+  "rms": 4.7,
+  "from": "family",
+  "note": "no figure read on its own sheet: the one printed for the films of its maker and speed"
+ },
+ "fujifilm-400": {
+  "rms": 5.3,
+  "from": "family",
+  "note": "no figure read on its own sheet: the one printed for the films of its maker and speed"
+ },
+ "fujifilm-acros": {
+  "rms": 7,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "fujifilm-c200": {
+  "rms": 4,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "fujifilm-fujicolor100": {
+  "rms": 4,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "fujifilm-natura1600": {
+  "rms": 7,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "fujifilm-neopan-ortho": {
+  "rms": 10,
+  "from": "estimate",
+  "note": "no maker's figure: by its speed and its emulsion's family against the films whose sheet prints one"
+ },
+ "fujifilm-neopan1600": {
+  "rms": 17,
+  "from": "estimate",
+  "note": "no maker's figure: by its speed and its emulsion's family against the films whose sheet prints one"
+ },
+ "fujifilm-neopan400": {
+  "rms": 12.5,
+  "from": "estimate",
+  "note": "no maker's figure: by its speed and its emulsion's family against the films whose sheet prints one"
+ },
+ "fujifilm-new-pro400": {
+  "rms": 4,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "fujifilm-nexia-a200": {
+  "rms": 4,
+  "from": "family",
+  "note": "no figure read on its own sheet: the one printed for the films of its maker and speed"
+ },
+ "fujifilm-nexia-zoom-master800": {
+  "rms": 5,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "fujifilm-nexia400": {
+  "rms": 4,
+  "from": "family",
+  "note": "no figure read on its own sheet: the one printed for the films of its maker and speed"
+ },
+ "fujifilm-pro160c": {
+  "rms": 3,
+  "from": "family",
+  "note": "no figure read on its own sheet: the one printed for the films of its maker and speed"
+ },
+ "fujifilm-pro160nc": {
+  "rms": 3,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "fujifilm-pro160nh": {
+  "rms": 3,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "fujifilm-pro160ns": {
+  "rms": 3,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "fujifilm-pro160s": {
+  "rms": 3,
+  "from": "family",
+  "note": "no figure read on its own sheet: the one printed for the films of its maker and speed"
+ },
+ "fujifilm-pro400h": {
+  "rms": 4,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "fujifilm-pro800": {
+  "rms": 5,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "fujifilm-pro800z": {
+  "rms": 5,
+  "from": "family",
+  "note": "no figure read on its own sheet: the one printed for the films of its maker and speed"
+ },
+ "fujifilm-reala-ace": {
+  "rms": 4,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "fujifilm-superia-premium400": {
+  "rms": 4,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "fujifilm-superia-reala": {
+  "rms": 4,
+  "from": "family",
+  "note": "no figure read on its own sheet: the one printed for the films of its maker and speed"
+ },
+ "fujifilm-superia-venus400": {
+  "rms": 4,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "fujifilm-superia-venus800": {
+  "rms": 5,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "fujifilm-superia-xtra400": {
+  "rms": 4,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "fujifilm-superia-xtra800": {
+  "rms": 5,
+  "from": "family",
+  "note": "no figure read on its own sheet: the one printed for the films of its maker and speed"
+ },
+ "fujifilm-superia100": {
+  "rms": 4,
+  "from": "family",
+  "note": "no figure read on its own sheet: the one printed for the films of its maker and speed"
+ },
+ "fujifilm-superia1600": {
+  "rms": 7,
+  "from": "family",
+  "note": "no figure read on its own sheet: the one printed for the films of its maker and speed"
+ },
+ "fujifilm-superia200": {
+  "rms": 4,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "ilford-delta100": {
+  "rms": 7.5,
+  "from": "estimate",
+  "note": "no maker's figure: by its speed and its emulsion's family against the films whose sheet prints one"
+ },
+ "ilford-delta3200": {
+  "rms": 21,
+  "from": "estimate",
+  "note": "no maker's figure: by its speed and its emulsion's family against the films whose sheet prints one"
+ },
+ "ilford-delta400": {
+  "rms": 12,
+  "from": "estimate",
+  "note": "no maker's figure: by its speed and its emulsion's family against the films whose sheet prints one"
+ },
+ "ilford-fp4": {
+  "rms": 11,
+  "from": "estimate",
+  "note": "no maker's figure: by its speed and its emulsion's family against the films whose sheet prints one"
+ },
+ "ilford-hp5": {
+  "rms": 15,
+  "from": "estimate",
+  "note": "no maker's figure: by its speed and its emulsion's family against the films whose sheet prints one"
+ },
+ "ilford-ortho": {
+  "rms": 9,
+  "from": "estimate",
+  "note": "no maker's figure: by its speed and its emulsion's family against the films whose sheet prints one"
+ },
+ "ilford-panf": {
+  "rms": 7,
+  "from": "estimate",
+  "note": "no maker's figure: by its speed and its emulsion's family against the films whose sheet prints one"
+ },
+ "ilford-sfx": {
+  "rms": 16,
+  "from": "estimate",
+  "note": "no maker's figure: by its speed and its emulsion's family against the films whose sheet prints one"
+ },
+ "ilford-xp2": {
+  "rms": 10,
+  "from": "estimate",
+  "note": "no maker's figure: by its speed and its emulsion's family against the films whose sheet prints one"
+ },
+ "kodak-320txp": {
+  "rms": 16,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "kodak-400tx": {
+  "rms": 17,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "kodak-double-x": {
+  "rms": 14,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "kodak-ektar100": {
+  "rms": 2.2,
+  "from": "grain index",
+  "note": "its sheet's Print Grain Index against Portra 160's, on the scale Vision3's curves and Fujifilm's figures share"
+ },
+ "kodak-gold200": {
+  "rms": 4.7,
+  "from": "grain index",
+  "note": "its sheet's Print Grain Index against Portra 160's, on the scale Vision3's curves and Fujifilm's figures share"
+ },
+ "kodak-portra160": {
+  "rms": 3.1,
+  "from": "grain index",
+  "note": "its sheet's Print Grain Index against Portra 160's, on the scale Vision3's curves and Fujifilm's figures share"
+ },
+ "kodak-portra160nc": {
+  "rms": 3.1,
+  "from": "family",
+  "note": "the Portra of its speed"
+ },
+ "kodak-portra160vc": {
+  "rms": 3.1,
+  "from": "family",
+  "note": "the Portra of its speed"
+ },
+ "kodak-portra400": {
+  "rms": 4.1,
+  "from": "grain index",
+  "note": "its sheet's Print Grain Index against Portra 160's, on the scale Vision3's curves and Fujifilm's figures share"
+ },
+ "kodak-portra400nc": {
+  "rms": 4.1,
+  "from": "family",
+  "note": "the Portra of its speed"
+ },
+ "kodak-portra400vc": {
+  "rms": 4.1,
+  "from": "family",
+  "note": "the Portra of its speed"
+ },
+ "kodak-portra800": {
+  "rms": 5.4,
+  "from": "grain index",
+  "note": "its sheet's Print Grain Index against Portra 160's, on the scale Vision3's curves and Fujifilm's figures share"
+ },
+ "kodak-tmax-p3200": {
+  "rms": 18,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "kodak-tmax100": {
+  "rms": 8,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "kodak-tmax400": {
+  "rms": 10,
+  "from": "sheet",
+  "note": "its data sheet's diffuse RMS granularity at 48 µm on a density of 1.0"
+ },
+ "kodak-ultramax400": {
+  "rms": 5.3,
+  "from": "grain index",
+  "note": "its sheet's Print Grain Index against Portra 160's, on the scale Vision3's curves and Fujifilm's figures share"
+ },
+ "kodak-verita200d": {
+  "rms": 4.7,
+  "from": "family",
+  "note": "its sheet's curve is not read: Vision3 250D's"
+ },
+ "kodak-vision3-200t": {
+  "rms": 4.6,
+  "from": "grain curve",
+  "note": "its sheet's granularity curve at mid density, the green layer's, as a visual figure"
+ },
+ "kodak-vision3-250d": {
+  "rms": 4.7,
+  "from": "grain curve",
+  "note": "its sheet's granularity curve at mid density, the green layer's, as a visual figure"
+ },
+ "kodak-vision3-500t": {
+  "rms": 5.9,
+  "from": "grain curve",
+  "note": "its sheet's granularity curve at mid density, the green layer's, as a visual figure"
+ },
+ "kodak-vision3-50d": {
+  "rms": 3.1,
+  "from": "grain curve",
+  "note": "its sheet's granularity curve at mid density, the green layer's, as a visual figure"
+ }
+}
