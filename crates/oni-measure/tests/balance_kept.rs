@@ -177,8 +177,8 @@ impl Files for Patches {
         None
     }
 
-    fn patch(&self, _: oni_pipeline::corrections::PatchKey) -> Option<(u32, u32, Vec<[f32; 4]>)> {
-        Some((W, H, vec![[0.02, 0.2, 0.3, 1.0]; (W * H) as usize]))
+    fn patch(&self, _: oni_pipeline::corrections::PatchKey) -> Option<oni_pipeline::resident::Patch> {
+        Some(oni_pipeline::resident::Patch { width: W, height: H, pixels: vec![[0.02, 0.2, 0.3, 1.0]; (W * H) as usize], at: 1.0 })
     }
 }
 

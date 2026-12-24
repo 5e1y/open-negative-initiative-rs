@@ -8,7 +8,7 @@ use oni_settings::frame::Correction;
 mod awaited;
 mod cost;
 mod ensure;
-pub use ensure::{Made, ensure, pending};
+pub use ensure::{Made, ensure, ensure_reduced, pending, pending_reduced};
 use awaited::lowest;
 use cost::{Candidate, Costs};
 
@@ -110,9 +110,9 @@ struct Frame {
     hole: Rect,
 }
 
-fn frame(c: &Correction, width: f64, height: f64) -> Option<Frame> {
+fn frame(c: &Correction, width: f64, height: f64, at: f64) -> Option<Frame> {
     let extent = [0.0, 0.0, width, height];
-    let tile = Rect::up(corrections::context_rect(c, extent), height);
+    let tile = Rect::up(corrections::context_on(c, extent, at), height);
     let hole = Rect::up(corrections::stroke_bounding_rect(c, extent)?, height);
     let xs = c.stroke.iter().map(|p| p.x * width);
     let ys = c.stroke.iter().map(|p| (1.0 - p.y) * height);
@@ -180,8 +180,8 @@ impl Plan {
 }
 
 /// The offset, and whether the search found no match and fell back on the tile beside itself.
-fn search(src: &Region, c: &Correction, width: f64, height: f64) -> ((f64, f64), bool) {
-    let Some(f) = frame(c, width, height) else { return (fallback(&frame_without_stroke(c, width, height)), true) };
+fn search(src: &Region, c: &Correction, width: f64, height: f64, at: f64) -> ((f64, f64), bool) {
+    let Some(f) = frame(c, width, height, at) else { return (fallback(&frame_without_stroke(c, width, height)), true) };
     let Plan { half, min_radius, coarse_radius, coarse_size, fine_half, fine_n, fine_radius, fine_size } = Plan::of(&f);
     let costs = Costs::of(src);
     let coarse = costs.map(&f, half, (-coarse_radius, -coarse_radius), COARSE_STEP, COARSE_N, coarse_size, min_radius);
@@ -254,11 +254,21 @@ pub struct Patch {
 /// `CorrectionRenderer.generate` on a frame `width` × `height` whose region `src` holds the search
 /// window and the patch's source, the framed frame with this correction left out.
 pub fn generate(src: &Region, c: &Correction, width: f64, height: f64) -> Patch {
-    let ((dx, dy), fell_back) = search(src, c, width, height);
+    generate_on(src, c, width, height, 1.0)
+}
+
+/// `generate` on the scan reduced to `at`, whose pixels `c` counts: the search reaches as far over the image.
+pub(crate) fn generate_on(src: &Region, c: &Correction, width: f64, height: f64, at: f64) -> Patch {
+    let (offset, fallback) = search(src, c, width, height, at);
+    copied(src, c, (width, height), offset, fallback)
+}
+
+/// The patch copied from `(dx, dy)` away, y up, on a frame of `width` × `height`.
+fn copied(src: &Region, c: &Correction, (width, height): (f64, f64), (dx, dy): (f64, f64), fallback: bool) -> Patch {
     let rect = corrections::patch_rect(c, [0.0, 0.0, width, height]);
     // The tone is matched on the band the patch's feather shows about the hole, where its seam meets the ground.
     let band = Rect::up(rect, height);
-    let gain = frame(c, width, height).map_or([1.0; 3], |f| gain(src, band, Rect { x: band.x + dx, y: band.y + dy, ..band }, f.hole));
+    let gain = frame(c, width, height, 1.0).map_or([1.0; 3], |f| gain(src, band, Rect { x: band.x + dx, y: band.y + dy, ..band }, f.hole));
     let (w, h) = (rect[2] as usize, rect[3] as usize);
     let mut pixels = Vec::with_capacity(w * h);
     for row in 0..h {
@@ -270,15 +280,29 @@ pub fn generate(src: &Region, c: &Correction, width: f64, height: f64) -> Patch 
             pixels.push([s[0] * gain[0], s[1] * gain[1], s[2] * gain[2], s[3]]);
         }
     }
-    Patch { rect, width: w, height: h, pixels, offset: (dx / width, -dy / height), fallback: fell_back }
+    Patch { rect, width: w, height: h, pixels, offset: (dx / width, -dy / height), fallback }
 }
 
-/// The rectangle of the framed frame, y down, a search for `c` reads: the farthest candidate's
+/// The patch copied from `offset`, a fraction of the frame, y down, where a search on a reduced decode found its match.
+pub(crate) fn copied_from(src: &Region, c: &Correction, width: f64, height: f64, offset: (f64, f64)) -> Patch {
+    copied(src, c, (width, height), ((offset.0 * width).round(), (-offset.1 * height).round()), false)
+}
+
+/// The rectangle of the frame, y down, `copied_from` reads: the patch and the place it is copied from.
+pub(crate) fn copy_window(c: &Correction, width: f64, height: f64, offset: (f64, f64)) -> Area {
+    let to = corrections::patch_rect(c, [0.0, 0.0, width, height]);
+    let (dx, dy) = ((offset.0 * width).round(), (offset.1 * height).round());
+    let (x0, y0) = ((to[0] + dx.min(0.0)).max(0.0), (to[1] + dy.min(0.0)).max(0.0));
+    let (x1, y1) = ((to[0] + to[2] + dx.max(0.0)).min(width), (to[1] + to[3] + dy.max(0.0)).min(height));
+    [x0, y0, x1 - x0, y1 - y0]
+}
+
+/// The rectangle of the framed frame reduced to `at`, y down, a search for `c` reads: the farthest candidate's
 /// rings, the patch's source and the bilinear taps' two pixels, inside the frame.
-pub(crate) fn search_window(c: &Correction, width: f64, height: f64) -> Area {
+pub(crate) fn search_window(c: &Correction, width: f64, height: f64, at: f64) -> Area {
     let extent = [0.0, 0.0, width, height];
-    let tile = corrections::context_rect(c, extent);
-    let (cx, cy, reach) = match frame(c, width, height) {
+    let tile = corrections::context_on(c, extent, at);
+    let (cx, cy, reach) = match frame(c, width, height, at) {
         Some(f) => {
             let p = Plan::of(&f);
             let (cx, cy) = (f.centre.0, height - f.centre.1);
@@ -295,14 +319,14 @@ pub(crate) fn search_window(c: &Correction, width: f64, height: f64) -> Area {
 
 /// The pending correction (indices in order) to heal next on a framed `width` × `height`: the newest, after
 /// the earlier ones lying in its search window and theirs, earliest first, so each search holds them.
-pub fn next(corrections: &[Correction], pending: &[usize], width: f64, height: f64) -> Option<usize> {
+pub fn next(corrections: &[Correction], pending: &[usize], width: f64, height: f64, at: f64) -> Option<usize> {
     let &newest = pending.last()?;
     let extent = [0.0, 0.0, width, height];
     let meets = |a: Area, b: Area| a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
     let mut before = vec![false; corrections.len()];
     let mut asked = vec![newest];
     while let Some(k) = asked.pop() {
-        let window = search_window(&corrections[k], width, height);
+        let window = search_window(&corrections[k], width, height, at);
         for &j in pending.iter().take_while(|&&j| j < k) {
             if !before[j] && meets(corrections::patch_rect(&corrections[j], extent), window) {
                 before[j] = true;
@@ -313,6 +337,8 @@ pub fn next(corrections: &[Correction], pending: &[usize], width: f64, height: f
     pending.iter().copied().find(|&j| before[j]).or(Some(newest))
 }
 
+#[cfg(test)]
+mod reduced_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

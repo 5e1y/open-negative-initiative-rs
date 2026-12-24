@@ -91,14 +91,15 @@ fn span(parts: &[&[(f64, f64)]]) -> f64 {
     (b[2] - b[0]).max(b[3] - b[1])
 }
 
-/// A speck as brush strokes with their radii, in fractions of the frame, y down: along its longest walk, then what
-/// that leaves, a branch or a loop's other side, each cut as a hand's and as wide as the pixels beside it and their soft edge.
-pub fn strokes(s: &Speck, width: usize, height: usize) -> Vec<(Vec<(f64, f64)>, f64)> {
+/// A speck read on the frame reduced to `at` as brush strokes, in fractions of it: along its longest walk, then what that
+/// leaves, each cut as a hand's; their radii cover the pixels beside it and their soft edge, at full resolution.
+pub(super) fn strokes(s: &Speck, width: usize, height: usize, at: f64) -> Vec<(Vec<(f64, f64)>, f64)> {
+    let halo = HALO * at;
     let cells: Vec<(i32, i32)> = s.runs.iter().flat_map(|r| (r.start..r.end).map(move |x| (x as i32, r.row as i32))).collect();
     let index: HashMap<(i32, i32), usize> = cells.iter().enumerate().map(|(i, &c)| (c, i)).collect();
     let centre = |c: (i32, i32)| (f64::from(c.0) + 0.5, f64::from(c.1) + 0.5);
     // A walk holds the pixels this near it: a blob's whole width, and of a hair no more than its soft edge.
-    let near = (2.0 * thickness(&cells, &index)).max(HALO);
+    let near = (2.0 * thickness(&cells, &index)).max(halo);
     let (low, high) = Correction::RADIUS_RANGE;
     let mut open = vec![true; cells.len()];
     let mut out = Vec::new();
@@ -113,7 +114,7 @@ pub fn strokes(s: &Speck, width: usize, height: usize) -> Vec<(Vec<(f64, f64)>, 
         if points.len() == 1 {
             points.push((last.0 + 0.5, last.1));
         }
-        let cut = Correction::parts(&points, Correction::SPAN * THIN);
+        let cut = Correction::parts(&points, Correction::SPAN * THIN * at);
         // Each part reaches the farthest of the walk's pixels that lie nearest it.
         let mut reach = vec![0.0f64; cut.len()];
         for (open, &cell) in open.iter_mut().zip(&cells).filter(|(open, _)| **open) {
@@ -127,7 +128,7 @@ pub fn strokes(s: &Speck, width: usize, height: usize) -> Vec<(Vec<(f64, f64)>, 
         // A wide part, a blob or a hair's clump, takes in its neighbours while they span no more than its own stroke may.
         let mut parts: Vec<(Vec<(f64, f64)>, f64)> = Vec::new();
         for (part, reach) in cut.into_iter().zip(reach) {
-            let radius = (reach + HALO).clamp(low, high);
+            let radius = (reach + halo).clamp(low * at, high * at);
             match parts.last_mut() {
                 Some((before, wide)) if span(&[before, &part]) <= Correction::SPAN * wide.max(radius) => {
                     before.extend(part.into_iter().skip(1));
@@ -136,7 +137,7 @@ pub fn strokes(s: &Speck, width: usize, height: usize) -> Vec<(Vec<(f64, f64)>, 
                 _ => parts.push((part, radius)),
             }
         }
-        out.extend(parts.into_iter().map(|(part, radius)| (part.iter().map(|p| (p.0 / width as f64, p.1 / height as f64)).collect(), radius)));
+        out.extend(parts.into_iter().map(|(part, radius)| (part.iter().map(|p| (p.0 / width as f64, p.1 / height as f64)).collect(), radius / at)));
     }
     out
 }
@@ -154,7 +155,12 @@ pub fn rings(dust: &[&Speck], width: usize, height: usize) -> Vec<[f64; 4]> {
 /// The corrections the specks stand for, kept on the scan through `placing`, one gesture's when more than one, so no
 /// patch is copied from a speck still there.
 pub fn corrections(dust: &[&Speck], width: usize, height: usize, placing: &Placing) -> Vec<Correction> {
-    let strokes: Vec<_> = dust.iter().flat_map(|s| strokes(s, width, height)).collect();
+    corrections_on(dust, width, height, 1.0, placing)
+}
+
+/// `corrections` of specks read on the frame reduced to `at`.
+pub fn corrections_on(dust: &[&Speck], width: usize, height: usize, at: f64, placing: &Placing) -> Vec<Correction> {
+    let strokes: Vec<_> = dust.iter().flat_map(|s| strokes(s, width, height, at)).collect();
     let gesture = (strokes.len() > 1).then(Id::new);
     let on_scan = |points: Vec<(f64, f64)>| points.into_iter().map(|(x, y)| placing.on_scan(Point { x, y })).collect();
     strokes.into_iter().map(|(points, radius)| Correction { id: Id::new(), stroke: on_scan(points), radius, gesture }).collect()

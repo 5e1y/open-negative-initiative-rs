@@ -893,6 +893,13 @@
     "detail": "Core::whites_picture draws the open photo as set_whites would leave it on a conversion, laying nothing: the phone's Conversion becomes a row of swatches, the photo in each."
   },
   {
+    "id": 6390,
+    "type": "feature",
+    "title": "Mobile: dust and scratches under the finger",
+    "status": "done",
+    "detail": "The phone's editor finds the open photo's dust and takes it away at a tap, along a stroke or all at once (Core::find_dust, touch_dust, paint_dust, remove_dust), and draws the corrections laid on either side, which it skipped. Its patches are cut on the half decode on a thread of their own, and an export cuts the whole decode's from the same place."
+  },
+  {
     "id": 6348,
     "type": "fix",
     "title": "A roll's scans are evened out whatever the camera, a photo added later with them",

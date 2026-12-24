@@ -83,7 +83,7 @@ impl Job {
 
     /// Whether `other` shows the same photo as this job, as edited, at most where the view lays it differing.
     pub(super) fn shows_as(&self, other: &Job) -> bool {
-        let Job { photo, path, settings, before, without, viewport: _, stage, canvas, mat, coarse: _, edit: _, blend: _, split: _, to: _, serial: _, edited: _ } = self;
+        let Job { photo, path, settings, before, without, viewport: _, stage, canvas, mat, coarse: _, edit: _, blend: _, split: _, to: _, serial: _, edited: _, patches } = self;
         // The same edit is most often the same Arc, so a hand's frame compares no settings field by field.
         let same = |a: &Arc<PipelineSettings>, b: &Arc<PipelineSettings>| Arc::ptr_eq(a, b) || a == b;
         *photo == other.photo
@@ -97,6 +97,7 @@ impl Job {
             && *stage == other.stage
             && *canvas == other.canvas
             && *mat == other.mat
+            && *patches == other.patches
     }
 }
 

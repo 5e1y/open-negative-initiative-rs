@@ -65,6 +65,14 @@ pub fn shown(full: (f64, f64), settings: &PipelineSettings) -> (f64, f64) {
     (f64::from(cut.w), f64::from(cut.h))
 }
 
+/// A part of a framed frame read back, rows top first: where its corner lies on the frame, and the frame's size.
+pub struct Framed {
+    pub width: usize,
+    pub pixels: Vec<[f32; 4]>,
+    pub at: (usize, usize),
+    pub frame: (usize, usize),
+}
+
 /// A wgpu device the whole app shares: the render graph, the display kernel and the window's canvas.
 pub struct Device {
     pub instance: wgpu::Instance,
@@ -96,7 +104,7 @@ pub struct Engine {
     custom: HashMap<String, Kept<CustomFlatField>>,
     /// Where the dust patches are kept, and those read lately.
     pub caches: Option<PathBuf>,
-    patches: HashMap<PatchKey, Kept<Source>>,
+    patches: HashMap<PatchKey, Kept<(Source, f64)>>,
     /// Counts the renders reading masks and patches, which date each one's last use.
     reads: u64,
     /// `Negative.measure` and `measureSmall` of the preview whose id leads: what the input
@@ -225,17 +233,24 @@ impl Engine {
         Ok(Linear { width: region.w as usize, height: region.h as usize, pixels })
     }
 
-    /// `Pipeline.correctionSource` read back where a search for `c` looks: the decoded scan at full resolution with
-    /// every other correction healed, those of its own gesture awaiting their patch marked, never a gain, and the scan's size.
-    pub(crate) fn search_region(&mut self, full: &Source, settings: &PipelineSettings, c: &oni_settings::frame::Correction) -> Result<(crate::heal::Region, (f64, f64)), String> {
+    /// The decoded scan reduced to `at`, read back where `window` looks for `c` as it lies on it: every other correction
+    /// healed, those of its own gesture awaiting their patch marked, never a gain, and the scan's size.
+    pub(crate) fn healed_region(
+        &mut self,
+        scan: &Source,
+        at: f64,
+        settings: &PipelineSettings,
+        c: &oni_settings::frame::Correction,
+        window: impl FnOnce(&oni_settings::frame::Correction, f64, f64) -> [f64; 4],
+    ) -> Result<(crate::heal::Region, (f64, f64)), String> {
         let mut others = settings.clone();
         others.corrections.retain(|other| other.id != c.id);
         self.read_custom(&others);
-        let inputs = Inputs { patches: patches_for(&self.patches, &others), ..Inputs::default() };
-        let healed = self.pipeline.patched(&mut self.graph, Image::new(full), &others, 1.0, &inputs).map_err(|e| e.to_string())?;
+        let inputs = patches_for(&self.patches, &others);
+        let healed = self.pipeline.patched(&mut self.graph, Image::new(scan), &others, at, &inputs).map_err(|e| e.to_string())?;
         let e = healed.extent();
         let size = (f64::from(e.w), f64::from(e.h));
-        let win = crate::heal::search_window(c, size.0, size.1);
+        let win = window(&c.reduced(at), size.0, size.1);
         let region = Rect::new(e.x + win[0] as i32, e.y + win[1] as i32, win[2] as u32, win[3] as u32);
         let pixels = self.graph.render(&healed, region, None).map_err(|e| e.to_string())?;
         let r = crate::heal::Region {
@@ -248,19 +263,33 @@ impl Engine {
             frame_height: size.1,
             awaited: vec![],
         };
-        Ok((r.awaiting(oni_pipeline::corrections::laid_with(&settings.corrections, c).filter(|other| !inputs.patches.contains_key(&other.id))), size))
+        let awaiting: Vec<_> = oni_pipeline::corrections::laid_with(&settings.corrections, c).filter(|other| !inputs.lays(other.id, at)).map(|other| other.reduced(at)).collect();
+        Ok((r.awaiting(awaiting.iter()), size))
+    }
+
+    /// `healed_region` on the whole decode, where a search for `c` looks.
+    #[cfg(test)]
+    pub(crate) fn search_region(&mut self, full: &Source, settings: &PipelineSettings, c: &oni_settings::frame::Correction) -> Result<(crate::heal::Region, (f64, f64)), String> {
+        self.healed_region(full, 1.0, settings, c, |c, w, h| crate::heal::search_window(c, w, h, 1.0))
     }
 
     /// `Pipeline.framed` read back whole at full resolution, the patches already made laid: what auto
     /// De-dust reads, so a second reading no longer sees what the first healed. Rows top first.
     pub fn framed_whole(&mut self, full: &Source, settings: &PipelineSettings) -> Result<(usize, Vec<[f32; 4]>), String> {
+        let region = self.framed_region((full, 1.0), settings, |e| e)?;
+        Ok((region.width, region.pixels))
+    }
+
+    /// `framed_whole` on the scan reduced to `at`, in the part of the frame `part` gives of its extent alone.
+    pub fn framed_region(&mut self, (scan, at): (&Source, f64), settings: &PipelineSettings, part: impl FnOnce(Rect) -> Rect) -> Result<Framed, String> {
         self.read_custom(settings);
         let inputs = inputs_of(&self.patches, &self.custom, settings, [0, 0], None);
-        let framed = self.pipeline.framed(&mut self.graph, Image::new(full), settings, 1.0, &inputs).map_err(|e| e.to_string())?;
+        let framed = self.pipeline.framed(&mut self.graph, Image::new(scan), settings, at, &inputs).map_err(|e| e.to_string())?;
         let e = framed.extent();
-        let pixels = self.graph.render(&framed, e, None).map_err(|e| e.to_string())?;
+        let part = part(e);
+        let pixels = self.graph.render(&framed, part, None).map_err(|e| e.to_string())?;
         self.graph.purge();
-        Ok((e.w as usize, pixels))
+        Ok(Framed { width: part.w as usize, pixels, at: ((part.x - e.x) as usize, (part.y - e.y) as usize), frame: (e.w as usize, e.h as usize) })
     }
 
     /// `Pipeline.framed` on the preview, the whole frame reduced to a long side of `side`: the scan healed, evened and

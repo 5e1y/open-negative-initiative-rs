@@ -91,7 +91,7 @@ fn main() {
     let scale = f64::from(scan.w) / negative.full_width;
     b.stage("preview", size(&preview), &read(g, &preview), json!({"space": "linear", "scale": scale}));
 
-    let inputs = Inputs { patches: Default::default(), custom_flat_field: None, seed: negative.seed, plate: Some(&negative.preview), keyed: false };
+    let inputs = Inputs { patches: Default::default(), reduced: Default::default(), custom_flat_field: None, seed: negative.seed, plate: Some(&negative.preview), keyed: false };
     let healed = p.healed(g, preview.clone(), &s, scale, &inputs).unwrap();
     let healed_px = read(g, &healed);
     b.stage("healed", size(&healed), &healed_px, json!({"space": "linear"}));

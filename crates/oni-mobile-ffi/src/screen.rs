@@ -12,7 +12,7 @@ use oni_graph::Source;
 use oni_i18n::tr;
 use oni_settings::PipelineSettings;
 use std::ffi::c_void;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::ptr::NonNull;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
@@ -21,18 +21,21 @@ use std::time::{Duration, Instant};
 mod ahead;
 mod framing;
 mod glide;
+mod heal;
 mod look;
 mod loupe;
 mod painter;
 mod rest;
 mod screens;
 mod surface;
+mod wholes;
 #[cfg(test)]
 mod tests;
 
 pub use framing::{Bands, Bounds, Displayed, Mat};
 use framing::*;
 use glide::*;
+use heal::{Healer, Healing};
 pub(crate) use look::Turn;
 pub use look::{View, Zoom};
 pub(crate) use screens::Viewing;
@@ -41,6 +44,8 @@ use painter::*;
 use rest::Rest;
 pub(crate) use ahead::{Ahead, Neighbour};
 pub(crate) use screens::Screens;
+pub(crate) use wholes::Wholes;
+use wholes::build_wholes;
 use surface::*;
 
 /// The window's ground, ONI's canvas grey, as the sRGB code each channel holds.
@@ -75,6 +80,8 @@ struct Job {
     serial: u64,
     /// When the edit it shows was made; none for a frame that shows no new edit.
     edited: Option<Instant>,
+    /// How many dust patches had landed as it was asked: a picture rendered before the last shows its dust still.
+    patches: u64,
 }
 
 /// The frames asked and the last one the screen laid or gave up on, so the phone knows when an edit's frame is in.
@@ -339,7 +346,7 @@ impl Core {
         let (viewport, stage, canvas, mat) = (look.viewport, look.stage, look.canvas, look.mat);
         let (path, settings) = (Arc::from(path), Arc::new(settings));
         let blend = look.compare as f32;
-        self.screens.ask(Job { photo, path, settings, before, without, blend, split, viewport, stage, canvas, mat, coarse: false, edit, to: None, serial: 0, edited: Some(Instant::now()) });
+        self.screens.ask(Job { photo, path, settings, before, without, blend, split, viewport, stage, canvas, mat, coarse: false, edit, to: None, serial: 0, edited: Some(Instant::now()), patches: 0 });
     }
 
     /// Another photo opened, of `full` pixels as its header reads them cut and turned by `turn`: the loupe kept where

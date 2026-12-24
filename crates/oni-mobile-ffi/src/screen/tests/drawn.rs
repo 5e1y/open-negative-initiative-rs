@@ -97,6 +97,7 @@ fn a_seam_moved_asks_no_new_render() {
         to: None,
         serial: 0,
         edited: None,
+        patches: 0,
     };
     let moved = Job { split: Some((420.0, 0.6)), blend: 0.8, ..job.clone() };
     assert!(job.renders_as(&moved));
@@ -104,7 +105,9 @@ fn a_seam_moved_asks_no_new_render() {
     let mut edited = moved.clone();
     Arc::make_mut(&mut edited.settings).gains.stops[0] += 0.1;
     assert!(!job.renders_as(&edited));
-    assert!(!job.renders_as(&Job { without: Some("lighting.exposure".into()), ..moved }));
+    assert!(!job.renders_as(&Job { without: Some("lighting.exposure".into()), ..moved.clone() }));
+    // Twin: a dust patch landed since is not on the pictures encoded.
+    assert!(!job.renders_as(&Job { patches: 1, ..moved }));
 }
 
 /// A hand's frame lays the last pictures moved and scaled with the photo while they cover what it shows, at most

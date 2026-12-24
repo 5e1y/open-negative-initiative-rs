@@ -347,6 +347,7 @@ fn changes(before: Option<&PipelineSettings>, after: Option<&PipelineSettings>, 
         Some(label) => label,
         None if gb.quarter_turns != ga.quarter_turns => tr("Rotate").to_string(),
         None if gb.mirrored != ga.mirrored => tr("Mirror Horizontally").to_string(),
+        None if b.corrections != a.corrections => tr("De-dust").to_string(),
         None => tr("Edits").to_string(),
     };
     vec![Change { id: None, label }]
