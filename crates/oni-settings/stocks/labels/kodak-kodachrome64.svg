@@ -1,6 +1,6 @@
-<svg data-caps="#e94b32" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
+<svg data-caps="#f4603f" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
   <rect x="-20" y="-20" width="420" height="408" fill="#ffe310"/>
-  <rect x="-20" y="100" width="420" height="106" fill="#f04a28"/>
+  <rect x="-20" y="106" width="420" height="100" fill="#f04a28"/>
 <polygon points="-91,2 -71,2 -99,30 -119,30" fill="#f04a28"/>
 <polygon points="-49,2 -29,2 -57,30 -77,30" fill="#f04a28"/>
 <polygon points="-7,2 13,2 -15,30 -35,30" fill="#f04a28"/>
@@ -33,12 +33,11 @@
 <polygon points="427,341 447,341 475,369 455,369" fill="#f04a28"/>
 <polygon points="469,341 489,341 517,369 497,369" fill="#f04a28"/>
 <polygon points="511,341 531,341 559,369 539,369" fill="#f04a28"/>
-  <text transform="translate(76 62) skewX(-12)" font-family="Archivo" font-weight="700" font-size="18" textLength="238" lengthAdjust="spacing" fill="#f04a28">FILM PRICE INCLUDES</text>
-  <text transform="translate(66 84) skewX(-12)" font-family="Archivo" font-weight="700" font-size="18" textLength="258" lengthAdjust="spacing" fill="#f04a28">PROCESSING BY KODAK</text>
-  <text transform="translate(47 164)" font-family="Archivo" font-weight="800" font-size="42" textLength="236" lengthAdjust="spacingAndGlyphs" fill="#ffe310">Kodachrome</text>
-  <text transform="translate(290 160)" font-family="Roboto Condensed" font-weight="800" font-size="76" textLength="74" lengthAdjust="spacingAndGlyphs" fill="#ffe310">64</text>
-  <text transform="translate(48 194)" font-family="Archivo" font-weight="700" font-size="25" textLength="335" lengthAdjust="spacingAndGlyphs" fill="#ffe310">FILM FOR COLOUR SLIDES</text>
+  <text transform="translate(76 62) skewX(-12)" font-family="Archivo" font-weight="800" font-size="17.5" textLength="238" lengthAdjust="spacing" fill="#f04a28">FILM PRICE INCLUDES</text>
+  <text transform="translate(66 84) skewX(-12)" font-family="Archivo" font-weight="800" font-size="17.5" textLength="258" lengthAdjust="spacing" fill="#f04a28">PROCESSING BY KODAK</text>
+  <text transform="translate(47 169)" font-family="Archivo" font-weight="800" font-size="42" textLength="236" lengthAdjust="spacingAndGlyphs" fill="#ffe310">Kodachrome</text>
+  <text transform="translate(290 165)" font-family="Roboto Condensed" font-weight="800" font-size="76" textLength="74" lengthAdjust="spacingAndGlyphs" fill="#ffe310">64</text>
+  <text transform="translate(48 197)" font-family="Archivo" font-weight="700" font-size="25" textLength="335" lengthAdjust="spacingAndGlyphs" fill="#ffe310">FILM FOR COLOUR SLIDES</text>
   <text transform="translate(100 249)" font-family="Archivo" font-weight="400" font-size="28" textLength="205" lengthAdjust="spacing" fill="#f04a28">36 EXPOSURES</text>
-  <text transform="translate(317 317)" font-family="Roboto Condensed" font-weight="800" font-size="57" textLength="31" lengthAdjust="spacingAndGlyphs" fill="#f04a28">P</text>
-  <text transform="translate(58 317)" font-family="Roboto Condensed" font-weight="800" font-size="57" textLength="250" lengthAdjust="spacingAndGlyphs" fill="#f04a28">KR 135-36</text>
+  <text transform="translate(58 317)" stroke="#f04a28" stroke-width="1.6" font-family="Archivo" font-weight="800" font-size="58" textLength="290" lengthAdjust="spacingAndGlyphs" fill="#f04a28">KR 135-36 P</text>
 </svg>

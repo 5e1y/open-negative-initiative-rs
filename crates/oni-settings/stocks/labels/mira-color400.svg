@@ -1,24 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
   <rect x="-20" y="-20" width="420" height="408" fill="#f5f5f2"/>
-  <rect x="-20" y="150" width="260" height="66.6" fill="#f2dc33"/>
-  <rect x="-20" y="216" width="260" height="52.6" fill="#f2a632"/>
-  <rect x="-20" y="268" width="260" height="54.6" fill="#cf3f7c"/>
-  <rect x="-20" y="322" width="260" height="68.6" fill="#c5326b"/>
-  <path fill="#f5f5f2" d="M-20 -20H400V400H184L170 368C120 312 72 262 54 158H-20Z"/>
+  <rect x="-20" y="156" width="260" height="66.6" fill="#f2dc33"/>
+  <rect x="-20" y="222" width="260" height="52.6" fill="#f2a632"/>
+  <rect x="-20" y="274" width="260" height="52.6" fill="#c8446f"/>
+  <rect x="-20" y="326" width="260" height="68.6" fill="#bd3661"/>
+  <path fill="#f5f5f2" d="M-20 -20H400V400H178L162 368C116 298 66 238 53 164H-20Z"/>
   <!-- Black end of the label, its bare contacts -->
   <rect x="290" y="-20" width="110" height="420" fill="#15171a"/>
   <rect x="283" y="6" width="110" height="58" rx="5" fill="#b4b6b6" stroke="#15171a" stroke-width="1.200"/>
   <rect x="283" y="178" width="110" height="58" rx="5" fill="#b4b6b6" stroke="#15171a" stroke-width="1.200"/>
-  <rect x="318" y="80" width="40" height="2.6" fill="#e8e8e6"/>
-  <rect x="318" y="85.5" width="40" height="2.6" fill="#e8e8e6"/>
-  <rect x="318" y="91" width="40" height="2.6" fill="#e8e8e6"/>
-  <rect x="318" y="96.5" width="40" height="2.6" fill="#e8e8e6"/>
-  <rect x="318" y="102" width="40" height="2.6" fill="#e8e8e6"/>
-  <rect x="318" y="107.5" width="40" height="2.6" fill="#e8e8e6"/>
-  <rect x="318" y="113" width="40" height="2.6" fill="#e8e8e6"/>
-  <rect x="318" y="118.5" width="40" height="2.6" fill="#e8e8e6"/>
-  <rect x="318" y="124" width="40" height="2.6" fill="#e8e8e6"/>
-  <text transform="translate(317 149) scale(0.205 0.186)" font-family="Barlow Semi Condensed" font-weight="600" font-size="100" fill="#e8e8e6">CODE</text>
+  <path fill="none" stroke="#e8e8e6" stroke-width="2.7" d="M312 83.5L332 80.5M341.6 82.0l8 -2M356.4 82.0l8 -2M312 88.6l10 -2M327 87.6l9 -2M343.2 87.6l8 -2M354.8 87.6l8 -2M312 94.2l10 -2M327 93.2l9 -2M344.8 93.2l8 -2M353.2 93.2l8 -2M312 99.8l10 -2M327 98.8l9 -2M346.4 98.8l8 -2M351.6 98.8l8 -2M312 105.4l10 -2M327 104.4l9 -2M348.0 104.4l8 -2M350.0 104.4l8 -2M312 111.0l10 -2M327 110.0l9 -2M346.4 110.0l8 -2M351.6 110.0l8 -2M312 116.6l10 -2M327 115.6l9 -2M344.8 115.6l8 -2M353.2 115.6l8 -2M312 122.2l10 -2M327 121.2l9 -2M343.2 121.2l8 -2M354.8 121.2l8 -2M312 128.3L332 125.3M341.6 126.8l8 -2M356.4 126.8l8 -2"/>
+  <text transform="translate(312 152) scale(0.23 0.22)" font-family="Barlow Semi Condensed" font-weight="600" font-size="100" fill="#e8e8e6">CODE</text>
+  <g transform="translate(0 6)">
   <path transform="translate(48 20) scale(0.41 1.32)" fill="#eebd1e" fill-rule="evenodd" d="M7 0H93Q100 0 100 6V46H100V94Q100 100 93 100H7Q0 100 0 94V6Q0 0 7 0Z"/>
   <path fill="none" stroke="#f4f4f1" stroke-width="5" d="M80 39.1H66.9V48.4H55V130.9Q55 138.1 61.1 138.1H90.2"/>
   <text transform="translate(90.4 138) scale(1.157 1.257)" font-family="Bebas Neue" font-weight="400" font-size="100" fill="#18191c">M</text>
@@ -65,5 +58,6 @@
   <text transform="translate(161.5 339) scale(0.206 0.304) skewX(-12)" font-family="Archivo" font-weight="900" font-size="100" fill="#18191c">DX</text>
   <rect x="201.8" y="275" width="2.6" height="67" fill="#18191c"/>
   <text transform="translate(208.8 307) scale(0.484 0.429)" font-family="Montserrat" font-weight="500" font-size="100" fill="#18191c">36</text>
-  <text transform="translate(206.5 337) scale(0.303 0.329)" font-family="Montserrat" font-weight="400" font-size="100" fill="#18191c">EXP</text>
+  <text transform="translate(206.5 337) scale(0.303 0.329)" font-family="Montserrat" font-weight="500" font-size="100" fill="#18191c">EXP</text>
+  </g>
 </svg>

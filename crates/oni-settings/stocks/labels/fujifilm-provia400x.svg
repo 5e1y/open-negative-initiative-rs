@@ -1,36 +1,39 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
   <!-- The lip's white strip: the count, the code, the format, the edge code. -->
   <rect x="-20" y="-20" width="420" height="408" fill="#f4f4f2"/>
-  <text transform="translate(68 98) scale(0.548 1.064)" font-family="Archivo Narrow" font-weight="500" font-size="100" fill="#3a3a3c">36</text>
-  <text transform="translate(69 126) scale(0.178 0.233)" font-family="Archivo Narrow" font-weight="500" font-size="100" fill="#3a3a3c">RXP</text>
-  <text transform="translate(69 149) scale(0.175 0.233)" font-family="Archivo Narrow" font-weight="500" font-size="100" fill="#3a3a3c">135</text>
-  <text transform="translate(115 274) rotate(-90) scale(0.148 0.087)" font-family="Archivo Narrow" font-weight="500" font-size="100" fill="#77777b">PROVIA400X·36·400/27°</text>
+  <text transform="translate(64 100) scale(0.647 1.02)" font-family="Archivo Narrow" font-weight="500" font-size="100" fill="#3a3a3c">36</text>
+  <text transform="translate(65 126) scale(0.19 0.233)" font-family="Archivo Narrow" font-weight="500" font-size="100" fill="#3a3a3c">RXP</text>
+  <text transform="translate(65 150) scale(0.168 0.233)" font-family="Archivo Narrow" font-weight="500" font-size="100" fill="#3a3a3c">135</text>
+  <text transform="translate(121 274) rotate(-90) scale(0.127 0.095)" font-family="Archivo Narrow" font-weight="500" font-size="100" fill="#77777b">PROVIA400X·36·400/27°</text>
   <!-- Green over black over green; the box gives the black its blue bands. -->
-  <rect x="122" y="-20" width="300" height="408" fill="#14161f"/>
-  <polygon points="258,66 296,66 326,150 356,66 400,66 400,84 343,177 354,217 307,217 312,189" fill="#1793dd"/>
-  <polygon points="291,66 296,66 326,150 324,158" fill="#6fc0ee"/>
-  <rect x="122" y="-20" width="300" height="86" fill="#14b53f"/>
-  <path transform="translate(134 27) scale(0.349 0.28)" fill="#ffffff" fill-rule="evenodd" d="M0 100V0H60V18H29V40H56V57H29V100Z M68 0H96V68Q96 83 105.5 83Q115 83 115 68V0H143V64Q143 102 105.5 102Q68 102 68 64Z M151 82H169Q183 82 183 68V0H211V64Q211 102 177 102H151Z M219 0H247V100H219Z M328 37H300Q300 17 292 17Q283 17 283 34V66Q283 83 292 83Q300 83 300 62H328Q328 102 292 102Q255 102 255 64V36Q255 -2 292 -2Q328 -2 328 37Z M336 0H364V39H384V0H412V100H384V59H364V100H336Z M420 0H462Q495 0 495 28Q495 48 478 53Q491 56 493 74L497 100H468L465 75Q463 61 453 61H448V100H420ZM448 18V44H455Q467 44 467 31Q467 18 455 18Z M544 -2Q583 -2 583 36V64Q583 102 544 102Q505 102 505 64V36Q505 -2 544 -2ZM544 17Q533 17 533 34V66Q533 83 544 83Q555 83 555 66V34Q555 17 544 17Z M591 0H625L641 64L657 0H691V100H665V32L649 100H633L617 32V100H591Z M699 0H755V18H727V40H752V58H727V82H756V100H699Z"/>
+  <rect x="128" y="-20" width="300" height="408" fill="#14161f"/>
+  <polygon points="335.8,66.0 321.0,84.9 309.1,103.8 298.8,122.6 289.5,141.5 281.0,160.4 272.9,179.2 265.4,198.1 258.1,217.0 279.6,217.0 288.1,198.1 297.2,179.2 307.3,160.4 318.9,141.5 333.1,122.6 354.0,103.8 378.5,84.9 378.5,66.0" fill="#1793dd"/>
+  <polygon points="378.5,66.0 378.5,84.9 346.7,103.8 328.7,122.6 315.4,141.5 304.3,160.4 294.5,179.2 285.6,198.1 277.3,217.0 280.6,217.0 289.1,198.1 298.3,179.2 308.6,160.4 320.4,141.5 335.0,122.6 357.7,103.8 378.5,84.9 378.5,66.0" fill="#6fc0ee"/>
+  <polygon points="236.1,66.0 243.4,84.9 250.8,103.8 258.5,122.6 266.6,141.5 275.1,160.4 284.1,179.2 293.9,198.1 304.7,217.0 378.5,217.0 345.1,198.1 326.1,179.2 312.2,160.4 300.4,141.5 290.1,122.6 280.6,103.8 271.8,84.9 263.5,66.0" fill="#1793dd"/>
+  <polygon points="260.8,66.0 269.0,84.9 277.6,103.8 286.9,122.6 296.9,141.5 308.1,160.4 321.1,179.2 337.8,198.1 371.6,217.0 378.5,217.0 345.8,198.1 326.6,179.2 312.5,160.4 300.8,141.5 290.4,122.6 280.9,103.8 272.1,84.9 263.8,66.0" fill="#6fc0ee"/>
+  <rect x="128" y="-20" width="300" height="86" fill="#14b53f"/>
+  <path transform="translate(139 27) scale(0.342 0.28)" fill="#ffffff" fill-rule="evenodd" d="M0 100V0H60V18H29V40H56V57H29V100Z M68 0H96V68Q96 83 105.5 83Q115 83 115 68V0H143V64Q143 102 105.5 102Q68 102 68 64Z M151 82H169Q183 82 183 68V0H211V64Q211 102 177 102H151Z M219 0H247V100H219Z M328 37H300Q300 17 292 17Q283 17 283 34V66Q283 83 292 83Q300 83 300 62H328Q328 102 292 102Q255 102 255 64V36Q255 -2 292 -2Q328 -2 328 37Z M336 0H364V39H384V0H412V100H384V59H364V100H336Z M420 0H462Q495 0 495 28Q495 48 478 53Q491 56 493 74L497 100H468L465 75Q463 61 453 61H448V100H420ZM448 18V44H455Q467 44 467 31Q467 18 455 18Z M544 -2Q583 -2 583 36V64Q583 102 544 102Q505 102 505 64V36Q505 -2 544 -2ZM544 17Q533 17 533 34V66Q533 83 544 83Q555 83 555 66V34Q555 17 544 17Z M591 0H625L641 64L657 0H691V100H665V32L649 100H633L617 32V100H591Z M699 0H755V18H727V40H752V58H727V82H756V100H699Z"/>
   <!-- The name drawn by hand, its X wider than the figures. -->
-  <path transform="translate(133 76) scale(0.281 0.37)" fill="#f6f4ec" fill-rule="evenodd" d="M0 0H30Q62 0 62 30Q62 60 30 60H23V88Q23 96 29 100H0Q6 96 6 88V12Q6 4 0 0ZM23 13V47H28Q45 47 45 30Q45 13 28 13Z"/>
-  <path transform="translate(133 76) scale(0.281 0.37)" fill="#f6f4ec" fill-rule="evenodd" d="M64 0H94Q126 0 126 30Q126 60 94 60H87V88Q87 96 93 100H64Q70 96 70 88V12Q70 4 64 0ZM87 13V47H92Q109 47 109 30Q109 13 92 13Z"/>
-  <path transform="translate(133 76) scale(0.281 0.37)" fill="#f6f4ec" fill-rule="evenodd" d="M92 59L108 55L144 100H119Z"/>
-  <path transform="translate(133 76) scale(0.281 0.37)" fill="#f6f4ec" fill-rule="evenodd" d="M177 -2C206 -2 226 20 226 50C226 80 206 102 177 102C148 102 128 80 128 50C128 20 148 -2 177 -2ZM177 12C158 12 147 28 147 50C147 72 158 88 177 88C196 88 207 72 207 50C207 28 196 12 177 12Z"/>
-  <path transform="translate(133 76) scale(0.281 0.37)" fill="#f6f4ec" fill-rule="evenodd" d="M216 0H248Q241 3 244 11L269 64L291 12Q294 3 287 0H322L314 6L272 102H262L225 10Q222 3 216 0Z"/>
-  <path transform="translate(133 76) scale(0.281 0.37)" fill="#f6f4ec" fill-rule="evenodd" d="M312 0H350Q343 4 343 12V88Q343 96 351 100H315Q323 96 323 88V12Q323 4 312 0Z"/>
-  <path transform="translate(133 76) scale(0.281 0.37)" fill="#f6f4ec" fill-rule="evenodd" d="M379 -5H389L417 88Q419 96 424 100H391Q400 96 398 88L394 73H371L367 88Q365 96 373 100H344Q352 96 356 86ZM383 28L374 61H391Z"/>
-  <text transform="translate(133 186) scale(0.462 0.688) skewX(-12)" font-family="Libre Baskerville" font-weight="500" font-size="100" fill="#f6f4ec">400</text>
-  <path transform="translate(237.6 122) scale(0.637 0.66)" fill="#b9a56c" d="M18 0H45L86 100H57Z"/>
-  <path transform="translate(237.6 122) scale(0.637 0.66)" fill="#b9a56c" d="M84 0H102L24 96L21 100H0L7 95Z"/>
-  <path transform="translate(235 122) scale(0.637 0.66)" fill="#f6f4ec" d="M18 0H45L86 100H57Z"/>
-  <path transform="translate(235 122) scale(0.637 0.66)" fill="#f6f4ec" d="M84 0H102L24 96L21 100H0L7 95Z"/>
-  <rect x="122" y="196" width="178" height="3.2" fill="#d8418f"/>
-  <rect x="122" y="217" width="300" height="79" fill="#14161f"/>
-  <text transform="translate(133 241) scale(0.216 0.204)" font-family="Archivo" font-weight="600" font-size="100" fill="#ffffff">COLOR REVERSAL FILM</text>
-  <text transform="translate(133 262) scale(0.162 0.204)" font-family="Archivo" font-weight="600" font-size="100" fill="#ffffff">PROCESS</text>
-  <text transform="translate(222 262) scale(0.211 0.204)" font-family="Archivo" font-weight="600" font-size="100" fill="#ffffff">CR-56/E-6</text>
-  <text transform="translate(131 288) scale(0.277 0.272) skewX(-12)" font-family="IBM Plex Sans Condensed" font-weight="500" font-size="100" fill="#ffffff">Professional</text>
-  <rect x="122" y="296" width="300" height="92" fill="#14b53f"/>
-  <path transform="translate(132 316) scale(0.23 0.24)" fill="#ffffff" fill-rule="evenodd" d="M0 100V6Q0 0 6 0H70V11H36Q30 11 30 17V37H70V50H30V100ZM82 0H111V72Q111 87 127 87Q143 87 143 72V0H173V72Q173 103 127.5 103Q82 103 82 72ZM180 91H200Q217 91 217 76V0H246V72Q246 103 212 103H180ZM265 0H294.5V31L265 50ZM265 50H294.5V100H265ZM301 50L319 38V6Q319 0 325 0H386V11H355Q349 11 349 17V37H386V50H349V100H319V50ZM400 0H430V100H400ZM449 0H479V79Q479 87 487 87H515V100H466Q449 100 449 83ZM525 0H554L575 70L588 0H630V100H600V24L583 100H562L540 26V100H525Z"/>
+  <path transform="translate(138 74) scale(0.255 0.37)" fill="#f6f4ec" fill-rule="evenodd" d="M0 0H30Q62 0 62 30Q62 60 30 60H23V88Q23 96 29 100H0Q6 96 6 88V12Q6 4 0 0ZM23 13V47H28Q45 47 45 30Q45 13 28 13Z"/>
+  <path transform="translate(138 74) scale(0.255 0.37)" fill="#f6f4ec" fill-rule="evenodd" d="M64 0H94Q126 0 126 30Q126 60 94 60H87V88Q87 96 93 100H64Q70 96 70 88V12Q70 4 64 0ZM87 13V47H92Q109 47 109 30Q109 13 92 13Z"/>
+  <path transform="translate(138 74) scale(0.255 0.37)" fill="#f6f4ec" fill-rule="evenodd" d="M92 59L108 55L144 100H119Z"/>
+  <path transform="translate(138 74) scale(0.255 0.37)" fill="#f6f4ec" fill-rule="evenodd" d="M177 -2C206 -2 226 20 226 50C226 80 206 102 177 102C148 102 128 80 128 50C128 20 148 -2 177 -2ZM177 12C158 12 147 28 147 50C147 72 158 88 177 88C196 88 207 72 207 50C207 28 196 12 177 12Z"/>
+  <path transform="translate(138 74) scale(0.255 0.37)" fill="#f6f4ec" fill-rule="evenodd" d="M216 0H248Q241 3 244 11L269 64L291 12Q294 3 287 0H322L314 6L272 102H262L225 10Q222 3 216 0Z"/>
+  <path transform="translate(138 74) scale(0.255 0.37)" fill="#f6f4ec" fill-rule="evenodd" d="M312 0H350Q343 4 343 12V88Q343 96 351 100H315Q323 96 323 88V12Q323 4 312 0Z"/>
+  <path transform="translate(138 74) scale(0.255 0.37)" fill="#f6f4ec" fill-rule="evenodd" d="M379 -5H389L417 88Q419 96 424 100H391Q400 96 398 88L394 73H371L367 88Q365 96 373 100H344Q352 96 356 86ZM383 28L374 61H391Z"/>
+  <text transform="translate(146 186) scale(0.391 0.688) skewX(-12)" font-family="Libre Baskerville" font-weight="500" font-size="100" fill="#f6f4ec">400</text>
+  <path transform="translate(227.4 122) scale(0.53 0.64)" fill="#b9a56c" d="M18 0H45L86 100H57Z"/>
+  <path transform="translate(227.4 122) scale(0.53 0.64)" fill="#b9a56c" d="M84 0H102L24 96L21 100H0L7 95Z"/>
+  <path transform="translate(225 122) scale(0.53 0.64)" fill="#f6f4ec" d="M18 0H45L86 100H57Z"/>
+  <path transform="translate(225 122) scale(0.53 0.64)" fill="#f6f4ec" d="M84 0H102L24 96L21 100H0L7 95Z"/>
+  <rect x="128" y="193" width="152" height="3" fill="#d8418f"/>
+  <text transform="translate(139 213) scale(0.129 0.146)" font-family="Archivo" font-weight="600" font-size="100" fill="#ffffff">DAYLIGHT</text>
+  <rect x="128" y="217" width="300" height="79" fill="#14161f"/>
+  <text transform="translate(139 241) scale(0.2 0.204)" font-family="Archivo" font-weight="600" font-size="100" fill="#ffffff">COLOR REVERSAL FILM</text>
+  <text transform="translate(139 262) scale(0.153 0.204)" font-family="Archivo" font-weight="600" font-size="100" fill="#ffffff">PROCESS</text>
+  <text transform="translate(223 262) scale(0.203 0.204)" font-family="Archivo" font-weight="600" font-size="100" fill="#ffffff">CR-56/E-6</text>
+  <text transform="translate(136 288) scale(0.275 0.272) skewX(-12)" font-family="IBM Plex Sans Condensed" font-weight="500" font-size="100" fill="#ffffff">Professional</text>
+  <rect x="128" y="296" width="300" height="92" fill="#14b53f"/>
+  <path transform="translate(138 316) scale(0.23 0.24)" fill="#ffffff" fill-rule="evenodd" d="M0 100V6Q0 0 6 0H70V11H36Q30 11 30 17V37H70V50H30V100ZM82 0H111V72Q111 87 127 87Q143 87 143 72V0H173V72Q173 103 127.5 103Q82 103 82 72ZM180 91H200Q217 91 217 76V0H246V72Q246 103 212 103H180ZM265 0H294.5V31L265 50ZM265 50H294.5V100H265ZM301 50L319 38V6Q319 0 325 0H386V11H355Q349 11 349 17V37H386V50H349V100H319V50ZM400 0H430V100H400ZM449 0H479V79Q479 87 487 87H515V100H466Q449 100 449 83ZM525 0H554L575 70L588 0H630V100H600V24L583 100H562L540 26V100H525Z"/>
   <text transform="translate(322 340) scale(0.296 0.35)" font-family="Archivo" font-weight="700" font-size="100" fill="#ffffff">RXP</text>
 </svg>

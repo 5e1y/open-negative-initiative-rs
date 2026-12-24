@@ -8,7 +8,7 @@
   <text transform="translate(66 150) scale(0.219 0.229)" font-family="Libre Franklin" font-weight="600" font-size="100" fill="#ffffff">BLACK &amp; WHITE PRINTS</text>
   <!-- NEOPAN on its black band, lifted by a grey edge, and the big name under it. -->
   <rect x="60" y="194" width="400" height="59" fill="#0c0c0e"/>
-  <text transform="translate(70 242) scale(0.501 0.493)" font-family="Jost" font-weight="600" font-size="100" fill="#7f83a0">NEOPAN</text>
+  <text transform="translate(71 241.300) scale(0.501 0.493)" font-family="Jost" font-weight="600" font-size="100" fill="#7f83a0">NEOPAN</text>
   <text transform="translate(72 240.5) scale(0.501 0.493)" font-family="Jost" font-weight="600" font-size="100" fill="#f8f8fc">NEOPAN</text>
-  <text transform="translate(66 346) scale(1.062 1.179)" font-family="Archivo" font-weight="800" font-size="100" fill="#f8f8fc">SS</text>
+  <text transform="translate(65 346) scale(1.13 1.23)" font-family="Archivo" font-weight="800" font-size="100" fill="#f8f8fc">SS</text>
 </svg>

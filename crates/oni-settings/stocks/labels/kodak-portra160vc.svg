@@ -2,7 +2,7 @@
   <rect x="-20" y="-20" width="420" height="408" fill="#ffc60a"/>
   <rect x="-20" y="-20" width="420" height="79" fill="#17151a"/>
   <rect x="-20" y="40" width="146" height="348" fill="#17151a"/>
-  <polygon points="-20,186 126,154 126,388 -20,388" fill="#c8329e"/>
+  <polygon points="-20,207 126,154 126,388 -20,388" fill="#b03d87"/>
   <text transform="translate(74 67) rotate(90) scale(0.229 0.286)" font-family="Barlow" font-weight="700" font-size="100" letter-spacing="2.465" fill="#fff">135/36</text>
   <text transform="translate(70 204) rotate(90) scale(0.382 0.429)" font-family="Libre Baskerville" font-weight="500" font-size="100" fill="#fff">160</text>
   <text transform="translate(70 286.6) rotate(90) scale(0.263 0.312)" font-family="Libre Baskerville" font-weight="500" font-size="100" fill="#fff">VC</text>
@@ -13,12 +13,12 @@
   <path transform="translate(154 287) rotate(90) scale(0.277 0.25)" fill="#17151a" fill-rule="nonzero" d="M56 0H82L126 100H100Z M100 0H124L82 100H58Z"/>
   <path transform="translate(154 287) rotate(90) scale(0.277 0.25)" fill="#ffc60a" fill-rule="evenodd" d="M97 38L104 32L88 70L81 76Z"/>
   <path transform="translate(154 287) rotate(90) scale(0.277 0.25)" fill="#17151a" fill-rule="evenodd" d="M124 44H138L153 76V44H166V100H152L137 69V100H124Z"/>
-  <text transform="translate(170 241) rotate(90) scale(0.391 0.543)" font-family="Barlow Condensed" font-weight="800" font-size="100" fill="#17151a">160</text>
-  <text transform="translate(171 294) rotate(90) scale(0.408 0.467)" font-family="Barlow Condensed" font-weight="800" font-size="100" fill="#17151a">VC</text>
-  <text transform="translate(241 241) rotate(90) scale(0.391 0.543)" font-family="Barlow Condensed" font-weight="800" font-size="100" fill="#17151a">160</text>
-  <text transform="translate(242 294) rotate(90) scale(0.418 0.467)" font-family="Barlow Condensed" font-weight="800" font-size="100" fill="#17151a">VC</text>
-  <text transform="translate(298 67) rotate(90) scale(0.167 0.186)" font-family="Barlow" font-weight="600" font-size="100" letter-spacing="-4.305" fill="#17151a">NOTES</text>
+  <text transform="translate(170 241) rotate(90) scale(0.42 0.543)" font-family="Barlow Condensed" font-weight="800" font-size="100" fill="#17151a">160</text>
+  <text transform="translate(171 299) rotate(90) scale(0.44 0.467)" font-family="Barlow Condensed" font-weight="800" font-size="100" fill="#17151a">VC</text>
+  <text transform="translate(241 241) rotate(90) scale(0.42 0.543)" font-family="Barlow Condensed" font-weight="800" font-size="100" fill="#17151a">160</text>
+  <text transform="translate(242 299) rotate(90) scale(0.44 0.467)" font-family="Barlow Condensed" font-weight="800" font-size="100" fill="#17151a">VC</text>
+  <text transform="translate(298 67) rotate(90) scale(0.167 0.186)" font-family="Barlow" font-weight="500" font-size="100" letter-spacing="-4.305" fill="#5c4210">NOTES</text>
   <text transform="translate(326 69) rotate(90) scale(0.143 0.143) skewX(-12)" font-family="Barlow Condensed" font-weight="600" font-size="100" letter-spacing="23.328" fill="#a8741a">COLOR NEGATIVE FILM</text>
-  <polygon points="285,290 400,257 400,388 285,388" fill="#c8329e" stroke="#b01f2a" stroke-width="1.6"/>
-  <text transform="translate(289 334) scale(0.481 0.481)" font-family="Libre Baskerville" font-weight="500" font-size="100" fill="#fff">160</text>
+  <polygon points="285,302 400,269 400,388 285,388" fill="#b03d87" stroke="#b01f2a" stroke-width="1.6"/>
+  <text transform="translate(289 339) scale(0.481 0.481)" font-family="Libre Baskerville" font-weight="500" font-size="100" fill="#fff">160</text>
 </svg>

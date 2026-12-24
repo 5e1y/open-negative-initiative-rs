@@ -7,13 +7,13 @@
   <text transform="translate(94 56) scale(0.254 0.299)" font-family="Libre Baskerville" font-weight="700" font-size="100" letter-spacing="2.065" fill="#fff">C-41</text>
   <text transform="translate(136 74) rotate(90) scale(0.167 0.186)" font-family="Barlow" font-weight="600" font-size="100" letter-spacing="-4.305" fill="#17151a">NOTES</text>
   <text transform="translate(170 75) rotate(90) scale(0.171 0.171) skewX(-12)" font-family="Barlow Condensed" font-weight="600" font-size="100" letter-spacing="9.821" fill="#2e2010">COLOUR NEGATIVE FILM</text>
-  <rect x="187.7" y="62" width="1.8" height="214" fill="#17151a"/>
-  <text transform="translate(194 75) rotate(90) scale(0.39 0.514)" font-family="Cormorant Garamond" font-weight="700" font-size="100" letter-spacing="15.847" fill="#c01f2c" stroke="#c01f2c" stroke-width="1.363">PORTRA</text>
+  <rect x="187.7" y="62" width="1.8" height="226" fill="#17151a"/>
+  <text transform="translate(194 75) rotate(90) scale(0.39 0.514)" font-family="Cormorant Garamond" font-weight="700" font-size="100" letter-spacing="15.847" fill="#9c2410" stroke="#9c2410" stroke-width="1.363">PORTRA</text>
   <text transform="translate(282 73) rotate(90) scale(0.273 0.314)" font-family="Barlow" font-weight="900" font-size="100" fill="#f02c14">Kodak</text>
   <text transform="translate(282 158) rotate(90) scale(0.247 0.221)" font-family="Libre Baskerville" font-weight="600" font-size="100" letter-spacing="7.491" fill="#a8964e">Professional</text>
-  <text transform="translate(75 235) rotate(90) scale(0.366 0.586)" font-family="Barlow Condensed" font-weight="800" font-size="100" fill="#17151a">400</text>
-  <text transform="translate(76 294) rotate(90) scale(0.408 0.504)" font-family="Barlow Condensed" font-weight="800" font-size="100" fill="#17151a">VC</text>
-  <polygon points="126,290 271,248 271,388 126,388" fill="#c8329e" stroke="#b01f2a" stroke-width="1.6"/>
+  <text transform="translate(75 235) rotate(90) scale(0.41 0.586)" font-family="Barlow Condensed" font-weight="800" font-size="100" fill="#17151a">400</text>
+  <text transform="translate(76 301) rotate(90) scale(0.455 0.504)" font-family="Barlow Condensed" font-weight="800" font-size="100" fill="#17151a">VC</text>
+  <polygon points="126,302 271,260 271,388 126,388" fill="#bb3f8c" stroke="#b01f2a" stroke-width="1.6"/>
   <text transform="translate(129 336) scale(0.402 0.416)" font-family="Libre Baskerville" font-weight="500" font-size="100" fill="#fff">400</text>
-  <text transform="translate(219.6 336) scale(0.301 0.325)" font-family="Libre Baskerville" font-weight="500" font-size="100" fill="#fff">VC</text>
+  <text transform="translate(216 336) scale(0.31 0.27)" font-family="Libre Baskerville" font-weight="500" font-size="100" fill="#fff">VC</text>
 </svg>

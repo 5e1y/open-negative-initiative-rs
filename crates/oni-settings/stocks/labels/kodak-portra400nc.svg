@@ -1,26 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#fcc62e"/>
-  <rect x="-20" y="-20" width="420" height="79" fill="#17151a"/>
-  <rect x="-20" y="40" width="132" height="348" fill="#17151a"/>
-  <polygon points="-20,186 112,154 112,388 -20,388" fill="#9288e0"/>
-  <text transform="translate(74 67) rotate(90) scale(0.229 0.286)" font-family="Barlow" font-weight="700" font-size="100" letter-spacing="2.465" fill="#fff">135/36</text>
-  <text transform="translate(70 204) rotate(90) scale(0.335 0.429)" font-family="Libre Baskerville" font-weight="500" font-size="100" fill="#fff">400</text>
-  <text transform="translate(70 286) rotate(90) scale(0.244 0.312)" font-family="Libre Baskerville" font-weight="500" font-size="100" fill="#fff">NC</text>
-  <text transform="translate(196 54) scale(0.265 0.312)" font-family="Libre Baskerville" font-weight="700" font-size="100" letter-spacing="1.19" fill="#fff">C-41</text>
-  <text transform="translate(115 134) rotate(90) scale(0.186 0.186)" font-family="Barlow Condensed" font-weight="600" font-size="100" letter-spacing="-3.355" fill="#17151a">400 NC 36 • 400</text>
-  <path transform="translate(136 287) rotate(90) scale(0.277 0.22)" fill="#17151a" fill-rule="evenodd" d="M0 0H36Q64 0 64 50Q64 100 36 100H0Z M20 19V81H32Q44 81 44 50Q44 19 32 19Z"/>
-  <path transform="translate(136 287) rotate(90) scale(0.277 0.22)" fill="#17151a" fill-rule="nonzero" d="M56 0H82L126 100H100Z M100 0H124L82 100H58Z"/>
-  <path transform="translate(136 287) rotate(90) scale(0.277 0.22)" fill="#fcc62e" fill-rule="evenodd" d="M97 38L104 32L88 70L81 76Z"/>
-  <path transform="translate(136 287) rotate(90) scale(0.277 0.22)" fill="#17151a" fill-rule="evenodd" d="M124 44H138L153 76V44H166V100H152L137 69V100H124Z"/>
-  <text transform="translate(147 237) rotate(90) scale(0.352 0.5)" font-family="Barlow Condensed" font-weight="800" font-size="100" fill="#17151a">400</text>
-  <text transform="translate(148 293) rotate(90) scale(0.403 0.43)" font-family="Barlow Condensed" font-weight="800" font-size="100" fill="#17151a">NC</text>
-  <text transform="translate(196 237) rotate(90) scale(0.352 0.5)" font-family="Barlow Condensed" font-weight="800" font-size="100" fill="#17151a">400</text>
-  <text transform="translate(197 293) rotate(90) scale(0.403 0.43)" font-family="Barlow Condensed" font-weight="800" font-size="100" fill="#17151a">NC</text>
-  <text transform="translate(242 69) rotate(90) scale(0.167 0.186)" font-family="Barlow" font-weight="600" font-size="100" letter-spacing="-4.305" fill="#17151a">NOTES</text>
-  <text transform="translate(275 69) rotate(90) scale(0.157 0.157) skewX(-12)" font-family="Barlow Condensed" font-weight="600" font-size="100" letter-spacing="13.924" fill="#4a3012">COLOUR NEGATIVE FILM</text>
-  <rect x="290.5" y="57" width="1.8" height="215" fill="#4a3012"/>
-  <text transform="translate(297 69) rotate(90) scale(0.366 0.482)" font-family="Cormorant Garamond" font-weight="700" font-size="100" letter-spacing="18.955" fill="#8f86dc" stroke="#9c4a48" stroke-width="2.077">PORTRA</text>
-  <polygon points="238,288 400,241 400,388 238,388" fill="#9288e0"/>
-  <text transform="translate(245 334) scale(0.374 0.403)" font-family="Libre Baskerville" font-weight="500" font-size="100" fill="#fff">400</text>
-  <text transform="translate(327 334) scale(0.273 0.299)" font-family="Libre Baskerville" font-weight="500" font-size="100" fill="#fff">NC</text>
+  <rect x="-20" y="-20" width="420" height="408" fill="#fdd43a"/>
+  <rect x="-20" y="-20" width="420" height="77" fill="#17151a"/>
+  <rect x="297" y="50" width="140" height="338" fill="#17151a"/>
+  <rect x="319" y="42" width="90" height="50" fill="#efeeec"/>
+  <rect x="319" y="186" width="90" height="96" fill="#efeeec"/>
+  <text transform="translate(77 52) scale(0.254 0.299)" font-family="Libre Baskerville" font-weight="700" font-size="100" letter-spacing="7.316" fill="#fff">C-41</text>
+  <text transform="translate(121 69) rotate(90) scale(0.167 0.186)" font-family="Barlow" font-weight="500" font-size="100" letter-spacing="-5.851" fill="#6b4a1c">NOTES</text>
+  <text transform="translate(159 69) rotate(90) scale(0.157 0.157) skewX(-12)" font-family="Barlow Condensed" font-weight="600" font-size="100" letter-spacing="16.999" fill="#5a3a12">COLOR NEGATIVE FILM</text>
+  <rect x="176.2" y="57" width="1.8" height="227" fill="#8a6410"/>
+  <text transform="translate(184 69) rotate(90) scale(0.39 0.47)" font-family="Cormorant Garamond" font-weight="700" font-size="100" letter-spacing="16.359" fill="#9c6c14" stroke="#9c6c14" stroke-width="0.973">PORTRA</text>
+  <text transform="translate(270 69) rotate(90) scale(0.273 0.3)" font-family="Barlow" font-weight="900" font-size="100" fill="#f0341a">Kodak</text>
+  <text transform="translate(269 158) rotate(90) scale(0.233 0.208)" font-family="Libre Baskerville" font-weight="600" font-size="100" letter-spacing="10.822" fill="#d68a1c">Professional</text>
+  <text transform="translate(60 258) rotate(90) scale(0.366 0.557)" font-family="Barlow Condensed" font-weight="800" font-size="100" fill="#17151a">400</text>
+  <text transform="translate(61 314) rotate(90) scale(0.36 0.40)" font-family="Barlow Condensed" font-weight="800" font-size="100" fill="#17151a">NC</text>
+  <polygon points="112,300 258,258 258,388 112,388" fill="#a48ce8"/>
+  <text transform="translate(117 334) scale(0.396 0.403)" font-family="Libre Baskerville" font-weight="500" font-size="100" fill="#fff">400</text>
+  <text transform="translate(199 334) scale(0.29 0.26)" font-family="Libre Baskerville" font-weight="500" font-size="100" fill="#fff">NC</text>
 </svg>

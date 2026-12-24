@@ -1,22 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
   <rect x="-20" y="-20" width="420" height="408" fill="#fdd93a"/>
-  <rect x="101" y="105" width="300" height="88" fill="#2a2321"/>
-  <rect x="101" y="193" width="300" height="7" fill="#fdfcf6"/>
-  <rect x="101" y="193" width="1.8" height="30" fill="#2a2321"/>
-  <rect x="101" y="200" width="300" height="2.2" fill="#2a2321"/>
-  <rect x="101" y="210.5" width="300" height="2.2" fill="#2a2321"/>
-  <rect x="101" y="221" width="300" height="2.2" fill="#2a2321"/>
+  <rect x="101" y="105" width="300" height="83" fill="#2a2321"/>
+  <rect x="101" y="188" width="300" height="7" fill="#fdfcf6"/>
+  <rect x="101" y="188" width="1.8" height="30" fill="#2a2321"/>
+  <rect x="101" y="195" width="300" height="2.2" fill="#2a2321"/>
+  <rect x="101" y="205.5" width="300" height="2.2" fill="#2a2321"/>
+  <rect x="101" y="216" width="300" height="2.2" fill="#2a2321"/>
   <text transform="translate(102 95) scale(0.635 0.756)" font-family="Archivo Black" font-weight="400" font-size="100" fill="#2a2321">Kodak</text>
-  <path transform="translate(100 120) scale(0.16667)" fill="none" stroke="#fdfcf6" stroke-width="46" stroke-linecap="butt" stroke-linejoin="round" fill-rule="evenodd" d="M268 82C245 66 225 60 205 60C130 60 84 115 84 178C84 245 135 292 205 292C250 292 280 278 300 250V195H190 M278 140C300 118 330 110 365 110C420 110 458 150 458 202C458 255 415 295 365 295C340 295 312 285 294 264"/>
-  <path transform="translate(100 120) scale(0.16667)" fill="#fdfcf6" fill-rule="evenodd" d="M510 40H570V318H510Z M764 44H822V322H764Z"/>
-  <path transform="translate(100 120) scale(0.16667)" fill="none" stroke="#fdfcf6" stroke-width="46" stroke-linecap="butt" stroke-linejoin="round" fill-rule="evenodd" d="M790 134C765 118 748 113 730 113C660 113 622 155 622 206C622 258 665 299 740 299"/>
-  <path transform="translate(110.5 120) scale(0.1535 0.16667)" fill="none" stroke="#fdfcf6" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" fill-rule="evenodd" d="M1010 70C985 150 940 225 895 318"/>
-  <path transform="translate(110.5 120) scale(0.1535 0.16667)" fill="none" stroke="#fdfcf6" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" fill-rule="evenodd" d="M918 88C960 55 1040 42 1080 72C1115 105 1090 190 960 226 M1065 272C1130 240 1232 130 1238 78C1238 45 1208 55 1188 100C1150 180 1095 270 1115 298C1140 318 1200 240 1225 188C1200 240 1178 285 1198 298C1222 310 1270 240 1292 190C1270 250 1266 298 1290 300C1330 300 1366 220 1380 170C1372 210 1428 240 1412 280C1398 312 1345 312 1318 296"/>
+  <path transform="translate(100 117) scale(0.16667)" fill="none" stroke="#fdfcf6" stroke-width="52" stroke-linecap="butt" stroke-linejoin="round" fill-rule="evenodd" d="M268 82C245 66 225 60 205 60C130 60 84 115 84 178C84 245 135 292 205 292C250 292 280 278 300 250V195H190 M278 140C300 118 330 110 365 110C420 110 458 150 458 202C458 255 415 295 365 295C340 295 312 285 294 264"/>
+  <path transform="translate(100 117) scale(0.16667)" fill="#fdfcf6" fill-rule="evenodd" d="M508 38H572V322H508Z M761 40H825V325H761Z"/>
+  <path transform="translate(100 117) scale(0.16667)" fill="none" stroke="#fdfcf6" stroke-width="52" stroke-linecap="butt" stroke-linejoin="round" fill-rule="evenodd" d="M790 134C765 118 748 113 730 113C660 113 622 155 622 206C622 258 665 299 740 299"/>
+  <path transform="translate(111.5 117) scale(0.1535 0.16667)" fill="none" stroke="#fdfcf6" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" fill-rule="evenodd" d="M1010 70C985 150 940 225 895 318"/>
+  <path transform="translate(111.5 117) scale(0.1535 0.16667)" fill="none" stroke="#fdfcf6" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" fill-rule="evenodd" d="M918 88C960 55 1040 42 1080 72C1115 105 1090 190 960 226 M1065 272C1130 240 1232 130 1238 78C1238 45 1208 55 1188 100C1150 180 1095 270 1115 298C1140 318 1200 240 1225 188C1200 240 1178 285 1198 298C1222 310 1270 240 1292 190C1270 250 1266 298 1290 300C1330 300 1366 220 1380 170C1372 210 1428 240 1412 280C1398 312 1345 312 1318 296"/>
   <text transform="translate(104 255) scale(0.334 0.314)" font-family="Barlow Semi Condensed" font-weight="700" font-size="100" fill="#2a2321">35 mm FILM FOR</text>
   <text transform="translate(118 283) scale(0.327 0.314)" font-family="Barlow Semi Condensed" font-weight="700" font-size="100" fill="#2a2321">COLOR PRINTS</text>
-  <path transform="translate(251 305) scale(0.487 0.49)" fill="#2a2321" fill-rule="evenodd" d="M0 0H70L101 50L70 100H0Z M30 23V77H54L70 50L54 23Z M102 26L118 0H149L118 39Z M102 74L118 100H149L118 61Z"/>
+  <path transform="translate(251 301) scale(0.46 0.46)" fill="#2a2321" fill-rule="evenodd" d="M0 0H70L101 50L70 100H0Z M30 23V77H54L70 50L54 23Z M102 26L118 0H149L118 39Z M102 74L118 100H149L118 61Z"/>
   <text transform="translate(102 351) scale(0.222 0.186)" font-family="Barlow Semi Condensed" font-weight="600" font-size="100" fill="#2a2321">PROCESS C-41</text>
-  <path fill="none" stroke="#2a2321" stroke-width="6.5" stroke-linecap="butt" stroke-linejoin="round" fill-rule="evenodd" d="M49 127H90V122L58 97V136"/>
-  <ellipse cx="70" cy="171" rx="18.8" ry="27" fill="none" stroke="#2a2321" stroke-width="6.5"/>
-  <ellipse cx="70" cy="230" rx="18.8" ry="27" fill="none" stroke="#2a2321" stroke-width="6.5"/>
+  <path fill="none" stroke="#2a2321" stroke-width="8" stroke-linecap="butt" stroke-linejoin="round" fill-rule="evenodd" d="M49 122H89V118L59 95V133"/>
+  <ellipse cx="70" cy="164" rx="18" ry="24.5" fill="none" stroke="#2a2321" stroke-width="8"/>
+  <ellipse cx="70" cy="217.5" rx="18" ry="24.5" fill="none" stroke="#2a2321" stroke-width="8"/>
 </svg>

@@ -5,7 +5,7 @@
   <rect x="94" y="-20" width="42" height="408" fill="#fbdc34"/>
   <text transform="translate(67 35) rotate(90) scale(0.407 0.305)" font-family="Archivo Black" font-weight="400" font-size="100" fill="#e8502c">Kodak</text>
   <text transform="translate(67 190) rotate(90) scale(0.376 0.305) skewX(-12)" font-family="Archivo Black" font-weight="400" font-size="100" fill="#2b2618">Select</text>
-  <text transform="translate(53 236) rotate(90) scale(0.234 0.117)" font-family="Archivo" font-weight="700" font-size="100" fill="#4a4220">SERIES</text>
+  <text transform="translate(50 236) rotate(90) scale(0.234 0.155)" font-family="Archivo" font-weight="700" font-size="100" fill="#4a4220">SERIES</text>
   <path transform="translate(127 14) rotate(90) scale(0.29 0.26)" fill="#e8502c" fill-rule="evenodd" d="M0 0H70L101 50L70 100H0Z M30 23V77H54L70 50L54 23Z M102 26L118 0H149L118 39Z M102 74L118 100H149L118 61Z M152 17H172L191 50V17H210V83H190L171 50V83H152Z"/>
   <text transform="translate(117 126) rotate(90) scale(0.166 0.131)" font-family="Archivo Narrow" font-weight="700" font-size="100" fill="#2b2618">PROCESS C-41</text>
   <text transform="translate(102 110) rotate(90) scale(0.154 0.131)" font-family="Archivo Narrow" font-weight="700" font-size="100" fill="#2b2618">ROYAL GOLD 24 • 400</text>

@@ -1,23 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
   <rect x="-20" y="-20" width="420" height="408" fill="#f0bf5c"/>
-  <rect x="-20" y="-20" width="420" height="134" fill="#141414"/>
-  <text transform="translate(92 42) scale(0.203 0.243)" font-family="Barlow Semi Condensed" font-weight="800" font-size="100" fill="#e2392f">Kodak</text>
-  <text transform="translate(92 86) scale(0.46 0.5)" font-family="Jost" font-weight="400" font-size="100" fill="#ededea">VISION</text>
-  <text transform="translate(248 86) scale(0.714 0.843)" font-family="Jost" font-weight="400" font-size="100" fill="#ededea">3</text>
-  <text transform="translate(93 104) scale(0.17 0.129)" font-family="Barlow" font-weight="600" font-size="100" fill="#ededea">Color Negative Film</text>
-  <rect x="252" y="95" width="9" height="9" fill="#ededea"/>
-  <rect x="265" y="95" width="9" height="9" fill="#ededea"/>
-  <rect x="278" y="95" width="9" height="9" fill="#ededea"/>
-  <text transform="translate(92 172) scale(0.433 0.643)" font-family="Barlow Semi Condensed" font-weight="800" font-size="100" fill="#141414">250D/5207</text>
-  <text transform="translate(92 194) scale(0.094 0.1)" font-family="Barlow" font-weight="600" font-size="100" fill="#141414">Process ECN-2</text>
-  <path d="M92 201H288V237H92ZM92 219H288M164 201V237M226 201V237" fill="none" stroke="#141414" stroke-width="1.2"/>
-  <text x="98" y="213.3" font-family="Barlow" font-weight="600" font-size="9" fill="#141414">Daylight</text>
-  <text x="170" y="213.3" font-family="Barlow" font-weight="600" font-size="9" fill="#141414">No filter</text>
-  <text x="232" y="213.3" font-family="Barlow" font-weight="600" font-size="9" fill="#141414">EI 250/25°</text>
-  <text x="98" y="231.3" font-family="Barlow" font-weight="600" font-size="9" fill="#141414">Tungsten</text>
-  <text x="170" y="231.3" font-family="Barlow" font-weight="600" font-size="9" fill="#141414">Filter 80A</text>
-  <text x="232" y="231.3" font-family="Barlow" font-weight="600" font-size="9" fill="#141414">EI 64/19°</text>
-  <path fill="#141414" fill-rule="evenodd" d="M92 255h2v24h-2zM96.4 255h1.2v24h-1.2zM100.6 255h1.2v24h-1.2zM103.2 255h1.2v24h-1.2zM105.8 255h2v24h-2zM110.8 255h1.2v24h-1.2zM115 255h1.2v24h-1.2zM117.6 255h1.2v24h-1.2zM120.2 255h3v24h-3zM125.6 255h1.2v24h-1.2zM129.8 255h1.2v24h-1.2zM132.4 255h1.2v24h-1.2zM136.6 255h1.2v24h-1.2zM139.2 255h1.2v24h-1.2zM141.8 255h1.2v24h-1.2zM144.4 255h1.2v24h-1.2zM147 255h2v24h-2zM151.4 255h1.2v24h-1.2zM154 255h1.2v24h-1.2zM156.6 255h3v24h-3zM162 255h1.2v24h-1.2zM165.6 255h3v24h-3zM170 255h1.2v24h-1.2zM173.6 255h1.2v24h-1.2zM177.2 255h2v24h-2zM180.6 255h2v24h-2zM184 255h2v24h-2zM188.4 255h2v24h-2zM193.4 255h2v24h-2zM196.8 255h3v24h-3zM202.8 255h1.2v24h-1.2zM205.4 255h2v24h-2zM208.8 255h2v24h-2zM213.8 255h1.2v24h-1.2zM218 255h2v24h-2zM223 255h1.2v24h-1.2zM227.2 255h1.2v24h-1.2zM229.8 255h1.2v24h-1.2zM232.4 255h1.2v24h-1.2zM236.6 255h2v24h-2zM241 255h2v24h-2zM246 255h1.2v24h-1.2zM249.6 255h2v24h-2zM253 255h3v24h-3zM257.4 255h1.2v24h-1.2zM261 255h2v24h-2zM264.4 255h2v24h-2zM268.8 255h1.2v24h-1.2zM272.4 255h2v24h-2zM276.8 255h1.2v24h-1.2zM279.4 255h1.2v24h-1.2zM283 255h3v24h-3zM286.5 255h1.5v24h-1.5z"/>
-  <path fill="#141414" fill-rule="evenodd" d="M92 287h1.2v24h-1.2zM96.2 287h2v24h-2zM99.6 287h1.2v24h-1.2zM102.2 287h3v24h-3zM107.6 287h2v24h-2zM111 287h2v24h-2zM116 287h1.2v24h-1.2zM120.2 287h1.2v24h-1.2zM122.8 287h2v24h-2zM126.2 287h3v24h-3zM131.6 287h1.2v24h-1.2zM135.2 287h3v24h-3zM140.6 287h3v24h-3zM145 287h1.2v24h-1.2zM148.6 287h1.2v24h-1.2zM151.2 287h1.2v24h-1.2zM154.8 287h3v24h-3zM159.2 287h1.2v24h-1.2zM162.8 287h1.2v24h-1.2zM167 287h2v24h-2zM171.4 287h1.2v24h-1.2zM174 287h1.2v24h-1.2zM176.6 287h2v24h-2zM181 287h1.2v24h-1.2zM185.2 287h3v24h-3zM189.6 287h1.2v24h-1.2zM192.2 287h1.2v24h-1.2zM194.8 287h1.2v24h-1.2zM197.4 287h2v24h-2zM201.8 287h2v24h-2zM206.8 287h3v24h-3zM212.2 287h1.2v24h-1.2zM216.4 287h1.2v24h-1.2zM219 287h3v24h-3zM225 287h1.2v24h-1.2zM229.2 287h1.2v24h-1.2zM231.8 287h3v24h-3zM237.8 287h3v24h-3zM242.2 287h3v24h-3zM248.2 287h2v24h-2zM253.2 287h1.2v24h-1.2zM255.8 287h2v24h-2zM260.8 287h3v24h-3zM265.2 287h1.2v24h-1.2zM267.8 287h1.2v24h-1.2zM271.4 287h2v24h-2zM274.8 287h2v24h-2zM279.8 287h2v24h-2zM284.2 287h3v24h-3zM286.5 287h1.5v24h-1.5z"/>
-  <text transform="translate(122 337) scale(0.146 0.157)" font-family="Barlow Semi Condensed" font-weight="700" font-size="100" fill="#141414">35 mm · 305 m (1000 ft)</text>
+  <rect x="-20" y="-20" width="420" height="142" fill="#141414"/>
+  <text transform="translate(92 51) scale(0.343 0.371)" font-family="Barlow Semi Condensed" font-weight="800" font-size="100" fill="#e2392f">Kodak</text>
+  <text transform="translate(92 96) scale(0.429 0.514)" font-family="Jost" font-weight="400" font-size="100" fill="#ededea">VISION</text>
+  <text transform="translate(242 96) scale(0.842 0.845)" font-family="Jost" font-weight="400" font-size="100" fill="#ededea">3</text>
+  <text transform="translate(93 114) scale(0.164 0.129)" font-family="Barlow" font-weight="500" font-size="100" fill="#ededea">Color Negative Film</text>
+  <text transform="translate(92 238) scale(0.946 1.286)" font-family="Barlow Semi Condensed" font-weight="800" font-size="100" fill="#141414">250D</text>
+  <text transform="translate(92 293) scale(0.482 0.486)" font-family="Barlow Semi Condensed" font-weight="700" font-size="100" fill="#141414">5207</text>
+  <text transform="translate(92 327) scale(0.128 0.171)" font-family="Barlow" font-weight="600" font-size="100" fill="#141414">Daylight · Process ECN-2</text>
 </svg>

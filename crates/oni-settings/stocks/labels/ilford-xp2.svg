@@ -1,21 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
   <rect x="-20" y="-20" width="420" height="408" fill="#eceef1"/>
   <path transform="translate(68 315) rotate(-90) scale(0.533 0.53)" fill="#1c1b1d" fill-rule="evenodd" d="M0 0H34V100H0Z M38 0H73V73H100V100H38Z M103 0H172V27H139V39H168V65H139V100H103Z M226 -2C256 -2 279 20 279 50C279 80 256 102 226 102C196 102 173 80 173 50C173 20 196 -2 226 -2ZM226 26C215 26 209 37 209 50C209 63 215 74 226 74C237 74 243 63 243 50C243 37 237 26 226 26Z M283 0H337Q369 0 369 32Q369 52 351 60L377 100H338L321 66H318V100H283ZM318 25V45H325Q335 45 335 35Q335 25 325 25Z M381 0H423Q475 0 475 50Q475 100 423 100H381ZM416 27V73H422Q439 73 439 50Q439 27 422 27Z"/>
-  <path transform="translate(126 310) rotate(-90) scale(0.858 0.9)" fill="#c62214" fill-rule="evenodd" d="M0 0H41L54 22L64 0H109L79 47L113 100H66L46 69L34 100H1L21 47Z M111 0H163Q198 0 198 35Q198 70 163 70H146V100H111ZM146 26V45H155Q165 45 165 35.5Q165 26 155 26Z M200 36C200 12 218 -2 242 -2C266 -2 282 12 282 32C282 46 274 56 260 66L250 73H282V100H198V86L232 54C240 46 245 41 245 34C245 28 241 25 237 25C231 25 229 30 229 37Z"/>
+  <path transform="translate(129 310) rotate(-90) scale(0.858 0.9)" fill="#c62214" fill-rule="evenodd" d="M0 0H41L54 22L64 0H109L79 47L113 100H66L46 69L34 100H1L21 47Z M111 0H163Q198 0 198 35Q198 70 163 70H146V100H111ZM146 26V45H155Q165 45 165 35.5Q165 26 155 26Z M200 36C200 12 218 -2 242 -2C266 -2 282 12 282 32C282 46 274 56 260 66L250 73H282V100H198V86L232 54C240 46 245 41 245 34C245 28 241 25 237 25C231 25 229 30 229 37Z"/>
   <!-- the stripes cut through XP2, wider toward the foot of the letters -->
-  <rect x="132.1" y="60" width="0.7" height="258" fill="#eceef1"/>
-  <rect x="139.1" y="60" width="1" height="258" fill="#eceef1"/>
-  <rect x="146.2" y="60" width="1.4" height="258" fill="#eceef1"/>
-  <rect x="153.3" y="60" width="1.7" height="258" fill="#eceef1"/>
-  <rect x="160.4" y="60" width="2" height="258" fill="#eceef1"/>
-  <rect x="167.5" y="60" width="2.4" height="258" fill="#eceef1"/>
-  <rect x="174.6" y="60" width="2.7" height="258" fill="#eceef1"/>
-  <rect x="181.6" y="60" width="3" height="258" fill="#eceef1"/>
-  <rect x="188.7" y="60" width="3.3" height="258" fill="#eceef1"/>
-  <rect x="195.8" y="60" width="3.7" height="258" fill="#eceef1"/>
-  <rect x="202.9" y="60" width="4" height="258" fill="#eceef1"/>
-  <rect x="210" y="60" width="4.3" height="258" fill="#eceef1"/>
-  <text transform="translate(210 268.8) rotate(-90) scale(1.028 1.04)" font-family="Great Vibes" font-weight="400" font-size="100" fill="#1c1b1d">super</text>
+  <rect x="135.1" y="60" width="0.7" height="258" fill="#eceef1"/>
+  <rect x="142.1" y="60" width="1" height="258" fill="#eceef1"/>
+  <rect x="149.2" y="60" width="1.4" height="258" fill="#eceef1"/>
+  <rect x="156.3" y="60" width="1.7" height="258" fill="#eceef1"/>
+  <rect x="163.4" y="60" width="2" height="258" fill="#eceef1"/>
+  <rect x="170.5" y="60" width="2.4" height="258" fill="#eceef1"/>
+  <rect x="177.6" y="60" width="2.7" height="258" fill="#eceef1"/>
+  <rect x="184.6" y="60" width="3" height="258" fill="#eceef1"/>
+  <rect x="191.7" y="60" width="3.3" height="258" fill="#eceef1"/>
+  <rect x="198.8" y="60" width="3.7" height="258" fill="#eceef1"/>
+  <rect x="205.9" y="60" width="4" height="258" fill="#eceef1"/>
+  <rect x="213.0" y="60" width="4.3" height="258" fill="#eceef1"/>
+  <rect x="191.8" y="50" width="7" height="272" fill="#eceef1" fill-opacity="0.12"/>
+  <rect x="198.8" y="50" width="7.1" height="272" fill="#eceef1" fill-opacity="0.22"/>
+  <rect x="205.9" y="50" width="16" height="272" fill="#eceef1" fill-opacity="0.34"/>
+  <text transform="translate(212 268.8) rotate(-90) scale(1.028 1.04)" font-family="Great Vibes" font-weight="400" font-size="100" fill="#1c1b1d">super</text>
   <path transform="translate(226 262) rotate(-90) scale(0.484 0.49)" fill="#1c1b1d" fill-rule="evenodd" d="M50 0H78V62H94V84H78V100H43V84H0V66ZM43 34L23 62H43Z M146 -2C176 -2 199 20 199 50C199 80 176 102 146 102C116 102 93 80 93 50C93 20 116 -2 146 -2ZM146 26C135 26 129 37 129 50C129 63 135 74 146 74C157 74 163 63 163 50C163 37 157 26 146 26Z M253 -2C283 -2 306 20 306 50C306 80 283 102 253 102C223 102 200 80 200 50C200 20 223 -2 253 -2ZM253 26C242 26 236 37 236 50C236 63 242 74 253 74C264 74 270 63 270 50C270 37 264 26 253 26Z"/>
   <text transform="translate(307 313) rotate(-90) scale(0.256 0.314)" font-family="Jost" font-weight="400" font-size="100" fill="#1c1b1d">BLACK &amp; WHITE FILM</text>
 </svg>

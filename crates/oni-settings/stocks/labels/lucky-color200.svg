@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
   <rect x="-20" y="-20" width="420" height="408" fill="#f0f1f6"/>
-  <path fill="#ee2323" d="M340 -20C318 22 276 54 227 104C196 135 168 160 138 187C108 214 76 240 62 266C50 288 46 300 -20 340V400H400V-20Z"/>
+  <path fill="#ee2323" d="M340 -20C318 22 276 54 227 104C196 135 171 160 142 186C110 213 76 240 62 266C50 288 46 300 -20 340V400H400V-20Z"/>
   <!-- Lucky: emblem, Chinese name, wordmark -->
   <path transform="translate(64 24) scale(0.35 0.53)" fill="#ee2224" fill-rule="evenodd" d="M0 14L17 0V75H100L82 100H14Q0 100 0 86Z M22 37L100 0V11L33 45Z M40 47L100 17V28L49 53Z M56 54L100 34V45L65 60Z M71 62L100 50V73Z"/>
   <path transform="translate(107 32) scale(0.5 0.46)" fill="#ee2224" fill-rule="evenodd" stroke="#ee2224" stroke-width="2" d="M3 9Q4 0 13 0H97L93 11H23Q20 11 20 15L18 44H41V17H62V44H97L93 56H62V88Q62 99 51 99H27L31 90H38Q41 90 41 87V56H0Z M17 60H33L14 98H-1Z M70 60H85L101 99H83Z"/>
@@ -9,12 +9,12 @@
   <circle cx="225" cy="32" r="8.500" fill="none" stroke="#ee2224" stroke-width="1.600"/>
   <text transform="translate(220.5 36.5) scale(0.125 0.131)" font-family="Archivo" font-weight="500" font-size="100" fill="#ee2224">R</text>
   <text transform="translate(65.9 161.9) scale(0.213 0.248)" font-family="WenQuanYi Zen Hei" font-size="100" fill="#17152a" stroke="#17152a" stroke-width="2.5">彩色胶卷</text>
-  <text transform="translate(65.2 184) scale(0.137 0.186)" font-family="Barlow" font-weight="500" font-size="100" fill="#17152a">COLOR FILM</text>
-  <text transform="translate(207.6 221) scale(0.184 0.219)" font-family="Archivo" font-weight="600" font-size="100" fill="#2a0d12">Process C-41</text>
-  <path transform="translate(96 323) scale(0.759 0.8) skewX(-12) translate(0 -100)" fill="#4a0f10" fill-rule="evenodd" d="M4 30Q4 0 34 0H64Q92 0 92 26Q92 42 78 52L34 82H90V100H0V78L62 40Q70 35 70 27Q70 18 60 18H36Q26 18 26 30Z"/>
-  <path transform="translate(174 323) scale(0.729 0.8) skewX(-12) translate(0 -100)" fill="#4a0f10" fill-rule="evenodd" d="M30 0H64Q94 0 94 30V70Q94 100 64 100H30Q0 100 0 70V30Q0 0 30 0Z M34 18Q21 18 21 32V68Q21 82 34 82H60Q73 82 73 68V32Q73 18 60 18Z"/>
-  <path transform="translate(250 323) scale(0.729 0.8) skewX(-12) translate(0 -100)" fill="#4a0f10" fill-rule="evenodd" d="M30 0H64Q94 0 94 30V70Q94 100 64 100H30Q0 100 0 70V30Q0 0 30 0Z M34 18Q21 18 21 32V68Q21 82 34 82H60Q73 82 73 68V32Q73 18 60 18Z"/>
-  <path transform="translate(92 318) scale(0.759 0.8) skewX(-12) translate(0 -100)" fill="#27a84a" fill-rule="evenodd" stroke="#1d3a1c" stroke-width="2.4" d="M4 30Q4 0 34 0H64Q92 0 92 26Q92 42 78 52L34 82H90V100H0V78L62 40Q70 35 70 27Q70 18 60 18H36Q26 18 26 30Z"/>
-  <path transform="translate(170 318) scale(0.729 0.8) skewX(-12) translate(0 -100)" fill="#27a84a" fill-rule="evenodd" stroke="#1d3a1c" stroke-width="2.4" d="M30 0H64Q94 0 94 30V70Q94 100 64 100H30Q0 100 0 70V30Q0 0 30 0Z M34 18Q21 18 21 32V68Q21 82 34 82H60Q73 82 73 68V32Q73 18 60 18Z"/>
-  <path transform="translate(246 318) scale(0.729 0.8) skewX(-12) translate(0 -100)" fill="#27a84a" fill-rule="evenodd" stroke="#1d3a1c" stroke-width="2.4" d="M30 0H64Q94 0 94 30V70Q94 100 64 100H30Q0 100 0 70V30Q0 0 30 0Z M34 18Q21 18 21 32V68Q21 82 34 82H60Q73 82 73 68V32Q73 18 60 18Z"/>
+  <text transform="translate(65.2 181.5) scale(0.139 0.178)" font-family="Barlow" font-weight="600" font-size="100" fill="#17152a">COLOR FILM</text>
+  <text transform="translate(207.6 214) scale(0.184 0.219)" font-family="Archivo" font-weight="600" font-size="100" fill="#2a0d12">Process C-41</text>
+  <path transform="translate(110 309.5) scale(0.7 0.73) skewX(-12) translate(0 -100)" fill="#4a0f10" fill-rule="evenodd" d="M4 30Q4 0 34 0H64Q92 0 92 26Q92 42 78 52L34 82H90V100H0V78L62 40Q70 35 70 27Q70 18 60 18H36Q26 18 26 30Z"/>
+  <path transform="translate(182 309.5) scale(0.655 0.73) skewX(-12) translate(0 -100)" fill="#4a0f10" fill-rule="evenodd" d="M30 0H64Q94 0 94 30V70Q94 100 64 100H30Q0 100 0 70V30Q0 0 30 0Z M34 18Q21 18 21 32V68Q21 82 34 82H60Q73 82 73 68V32Q73 18 60 18Z"/>
+  <path transform="translate(253 309.5) scale(0.665 0.73) skewX(-12) translate(0 -100)" fill="#4a0f10" fill-rule="evenodd" d="M30 0H64Q94 0 94 30V70Q94 100 64 100H30Q0 100 0 70V30Q0 0 30 0Z M34 18Q21 18 21 32V68Q21 82 34 82H60Q73 82 73 68V32Q73 18 60 18Z"/>
+  <path transform="translate(106 305) scale(0.7 0.73) skewX(-12) translate(0 -100)" fill="#30b155" fill-rule="evenodd" stroke="#1d3a1c" stroke-width="1.3" d="M4 30Q4 0 34 0H64Q92 0 92 26Q92 42 78 52L34 82H90V100H0V78L62 40Q70 35 70 27Q70 18 60 18H36Q26 18 26 30Z"/>
+  <path transform="translate(178 305) scale(0.655 0.73) skewX(-12) translate(0 -100)" fill="#30b155" fill-rule="evenodd" stroke="#1d3a1c" stroke-width="1.3" d="M30 0H64Q94 0 94 30V70Q94 100 64 100H30Q0 100 0 70V30Q0 0 30 0Z M34 18Q21 18 21 32V68Q21 82 34 82H60Q73 82 73 68V32Q73 18 60 18Z"/>
+  <path transform="translate(249 305) scale(0.665 0.73) skewX(-12) translate(0 -100)" fill="#30b155" fill-rule="evenodd" stroke="#1d3a1c" stroke-width="1.3" d="M30 0H64Q94 0 94 30V70Q94 100 64 100H30Q0 100 0 70V30Q0 0 30 0Z M34 18Q21 18 21 32V68Q21 82 34 82H60Q73 82 73 68V32Q73 18 60 18Z"/>
 </svg>

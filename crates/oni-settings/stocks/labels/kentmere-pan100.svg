@@ -3,12 +3,12 @@
   <polygon points="195,-20 603,388 -440,388 -440,-20" fill="#0a5096"/>
   <polygon points="67,-20 475,388 -440,388 -440,-20" fill="#0d618d"/>
   <polygon points="-55,-20 353,388 -440,388 -440,-20" fill="#0f6e82"/>
-  <polygon points="-195,-20 213,388 -440,388 -440,-20" fill="#178875"/>
-  <polygon points="-320,-20 88,388 -440,388 -440,-20" fill="#2c9d7b"/>
+  <polygon points="-195,-20 213,388 -440,388 -440,-20" fill="#209080"/>
+  <polygon points="-320,-20 88,388 -440,388 -440,-20" fill="#3aa88a"/>
   <polygon points="91,215 91,284 162,284" fill="#f3f1f0"/>
   <polygon points="170,202 170,272 133,237" fill="#d6dcee"/>
   <text transform="translate(125 191) rotate(-90) scale(0.425 0.486)" font-family="Montserrat" font-weight="900" font-size="100" fill="#f3f1f0">PAN</text>
   <text transform="translate(170 189) rotate(-90) scale(0.581 0.543)" font-family="Montserrat" font-weight="300" font-size="100" fill="#f3f1f0">100</text>
-  <text transform="translate(273 304) rotate(-90) scale(0.406 0.443)" font-family="Montserrat" font-weight="900" font-size="100" fill="#f3f1f0">KENTMERE</text>
-  <text transform="translate(310 286) rotate(-90) scale(0.187 0.171)" font-family="Montserrat" font-weight="600" font-size="100" fill="#f3f1f0">BLACK &amp; WHITE FILM</text>
+  <text transform="translate(268 304) rotate(-90) scale(0.406 0.443)" font-family="Montserrat" font-weight="900" font-size="100" fill="#f3f1f0">KENTMERE</text>
+  <text transform="translate(304 286) rotate(-90) scale(0.182 0.178)" font-family="Montserrat" font-weight="700" font-size="100" fill="#ffffff">BLACK &amp; WHITE FILM</text>
 </svg>

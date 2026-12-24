@@ -1,21 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
   <rect x="-20" y="-20" width="420" height="408" fill="#ffba0e"/>
-  <rect x="-20" y="-20" width="95" height="408" fill="#35312f"/>
-  <text transform="translate(55 24) rotate(90) scale(0.683 0.239)" font-family="Montserrat" font-weight="700" font-size="100" fill="#f4f3f0">200</text>
-  <text transform="translate(56 212) rotate(90) scale(0.488 0.186)" font-family="Montserrat" font-weight="700" font-size="100" fill="#f4f3f0">36</text>
-  <text transform="translate(56 283) rotate(90) scale(0.236 0.129)" font-family="Montserrat" font-weight="700" font-size="100" fill="#f4f3f0">EXP.</text>
-  <text transform="translate(80 116) rotate(90) scale(0.176 0.114)" font-family="Barlow" font-weight="500" font-size="100" fill="#6a4710">KODAK 200 • 36</text>
-  <text transform="translate(96 22) rotate(90) scale(0.334 0.408)" font-family="Roboto Condensed" font-weight="700" font-size="100" fill="#241e1a">for Color Prints</text>
-  <text transform="translate(135 22) rotate(90) scale(0.349 0.394)" font-family="Roboto Condensed" font-weight="700" font-size="100" fill="#241e1a">35 mm Film</text>
-  <path transform="translate(148 262) rotate(90) scale(0.39 .42)" fill="#241e1a" fill-rule="evenodd" d="M0 0H70L101 50L70 100H0Z M30 23V77H54L70 50L54 23Z M102 26L118 0H149L118 39Z M102 74L118 100H149L118 61Z M152 17H172L191 50V17H210V83H190L171 50V83H152Z"/>
-  <rect x="182" y="-20" width="5" height="408" fill="#241e1a"/>
-  <rect x="192.9" y="-20" width="4.2" height="408" fill="#241e1a"/>
-  <rect x="203.8" y="-20" width="4.2" height="408" fill="#241e1a"/>
-  <rect x="214.7" y="-20" width="4.2" height="408" fill="#241e1a"/>
-  <rect x="225.6" y="-20" width="4.2" height="408" fill="#241e1a"/>
-  <rect x="236.5" y="-20" width="4.2" height="408" fill="#241e1a"/>
-  <rect x="247.4" y="-20" width="4.2" height="408" fill="#241e1a"/>
-  <rect x="258.3" y="-20" width="4.2" height="408" fill="#241e1a"/>
+  <rect x="-20" y="-20" width="110" height="408" fill="#35312f"/>
+  <text transform="translate(46 24) rotate(90) scale(0.683 0.56)" font-family="Montserrat" font-weight="700" font-size="100" fill="#f4f3f0">200</text>
+  <text transform="translate(46 212) rotate(90) scale(0.488 0.56)" font-family="Montserrat" font-weight="700" font-size="100" fill="#f4f3f0">36</text>
+  <text transform="translate(46 283) rotate(90) scale(0.236 0.34)" font-family="Montserrat" font-weight="700" font-size="100" fill="#f4f3f0">EXP.</text>
+  <text transform="translate(93.5 114) rotate(90) scale(0.18 0.12)" font-family="Barlow" font-weight="600" font-size="100" fill="#5a3408">KODAK 200 • 36</text>
+  <text transform="translate(109 22) rotate(90) scale(0.334 0.385)" font-family="Roboto Condensed" font-weight="700" font-size="100" fill="#241e1a">for Color Prints</text>
+  <text transform="translate(144 22) rotate(90) scale(0.36 0.375)" font-family="Roboto Condensed" font-weight="700" font-size="100" fill="#241e1a">35<tspan dx="8">mm Film</tspan></text>
+  <path transform="translate(156 262) rotate(90) scale(0.39 .42)" fill="#241e1a" fill-rule="evenodd" d="M0 0H70L101 50L70 100H0Z M30 23V77H54L70 50L54 23Z M102 26L118 0H149L118 39Z M102 74L118 100H149L118 61Z M152 17H172L191 50V17H210V83H190L171 50V83H152Z"/>
+  <rect x="180.0" y="-20" width="5.3" height="408" fill="#241e1a"/>
+  <rect x="191.4" y="-20" width="5.3" height="408" fill="#241e1a"/>
+  <rect x="202.8" y="-20" width="5.3" height="408" fill="#241e1a"/>
+  <rect x="214.2" y="-20" width="5.3" height="408" fill="#241e1a"/>
+  <rect x="225.6" y="-20" width="5.3" height="408" fill="#241e1a"/>
+  <rect x="237.0" y="-20" width="5.3" height="408" fill="#241e1a"/>
+  <rect x="248.4" y="-20" width="5.3" height="408" fill="#241e1a"/>
+  <rect x="259.8" y="-20" width="5.3" height="408" fill="#241e1a"/>
   <text transform="translate(184.5 165) rotate(90)" font-family="Archivo" font-weight="700" font-size="112" textLength="180" lengthAdjust="spacingAndGlyphs" fill="#fbfaf6" stroke="#241e1a" stroke-width="4.6" paint-order="stroke">200</text>
   <text transform="translate(290 20) rotate(90) scale(0.36 0.465)" font-family="Archivo" font-weight="900" font-size="100" fill="#241e1a">Kodacolor</text>
 </svg>

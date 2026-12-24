@@ -5,13 +5,13 @@
   <rect x="333" y="22" width="80" height="160" fill="#f2f2f0"/>
   <rect x="333" y="232" width="80" height="110" fill="#f2f2f0"/>
   <text transform="translate(100 31)" font-family="Libre Franklin" font-weight="700" font-size="28" textLength="66" lengthAdjust="spacingAndGlyphs" fill="#1a1a1a">B&amp;W</text>
-  <text transform="translate(188 56) rotate(90)" font-family="Barlow" font-weight="500" font-size="21" textLength="294" lengthAdjust="spacing" fill="#1a1a1a">PROFESSIONAL</text>
+  <text transform="translate(188 56) rotate(90)" font-family="Barlow" font-weight="600" font-size="21" textLength="294" lengthAdjust="spacing" fill="#1a1a1a">PROFESSIONAL</text>
   <text transform="translate(157 57) rotate(90)" font-family="Barlow Condensed" font-weight="400" font-size="22" textLength="252" lengthAdjust="spacingAndGlyphs" fill="#1a1a1a">Black and White Print Film</text>
-  <text transform="translate(109 58) rotate(90)" font-family="Archivo" font-weight="900" font-size="51" textLength="134" lengthAdjust="spacingAndGlyphs" fill="#1a1a1a">TMY-24</text>
+  <text transform="translate(109 52) rotate(90)" font-family="Archivo" font-weight="900" font-size="51" textLength="134" lengthAdjust="spacingAndGlyphs" fill="#1a1a1a">TMY-24</text>
   <path transform="translate(104 46) rotate(90) scale(1 1)" fill="#1a1a1a" fill-rule="evenodd" d="M4 0H26C33 0 37 4 40 9L48 0H64L46 16L60 30H43L36 23L28 30H0L2 24ZM15 7L12 23H20C27 23 30 19 30 14C30 9 27 7 22 7Z"/>
-  <text transform="translate(54 244) rotate(90)" font-family="Barlow Condensed" font-weight="800" font-size="74" textLength="98" lengthAdjust="spacingAndGlyphs" fill="#1a1a1a">400</text>
+  <text transform="translate(54 244) rotate(90)" stroke="#1a1a1a" stroke-width="2" font-family="Archivo" font-weight="800" font-size="74" textLength="98" lengthAdjust="spacingAndGlyphs" fill="#1a1a1a">400</text>
   <text transform="translate(278 108) rotate(90)" font-family="Barlow" font-weight="800" font-size="25" textLength="79" lengthAdjust="spacingAndGlyphs" fill="#fdc62e">Kodak</text>
   <path transform="translate(298.505 53.3498) rotate(90) scale(0.165 0.2228)" fill="#ffffff" d="M10 45H318V88H204L206 275L339 110H416L417 212L504 110H577L580 262L716 110H786L784 312H644L678 264H728L729 182L621 312H516L505 195L416 312H358L363 175L246 312H124L128 88H10ZM792 110H864L902 165L939 110H1022L941 208L1021 312H921L888 250L846 312H787L854 205Z"/>
   <path transform="translate(298.505 53.3498) rotate(90) scale(0.165 0.2228)" fill="none" stroke="#2c2b2a" stroke-width="11" d="M10 66H318M166 66V312M184 312L358 110M377 110L387 312M388 312L540 110M541 110L549 312M570 312L745 110M757 110V288H655M828 110L971 312M980 110L817 312"/>
-  <text transform="translate(231 242) rotate(90)" font-family="Barlow Condensed" font-weight="800" font-size="92" textLength="108" lengthAdjust="spacingAndGlyphs" fill="#ffffff">400</text>
+  <text transform="translate(231 242) rotate(90)" stroke="#ffffff" stroke-width="2" font-family="Archivo" font-weight="800" font-size="92" textLength="108" lengthAdjust="spacingAndGlyphs" fill="#ffffff">400</text>
 </svg>

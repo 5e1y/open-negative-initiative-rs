@@ -3,7 +3,7 @@
   <rect x="-20" y="38" width="110" height="370" fill="#fbb829"/>
   <rect x="282" y="24" width="118" height="54" fill="#e2e5e5"/>
   <rect x="282" y="184" width="118" height="110" fill="#e2e5e5"/>
-  <text transform="translate(51 34) scale(0.202 0.3)" font-family="Barlow" font-weight="700" font-size="100" fill="#f4f4f4">C-41</text>
+  <text transform="translate(47 34) scale(0.23 0.3)" font-family="Barlow" font-weight="700" font-size="100" fill="#f4f4f4">C-41</text>
   <text transform="translate(67 46) rotate(90) scale(0.15 0.2)" font-family="DM Sans" font-weight="500" font-size="100" letter-spacing="9" fill="#33240c">NOTES</text>
   <text transform="translate(122 51) rotate(90) scale(0.22 0.243)" font-family="DM Sans" font-weight="300" font-size="100" fill="#f4f4f4">Color Negative Film</text>
   <text transform="translate(164.5 50) rotate(90) scale(0.528 0.614)" font-family="DM Sans" font-weight="400" font-size="100" fill="#f4f4f4">PORTRA</text>

@@ -2,13 +2,14 @@
   <rect x="-20" y="-20" width="420" height="408" fill="#0b60bd"/>
   <rect x="90" y="33" width="108" height="360" fill="#ffcb05"/>
   <rect x="197" y="33" width="1.4" height="360" fill="#123a6b"/>
+  <rect x="90" y="31.6" width="108.4" height="1.6" fill="#123a6b"/>
   <rect x="322" y="-20" width="80" height="408" fill="#fbb014"/>
-  <text transform="translate(154 28) scale(0.268 0.286)" font-family="Barlow" font-weight="700" font-size="100" fill="#ffffff">E-6</text>
-  <text transform="translate(95 99) rotate(90) scale(0.177 0.129)" font-family="Barlow" font-weight="400" font-size="100" fill="#9a6a10">E100 · 36</text>
-  <path transform="translate(46 124) rotate(90) scale(0.9 0.6)" fill="#ffffff" fill-rule="evenodd" d="M0 -52L11 -62H61V-49H14V-37.5H57V-24.5H14V-13H61V0H0ZM88 0H74V-45L66 -40V-54L77 -62H88ZM111 -62H145Q159 -62 159 -48V-14Q159 0 145 0H111Q97 0 97 -14V-48Q97 -62 111 -62ZM116 -49Q111 -49 111 -44V-18Q111 -13 116 -13H140Q145 -13 145 -18V-44Q145 -49 140 -49ZM182 -62H216Q230 -62 230 -48V-14Q230 0 216 0H182Q168 0 168 -14V-48Q168 -62 182 -62ZM187 -49Q182 -49 182 -44V-18Q182 -13 187 -13H211Q216 -13 216 -18V-44Q216 -49 211 -49Z"/>
-  <path transform="translate(203 40) rotate(90)" fill="#ffffff" fill-rule="evenodd" d="M0 -52L11 -62H61V-49H14V-37.5H57V-24.5H14V-13H61V0H0ZM88 0H74V-45L66 -40V-54L77 -62H88ZM111 -62H145Q159 -62 159 -48V-14Q159 0 145 0H111Q97 0 97 -14V-48Q97 -62 111 -62ZM116 -49Q111 -49 111 -44V-18Q111 -13 116 -13H140Q145 -13 145 -18V-44Q145 -49 140 -49ZM182 -62H216Q230 -62 230 -48V-14Q230 0 216 0H182Q168 0 168 -14V-48Q168 -62 182 -62ZM187 -49Q182 -49 182 -44V-18Q182 -13 187 -13H211Q216 -13 216 -18V-44Q216 -49 211 -49Z"/>
-  <text transform="translate(274 34) rotate(90) scale(0.277 0.214)" font-family="Barlow" font-weight="500" font-size="100" fill="#ffffff">Color Reversal Film</text>
-  <text transform="translate(296 33) rotate(90) scale(0.291 0.257)" font-family="Barlow" font-weight="500" font-size="100" fill="#ffffff">EKTACHROME</text>
+  <text transform="translate(152 28) scale(0.285 0.31)" font-family="Barlow" font-weight="700" font-size="100" fill="#ffffff">E-6</text>
+  <text transform="translate(95 112) rotate(90) scale(0.177 0.129)" font-family="Barlow" font-weight="400" font-size="100" fill="#9a6a10">E100 · 36</text>
+  <path transform="translate(46 132) rotate(90) scale(0.95 0.6)" fill="#ffffff" fill-rule="evenodd" d="M0 -52L11 -62H61V-49H14V-37.5H57V-24.5H14V-13H61V0H0ZM88 0H74V-45L66 -40V-54L77 -62H88ZM111 -62H145Q159 -62 159 -48V-14Q159 0 145 0H111Q97 0 97 -14V-48Q97 -62 111 -62ZM116 -49Q111 -49 111 -44V-18Q111 -13 116 -13H140Q145 -13 145 -18V-44Q145 -49 140 -49ZM182 -62H216Q230 -62 230 -48V-14Q230 0 216 0H182Q168 0 168 -14V-48Q168 -62 182 -62ZM187 -49Q182 -49 182 -44V-18Q182 -13 187 -13H211Q216 -13 216 -18V-44Q216 -49 211 -49Z"/>
+  <path transform="translate(203 45) rotate(90) scale(1.08 1)" fill="#ffffff" fill-rule="evenodd" d="M0 -52L11 -62H61V-49H14V-37.5H57V-24.5H14V-13H61V0H0ZM88 0H74V-45L66 -40V-54L77 -62H88ZM111 -62H145Q159 -62 159 -48V-14Q159 0 145 0H111Q97 0 97 -14V-48Q97 -62 111 -62ZM116 -49Q111 -49 111 -44V-18Q111 -13 116 -13H140Q145 -13 145 -18V-44Q145 -49 140 -49ZM182 -62H216Q230 -62 230 -48V-14Q230 0 216 0H182Q168 0 168 -14V-48Q168 -62 182 -62ZM187 -49Q182 -49 182 -44V-18Q182 -13 187 -13H211Q216 -13 216 -18V-44Q216 -49 211 -49Z"/>
+  <text transform="translate(274 43) rotate(90) scale(0.295 0.214)" font-family="Barlow" font-weight="500" font-size="100" fill="#ffffff">Color Reversal Film</text>
+  <text transform="translate(296 38) rotate(90) scale(0.315 0.257)" font-family="Barlow" font-weight="500" font-size="100" fill="#ffffff">EKTACHROME</text>
   <text transform="translate(327 34) rotate(90) scale(0.48 0.3)" font-family="Barlow Condensed" font-weight="800" font-size="100" fill="#a81c10">Kodak</text>
   <text transform="translate(327 157) rotate(90) scale(0.338 0.3)" font-family="Barlow" font-weight="500" font-size="100" fill="#2a1808">Professional</text>
 </svg>
