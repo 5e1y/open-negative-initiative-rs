@@ -2,6 +2,8 @@
 
 use super::*;
 use oni_core::balance::Auto;
+use oni_decode::Abandon;
+use std::sync::MutexGuard;
 
 /// Whether the file at `path` is a photo by its name. A hidden file is none: a Mac lays a `._` twin of each file on a
 /// card, a photo's extension on it and no picture in it.
@@ -88,55 +90,12 @@ impl Core {
         let unread = st.store.open(&path).err().map(|e| e.to_string());
         st.open = Some(index as usize);
         let opened = st.settings().clone();
-        if let Some(window) = crate::window::missing(&path, &opened) {
-            st.store.lay_found_window(&path, window);
-        }
-        // What the photo reads of itself is read outside the lock and under the ask, as an automatic mode's below.
-        if reference(st.settings()).is_some_and(RollReference::unread) {
-            let s = st.settings().clone();
-            drop(st);
-            let read = {
-                let _watched = crate::asked::Watched::by(&asked);
-                own::made(&path, &s)
-            };
-            st = self.lock();
-            if asked.abandoned() {
-                return Err(failed(tr("Another photo was asked.")));
-            }
-            if st.open != Some(index as usize) {
-                return refused(&st, tr("The roll changed while this photo opened.").into());
-            }
-            if let Some(read) = read {
-                st.store.lay_own_reading(&path, &read);
-            }
-        }
-        for a in oni_params::automations() {
-            let s = st.settings().clone();
-            let mut opening = a.opening(&Reader, &path, &s);
-            if opening == Opening::Reads {
-                // Read outside the lock and under the ask, so a photo asked since opens without waiting for this read.
-                drop(st);
-                let read = {
-                    let _watched = crate::asked::Watched::by(&asked);
-                    a.read(&Reader, &path, &s)
-                };
-                st = self.lock();
-                if asked.abandoned() {
-                    return Err(failed(tr("Another photo was asked.")));
-                }
-                // A step that closed the photo meanwhile (a Prepare) leaves it unopened, said so.
-                if st.open != Some(index as usize) {
-                    return refused(&st, tr("The roll changed while this photo opened.").into());
-                }
-                if read.is_none() {
-                    continue;
-                }
-                opening = a.opening(&Reader, &path, st.settings());
-            }
-            if let Opening::Lays(next) = opening {
-                st.store.lay_read_balance(&path, &next);
-            }
-        }
+        st = match self.read_open(st, &path, &asked) {
+            Ok(st) => st,
+            Err(Unread::Asked) => return Err(failed(tr("Another photo was asked."))),
+            // A step that closed the photo meanwhile (a Prepare) leaves it unopened, said so.
+            Err(Unread::Closed) => return refused(&self.lock(), tr("The roll changed while this photo opened.").into()),
+        };
         // What the automatic modes laid on a photo no hand moved is still the roll's look, no edit.
         if *st.settings() != opened {
             let after = st.settings().clone();
@@ -191,7 +150,61 @@ impl Core {
     }
 }
 
+/// Why what the open photo reads of itself was not all laid: another photo asked, or the photo closed meanwhile.
+pub(crate) enum Unread {
+    Asked,
+    Closed,
+}
+
 impl Core {
+    /// What the open photo at `path` reads of itself laid on it, no step of its own: the window its picture is found in,
+    /// its own reading and what the automatic modes read, each under `asked` with the state free.
+    pub(crate) fn read_open<'a>(&'a self, mut st: MutexGuard<'a, State>, path: &str, asked: &Abandon) -> Result<MutexGuard<'a, State>, Unread> {
+        let again = || {
+            let st = self.lock();
+            if asked.abandoned() {
+                return Err(Unread::Asked);
+            }
+            if st.path().ok().as_deref() == Some(path) { Ok(st) } else { Err(Unread::Closed) }
+        };
+        if let Some(window) = crate::window::missing(path, st.settings()) {
+            st.store.lay_found_window(path, window);
+        }
+        if reference(st.settings()).is_some_and(RollReference::unread) {
+            let s = st.settings().clone();
+            drop(st);
+            let read = {
+                let _watched = crate::asked::Watched::by(asked);
+                own::made(path, &s)
+            };
+            st = again()?;
+            if let Some(read) = read {
+                st.store.lay_own_reading(path, &read);
+            }
+        }
+        for a in oni_params::automations() {
+            let s = st.settings().clone();
+            let mut opening = a.opening(&Reader, path, &s);
+            if opening == Opening::Reads {
+                // Read outside the lock and under the ask, so a photo asked since opens without waiting for this read.
+                drop(st);
+                let read = {
+                    let _watched = crate::asked::Watched::by(asked);
+                    a.read(&Reader, path, &s)
+                };
+                st = again()?;
+                if read.is_none() {
+                    continue;
+                }
+                opening = a.opening(&Reader, path, st.settings());
+            }
+            if let Opening::Lays(next) = opening {
+                st.store.lay_read_balance(path, &next);
+            }
+        }
+        Ok(st)
+    }
+
     /// `photos` opened as the one roll the phone holds, kept in `folder`, their sidecars there where `apart`, else beside
     /// each; the photo open before is written and closed, its writes landed where its own view keeps them.
     pub(crate) fn opened_as_roll(&self, folder: PathBuf, photos: Vec<String>, apart: bool) -> Done<Roll> {

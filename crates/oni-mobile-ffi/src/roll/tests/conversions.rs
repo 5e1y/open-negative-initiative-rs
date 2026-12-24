@@ -51,3 +51,26 @@ fn a_photo_s_own_channel_moves_no_other_photo() {
     assert!(all(&core).iter().zip(&was).all(|(a, b)| a.density_ceiling == b.density_ceiling + 0.5));
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// A step of the roll taken back and laid again leaves the photo open meanwhile on what it read of itself.
+#[test]
+fn a_step_walked_over_the_open_photo_leaves_it_read() {
+    let Some((root, core)) = laid("walked") else { return crate::skipped("SKIPPED the step walked: no device") };
+    core.pick_base(0.05, 0.05).expect("a pick");
+    core.behind.idle();
+    let path = core.path_of(2).expect("a photo");
+    // The photo as the pick left it, before the reading behind the hand.
+    let unread = |s: &PipelineSettings| {
+        let r = s.roll_reference.clone().unwrap();
+        oni_core::balance::carried(&oni_settings::span::placed(RollReference { own: None, ..r }), s)
+    };
+    go(&core, 2);
+    let shown = core.lock().settings().clone();
+    core.undo();
+    core.redo();
+    let walked = core.lock().settings().clone();
+    assert_eq!((&walked.roll_reference, &walked.levels, walked.geometry.measure_window), (&shown.roll_reference, &shown.levels, shown.geometry.measure_window));
+    // Twin: unread, the photo stands on other whites.
+    assert_ne!(unread(&shown).levels, shown.levels, "{path}");
+    let _ = std::fs::remove_dir_all(&root);
+}
