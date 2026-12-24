@@ -135,6 +135,55 @@ fn a_roll_with_no_base_picked_is_read_over_the_black_it_takes() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+/// A black and white photo put back alone stands on its own lights, and on the roll's again once linked.
+#[test]
+fn a_monochrome_photo_put_back_alone_stands_on_its_own_lights() {
+    let Some((root, core)) = negatives("mono-alone") else { return crate::skipped("SKIPPED the monochrome photo: no device") };
+    let stock = core.default_stock(Film::Monochrome).expect("a stock");
+    if core.prepare(Film::Monochrome, stock, WINDOW).is_err() {
+        return crate::skipped("SKIPPED the monochrome photo: nothing reads");
+    }
+    // Not the photo of the brightest lights, which its roll's stand on.
+    go(&core, 1);
+    core.skip_base().expect("the black its photos read");
+    core.measure_roll(Whites::Extremes).expect("read together");
+    let linked = windows(&core);
+    assert_eq!(core.set_linked(false).expect("alone").linked, Some(false));
+    let alone = windows(&core);
+    assert!(alone[1] != linked[1] && (alone[0], alone[2]) == (linked[0], linked[2]), "{alone:?} {linked:?}");
+    core.set_linked(true).expect("linked");
+    assert_eq!(windows(&core), linked);
+    // A photo an earlier app left alone, never read for itself, keeps its picture as it opens.
+    let path = core.path_of(0).expect("a photo");
+    let parted = |s: &PipelineSettings| PipelineSettings { roll_reference: s.roll_reference.clone().map(|r| RollReference { alone: true, own: None, ..r }), ..s.clone() };
+    oni_settings::sidecar::update(Path::new(&path), false, parted).expect("written");
+    go(&core, 0);
+    assert_eq!(core.lock().settings().levels.windows(), linked[0]);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A photo nothing can be read on is never put back alone: it says so and stays on its roll.
+#[test]
+fn a_photo_that_reads_nothing_stays_linked() {
+    let Some((root, core)) = negatives("alone-blank") else { return crate::skipped("SKIPPED the blank photo: no device") };
+    let folder = root.join("roll");
+    image::RgbImage::from_pixel(300, 200, image::Rgb([0, 0, 0])).save(folder.join("N3.png")).unwrap();
+    core.open_roll(folder.to_string_lossy().into_owned()).expect("the roll");
+    core.prepare_generic("kodak-portra400".into()).expect("a roll laid");
+    go(&core, 1);
+    core.pick_base(0.05, 0.05).expect("a pick");
+    core.measure_roll(Whites::Camps).expect("read together");
+    let blank = go(&core, 3);
+    assert_eq!(blank.linked, Some(true));
+    let mark = core.lock().store.history().undo_mark();
+    assert!(core.set_linked(false).is_err());
+    assert_eq!((core.photo().unwrap().linked, core.lock().store.history().undo_mark()), (Some(true), mark));
+    // Twin: a photo that reads is put back alone.
+    go(&core, 1);
+    assert_eq!(core.set_linked(false).expect("alone").linked, Some(false));
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 /// A roll read while the hand walks to a photo left on a reference of its own is laid all the same.
 #[test]
 fn a_roll_read_lands_on_a_photo_left_on_another_reference() {

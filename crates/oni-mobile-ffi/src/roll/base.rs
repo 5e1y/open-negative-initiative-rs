@@ -53,7 +53,7 @@ fn lit(path: &str, s: &PipelineSettings, alone: bool, r: RollReference) -> RollR
 fn on_whites(path: &str, s: &PipelineSettings, alone: bool, whites: Whites) -> Done<RollReference> {
     let r = filmed(s).ok_or_else(|| failed(tr("This photo has no film to place its whites on.")))?;
     let asked = RollReference { whites: whites.into(), ..r.clone() };
-    let to = if s.mode == ConversionMode::Negative {
+    let to = if s.mode == ConversionMode::Negative || r.linked() == Some(false) {
         own::read(path, s, asked)
     } else if r.lights.is_none() {
         lit(path, s, alone, asked)
