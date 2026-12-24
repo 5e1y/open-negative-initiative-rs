@@ -1152,5 +1152,12 @@
       "crates/oni-engine/src/thumbnails/depiction.rs",
       "crates/oni-mobile-ffi/src/exports.rs"
     ]
+  },
+  {
+    "id": 6445,
+    "type": "fix",
+    "title": "A tungsten film's daylight cast is no vivid colour",
+    "status": "done",
+    "detail": "The depth of vivid colours (#6444) read the spread on the print alone, so the blue a tungsten film lays on daylight took up to a stop off its greys: it now takes the smaller of the print's and the scene's. The film checks read a colour film without the depth laid over it."
   }
 ]

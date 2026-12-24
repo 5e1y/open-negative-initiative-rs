@@ -374,5 +374,5 @@ fn a_tungsten_film_prints_a_daylight_grey_blue_and_the_filtration_takes_it_away(
     let after = widest(&mut at, &tungsten);
     println!("the filtration {:?}: the ramp's widest channel gap {before:.3} before, {after:.4} after", tungsten.gains.stops);
     // What stays is the film's own crossover along its grey axis, its layers' departures laid on the screen's code: 0.111 on 500T.
-    assert!(after < 0.13 && before > 0.15, "{before} {after}");
+    assert!(after < 0.13 && before > 0.3, "{before} {after}");
 }

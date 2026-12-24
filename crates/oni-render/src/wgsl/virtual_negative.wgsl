@@ -9,6 +9,8 @@ struct Params {
     // Each layer's density on the bare film, the depth of vivid colours in w; then its span to the sensor's white.
     bare: vec4<f32>,
     span: vec4<f32>,
+    // What a daylit grey at the sensor's saturation exposes each layer to, blue on a tungsten film.
+    white: vec4<f32>,
 }
 
 // The table is read through `negative_table(i, j)`, which the entry point defines: the light per
@@ -45,11 +47,19 @@ fn virtual_exposure_px(s: vec4<f32>) -> vec4<f32> {
     return vec4<f32>(negative_light(tc) * b * P.to_film[0].w, s.a);
 }
 
-// The densities, a vivid colour's lowered together toward the bare film: it prints deeper, a grey holds.
-fn deepened(d: vec3<f32>) -> vec3<f32> {
-    // Past the sensor's white a paper cuts every layer: a white burnt unevenly is no colour.
-    let share = min((d - P.bare.xyz) / P.span.xyz, vec3<f32>(1.0));
-    let past = max(max(share.x, max(share.y, share.z)) - min(share.x, min(share.y, share.z)) - 0.0666, 0.0);
+// How far apart three shares lie, each held at the white: a white burnt unevenly is no colour.
+fn negative_spread(share: vec3<f32>) -> f32 {
+    let s = min(share, vec3<f32>(1.0));
+    return max(s.x, max(s.y, s.z)) - min(s.x, min(s.y, s.z));
+}
+
+// The densities of exposures `e`, a vivid colour's lowered together toward the bare film: vivid in the scene and on the
+// film both, a cast the film lays over greys being no colour.
+fn deepened(d: vec3<f32>, e: vec3<f32>) -> vec3<f32> {
+    let light = max(e, vec3<f32>(0.0)) / P.white.xyz;
+    let code = select(1.055 * pow(light, vec3<f32>(1.0 / 2.4)) - 0.055, 12.92 * light, light <= vec3<f32>(0.0031308));
+    let share = (d - P.bare.xyz) / P.span.xyz;
+    let past = max(min(negative_spread(share), negative_spread(code)) - 0.0666, 0.0);
     return P.bare.xyz + (d - P.bare.xyz) * (1.0 - P.bare.w * past / (1.0 + 1.388 * past));
 }
 
@@ -59,7 +69,7 @@ fn virtual_development_px(e: vec4<f32>) -> vec4<f32> {
     let first = negative_curve(log, 0u);
     let c = P.couplers;
     let inhibited = log - (first.x * c[0].xyz + first.y * c[1].xyz + first.z * c[2].xyz);
-    let density = deepened(negative_curve(inhibited, 1u));
+    let density = deepened(negative_curve(inhibited, 1u), e.rgb);
     // The light passed less the veil its reading adds (couplers[0].w).
     let veil = c[0].w;
     return vec4<f32>((1.0 + veil) * exp2(-3.3219280948873623 * density) - veil, e.a);
