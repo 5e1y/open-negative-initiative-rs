@@ -82,6 +82,11 @@ pub(crate) fn kept(path: &str) -> PipelineSettings {
     oni_settings::sidecar::read(file, oni_decode::decodes_via_mosaic(file)).map(|l| l.settings).unwrap_or_default()
 }
 
+/// The settings the photo at `path` shows: those among `held`, which its sidecar may not have, else its sidecar's.
+pub(crate) fn current(path: &str, held: &[(String, PipelineSettings)]) -> PipelineSettings {
+    held.iter().find(|(p, _)| p == path).map_or_else(|| kept(path), |(_, s)| s.clone())
+}
+
 pub(crate) fn name_of(path: &str) -> String {
     Path::new(path).file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned())
 }
@@ -109,6 +114,14 @@ pub(crate) fn filmed(s: &PipelineSettings) -> Option<&RollReference> {
 }
 
 impl State {
+    /// The settings memory alone may hold: the open photo's live, then the edits each write refused left here, for the
+    /// file they were made over.
+    pub(crate) fn held(&self) -> Vec<(String, PipelineSettings)> {
+        let open = self.path().ok().map(|p| (p, self.settings().clone()));
+        let refused = self.store.unsaved().into_iter().filter(oni_core::store::Unsaved::stands);
+        open.into_iter().chain(refused.map(|u| (u.path, u.settings))).collect()
+    }
+
     /// Whether the open photo stands alone, on a reference of its own: a roll's frames share theirs.
     pub(crate) fn stands_alone(&self) -> bool {
         self.folder.as_ref().is_some_and(|f| crate::loose::is_loose(f))
@@ -160,7 +173,7 @@ impl State {
         let based = oni_core::balance::rebased(reference, self.settings());
         let followed = self.balanced_on(&based, None)?;
         self.store.lay_base(reach, reference, step, followed);
-        self.flushed()
+        Ok(())
     }
 
     /// The roll `from` carried onto another reference of its own, its whites, its film or its decode chosen otherwise, its
@@ -179,7 +192,7 @@ impl State {
         let based = oni_core::balance::carried(reference, moved);
         let followed = self.balanced_on(&based, stock)?;
         self.store.lay_carried(reach, reference, step, followed);
-        self.flushed()
+        Ok(())
     }
 
     /// What a step on the roll lays on each frame after it: `stock`'s dyes where one is named, and on the open photo,
@@ -199,12 +212,6 @@ impl State {
         Ok(move |p: &str, s: PipelineSettings| {
             if p == path { oni_core::balance::opened(&laid, outcome.as_ref(), default).unwrap_or_else(|| laid.clone()) } else { dyed(s) }
         })
-    }
-
-    /// A write the disk refused is said, as the bar's commands say it.
-    fn flushed(&mut self) -> Done<()> {
-        let flushed = self.store.flush();
-        self.store.failure.take().or(flushed).map_or(Ok(()), |why| Err(failed(why)))
     }
 }
 
@@ -286,24 +293,17 @@ impl Core {
 /// `photos` of the roll in `folder`, each from the settings given, moved by an automatic step to what `after` reads: an
 /// untouched one takes its new look too, so the step reads as no edit.
 fn follow(support: &Path, folder: &Path, photos: &[(String, PipelineSettings)], after: impl Fn(&str) -> Option<PipelineSettings>) {
-    let mut record = Record::load(support, folder);
-    let moved = photos.iter().filter(|(p, before)| after(p).is_some_and(|a| record.followed(p, before, &a))).count();
-    if moved > 0
-        && let Err(e) = record.save(support, folder)
-    {
-        oni_engine::timing::line(&format!("the export record is not kept: {e}"));
-    }
+    Record::update(support, folder, |record| photos.iter().filter(|(p, before)| after(p).is_some_and(|a| record.followed(p, before, &a))).count() > 0);
 }
 
 impl Core {
-    /// The open roll's folder, photos and each one's settings, the open photo's live.
+    /// The open roll's folder, photos and each one's settings as they show.
     fn roll_settings(&self) -> Option<(PathBuf, Vec<String>, Vec<PipelineSettings>)> {
-        let (folder, photos, open) = {
+        let (folder, photos, held) = {
             let st = self.lock();
-            let open = st.open.and_then(|i| st.photos.get(i).cloned()).map(|p| (p, st.settings().clone()));
-            (st.folder.clone()?, st.photos.clone(), open)
+            (st.folder.clone()?, st.photos.clone(), st.held())
         };
-        let settings = kept_all(&photos, open.as_ref().map(|(p, s)| (p.as_str(), s)));
+        let settings = kept_all(&photos, &held);
         Some((folder, photos, settings))
     }
 
@@ -314,16 +314,27 @@ impl Core {
         }
     }
 
+    /// What the step just laid was refused, a write its disk did not take included: told as a command's, the step standing.
+    pub(crate) fn told(&self, st: &mut State) {
+        let flushed = st.store.flush();
+        if let Some(why) = st.store.failure.take().or(flushed) {
+            self.screens.refuse(why);
+        }
+    }
+
     /// `lay` laying a roll on every frame of it, each untouched frame's new look taken as its own.
     pub(crate) fn laid_on_roll(&self, st: &mut State, lay: impl FnOnce(&mut State) -> Done<()>) -> Done<()> {
         let open = st.open.and_then(|i| st.photos.get(i).cloned()).map(|p| (p, st.settings().clone()));
         let photos = st.photos.clone();
-        let before = kept_all(&photos, open.as_ref().map(|(p, s)| (p.as_str(), s)));
+        let before = kept_all(&photos, open.as_slice());
         lay(st)?;
+        self.told(st);
+        let unsaved = st.store.unsaved();
+        let now = |p: &str| unsaved.iter().find(|u| u.path == p).map_or_else(|| kept(p), |u| u.settings.clone());
         let path = st.path().ok();
         let live = st.settings().clone();
         let pairs: Vec<(String, PipelineSettings)> = photos.into_iter().zip(before).collect();
-        self.followed(st, &pairs, |p| Some(if path.as_deref() == Some(p) { live.clone() } else { kept(p) }));
+        self.followed(st, &pairs, |p| Some(if path.as_deref() == Some(p) { live.clone() } else { now(p) }));
         Ok(())
     }
 }

@@ -115,8 +115,12 @@ impl Core {
         let next = laid(st.settings(), across, up)?;
         st.store.apply(Command::Write(Box::new(next)));
         let read = control(st.settings()).ok_or_else(|| failed(tr("The slider is out of reach.")));
+        let refused = st.store.failure.take();
         drop(st);
         self.draw();
+        if let Some(why) = refused {
+            self.screens.refuse(why);
+        }
         read
     }
 

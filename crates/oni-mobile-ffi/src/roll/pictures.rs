@@ -171,9 +171,7 @@ impl Core {
             (st.photos.get(index as usize).cloned().ok_or_else(|| failed(tr("No such photo.")))?, st.flat.clone())
         };
         let mut s = oni_engine::prepare::uncropped(&kept(&path)).carried(film.mode());
-        if let Some((_, flat)) = flat {
-            s.flat_field = flat;
-        }
+        s.flat_field = flat.map_or_else(FlatField::default, |(_, flat)| flat);
         Ok((path, s))
     }
 

@@ -192,8 +192,12 @@ impl Core {
         let command = setting(&mut st, k, value)?;
         st.store.apply(command);
         let read = control(p, st.settings()).ok_or_else(|| failed(tr("The slider is out of reach.")));
+        let refused = st.store.failure.take();
         drop(st);
         self.draw();
+        if let Some(why) = refused {
+            self.screens.refuse(why);
+        }
         read
     }
 
@@ -283,8 +287,10 @@ impl Core {
             st.store.release();
             (st.store.history().undo_mark(), st.path().ok().map(|_| st.settings().clone()))
         };
-        self.command(c);
-        // A photo laid back as it stood before it read itself reads itself again.
+        let refused = self.applied(c);
+        // A photo laid back as it stood before it read itself reads itself again, the open one before it is drawn.
+        self.read_back();
+        self.shown(refused);
         self.read_behind();
         let st = self.lock();
         let history = st.store.history();
@@ -297,17 +303,38 @@ impl Core {
         changes(before.as_ref(), after, named)
     }
 
+    /// The open photo read as its opening reads it, where a step laid it back as it stood before.
+    fn read_back(&self) {
+        let st = self.lock();
+        let (Ok(path), Some(index)) = (st.path(), st.open) else { return };
+        let before = st.settings().clone();
+        let waits = |r: &oni_settings::frame::RollReference| r.unread() || before.geometry.measure_window.is_none();
+        if !crate::roll::reference(&before).is_some_and(waits) {
+            return;
+        }
+        let Ok(st) = self.read_open(st, &path, &self.screens.asking.of(index as u32)) else { return };
+        let after = st.settings().clone();
+        self.followed(&st, &[(path, before)], |_| Some(after.clone()));
+    }
+
     fn command(&self, c: Command) {
-        let refused = {
-            let mut st = self.lock();
-            st.store.apply(c);
-            // A command under a held hand joins its step as it lifts; the file is written by the host's next flush,
-            // never before the frame.
-            if !st.store.holding() {
-                st.store.release();
-            }
-            st.store.failure.take()
-        };
+        let refused = self.applied(c);
+        self.shown(refused);
+    }
+
+    /// `c` laid on the open photo; why it was refused.
+    fn applied(&self, c: Command) -> Option<String> {
+        let mut st = self.lock();
+        st.store.apply(c);
+        // A command under a held hand joins its step as it lifts; the file is written by the host's next flush,
+        // never before the frame.
+        if !st.store.holding() {
+            st.store.release();
+        }
+        st.store.failure.take()
+    }
+
+    fn shown(&self, refused: Option<String>) {
         self.draw();
         if let Some(why) = refused {
             self.screens.refuse(why);
