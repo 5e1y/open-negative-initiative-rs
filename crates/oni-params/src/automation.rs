@@ -12,7 +12,7 @@ pub trait Eyes {
     fn balance(&self, path: &str, s: &PipelineSettings) -> Option<Outcome>;
     /// The balance reading kept for the photo as it reads now, read nothing: what an opening may lay at once.
     fn kept_balance(&self, path: &str, s: &PipelineSettings) -> Option<Outcome>;
-    /// The White point that lays the photo's lights on white.
+    /// The White point that would lay the photo's lights on the screen's white.
     fn white_point(&self, path: &str, s: &PipelineSettings) -> Option<f32>;
     /// The White point kept for the photo as it reads now, read nothing.
     fn kept_white(&self, path: &str, s: &PipelineSettings) -> Option<f32>;
@@ -158,7 +158,7 @@ impl Automation for Balance {
     }
 }
 
-/// Auto White Point: the photo's lights laid on white, read before any Lighting move.
+/// Auto White Point: the photo's lights laid on a photo paper's white, read before any Lighting move.
 pub struct WhitePoint;
 
 impl Automation for WhitePoint {
@@ -171,7 +171,7 @@ impl Automation for WhitePoint {
     }
 
     fn tip(&self) -> &'static str {
-        oni_i18n::marked("White point on this photo's own lights")
+        oni_i18n::marked("This photo's lights on the white of a photo paper, Exposure holding its greys")
     }
 
     fn looks_at(&self) -> Stage {

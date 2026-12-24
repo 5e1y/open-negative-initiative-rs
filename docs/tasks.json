@@ -858,10 +858,17 @@
     "detail": "Core::whites_picture draws the open photo as set_whites would leave it on a conversion, laying nothing: the phone's Conversion becomes a row of swatches, the photo in each."
   },
   {
-    "id": 6347,
+    "id": 6348,
     "type": "fix",
     "title": "A roll's scans are evened out whatever the camera, a photo added later with them",
     "status": "done",
     "detail": "Prepare evens each scan out to the exposure most of its roll shares, but read the ISO in the EXIF directory alone and gave up on a frame with no aperture: a Lumix's RAW, an Android DNG and any scan through a lens with no contact were left uneven, and a photo added to a prepared roll always was. The exposure of a RAW now comes from LibRaw, then from the file's first directory; the aperture may be missing; an ISO counts for what the decode gives under its own white level. A roll already prepared keeps its picture until it is prepared again."
+  },
+  {
+    "id": 6347,
+    "type": "feature",
+    "title": "Auto White Point aims at a photo paper's white",
+    "status": "done",
+    "detail": "The photo's lights print at 90 % of the screen's light instead of the screen's own white, an Exposure at rest laid with it so the greys hold (auto::paper_white). Kept readings and photos already laid stay as they are until a press, a Reset or a new Prepare."
   }
 ]

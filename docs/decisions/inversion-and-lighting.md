@@ -25,6 +25,13 @@ Read before touching what turns a scan into a picture: the inversion, Lighting, 
   Shadows then hold those ends, so no tone passes the photo's white. Exposure gains every tone share's odds `u / (1 − u)` by what the film's
   own stop lays on the grey's, the same on the three channels, any travel monotone; the automatic White point reads the frame's lights
   before every Lighting move.
+- **The automatic White point aims at a photo paper's white, not the screen's** (owner's ask, 2026-12-24, `auto::paper_white`): the
+  photo's lights print at 90 % of the screen's light (the pick among 80, 85 and 90; a paper gives back about 80), so they keep their
+  matter and the print reads less digital. One-shot readings already lay the lights on the window's white, which left the key nothing to
+  do. The White point alone darkens the greys by some 0.5 stop, so an Exposure at rest is laid with it (+0.6), where a grey holds; one the
+  hand set stays and the lights still land there. The reading itself (`autoWhite`, `autoWhitePoint`) stays the one onto the screen's
+  white: no photo moves as it opens, a press, a Reset or a new Prepare lays the aim. A roll or a photo laid with no frame read opens on it
+  too, its lights its own.
 - **The vignette is Exposure on the corners** (owner's call, 2026-12-23): its stops, −8 to +8, are laid on the odds in Exposure's own pass
   and at its gain a stop (`Negative::at`), whole at the corner, falling to none 30 % of the way out, on the frame's ellipse. So the corners
   lighten above 0 and darken below, the photo's black and white hold, and a light on that white stays white however far it is taken. Format
