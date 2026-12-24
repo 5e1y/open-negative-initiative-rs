@@ -248,7 +248,9 @@ mod tests {
         assert_eq!(laid(&raw, &dir), first, "the first scan's stay its own");
         assert_eq!(second[0], dir.join("a.tif-1.oniframe"));
         let broken = dir.join("b-1.oniframe");
-        for text in ["", "{}", r#"{"oniframe":1,"scan":"b.tif","frame":{"left":0.6,"top":0,"right":0.2,"bottom":1}}"#, r#"{"oniframe":9,"scan":"b.tif","frame":{"left":0,"top":0,"right":0.2,"bottom":1}}"#] {
+        let inverted = r#"{"oniframe":1,"scan":"b.tif","frame":{"left":0.6,"top":0,"right":0.2,"bottom":1}}"#;
+        let newer = r#"{"oniframe":9,"scan":"b.tif","frame":{"left":0,"top":0,"right":0.2,"bottom":1}}"#;
+        for text in ["", "{}", inverted, newer] {
             std::fs::write(&broken, text).unwrap();
             assert_eq!(of(&broken), None, "{text}");
         }
