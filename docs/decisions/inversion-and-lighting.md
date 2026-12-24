@@ -30,8 +30,15 @@ Read before touching what turns a scan into a picture: the inversion, Lighting, 
   matter and the print reads less digital. One-shot readings already lay the lights on the window's white, which left the key nothing to
   do. The White point alone darkens the greys by some 0.5 stop, so an Exposure at rest is laid with it (+0.6), where a grey holds; one the
   hand set stays and the lights still land there. The reading itself (`autoWhite`, `autoWhitePoint`) stays the one onto the screen's
-  white: no photo moves as it opens, a press, a Reset or a new Prepare lays the aim. A roll or a photo laid with no frame read opens on it
-  too, its lights its own.
+  white: a photo laid before the aim keeps its look as it opens, a press, a Reset or a new Prepare lays the aim. A roll or a photo laid
+  with no frame read opens on it too, its lights its own.
+- **On the phone every photo's automatic White point follows its film's black** (owner's ask, 2026-12-24). No light reads right before the
+  base is answered, so Prepare lays the aim on an assumed reading (`auto::ASSUMED`, the lights on the window's white) and each photo then
+  reads its own: the open one within the step that picks or skips the base, the others behind the hand, their tiles and exports first where
+  they are asked sooner. A black, a conversion, a film or a measuring window moved reads it again (`auto::waiting`, `roll/own.rs`). It moves
+  only while the White point and the Exposure are those it laid (`auto::stands`): one the hand set, or a photo laid before the aim, stays,
+  and no reading is a step nor marks a photo edited. A crop, dust or a hand's levels read nothing again. Five RAWs read from −0.12 to +0.02
+  where 0 was assumed, some 0.1 s each on the software GPU.
 - **The vignette is Exposure on the corners** (owner's call, 2026-12-23): its stops, −8 to +8, are laid on the odds in Exposure's own pass
   and at its gain a stop (`Negative::at`), whole at the corner, falling to none 30 % of the way out, on the frame's ellipse. So the corners
   lighten above 0 and darken below, the photo's black and white hold, and a light on that white stays white however far it is taken. Format

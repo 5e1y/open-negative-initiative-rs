@@ -60,6 +60,40 @@ pub fn whitened(s: &PipelineSettings, white: f32) -> PipelineSettings {
     paper_white::laid(s, white)
 }
 
+/// The reading a photo stands on until its own lights are read: its film's whites taken for them, on the screen's white.
+pub const ASSUMED: f32 = 0.0;
+
+/// How far a stored handle may lie from the one the reading lays and still be it: a stored value's rounding.
+const LAID: f32 = 1e-5;
+
+/// Whether the photo's White point and Exposure are those Auto White Point laid from its reading, no hand's since.
+pub fn stands(s: &PipelineSettings) -> bool {
+    let on = |white: f32| {
+        let laid = whitened(s, white).print;
+        (laid.white_point - s.print.white_point).abs() < LAID && (laid.exposure - s.print.exposure).abs() < LAID
+    };
+    whitens(s) && s.auto_white_point.is_some_and(on)
+}
+
+/// Whether the photo's automatic White point still waits on its own lights being read.
+pub fn waits(s: &PipelineSettings) -> bool {
+    s.auto_white_point == Some(ASSUMED) && stands(s)
+}
+
+/// The photo once its film's black or whites moved under it: an automatic White point waits on its lights being read
+/// there while the mode is on, one the hand set stays.
+pub fn waiting(s: PipelineSettings, modes: Modes) -> PipelineSettings {
+    if modes.white && stands(&s) { Found { balance: None, white: Some(ASSUMED) }.laid(&s) } else { s }
+}
+
+/// A photo joining a roll with its White point and Exposure at rest, given the automatic White point its lights are then
+/// read for; one a hand moved stays.
+pub fn joined(s: PipelineSettings, modes: Modes) -> PipelineSettings {
+    let rests = s.print.white_point == 0.0 && s.print.exposure == 0.0;
+    let white = (modes.white && whitens(&s) && rests).then_some(ASSUMED);
+    Found { balance: None, white }.laid(&s)
+}
+
 /// What the modes lay on one photo: its balance's outcome with the choice that lays it, and its White point; each `None`
 /// where its mode is off or its frame reads nothing.
 #[derive(Clone, Debug, Default)]
@@ -142,6 +176,30 @@ mod tests {
         // Twin: Settings' Auto White Point off, a negative's rest lays no reading kept for it.
         let negative = PipelineSettings::rest(ConversionMode::Negative, true);
         assert_eq!(rest_white_under(negative.clone(), Some(0.2), Modes::OFF), negative);
+    }
+
+    /// A White point the modes laid waits on the photo's lights once its film moves under it; one the hand moved, or its
+    /// Exposure, stays, as does one laid before the modes held the photo's greys.
+    #[test]
+    fn an_automatic_white_waits_on_its_lights_as_the_film_moves_and_the_hand_s_stays() {
+        let on = Modes { white: true, balance: None };
+        let rest = PipelineSettings::rest(ConversionMode::Negative, true);
+        let laid = |white: f32| Found { balance: None, white: Some(white) }.laid(&rest);
+        let read = laid(0.12);
+        assert!(stands(&read) && !waits(&read));
+        assert_eq!(waiting(read.clone(), on), laid(ASSUMED));
+        assert_eq!(waiting(read.clone(), Modes::OFF), read, "twin: with the mode off nothing is read again");
+        assert!(waits(&laid(ASSUMED)));
+        assert_eq!(joined(rest.clone(), on), laid(ASSUMED));
+        // Twins: each move of the hand, and a photo laid before, keep all they have.
+        let white = crate::knob::Knob::WhitePoint.set(&read, -0.2);
+        let exposed = crate::knob::Knob::Exposure.set(&read, 0.2);
+        let before = PipelineSettings { auto_white_point: Some(0.12), print: oni_settings::tone::Print { white_point: 0.12, ..rest.print }, ..rest.clone() };
+        for s in [white, exposed, before, rest.clone()] {
+            assert_eq!(waiting(s.clone(), on), s);
+        }
+        let moved = crate::knob::Knob::Exposure.set(&rest, 0.2);
+        assert_eq!((joined(moved.clone(), on), joined(rest.clone(), Modes::OFF)), (moved, rest));
     }
 
     /// Each photo reads its own lights; none reads a balance, read as it opens instead.

@@ -171,6 +171,51 @@ fn a_one_shot_photo_opens_on_the_paper_s_white_and_one_laid_before_moves_on_a_pr
     let _ = std::fs::remove_dir_all(&root);
 }
 
+/// Once its base is answered each photo's White point lies on its own lights, read again as its black moves, in the pick's
+/// one step and marking no photo edited; a White point the hand set stays.
+#[test]
+fn every_photo_s_automatic_white_point_follows_its_black() {
+    let Some((root, core)) = negatives("own-white-follows") else { return crate::skipped("SKIPPED the White point following the black: no device") };
+    core.prepare_generic("kodak-portra400".into()).expect("a roll laid");
+    let all = || -> Vec<PipelineSettings> {
+        core.lock().store.flush();
+        (0..3).map(|i| kept(&core.path_of(i).expect("a photo"))).collect()
+    };
+    let whites = |of: &[PipelineSettings]| of.iter().map(|s| s.auto_white_point.expect("a reading")).collect::<Vec<_>>();
+    core.ask_photo(1);
+    core.open_photo(1).expect("a prepared photo");
+    core.behind.idle();
+    assert_eq!(whites(&all()), [oni_core::auto::ASSUMED; 3], "no light is read before the base");
+    core.pick_base(0.05, 0.05).expect("a pick");
+    let opened = core.lock().settings().clone();
+    core.behind.idle();
+    let first = all();
+    let pressed = |i: usize| {
+        let path = core.path_of(i as u32).expect("a photo");
+        oni_engine::measuring::white::read(&path, &windowed(&path, &first[i], &core.scanned()), false).expect("a reading")
+    };
+    assert_eq!(whites(&first), [pressed(0), pressed(1), pressed(2)], "each on what its key reads");
+    assert_eq!((opened.print, opened.auto_white_point), (first[1].print, first[1].auto_white_point), "the open one as it was picked");
+    assert!(core.frames().iter().all(|f| !f.edited), "no reading is an edit");
+    let hand = 0.2;
+    core.set_slider("lighting.white".into(), hand).expect("a slider");
+    let set = core.lock().settings().print;
+    core.ask_photo(0);
+    core.open_photo(0).expect("another photo");
+    assert_eq!(core.lock().settings().print, first[0].print, "it opens as its tile shows it");
+    core.pick_base(0.5, 0.5).expect("another pick");
+    core.behind.idle();
+    let second = all();
+    assert_ne!(second[0].roll_reference.as_ref().unwrap().black, first[0].roll_reference.as_ref().unwrap().black);
+    assert!(second[0].print.white_point != first[0].print.white_point && second[2].print.white_point != first[2].print.white_point, "{:?} {:?}", whites(&first), whites(&second));
+    // Twin: the hand's own is no reading's to move.
+    assert_eq!(second[1].print, set);
+    core.undo();
+    core.behind.idle();
+    assert_eq!(core.lock().settings().print, first[0].print, "one step");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 /// A roll read together by a build that never straightened the film keeps its picture; put there, each photo is read for
 /// itself, nothing shared, until its roll is read together again.
 #[test]
