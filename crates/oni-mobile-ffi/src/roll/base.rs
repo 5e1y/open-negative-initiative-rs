@@ -22,6 +22,18 @@ fn base_radius() -> f64 {
     oni_measure::pipette::radius(oni_measure::roll::BASE_RADIUS)
 }
 
+/// Where the bare film of `photos`, one roll's or a photo alone, shows with no hand, on the scan, and their reference on it
+/// as a pick there reads it, where it is sure enough to be laid.
+pub(crate) fn found(photos: &[(String, PipelineSettings)]) -> Option<(Point, Option<RollReference>)> {
+    let shown = oni_engine::prepare::bare_film::shown(photos)?;
+    let picked = || {
+        let (path, s) = photos.iter().find(|(p, _)| *p == shown.path)?;
+        let read = oni_engine::measuring::measurer()?.base_reading(path, &start(s), shown.at, base_radius())?;
+        Some(oni_measure::roll::rebased(reference(s)?, read.fractions, s.mode))
+    };
+    Some((shown.at, shown.sure.then(picked).flatten()))
+}
+
 /// The bare film's light the window fractions `read` stand for on `start`, each channel's density undone through the
 /// graduation and the pedestal, encoded on the sRGB curve as Prepare's frames show the negative.
 pub(super) fn swatch(read: [f32; 3], start: &PipelineSettings) -> Vec<u8> {
@@ -64,6 +76,31 @@ fn on_whites(path: &str, s: &PipelineSettings, alone: bool, whites: Whites, scan
 }
 
 impl State {
+    /// What the open photo's base is found for: itself where it stands alone, else its roll.
+    fn based(&self) -> Option<PathBuf> {
+        if self.stands_alone() { self.path().ok().map(PathBuf::from) } else { self.folder.clone() }
+    }
+
+    /// Whether the open photo awaits a base not looked for yet.
+    pub(super) fn unfound(&self) -> bool {
+        reference(self.settings()).is_some_and(|r| r.awaiting_base) && self.based().is_some_and(|b| !self.bases.contains_key(&b))
+    }
+
+    /// `found` for the open photo at `path` kept, and laid on it where it stands alone: a roll's is laid by its Prepare.
+    pub(super) fn lay_found(&mut self, path: &str, found: Option<(Point, Option<RollReference>)>) {
+        let Some(based) = self.based() else { return };
+        self.bases.insert(based, found.as_ref().map(|f| f.0));
+        if let Some(r) = found.and_then(|f| f.1).filter(|_| self.stands_alone()) {
+            self.store.lay_own_reading(path, &r);
+        }
+    }
+
+    /// Where the open photo's bare film was found with no hand, fractions of its scan from the top left.
+    pub(super) fn base_shown(&self) -> Option<ScanPoint> {
+        let at = (*self.bases.get(&self.based()?)?)?;
+        reference(self.settings()).map(|_| ScanPoint { x: at.x, y: at.y })
+    }
+
     /// `lit` for the open photo.
     pub(crate) fn lit(&self, r: RollReference, s: &PipelineSettings, scanned: &Scanned) -> Done<RollReference> {
         Ok(lit(&self.path()?, s, self.stands_alone(), r, scanned))

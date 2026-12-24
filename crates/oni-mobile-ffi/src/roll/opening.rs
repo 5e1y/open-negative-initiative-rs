@@ -180,6 +180,16 @@ impl Core {
         if let Some(window) = crate::window::missing(path, st.settings(), &self.scanned()) {
             st.store.lay_found_window(path, window);
         }
+        if st.unfound() {
+            let s = st.settings().clone();
+            drop(st);
+            let found = {
+                let _watched = crate::asked::Watched::by(asked);
+                base::found(&[(path.to_string(), s)])
+            };
+            st = again()?;
+            st.lay_found(path, found);
+        }
         if reference(st.settings()).is_some_and(RollReference::unread) {
             let s = st.settings().clone();
             drop(st);

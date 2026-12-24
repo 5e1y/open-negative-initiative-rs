@@ -163,9 +163,10 @@ impl Core {
             _ => st.store.land_roll(&generic(path, film.mode()), None, None).map(|_| ()),
         };
         laid.map_err(|_| failed(tr("The photos could not be written.")))?;
-        if let Some(window) = crate::window::missing(&at, st.settings(), &self.scanned()) {
-            st.store.lay_found_window(&at, window);
-        }
+        // The other film's base lies elsewhere, its lamp told another way.
+        st.bases.remove(Path::new(&at));
+        let asked = st.open.map(|i| self.screens.asking.of(i as u32)).unwrap_or_default();
+        let st = self.read_open(st, &at, &asked).map_err(|_| failed(tr("Another photo was asked.")))?;
         let photo = st.photo();
         drop(st);
         self.draw();
