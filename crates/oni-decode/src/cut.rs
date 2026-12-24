@@ -63,12 +63,12 @@ mod tests {
         let raw: Vec<u16> = (0..12 * 10).flat_map(|i| [i * 100, 0, 0]).collect();
         let window = (2, 1, 8, 6);
         for flip in 0..8 {
-            let whole = linear::converted(&raw, 12, window, flip, &one, None);
+            let whole = linear::converted(&raw, 12, window, flip, &one, None, None);
             let (w, h) = linear::upright(flip, (window.2, window.3));
             let cut = part(&whole, w, CORNER.pixels((w, h)));
-            assert_eq!(linear::converted(&raw, 12, under(&CORNER, window, flip), flip, &one, None), cut, "flip {flip}");
+            assert_eq!(linear::converted(&raw, 12, under(&CORNER, window, flip), flip, &one, None, None), cut, "flip {flip}");
             // Twin: the part read as if the picture were not turned is another one.
-            assert!(flip == 0 || linear::converted(&raw, 12, under(&CORNER, window, 0), flip, &one, None) != cut, "flip {flip}");
+            assert!(flip == 0 || linear::converted(&raw, 12, under(&CORNER, window, 0), flip, &one, None, None) != cut, "flip {flip}");
         }
     }
 

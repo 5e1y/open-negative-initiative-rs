@@ -37,9 +37,14 @@ pub struct Mosaic {
 impl Mosaic {
     /// The colour, 0 red, 1 green, 2 blue, the site at (`x`, `y`) filters.
     pub fn colour(&self, x: usize, y: usize) -> usize {
-        let c = (self.filters >> ((((y << 1) & 14) | (x & 1)) << 1)) & 3;
-        if c == 3 { 1 } else { c as usize }
+        colour(self.filters, x, y)
     }
+}
+
+/// The colour LibRaw's pattern `filters` lays on the site at (`x`, `y`), 0 red, 1 green, 2 blue.
+pub(crate) fn colour(filters: u32, x: usize, y: usize) -> usize {
+    let c = (filters >> ((((y << 1) & 14) | (x & 1)) << 1)) & 3;
+    if c == 3 { 1 } else { c as usize }
 }
 
 /// `path`'s sensor counts, or why LibRaw holds no mosaic for it.

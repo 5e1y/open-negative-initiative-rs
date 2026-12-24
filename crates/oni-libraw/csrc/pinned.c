@@ -153,6 +153,17 @@ int oni_mosaic(const oni_decoded *d, const unsigned short **counts, int out[6])
     return 0;
 }
 
+// A DNG's OpcodeList2 as its file holds it and its length, NULL where it has none: LibRaw reads it and lays no gain map.
+// `out` takes the visible sides in sensor pixels, LibRaw's pattern (0 without a mosaic) and the colours it holds.
+const void *oni_opcodes(const oni_decoded *d, int out[5])
+{
+    const libraw_data_t *lr = d->raw;
+    const libraw_dng_rawopcode_t *list = &lr->color.dng_levels.rawopcodes[1];
+    out[0] = (int)list->len; out[1] = lr->sizes.width; out[2] = lr->sizes.height;
+    out[3] = (int)lr->idata.filters; out[4] = lr->idata.colors;
+    return list->data;
+}
+
 // A monochrome sensor's image on three channels alike, in place of `img`; NULL when there is no memory for it.
 static libraw_processed_image_t *oni_three_alike(libraw_processed_image_t *img)
 {

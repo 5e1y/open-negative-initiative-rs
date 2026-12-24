@@ -16,6 +16,11 @@ Read before touching `oni-decode`, `oni-libraw`, `oni-measure` or an automatic k
   and blue over it, so a lamp turned pink once the photo was exposed less. Between 92 and 99 % of its ceiling a channel takes the middle of the
   two others where they pass it, and a pixel cut on all three is neutral (`linear::unclipped`); a vivid colour cut in its own channel alone
   stays. At rest 0.25 % of the pixels move at most. A film's own channels are left as read: the light round a negative is no light of its picture.
+- **A DNG's gain map is laid on its decode** (#6483), whatever its camera: a phone's lens darkens its corners by 1 to 2 stops, red the most, and
+  its file says by how much (OpcodeList2's GainMap, one map a site of the pattern), which LibRaw reads and never applies. It is laid on
+  the floats, after LibRaw's 16 bits (`shade`), so a sky it lifts past the white comes back with less exposure; the ceilings of a cut light take
+  the same gains. A list that cannot be read whole, or a map of a part of the frame, lays nothing. On 16 Pixel files the corners' red over
+  green went from 0.26 stop under the phone's own picture to 0.04 over it. A file without a map moves by nothing.
 - **The balance is 5000 K / tint 0** (Planckian; a slide's RAW 5500 K, `neutral::SLIDE_KELVIN`), derived from the camera's own matrix
   and adapted to D65 by Bradford; never the as-shot one or `pre_mul`. LibRaw's highlight mode 1 keeps
   every channel under the 16-bit ceiling. The exposure is 2^BaselineExposure, 0.48 stop when absent.

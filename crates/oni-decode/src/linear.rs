@@ -1,5 +1,6 @@
 //! The camera's 16-bit image to linear Rec. 2020 floats through the frame's matrix, turned upright.
 
+use crate::shade::Shade;
 use std::os::raw::c_ushort;
 
 /// LibRaw's `flip` as `flip_index` reads it: 4 swaps rows and columns, then 2 mirrors the rows and
@@ -28,13 +29,16 @@ fn unclipped(cam: [f32; 3], top: [f32; 3]) -> [f32; 3] {
 }
 
 /// `window` (x0, y0, width, height) of `raw`, `stride` pixels a row of three channels, through `m` and turned by `flip`, a
-/// light the sensor cut rebuilt where `ceiling` tells each channel's; on every core, 24 MP in one loop taking 0.3 s.
-pub(crate) fn converted(raw: &[c_ushort], stride: usize, window: (usize, usize, usize, usize), flip: i32, m: &[[f32; 3]; 3], ceiling: Option<[f32; 3]>) -> Vec<[f32; 4]> {
+/// light the sensor cut rebuilt where `ceiling` tells each channel's, `shade` laid; on every core, 24 MP taking 0.3 s on one.
+pub(crate) fn converted(raw: &[c_ushort], stride: usize, window: (usize, usize, usize, usize), flip: i32, m: &[[f32; 3]; 3], ceiling: Option<[f32; 3]>, shade: Option<&Shade>) -> Vec<[f32; 4]> {
     let (x0, y0, w, h) = window;
     let (ow, oh) = upright(flip, (w, h));
-    let linear = |p: &[c_ushort]| {
+    let linear = |p: &[c_ushort], (x, y): (usize, usize)| {
         let cam = [p[0] as f32 / 65535.0, p[1] as f32 / 65535.0, p[2] as f32 / 65535.0];
-        let cam = ceiling.map_or(cam, |top| unclipped(cam, top));
+        let gain = shade.map_or([1.0; 3], |s| s.at(x, y));
+        let laid = |v: [f32; 3]| [v[0] * gain[0], v[1] * gain[1], v[2] * gain[2]];
+        // The ceilings take the gains too: a light cut in a corner is neutral there, whatever each channel's gain.
+        let cam = ceiling.map_or(laid(cam), |top| unclipped(laid(cam), laid(top)));
         let t = |r: usize| m[r][0] * cam[0] + m[r][1] * cam[1] + m[r][2] * cam[2];
         [t(0), t(1), t(2), 1.0]
     };
@@ -46,26 +50,29 @@ pub(crate) fn converted(raw: &[c_ushort], stride: usize, window: (usize, usize, 
         if flip & 1 != 0 {
             sc = w - 1 - sc;
         }
-        ((y0 + sr) * stride + x0 + sc) * 3
+        (x0 + sc, y0 + sr)
     };
+    let index = |(x, y): (usize, usize)| (y * stride + x) * 3;
     let mut pixels = vec![[0.0f32; 4]; ow * oh];
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get()).min(oh.max(1));
     let band = oh.div_ceil(threads).max(1);
     std::thread::scope(|scope| {
         for (i, rows) in pixels.chunks_mut(band * ow.max(1)).enumerate() {
-            let (linear, source) = (&linear, &source);
+            let (linear, source, index) = (&linear, &source, &index);
             scope.spawn(move || {
                 for (r, row) in rows.chunks_mut(ow.max(1)).enumerate() {
                     let y = i * band + r;
                     if flip == 0 {
-                        let at = source(y, 0);
-                        for (out, p) in row.iter_mut().zip(raw[at..at + 3 * ow].chunks_exact(3)) {
-                            *out = linear(p);
+                        let (x, y) = source(y, 0);
+                        let at = index((x, y));
+                        for (i, (out, p)) in row.iter_mut().zip(raw[at..at + 3 * ow].chunks_exact(3)).enumerate() {
+                            *out = linear(p, (x + i, y));
                         }
                     } else {
                         for (x, out) in row.iter_mut().enumerate() {
-                            let at = source(y, x);
-                            *out = linear(&raw[at..at + 3]);
+                            let place = source(y, x);
+                            let at = index(place);
+                            *out = linear(&raw[at..at + 3], place);
                         }
                     }
                 }
@@ -107,7 +114,7 @@ mod tests {
         for (i, p) in raw.chunks_exact_mut(3).enumerate() {
             p[0] = i as u16;
         }
-        let out = converted(&raw, 4, (1, 1, 3, 2), flip, &IDENTITY, None);
+        let out = converted(&raw, 4, (1, 1, 3, 2), flip, &IDENTITY, None, None);
         let (w, _) = upright(flip, (3, 2));
         (w, out.iter().map(|p| (p[0] * 65535.0).round() as u16).collect())
     }

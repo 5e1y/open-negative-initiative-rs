@@ -1022,5 +1022,12 @@
     "title": "No lamp wears a dark ring in a small render of a digital photo",
     "status": "done",
     "detail": "The scene was reduced by Lanczos before its film, whose negative lobes dug a dark ring round a strong light. It is reduced by its mean; small pictures are 5 to 12 % softer. Chosen by the owner on side by side renders."
+  },
+  {
+    "id": 6483,
+    "type": "fix",
+    "title": "A phone's DNG keeps its corners as light as its middle",
+    "status": "done",
+    "detail": "A DNG says how much its lens darkens the corners in a gain map that LibRaw reads and never applies: 1 to 2 stops, red the most. The decode lays it on its floats, on the camera's own channels as on its matrix; a file without a map is untouched."
   }
 ]

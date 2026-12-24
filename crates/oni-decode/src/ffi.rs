@@ -29,6 +29,7 @@ unsafe extern "C" {
     pub(crate) fn oni_inset(d: *const Decoded, out: *mut c_int);
     pub(crate) fn oni_process(d: *mut Decoded, mul: *const c_float) -> c_int;
     pub(crate) fn oni_release(d: *mut Decoded);
+    pub(crate) fn oni_opcodes(d: *const Decoded, out: *mut c_int) -> *const u8;
     pub(crate) fn oni_mosaic(d: *const Decoded, counts: *mut *const c_ushort, out: *mut c_int) -> c_int;
 }
 

@@ -21,6 +21,7 @@ mod ffi;
 mod balance;
 mod branch;
 mod mosaic;
+mod shade;
 // Links LibRaw's archive; that crate holds no Rust to name.
 use oni_libraw as _;
 pub use size::full_size;
@@ -34,9 +35,10 @@ use balance::{Conversion, converted_on, D65_XY, bradford, rec2020_from_xyz, whit
 #[cfg(test)]
 use m3::apply;
 pub use branch::{Branch, decodes_via_mosaic, is_low_precision, is_raw, route, unsupported_on};
-use ffi::{Session, oni_inset, oni_mosaic, oni_open, oni_process};
+use ffi::{Session, oni_inset, oni_mosaic, oni_opcodes, oni_open, oni_process};
 pub use mosaic::{Mosaic, is_nikon_he, mosaic, reads};
 
+use shade::Shade;
 use source::{Route, Source};
 use std::os::raw::{c_int, c_ushort};
 use std::path::Path;
@@ -167,6 +169,7 @@ struct Window<'a> {
     flip: i32,
     matrix: [[f32; 3]; 3],
     ceiling: [f32; 3],
+    shade: Option<Shade>,
 }
 
 fn decoded_by(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, route: Route, converted: bool, demosaicing: &dyn Fn()) -> Result<(Linear, usize), DecodeError> {
@@ -190,13 +193,13 @@ fn decoded_by(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, ro
     let kept = key.as_deref().and_then(cache::read).or_else(|| half.as_deref().and_then(cache::read).filter(|k| k.factor == 2 && k.width.max(k.height) >= side));
     if let Some(k) = kept {
         let at = part((0, 0, k.width, k.height), k.flip);
-        let pixels = linear::converted(&k.raw, k.width, at, k.flip, &laid(k.matrix), topped(k.ceiling));
+        let pixels = linear::converted(&k.raw, k.width, at, k.flip, &laid(k.matrix), topped(k.ceiling), k.shade.as_ref());
         let (width, height) = linear::upright(k.flip, (at.2, at.3));
         return Ok((Linear { width, height, pixels }, k.factor));
     }
     demosaiced(path, exposure_gain, side, neutral, route, key.as_deref(), demosaicing, |w| {
         let at = part(w.at, w.flip);
-        let pixels = linear::converted(w.raw, w.stride, at, w.flip, &laid(w.matrix), topped(w.ceiling));
+        let pixels = linear::converted(w.raw, w.stride, at, w.flip, &laid(w.matrix), topped(w.ceiling), w.shade.as_ref());
         let (width, height) = linear::upright(w.flip, (at.2, at.3));
         Linear { width, height, pixels }
     })
@@ -241,6 +244,11 @@ fn demosaiced<T>(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral,
     if d.half == 0 && unsafe { oni_mosaic(d, &mut counts, pattern.as_mut_ptr()) } == 0 {
         demosaicing();
     }
+    // Taken before LibRaw lets the file go; laid on the decode's floats, where a light it lifts past the white is kept.
+    let mut told = [0 as c_int; 5];
+    let list = unsafe { oni_opcodes(d, told.as_mut_ptr()) };
+    let [length, wide, high, filters, colors] = told.map(|v| v as usize);
+    let list = if list.is_null() { Vec::new() } else { unsafe { std::slice::from_raw_parts(list, length) }.to_vec() };
     let rc = unsafe { oni_process(&mut s.0, conv.mul.as_ptr()) };
     if rc != 0 {
         return Err(DecodeError(rc));
@@ -256,11 +264,12 @@ fn demosaiced<T>(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral,
     let [cx, cy, cw, ch] = inset.map(|v| v.max(0) as usize / factor);
     let (x0, y0, w_out, h_out) = if cw > 0 && ch > 0 && cx + cw <= w && cy + ch <= h { (cx, cy, cw, ch) } else { (0, 0, w, h) };
     let matrix = conv.matrix;
+    let shade = Shade::of(&list, (wide, high), factor, filters as u32, colors as u32);
     if let Some(key) = key {
-        let head = cache::Kept { width: w_out, height: h_out, flip: d.flip, factor, matrix, ceiling: conv.ceiling, raw: Vec::new() };
+        let head = cache::Kept { width: w_out, height: h_out, flip: d.flip, factor, matrix, ceiling: conv.ceiling, shade: shade.as_ref().map(|s| s.from(x0, y0)), raw: Vec::new() };
         cache::write(key, &head, (y0..y0 + h_out).map(|row| &raw[(row * w + x0) * 3..(row * w + x0 + w_out) * 3]));
     }
-    let made = then(&Window { raw, stride: w, at: (x0, y0, w_out, h_out), flip: d.flip, matrix, ceiling: conv.ceiling });
+    let made = then(&Window { raw, stride: w, at: (x0, y0, w_out, h_out), flip: d.flip, matrix, ceiling: conv.ceiling, shade });
     if std::env::var_os("ONI_DECODE_TRACE").is_some() {
         eprintln!(
             "mul {:?} baseline {} cam_xyz {:?}\nmatrix {:?}",

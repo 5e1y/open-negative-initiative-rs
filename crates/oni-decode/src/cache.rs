@@ -1,6 +1,7 @@
 //! Full decodes kept on disk: the camera's 16-bit window and the matrix that turns it into floats, so
 //! a frame opened again skips LibRaw's demosaic (0.9 s a 24 Mpx frame) for a read and the conversion.
 
+use crate::shade::Shade;
 use std::hash::{Hash, Hasher};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -62,6 +63,7 @@ pub(crate) struct Kept {
     pub factor: usize,
     pub matrix: [[f32; 3]; 3],
     pub ceiling: [f32; 3],
+    pub shade: Option<Shade>,
     pub raw: Vec<u16>,
 }
 
@@ -144,7 +146,16 @@ fn opened(dir: &Path, key: &str) -> Option<(std::fs::File, PathBuf, Kept)> {
     for v in &mut ceiling {
         *v = f32::from_bits(next(&mut f)?);
     }
-    Some((f, at, Kept { width, height, flip, factor, matrix, ceiling, raw: Vec::new() }))
+    let (points, columns) = (next(&mut f)? as usize, next(&mut f)? as usize);
+    let shade = if points == 0 {
+        None
+    } else {
+        let mut reals = |n: usize| (0..n).map(|_| next(&mut f).map(f32::from_bits)).collect::<Option<Vec<f32>>>();
+        let place = reals(4)?;
+        let gains = reals(points * 3)?.chunks_exact(3).map(|g| [g[0], g[1], g[2]]).collect();
+        Some(Shade { columns, place: [[place[0], place[1]], [place[2], place[3]]], gains })
+    };
+    Some((f, at, Kept { width, height, flip, factor, matrix, ceiling, shade, raw: Vec::new() }))
 }
 
 /// Writes a decode's `rows` under `key` straight from the decoder's buffer, then lets the oldest
@@ -168,6 +179,14 @@ fn store<'a>(dir: &Path, key: &str, kept: &Kept, rows: impl Iterator<Item = &'a 
             out.write_all(&v.to_le_bytes())?;
         }
         for v in kept.matrix.iter().flatten().chain(&kept.ceiling) {
+            out.write_all(&v.to_bits().to_le_bytes())?;
+        }
+        // The grid's points, none for a file that carries no gain map, and its columns; then its place and its gains.
+        let (points, columns) = kept.shade.as_ref().map_or((0, 0), |s| (s.gains.len() as u32, s.columns as u32));
+        for v in [points, columns] {
+            out.write_all(&v.to_le_bytes())?;
+        }
+        for v in kept.shade.iter().flat_map(|s| s.place.iter().flatten().chain(s.gains.iter().flatten())) {
             out.write_all(&v.to_bits().to_le_bytes())?;
         }
         let mut bytes = Vec::with_capacity(kept.width * 6);
@@ -249,10 +268,11 @@ mod tests {
         let dir = temporary("round");
         let raw: Vec<u16> = (0..4 * 3 * 3).map(|i| (i * 2731 % 65536) as u16).collect();
         let matrix = [[1.25, -0.5, 0.125], [0.0, 1.0, 0.0], [-0.0625, 0.25, 0.8125]];
-        let kept = Kept { width: 4, height: 3, flip: 6, factor: 1, matrix, ceiling: [1.0, 0.5, 0.8], raw: Vec::new() };
+        let shade = Shade { columns: 2, place: [[0.25, 0.125], [0.5, -0.25]], gains: vec![[1.0, 1.5, 2.0], [2.0, 1.25, 4.0]] };
+        let kept = Kept { width: 4, height: 3, flip: 6, factor: 1, matrix, ceiling: [1.0, 0.5, 0.8], shade: Some(shade.clone()), raw: Vec::new() };
         store(&dir, "frame|a", &kept, raw.chunks(12));
         let back = read_in(&dir, "frame|a").expect("kept");
-        assert_eq!((back.width, back.height, back.flip, back.factor, back.matrix, back.ceiling), (4, 3, 6, 1, matrix, kept.ceiling));
+        assert_eq!((back.width, back.height, back.flip, back.factor, back.matrix, back.ceiling, back.shade), (4, 3, 6, 1, matrix, kept.ceiling, Some(shade)));
         assert_eq!(back.raw, raw);
         // Twin: another reading of the same file finds nothing, and a file whose bytes moved reads otherwise.
         assert!(read_in(&dir, "frame|b").is_none());
@@ -287,7 +307,7 @@ mod tests {
     #[test]
     fn a_decode_stopped_midway_leaves_the_kept_one_whole() {
         let dir = temporary("stopped");
-        let kept = Kept { width: 2, height: 2, flip: 0, factor: 1, matrix: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], ceiling: [1.0, 0.5, 0.8], raw: Vec::new() };
+        let kept = Kept { width: 2, height: 2, flip: 0, factor: 1, matrix: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], ceiling: [1.0, 0.5, 0.8], shade: None, raw: Vec::new() };
         let samples = vec![7u16; 12];
         store(&dir, "frame", &kept, samples.chunks(6));
         let failing = std::iter::once(&samples[..6]).chain(std::iter::from_fn(|| panic!("the decoder stopped")));
@@ -304,7 +324,7 @@ mod tests {
     #[test]
     fn a_decode_read_back_is_dated_as_used() {
         let dir = temporary("used");
-        let kept = Kept { width: 1, height: 1, flip: 0, factor: 1, matrix: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], ceiling: [1.0, 0.5, 0.8], raw: Vec::new() };
+        let kept = Kept { width: 1, height: 1, flip: 0, factor: 1, matrix: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], ceiling: [1.0, 0.5, 0.8], shade: None, raw: Vec::new() };
         let old = SystemTime::now() - Duration::from_secs(3600);
         for key in ["read", "left"] {
             store(&dir, key, &kept, [[1u16, 2, 3]].iter().map(|r| &r[..]));
@@ -321,7 +341,7 @@ mod tests {
     #[test]
     fn a_decode_held_is_dated_as_used_and_only_under_its_own_key() {
         let dir = temporary("held");
-        let kept = Kept { width: 1, height: 1, flip: 0, factor: 1, matrix: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], ceiling: [1.0, 0.5, 0.8], raw: Vec::new() };
+        let kept = Kept { width: 1, height: 1, flip: 0, factor: 1, matrix: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], ceiling: [1.0, 0.5, 0.8], shade: None, raw: Vec::new() };
         store(&dir, "frame|a", &kept, [[1u16, 2, 3]].iter().map(|r| &r[..]));
         // The same bytes under another reading's name: their head names "frame|a".
         std::fs::copy(file(&dir, "frame|a"), file(&dir, "frame|b")).unwrap();
@@ -342,7 +362,7 @@ mod tests {
     #[test]
     fn the_oldest_decodes_go_first_past_the_cap() {
         let dir = temporary("trim");
-        let kept = Kept { width: 10, height: 10, flip: 0, factor: 1, matrix: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], ceiling: [1.0, 0.5, 0.8], raw: Vec::new() };
+        let kept = Kept { width: 10, height: 10, flip: 0, factor: 1, matrix: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], ceiling: [1.0, 0.5, 0.8], shade: None, raw: Vec::new() };
         for (i, key) in ["old", "mid", "new"].iter().enumerate() {
             let samples = vec![i as u16; 300];
             store(&dir, key, &kept, samples.chunks(30));
