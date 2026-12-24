@@ -1263,5 +1263,12 @@
     "title": "The phone's engine tells a slow disk",
     "status": "done",
     "detail": "Act::Waiting until the disk lists a roll, its photos then counted as their sidecar and header are read; Doing.share, how much of the one photo read has come (oni_decode::share, a second handle on the file); reading_behind and reads_behind, the photo read again behind a black point."
+  },
+  {
+    "id": 6492,
+    "type": "fix",
+    "title": "Asking how far a photo is read never waits on its disk",
+    "status": "done",
+    "detail": "oni_decode::share asked the file for its place under the lock every decode takes, which waits on Linux for the read under way: the reader now leaves its place in memory after each piece, and a cut picture's scan is remembered instead of read again."
   }
 ]

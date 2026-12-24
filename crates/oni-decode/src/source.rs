@@ -11,7 +11,7 @@ use std::path::Path;
 pub(crate) const IO_ERROR: i32 = -100009;
 
 unsafe extern "C" {
-    fn oni_stream(handle: isize) -> *mut c_void;
+    fn oni_stream(handle: isize, place: *mut u64) -> *mut c_void;
     fn oni_stream_free(stream: *mut c_void);
 }
 
@@ -28,7 +28,8 @@ impl Route {
     pub(crate) const WHOLE: Route = if cfg!(target_os = "macos") { Route::Name } else { Route::Handle };
 }
 
-/// A file ready for the shim: its name, and the stream over its handle on the handle route.
+/// A file ready for the shim: its name, and the stream over its handle on the handle route. The stream leaves its place
+/// in `reading`, so whoever takes it frees it before this is dropped.
 pub(crate) struct Source {
     name: CString,
     stream: *mut c_void,
@@ -45,12 +46,12 @@ impl Source {
             Route::Handle => {
                 // Rust's open shares the file for reading, writing and deleting, and takes long paths.
                 let file = std::fs::File::open(path).map_err(|_| DecodeError(IO_ERROR))?;
-                let reading = Reading::of(path, &file);
-                let stream = unsafe { oni_stream(raw(file)) };
+                let reading = Reading::of(path, &file).map_err(|_| DecodeError(IO_ERROR))?;
+                let stream = unsafe { oni_stream(raw(file), reading.place().as_ptr()) };
                 if stream.is_null() {
                     return Err(DecodeError(IO_ERROR));
                 }
-                Ok(Source { name: CString::default(), stream, reading })
+                Ok(Source { name: CString::default(), stream, reading: Some(reading) })
             }
         }
     }

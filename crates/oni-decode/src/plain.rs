@@ -78,12 +78,11 @@ pub fn read_small(path: &Path, longest_side: f64) -> Option<Encoded> {
 
 /// The file decoded upright, its profile and whether it holds one grey channel, allocating at most `allowed` bytes.
 fn decoded(path: &Path, allowed: u64) -> Option<(DynamicImage, Option<Vec<u8>>, bool)> {
-    let cut = oni_settings::cut::of(path);
+    let cut = crate::share::cut_of(path);
     let path = cut.as_ref().map_or(path, |c| &c.scan);
     let file = std::fs::File::open(path).ok()?;
-    let reading = crate::share::Reading::of(path, &file);
-    reading.iter().for_each(crate::share::Reading::pixels);
-    let mut reader = ImageReader::new(std::io::BufReader::new(file));
+    let reading = crate::share::Reading::of(path, &file).ok()?;
+    let mut reader = ImageReader::new(std::io::BufReader::new(reading.told(file)));
     if let Ok(named) = ImageFormat::from_path(path) {
         reader.set_format(named);
     }
@@ -92,6 +91,10 @@ fn decoded(path: &Path, allowed: u64) -> Option<(DynamicImage, Option<Vec<u8>>, 
     limits.max_alloc = Some(allowed);
     reader.limits(limits);
     let tiff = reader.format() == Some(ImageFormat::Tiff);
+    // A TIFF's directory often lies past its pixels; the others are read from one end to the other, some as they open.
+    if !tiff {
+        reading.pixels();
+    }
     let mut decoder = reader.into_decoder().ok()?;
     let mut icc = decoder.icc_profile().ok().flatten();
     if icc.is_none() && tiff {
@@ -99,8 +102,11 @@ fn decoded(path: &Path, allowed: u64) -> Option<(DynamicImage, Option<Vec<u8>>, 
     }
     let orientation = decoder.orientation().ok();
     let grey = !decoder.color_type().has_color();
+    if tiff {
+        reading.pixels();
+    }
     let mut image = DynamicImage::from_decoder(decoder).ok()?;
-    reading.iter().for_each(crate::share::Reading::past);
+    reading.past();
     if let Some(o) = orientation {
         image.apply_orientation(o);
     }
