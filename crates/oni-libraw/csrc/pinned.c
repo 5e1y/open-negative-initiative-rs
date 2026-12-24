@@ -285,7 +285,9 @@ int oni_identify(const char *path, void *stream, char make[64], char model[64], 
 // What the file says of its making, as LibRaw reads it from the metadata: nothing is decoded.
 typedef struct {
     char make[64], model[64], lens[128], artist[64];
-    float iso;
+    float iso, shutter, aperture;
+    // The white level's place in the range of the counts; 1 for a DNG, whose BaselineExposure carries its white to its ISO.
+    float reach;
 } oni_described;
 
 // `stream`, when given, is freed before the call returns.
@@ -301,6 +303,12 @@ int oni_describe(const char *path, void *stream, oni_described *out)
         strncpy(out->lens, lr->lens.Lens, 127);
         strncpy(out->artist, lr->other.artist, 63);
         out->iso = lr->other.iso_speed;
+        out->shutter = lr->other.shutter;
+        out->aperture = lr->other.aperture;
+        const libraw_colordata_t *c = &lr->color;
+        out->reach = 1.0f;
+        if (!lr->idata.dng_version && c->raw_bps > 0 && c->raw_bps <= 16 && c->maximum > c->black + c->cblack[1])
+            out->reach = (float)(c->maximum - c->black - c->cblack[1]) / (float)(1u << c->raw_bps);
     }
     libraw_close(lr);
     if (stream) oni_stream_free(stream);

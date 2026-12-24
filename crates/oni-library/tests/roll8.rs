@@ -376,7 +376,7 @@ fn roll8_capture_stops_read_off_the_exif_are_those_swift_wrote() {
     }
     assert!(ours.iter().zip(&wrote).all(|(o, w)| (o - w).abs() < 1e-5), "{ours:?} for {wrote:?}");
     // Twin: read against the first frame instead of the roll's common settings, the stops part.
-    let first = captures[0].unwrap().stops();
-    let against_first: Vec<f32> = captures.iter().map(|c| c.unwrap().stops() - first).collect();
+    let first = captures[0].unwrap();
+    let against_first: Vec<f32> = captures.iter().map(|c| c.unwrap().stops_past(&first)).collect();
     assert!(against_first.iter().zip(&wrote).any(|(o, w)| (o - w).abs() > 0.1), "the check cannot tell the common from the first frame");
 }

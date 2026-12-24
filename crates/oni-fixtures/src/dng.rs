@@ -39,11 +39,22 @@ pub fn directory(out: &mut Vec<u8>, tags: &[Tag], strip: &[u8], more: bool) {
 /// A 96 x 64 RGGB mosaic DNG in one uncompressed strip, named for the Z f, whose matrix LibRaw's table
 /// holds, so it demosaics as a camera's file does; a 16 x 8 RGB preview follows it.
 pub fn mosaic_dng(path: &Path) {
-    mosaic_dng_of(path, MOSAIC_W, MOSAIC_H);
+    mosaic(path, (MOSAIC_W, MOSAIC_H), Vec::new());
 }
 
 /// `mosaic_dng` of `w` by `h` pixels, its ramp the same across any size: a camera's own size measures what its decode costs.
 pub fn mosaic_dng_of(path: &Path, w: usize, h: usize) {
+    mosaic(path, (w, h), Vec::new());
+}
+
+/// `mosaic_dng` exposed `1 / shutter` second at f/5.6 and `iso`, told in its first directory as Android writes a DNG's.
+pub fn exposed_dng(path: &Path, shutter: u32, iso: u16) {
+    let over = |n: u32, d: u32| [n.to_le_bytes(), d.to_le_bytes()].concat();
+    let told = vec![(33434, 5, 1, over(1, shutter)), (33437, 5, 1, over(56, 10)), (34855, 3, 1, iso.to_le_bytes().to_vec())];
+    mosaic(path, (MOSAIC_W, MOSAIC_H), told);
+}
+
+fn mosaic(path: &Path, (w, h): (usize, usize), told: Vec<Tag>) {
     let sample = |x: usize, y: usize| 2000 + x * MOSAIC_W / w * 300 + y * MOSAIC_H / h * 150 + ((y * w + x) * 7919) % 900;
     let pixels: Vec<u8> = (0..w * h).flat_map(|i| (sample(i % w, i / w) as u16).to_le_bytes()).collect();
     let preview: Vec<u8> = (0..16 * 8 * 3).map(|i| (i * 37 % 251) as u8).collect();
@@ -51,7 +62,7 @@ pub fn mosaic_dng_of(path: &Path, w: usize, h: usize) {
     let matrix: Vec<u8> = [1.1607, -0.4491, -0.0977, -0.4522, 1.246, 0.2304, -0.0458, 0.1519, 0.7616].iter().flat_map(|&v| rational(v)).collect();
     let short = |v: u16| v.to_le_bytes().to_vec();
     let long = |v: usize| (v as u32).to_le_bytes().to_vec();
-    let raw: Vec<Tag> = vec![
+    let mut raw: Vec<Tag> = vec![
         (254, 4, 1, long(0)),
         (256, 4, 1, long(w)),
         (257, 4, 1, long(h)),
@@ -74,6 +85,8 @@ pub fn mosaic_dng_of(path: &Path, w: usize, h: usize) {
         (50721, 10, 9, matrix),
         (50778, 3, 1, short(21)),
     ];
+    raw.extend(told);
+    raw.sort_by_key(|t| t.0);
     let thumb: Vec<Tag> = vec![
         (254, 4, 1, long(1)),
         (256, 4, 1, long(16)),
