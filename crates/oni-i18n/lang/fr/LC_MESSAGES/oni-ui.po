@@ -1681,7 +1681,7 @@ msgstr "Pellicule"
 msgid "Crop"
 msgstr "Recadrage"
 
-#: crates/oni-params/src/lib.rs crates/oni-studio/src/app/bar.rs
+#: crates/oni-mobile-ffi/src/panel.rs crates/oni-params/src/lib.rs crates/oni-studio/src/app/bar.rs
 msgid "De-dust"
 msgstr "Dépoussiérage"
 
@@ -6051,6 +6051,10 @@ msgstr "Publiez les cartes en story et identifiez {} avec {}. Un clic sur une ca
 msgid "Save card {number}"
 msgstr "Enregistrer la carte {number}"
 
+#: crates/oni-mobile-ffi/src/dust.rs crates/oni-mobile-ffi/src/roll/base.rs crates/oni-mobile-ffi/src/roll/opening.rs
+msgid "Another photo was asked."
+msgstr "Une autre photo a été demandée."
+
 #: crates/oni-mobile-ffi/src/export.rs crates/oni-mobile-ffi/src/prepare.rs
 msgid "No roll is open."
 msgstr "Aucun rouleau n’est ouvert."
@@ -6125,7 +6129,7 @@ msgstr "Préparer le rouleau est déjà en cours."
 msgid "This photo has no film to place its whites on."
 msgstr "Cette photo n’a pas de pellicule sur laquelle placer ses blancs."
 
-#: crates/oni-mobile-ffi/src/roll/base.rs crates/oni-mobile-ffi/src/roll/lights.rs
+#: crates/oni-mobile-ffi/src/roll/base.rs crates/oni-mobile-ffi/src/roll/lights.rs crates/oni-mobile-ffi/src/roll/own.rs
 msgid "Nothing could be read on this photo."
 msgstr "Rien n’a pu être lu sur cette photo."
 
@@ -6141,6 +6145,10 @@ msgstr "Cette photo n’a pas de rouleau dont choisir le support."
 msgid "This photo stands on its roll: measure the roll instead."
 msgstr "Cette photo fait partie de son rouleau : mesurez plutôt le rouleau."
 
+#: crates/oni-mobile-ffi/src/roll/base.rs
+msgid "Choose another photo of the same roll to read this one with."
+msgstr "Choisissez une autre photo du même rouleau avec laquelle lire celle-ci."
+
 #: crates/oni-mobile-ffi/src/roll/base.rs crates/oni-mobile-ffi/src/roll/lights.rs crates/oni-mobile-ffi/src/roll/own.rs
 msgid "Conversion"
 msgstr "Conversion"
@@ -6152,10 +6160,6 @@ msgstr "Photos lues ensemble"
 #: crates/oni-mobile-ffi/src/roll/lights.rs
 msgid "This roll was never prepared."
 msgstr "Ce rouleau n’a jamais été préparé."
-
-#: crates/oni-mobile-ffi/src/roll/opening.rs
-msgid "Another photo was asked."
-msgstr "Une autre photo a été demandée."
 
 #: crates/oni-mobile-ffi/src/roll/opening.rs
 msgid "The roll changed while this photo opened."

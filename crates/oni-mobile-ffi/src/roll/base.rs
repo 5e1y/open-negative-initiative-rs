@@ -217,6 +217,9 @@ impl Core {
         if !ones.iter().any(|o| o.0 == open) {
             return Err(failed(tr("Nothing could be read on this photo.")));
         }
+        if ones.len() < 2 {
+            return Err(failed(tr("Choose another photo of the same roll to read this one with.")));
+        }
         let (blacks, lights): (Vec<_>, Vec<_>) = ones.iter().map(|o| (o.2.black, o.3)).unzip();
         let reach = oni_measure::span::roll_reach(&blacks, &lights).ok_or_else(|| failed(tr("Nothing could be read on this photo.")))?;
         let spreads = Some(lights::together(&said));
