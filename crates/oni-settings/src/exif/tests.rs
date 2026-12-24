@@ -259,3 +259,52 @@ fn a_sidecars_date_is_settled_as_it_is_read() {
     let plain: serde_json::Value = serde_json::from_str(r#"{"date": "2026:09:14"}"#).unwrap();
     assert!(!exifs(plain["date"].as_str().unwrap()));
 }
+
+/// A TIFF of one directory, or of two where `apart` puts the tags in EXIF's own: shutter, f-number over ten and ISO entries.
+fn exposed(apart: bool, aperture: Option<(u32, u32)>, iso: (u16, u32)) -> Vec<u8> {
+    let mut out = b"II*\0".to_vec();
+    out.extend_from_slice(&8u32.to_le_bytes());
+    let entry = |out: &mut Vec<u8>, tag: u16, kind: u16, value: u32| {
+        out.extend_from_slice(&tag.to_le_bytes());
+        out.extend_from_slice(&kind.to_le_bytes());
+        out.extend_from_slice(&1u32.to_le_bytes());
+        out.extend_from_slice(&value.to_le_bytes());
+    };
+    if apart {
+        out.extend_from_slice(&1u16.to_le_bytes());
+        entry(&mut out, EXIF_IFD, LONG, 26);
+        out.extend_from_slice(&0u32.to_le_bytes());
+    }
+    let count = 2 + u32::from(aperture.is_some());
+    let fractions = out.len() as u32 + 2 + count * 12 + 4;
+    out.extend_from_slice(&(count as u16).to_le_bytes());
+    entry(&mut out, EXPOSURE_TIME, RATIONAL, fractions);
+    if aperture.is_some() {
+        entry(&mut out, F_NUMBER, RATIONAL, fractions + 8);
+    }
+    entry(&mut out, ISO_SPEED_RATINGS, iso.0, iso.1);
+    out.extend_from_slice(&0u32.to_le_bytes());
+    let (n, d) = aperture.unwrap_or_default();
+    for v in [10, 2000, n, d] {
+        out.extend_from_slice(&u32::to_le_bytes(v));
+    }
+    out
+}
+
+#[test]
+fn an_exposure_is_read_in_either_directory_and_without_an_aperture() {
+    let scratch = Scratch::new("exposure");
+    let read = |bytes: Vec<u8>| exposure(&scratch.write("e.tif", &bytes));
+    let whole = Exposure { shutter: Some(0.005), aperture: Some(5.6), iso: Some(100.0) };
+    for apart in [true, false] {
+        assert_eq!(read(exposed(apart, Some((56, 10)), (SHORT, 100))), whole);
+        assert_eq!(read(exposed(apart, Some((56, 10)), (LONG, 100))), whole);
+        // A lens with no contact writes 0/0, 0/10 or nothing.
+        for lens in [Some((0, 0)), Some((0, 10)), None] {
+            assert_eq!(read(exposed(apart, lens, (SHORT, 100))), Exposure { aperture: None, ..whole });
+        }
+    }
+    // Twins: an ISO of another kind is none, and so is all of a file that tells nothing.
+    assert_eq!(read(exposed(true, None, (ASCII, 100))).iso, None);
+    assert_eq!(read(tiff(true, DATE)), Exposure::default());
+}
