@@ -82,7 +82,7 @@ Read before touching how a digital photo is converted: virtual films, their grai
   it; a number typed lands on the nearest. At rest the render thread makes the preview scans one notch either side of each of the six
   fields, the one the hand moved last first, while no job waits (the studio's `canvas::rest`, twelve kept, about 255 MB on a 47 Mpx photo), so the
   notch beside lands in the next frame. Format 82 lays an older photo's values on their nearest levels, the person's own stock files
-  read first; format 103 keeps the share of its film's former rest a stored grain held (`migrate::measured_grain`).
+  read first; format 105 keeps the share of its film's former rest a stored grain held (`migrate::measured_grain`).
 - **A digital photo is shot on no reversal film** (owner's call, 2026-12-01): Velvia 50, Velvia 100, Provia 100F and Ektachrome E100
   ship their identity alone, which a slide roll still names; their whole files lie in `crates/oni-settings/stocks/reversal/`, out of the
   build, kept for the work going on, and one copied into the support folder's `Stocks` shoots a digital photo again. A digital photo

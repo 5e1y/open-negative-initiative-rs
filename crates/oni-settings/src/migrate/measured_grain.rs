@@ -1,4 +1,4 @@
-//! Before format 103 a film's grain rested on what photographers report of it, on levels every film shared; it rests on its
+//! Before format 105 a film's grain rested on what photographers report of it, on levels every film shared; it rests on its
 //! maker's figure now, its levels shares of it: a stored grain keeps its share of its film's former rest, on the nearest.
 
 use super::chain::{FILM_GRAIN_VERSION, MEASURED_GRAIN_VERSION};

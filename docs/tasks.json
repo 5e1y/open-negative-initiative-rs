@@ -909,7 +909,7 @@
     "type": "change",
     "title": "Each film's grain is its maker's figure",
     "status": "done",
-    "detail": "scripts/grain-rms.json holds each film's diffuse RMS granularity and its source, laid by scripts/datasheet-profiles.py --grain and read back within 3 %. A silver film's grain grows as the square root of its density, blue's layer is twice as coarse as green's, and grain's levels are shares of the film's own. Format 103 keeps the share of its film's former rest a stored grain held."
+    "detail": "scripts/grain-rms.json holds each film's diffuse RMS granularity and its source, laid by scripts/datasheet-profiles.py --grain and read back within 3 %. A silver film's grain grows as the square root of its density, blue's layer is twice as coarse as green's, and grain's levels are shares of the film's own. Format 105 keeps the share of its film's former rest a stored grain held."
   },
   {
     "id": 6422,
