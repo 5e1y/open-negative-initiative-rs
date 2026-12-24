@@ -32,7 +32,7 @@ fn brands(head: &[u8]) -> Option<Vec<[u8; 4]>> {
 /// The upright picture's code values on [0, 1], reduced to `longest_side` when given; `None` for a file
 /// Heifer refuses, a cut or damaged one included.
 pub fn read(path: &Path, longest_side: Option<f64>) -> Option<Encoded> {
-    let bytes = std::fs::read(path).ok()?;
+    let (bytes, _reading) = crate::share::whole(path).ok()?;
     let decoded = heifer::decode(&bytes).ok()?;
     let max = f32::from(decoded.max_value());
     let alpha = decoded.has_alpha;

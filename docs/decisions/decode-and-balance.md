@@ -9,6 +9,10 @@ Read before touching `oni-decode`, `oni-libraw`, `oni-measure` or an automatic k
   balanced at its decode's white, no colour matrix; a digital photo's RAW rests on its camera's matrix, the scene its
   virtual films were tuned on (owner's calls, 2026-12-08). Nothing turns it on a film or off a digital photo (owner's call,
   2026-12-23, `rolls-and-files.md`): without it a colour chart lands 5 to 7 of ΔE2000 away (`docs/research/white-light`).
+- **How far a file is read is looked at, never counted** (`oni_decode::share`): a second handle on it shares its place, so whoever asks reads
+  it and the decoder does nothing more. A whole decode therefore goes by handle but on the Mac, in pieces of 1 MB; a header is still read
+  by name, a wide buffer refilled at each jump costing more there. Same pixels to the bit on a Nikon, a Sony, a Canon and a Lumix, in the
+  same time; a Fujifilm X-T3's half size differs from one read to the next by either route, on several cores alone.
 - **A camera LibRaw's table does not list reads on the matrix its DNG carries** (#6443), as every phone's does: the one measured nearest D65,
   as the table's are, under the body's CameraCalibration and AnalogBalance, laid where the table's would be (`oni_files_matrix`). A camera the
   table lists never reads its file's. A sensor with no colour filter has no matrix nor balance: its greys, alike on the three channels.

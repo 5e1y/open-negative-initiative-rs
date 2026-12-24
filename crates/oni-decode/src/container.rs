@@ -274,7 +274,7 @@ pub fn comb_offsets(step: usize) -> Vec<usize> {
 /// subsamples while reading, a comb mean per step so grain does not fold into colour noise.
 pub fn linear(path: &Path, longest_side: Option<f64>) -> Option<Linear> {
     let cut = oni_settings::cut::of(path);
-    let bytes = std::fs::read(cut.as_ref().map_or(path, |c| &c.scan)).ok()?;
+    let (bytes, _reading) = crate::share::whole(cut.as_ref().map_or(path, |c| &c.scan)).ok()?;
     decode_part(&bytes, longest_side, cut.map(|c| c.frame))
 }
 

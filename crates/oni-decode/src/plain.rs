@@ -80,7 +80,14 @@ pub fn read_small(path: &Path, longest_side: f64) -> Option<Encoded> {
 fn decoded(path: &Path, allowed: u64) -> Option<(DynamicImage, Option<Vec<u8>>, bool)> {
     let cut = oni_settings::cut::of(path);
     let path = cut.as_ref().map_or(path, |c| &c.scan);
-    let mut reader = ImageReader::open(path).ok()?.with_guessed_format().ok()?;
+    let file = std::fs::File::open(path).ok()?;
+    let reading = crate::share::Reading::of(path, &file);
+    reading.iter().for_each(crate::share::Reading::pixels);
+    let mut reader = ImageReader::new(std::io::BufReader::new(file));
+    if let Ok(named) = ImageFormat::from_path(path) {
+        reader.set_format(named);
+    }
+    let mut reader = reader.with_guessed_format().ok()?;
     let mut limits = Limits::default();
     limits.max_alloc = Some(allowed);
     reader.limits(limits);
@@ -93,6 +100,7 @@ fn decoded(path: &Path, allowed: u64) -> Option<(DynamicImage, Option<Vec<u8>>, 
     let orientation = decoder.orientation().ok();
     let grey = !decoder.color_type().has_color();
     let mut image = DynamicImage::from_decoder(decoder).ok()?;
+    reading.iter().for_each(crate::share::Reading::past);
     if let Some(o) = orientation {
         image.apply_orientation(o);
     }

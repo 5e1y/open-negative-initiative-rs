@@ -42,7 +42,14 @@ fn picked(name: &str) -> Option<(PathBuf, Arc<Core>, Arc<std::sync::atomic::Atom
 fn a_pick_waits_on_no_other_photo_and_what_they_say_lands_behind_it() {
     let Some((root, core, told, was)) = picked("shared-behind") else { return crate::skipped("SKIPPED the roll read behind a pick: no device") };
     assert_eq!(spreads(&core), [was; 3], "laid as it had them");
+    assert!(core.reads_behind());
+    let mut seen = std::collections::BTreeSet::new();
+    while told.load(Ordering::Relaxed) == 0 {
+        seen.extend(core.reading_behind());
+    }
     core.behind.idle();
+    // The tile told is one of the roll's, being read. Twin: once all are, none is.
+    assert!(!seen.is_empty() && seen.iter().all(|i| *i < 3) && core.reading_behind().is_none() && !core.reads_behind(), "{seen:?}");
     assert_eq!(told.load(Ordering::Relaxed), 1);
     core.set_slider("lighting.exposure".into(), 0.6).expect("a slider");
     core.end_gesture();

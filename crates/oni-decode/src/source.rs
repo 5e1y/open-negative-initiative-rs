@@ -1,8 +1,8 @@
-//! How LibRaw reaches a file. macOS and Linux hand it the name, as they always have. Windows hands it
-//! a handle Rust opened: a `char*` name passes through the ANSI code page and stops at 260
-//! characters, and LibRaw's own open refuses every rename or move of the file while it reads.
+//! How LibRaw reaches a file: by its name, or by a handle Rust opened. Windows takes the handle alone, a `char*` name
+//! passing through the ANSI code page and stopping at 260 characters, and LibRaw's own open refusing any move of the file.
 
 use crate::DecodeError;
+use crate::share::Reading;
 use std::ffi::CString;
 use std::os::raw::{c_char, c_void};
 use std::path::Path;
@@ -15,7 +15,7 @@ unsafe extern "C" {
     fn oni_stream_free(stream: *mut c_void);
 }
 
-/// The two ways in; `PLATFORM` is the one this system decodes by.
+/// The two ways in; `PLATFORM` is the one this system reads a head by, `WHOLE` the one it decodes by.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Route {
     Name,
@@ -24,12 +24,15 @@ pub(crate) enum Route {
 
 impl Route {
     pub(crate) const PLATFORM: Route = if cfg!(windows) { Route::Handle } else { Route::Name };
+    /// By handle on a phone, so `share` follows it from one end to the other.
+    pub(crate) const WHOLE: Route = if cfg!(target_os = "macos") { Route::Name } else { Route::Handle };
 }
 
 /// A file ready for the shim: its name, and the stream over its handle on the handle route.
 pub(crate) struct Source {
     name: CString,
     stream: *mut c_void,
+    reading: Option<Reading>,
 }
 
 impl Source {
@@ -37,22 +40,31 @@ impl Source {
         match route {
             Route::Name => {
                 let name = CString::new(name_bytes(path)).map_err(|_| DecodeError(-3))?;
-                Ok(Source { name, stream: std::ptr::null_mut() })
+                Ok(Source { name, stream: std::ptr::null_mut(), reading: None })
             }
             Route::Handle => {
                 // Rust's open shares the file for reading, writing and deleting, and takes long paths.
                 let file = std::fs::File::open(path).map_err(|_| DecodeError(IO_ERROR))?;
+                let reading = Reading::of(path, &file);
                 let stream = unsafe { oni_stream(raw(file)) };
                 if stream.is_null() {
                     return Err(DecodeError(IO_ERROR));
                 }
-                Ok(Source { name: CString::default(), stream })
+                Ok(Source { name: CString::default(), stream, reading })
             }
         }
     }
 
     pub(crate) fn name(&self) -> *const c_char {
         self.name.as_ptr()
+    }
+
+    /// The file told as its pixels are read by `unpack`, then as nothing is left of it to read.
+    pub(crate) fn told<T>(&self, unpack: impl FnOnce() -> T) -> T {
+        self.reading.iter().for_each(Reading::pixels);
+        let read = unpack();
+        self.reading.iter().for_each(Reading::past);
+        read
     }
 
     /// The stream, handed to the shim, which frees it from then on; null on the name route.

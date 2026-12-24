@@ -41,8 +41,11 @@ impl Core {
         if crate::loose::is_loose(&folder) {
             return self.open_photos(folder.to_string_lossy().into_owned(), Vec::new());
         }
+        // The disk answers its first question once awake: until it does, no photo can be counted.
+        let doing = self.counter.acting(crate::Act::Waiting);
         let photos = photos_in(&folder)?;
-        self.opened_as_roll(folder, photos, false)
+        doing.over(crate::Act::Reading, photos.len(), Vec::new());
+        self.opened_as_roll(folder, photos, false, || doing.one(None))
     }
 
     /// Why no sidecar can be written in the open roll's folder now, the system's own words; none when one can, or no
@@ -268,8 +271,8 @@ impl Core {
     }
 
     /// `photos` opened as the one roll the phone holds, kept in `folder`, their sidecars there where `apart`, else beside
-    /// each; the photo open before is written and closed, its writes landed where its own view keeps them.
-    pub(crate) fn opened_as_roll(&self, folder: PathBuf, photos: Vec<String>, apart: bool) -> Done<Roll> {
+    /// each, the photo open before written and closed; `read` hears each photo as the disk has given what an opening asks.
+    pub(crate) fn opened_as_roll(&self, folder: PathBuf, photos: Vec<String>, apart: bool, read: impl Fn() + Sync) -> Done<Roll> {
         let mut st = self.lock();
         st.store.flush();
         st.store.close();
@@ -291,7 +294,13 @@ impl Core {
             false => oni_settings::sidecar::keep_beside(photos.iter().map(Path::new)),
         }
         st.store.set_archive_paths(photos.clone());
-        let prepared: Vec<bool> = oni_engine::across::each(&photos, |p| oni_engine::prepare::prepared(p));
+        let prepared: Vec<bool> = oni_engine::across::each(&photos, |p| {
+            let prepared = oni_engine::prepare::prepared(p);
+            // Its header too, which the screen asks of every photo next: the count then ends with what the disk is asked.
+            oni_decode::full_size(Path::new(p));
+            read();
+            prepared
+        });
         let names = photos.iter().map(|p| name_of(p)).collect();
         // What was asked behind the hand was the roll left's; the same roll opened again, a Prepare written, keeps it.
         let same = st.folder.as_ref() == Some(&folder);

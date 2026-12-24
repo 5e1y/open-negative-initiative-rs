@@ -136,6 +136,6 @@ fn the_search_for_a_black_tells_each_photo_it_has_read() {
     let at = |path: &str| photos.iter().position(|(p, _)| p == path).map(|i| i as u32);
     crate::roll::found(&photos[..3], |path| doing.one(at(path))).expect("read");
     // Twin: the photo it was not given is still waited on.
-    assert_eq!(counter.told(), Some(crate::Doing { act: crate::Act::Black, done: 3, total: 4, under: vec![3] }));
+    assert_eq!(counter.told(None), Some(crate::Doing { act: crate::Act::Black, done: 3, total: 4, under: vec![3], share: None }));
     let _ = std::fs::remove_dir_all(&root);
 }

@@ -272,3 +272,16 @@ fn an_export_waits_for_the_end_of_a_roll_s_reading() {
     assert!(asks().iter().all(Option::is_none));
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// An opening hears each photo once, as the disk has given what it asks of it, so the screen's count ends with the wait.
+#[test]
+fn an_opening_hears_each_photo_the_disk_has_given() {
+    let Some((root, core)) = roll("heard", 3, Some(1)) else { return crate::skipped("SKIPPED the opening heard: no device") };
+    let photos: Vec<String> = (0..3).map(|i| core.path_of(i).unwrap()).collect();
+    let heard = std::sync::atomic::AtomicUsize::new(0);
+    let hear = || drop(heard.fetch_add(1, Ordering::Relaxed));
+    core.opened_as_roll(root.join("roll"), photos, false, hear).expect("opened");
+    // Photo 1, no picture at all, is one the wait is over for. Twin: once open, nothing is told any more.
+    assert_eq!((heard.load(Ordering::Relaxed), core.doing()), (3, None));
+    let _ = std::fs::remove_dir_all(&root);
+}
