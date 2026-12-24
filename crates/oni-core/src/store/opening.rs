@@ -24,6 +24,13 @@ pub struct Unsaved {
     pub message: String,
 }
 
+impl Unsaved {
+    /// Whether the file at its path is still the one the edits were made over.
+    pub fn stands(&self) -> bool {
+        stamp(Path::new(&self.path)) == self.stamp
+    }
+}
+
 /// What an opening reads of a photo before the store lays it, made on any thread: its original's stamp, whether it
 /// decodes through the mosaic, and its sidecar.
 #[derive(Debug)]

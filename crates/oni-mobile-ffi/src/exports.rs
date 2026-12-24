@@ -1,7 +1,7 @@
 //! The phone's own record of a roll's exports, beside no sidecar: each file written with the look it was rendered on,
 //! and each frame's look as Prepare wrote it, so the strip says which photos were edited, exported or changed since.
 
-use crate::roll::{kept, name_of};
+use crate::roll::{current, name_of};
 use oni_settings::PipelineSettings;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -175,9 +175,9 @@ pub(crate) fn now_ms() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
 }
 
-/// The settings kept for each of `photos`, the open one's live.
-pub(crate) fn kept_all(photos: &[String], open: Option<(&str, &PipelineSettings)>) -> Vec<PipelineSettings> {
-    oni_engine::across::each(photos, |p| open.filter(|(o, _)| *o == p).map_or_else(|| kept(p), |(_, s)| s.clone()))
+/// The settings of each of `photos`: those among `held`, else its sidecar's.
+pub(crate) fn kept_all(photos: &[String], held: &[(String, PipelineSettings)]) -> Vec<PipelineSettings> {
+    oni_engine::across::each(photos, |p| current(p, held))
 }
 
 #[cfg(test)]

@@ -1,7 +1,7 @@
 //! An export: the photos chosen rendered to the roll's `exports` folder, while the screen goes on.
 
 use crate::exports::{Record, now_ms};
-use crate::roll::{kept, name_of, refusal, system};
+use crate::roll::{current, kept, name_of, refusal, system};
 use crate::{Core, Done, failed};
 use oni_engine::export::batch::{End, Job, Stage};
 use oni_engine::render;
@@ -9,6 +9,7 @@ use oni_export::Failure;
 use oni_export::file::Ledger;
 use oni_export::landing::{Clash, plan};
 use oni_i18n::tr;
+use oni_settings::PipelineSettings;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 
@@ -81,7 +82,7 @@ impl Core {
     /// The photos at `indices` written as JPEG or 16-bit TIFF on the sRGB screen to folder `to`, made if missing, else
     /// to the roll's `exports`; each photo's settings read once before its first file, the roll free meanwhile.
     pub fn export(&self, indices: Vec<u32>, jpeg: bool, to: Option<String>) -> Done<Exported> {
-        let (folder, photos) = self.asked(&indices)?;
+        let (folder, photos, held) = self.asked(&indices)?;
         let _exporting = Exporting::on(&self.counter);
         let to = to.map_or_else(|| folder.join("exports"), PathBuf::from);
         let began = std::time::Instant::now();
@@ -112,7 +113,7 @@ impl Core {
             .iter()
             .zip(destinations)
             .map(|((_, p), destination)| Job {
-                target: target(p),
+                target: target(p, &held),
                 destination,
                 metadata: oni_export::ExifMetadata::default(),
                 typed: Default::default(),
@@ -198,19 +199,23 @@ impl Core {
 }
 
 impl Core {
-    /// The open roll's folder and its photos at `indices`, every edit on its way to them written first.
-    pub(crate) fn asked(&self, indices: &[u32]) -> Done<(PathBuf, Vec<(u32, String)>)> {
+    /// The open roll's folder, its photos at `indices`, every edit on its way to them written first, and the settings
+    /// memory holds, a refused write's among them.
+    pub(crate) fn asked(&self, indices: &[u32]) -> Done<Asked> {
         let mut st = self.lock();
         st.store.flush();
         let folder = st.folder.clone().ok_or_else(|| failed(tr("No roll is open.")))?;
         let photos = indices.iter().filter_map(|i| st.photos.get(*i as usize).map(|p| (*i, p.clone()))).collect();
-        Ok((folder, photos))
+        Ok((folder, photos, st.held()))
     }
 }
 
-/// The photo at `path` as an export renders it.
-pub(crate) fn target(path: &str) -> oni_engine::export::Target {
-    oni_engine::export::Target { path: PathBuf::from(path), settings: crate::roll::own::settled(path, kept(path)) }
+/// What an export writes: a roll's folder, photos by their index, and the settings held for some.
+pub(crate) type Asked = (PathBuf, Vec<(u32, String)>, Vec<(String, PipelineSettings)>);
+
+/// The photo at `path` as an export renders it, on its settings among `held`, else its sidecar's.
+pub(crate) fn target(path: &str, held: &[(String, PipelineSettings)]) -> oni_engine::export::Target {
+    oni_engine::export::Target { path: PathBuf::from(path), settings: crate::roll::own::settled(path, current(path, held)) }
 }
 
 /// Folder `to` made, or what refused it: an export that wrote nothing, said as a write refused.

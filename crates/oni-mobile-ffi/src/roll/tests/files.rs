@@ -115,3 +115,45 @@ fn a_roll_s_sidecars_and_a_mac_s_twins_are_no_photos() {
     assert_eq!(open(), 3);
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// The files an export of `photos` to `to` wrote, by photo.
+fn files(core: &Core, photos: &[u32], to: &Path) -> std::collections::BTreeMap<u32, PathBuf> {
+    let e = core.export(photos.to_vec(), true, Some(to.to_string_lossy().into_owned())).expect("an export");
+    assert!(e.failure.is_none(), "{:?}", e.failure);
+    e.photos.into_iter().zip(e.files.into_iter().map(PathBuf::from)).collect()
+}
+
+#[cfg(unix)]
+#[test]
+fn an_export_carries_the_edits_the_disk_refused() {
+    use std::os::unix::fs::PermissionsExt;
+    let Some((root, core)) = prepared("refused-edits") else { return crate::skipped("SKIPPED the refused edits: no device or nothing read") };
+    let folder = root.join("roll");
+    let rights = |mode| std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(mode)).unwrap();
+    core.ask_photo(0);
+    core.open_photo(0).expect("a prepared photo");
+    core.skip_base().expect("the roll goes on");
+    core.flush();
+    let read = |at: &str| files(&core, &[0, 1], &root.join(at)).into_values().map(|f| std::fs::read(f).unwrap()).collect::<Vec<_>>();
+    let bare = read("bare");
+    rights(0o555);
+    if core.refusal().is_none() {
+        rights(0o755);
+        return crate::skipped("SKIPPED the refused edits: no folder refuses this account");
+    }
+    // One photo edited then left, the other still open: neither edit reaches the disk.
+    core.set_slider("lighting.exposure".into(), 0.8).expect("a slider");
+    core.ask_photo(1);
+    core.open_photo(1).expect("a prepared photo");
+    core.set_slider("lighting.exposure".into(), 0.2).expect("a slider");
+    let refused = read("refused");
+    let marks: Vec<Mark> = core.frames().iter().map(|m| m.export).collect();
+    rights(0o755);
+    assert_eq!(core.heal(), None);
+    let kept_edits = read("kept");
+    assert!(refused == kept_edits, "the files hold the edits as the screen shows them");
+    assert_eq!(marks[..2], [Mark::Current; 2]);
+    // Twin: the sidecars' own settings, the edits left out, print other files.
+    assert!(refused[0] != bare[0] && refused[1] != bare[1]);
+    let _ = std::fs::remove_dir_all(&root);
+}

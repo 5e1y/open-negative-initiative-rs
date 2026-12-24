@@ -36,7 +36,7 @@ impl Core {
     /// The photos at `indices` written as one contact sheet, a JPEG named after the roll, to folder `to`, else to the
     /// roll's `exports`; each photo keeps its number in the roll. `files` holds the sheet alone, `photos` all it shows.
     pub fn export_sheet(&self, indices: Vec<u32>, to: Option<String>) -> Done<Exported> {
-        let (folder, photos) = self.asked(&indices)?;
+        let (folder, photos, held) = self.asked(&indices)?;
         let _exporting = Exporting::on(&self.counter);
         let to = to.map_or_else(|| folder.join("exports"), PathBuf::from);
         let began = std::time::Instant::now();
@@ -66,7 +66,7 @@ impl Core {
         let found = plan(std::slice::from_ref(&own), &[], &ledger);
         let destination = if found.clashes == [Clash::Export] { own } else { found.renamed().remove(0) };
         let sheet = ContactSheet {
-            targets: photos.iter().map(|(_, p)| target(p)).collect(),
+            targets: photos.iter().map(|(_, p)| target(p, &held)).collect(),
             folders: HashMap::from([(oni_library::paths::normal(&folder.to_string_lossy()).into_owned(), self.lock().photos.iter().map(|p| oni_library::paths::normal(p).into_owned()).collect())]),
             sizes: None,
             metadata: oni_export::ExifMetadata::default(),
