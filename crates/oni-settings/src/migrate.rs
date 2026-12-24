@@ -25,6 +25,7 @@ pub mod exposure;
 pub mod grain_size;
 pub mod lighting;
 pub mod layer_densities;
+mod measured_grain;
 pub mod look;
 pub mod matrices;
 mod facts;
@@ -316,7 +317,7 @@ fn typed_steps(
     let s = film_effects::caught_up(version, halation::caught_up(version, paper_gaze::caught_up(version, s), raw));
     let s = refitted::caught_up(version, model_s::caught_up(version, two_points::caught_up(version, scanner::caught_up(version, film_grain::caught_up(version, s)))));
     let s = departure::caught_up(version, s);
-    let s = cube_films::caught_up(version, papers_redone::caught_up(version, effect_levels::caught_up(version, s)));
+    let s = cube_films::caught_up(version, papers_redone::caught_up(version, effect_levels::caught_up(version, measured_grain::caught_up(version, s))));
     let s = finish::caught_up(version, auto_mode::caught_up(version, wide_filters::caught_up(version, s), raw), raw);
     let s = silver_share::caught_up(version, auto_choices::caught_up(version, s, raw));
     let s = slide_on_chain::caught_up(version, sixteen::caught_up(version, s, scanner, raw));

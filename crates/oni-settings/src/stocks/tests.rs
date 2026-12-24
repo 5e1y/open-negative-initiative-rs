@@ -81,6 +81,23 @@ fn a_broken_file_is_refused_with_why() {
     assert!(file::read(edited(name, |_| {}).as_bytes()).is_ok());
 }
 
+/// A film on another's emulsion reads its curves and dyes, its own effects over them; twins: one naming no film is refused,
+/// and so is one holding a film of its own.
+#[test]
+fn a_film_on_anothers_emulsion_is_that_film_under_its_own_effects() {
+    let (cine, vision) = (VirtualStock::of("cinestill-800t").entry(), VirtualStock::of("kodak-vision3-500t").entry());
+    assert!(cine.offered() && cine.name == "CineStill 800T" && cine.catalogue == "cinestill-800t");
+    assert_eq!((cine.balance, cine.dyes, cine.reference, &cine.profile, &cine.curves), (vision.balance, vision.dyes, vision.reference, &vision.profile, &vision.curves));
+    assert_eq!((cine.effects.grain, cine.effects.bloom), (vision.effects.grain, vision.effects.bloom));
+    assert!(cine.effects.halation.amount > 5.0 * vision.effects.halation.amount, "no anti-halation layer holds its lamps");
+    assert_ne!(cine.revision, vision.revision, "a bake of its own");
+    let lost = edited("cinestill-800t.json", |v| v["emulsion"]["of"] = "kodak-none".into());
+    let (_, refused) = with_own(vec![own("mine.json", &lost).unwrap()]);
+    assert!(refused.iter().any(|r| r.reason.contains("kodak-none")), "{refused:?}");
+    let film = value(&shipped_file("kodak-double-x.json").unwrap())["film"].clone();
+    assert!(file::read(edited("cinestill-bwxx.json", |v| v["film"] = film).as_bytes()).is_err());
+}
+
 /// The shipped catalogue holds every stock, film, dye set and paper, the defaults among them, each key read back.
 #[test]
 fn the_shipped_catalogue_holds_every_stock_and_its_defaults() {
@@ -89,7 +106,7 @@ fn the_shipped_catalogue_holds_every_stock_and_its_defaults() {
     let (_, refused) = Catalogue::build(files, canisters);
     assert!(refused.is_empty(), "every shipped file is taken: {refused:?}");
     let c = current();
-    assert_eq!((c.films().len(), c.virtuals().len(), c.dye_sets().len(), c.papers().len()), (167, 77, 47, 14));
+    assert_eq!((c.films().len(), c.virtuals().len(), c.dye_sets().len(), c.papers().len()), (167, 80, 47, 14));
     assert!([crate::migrate::sixteen::PRO, crate::migrate::sixteen::SCANNER_ONI, crate::migrate::sixteen::SCANNER_FRONTIER].iter().all(|p| p.is_known()), "the 1.6 papers ship");
     assert!(VirtualStock::default().is_known() && PaperStock::of("kodak-endura-premier").is_known());
     assert!(matches!(DyeSet::default().entry().source, crate::stocks::DyeSource::Mean(_)) && c.dye_set(DyeSet::default()).is_some());

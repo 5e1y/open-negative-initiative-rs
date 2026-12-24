@@ -18,6 +18,7 @@ pub use kernel::flat_field::FlatField;
 pub use kernel::gaussian::Gaussian;
 pub use kernel::grain::{Grain, GrainedNegative};
 pub use kernel::halation::{HALATION_TAIL, Halation};
+pub use kernel::lamp::Lamp;
 pub use kernel::negative::{LIGHTNESS_HIGH, LIGHTNESS_LOW, LIGHTNESS_NODES, NEGATIVE_CURVE_NODES, Corners, Development, Negative};
 pub use kernel::neutral_negative::{NEUTRAL_NODES, NeutralNegative};
 pub use kernel::orient::Orient;

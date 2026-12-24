@@ -7,5 +7,9 @@
  "type": "colour-negative",
  "iso": 50,
  "canister": "cinestill-50d.svg",
- "dyes": "kodak-vision3-50d"
+ "dyes": "kodak-vision3-50d",
+ "emulsion": {
+  "key": "cinestill-50d",
+  "of": "kodak-vision3-50d"
+ }
 }

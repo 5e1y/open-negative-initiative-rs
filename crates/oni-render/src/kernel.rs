@@ -21,6 +21,7 @@ pub(crate) mod grain;
 pub(crate) mod halation;
 pub(crate) mod grid;
 pub(crate) mod inversion;
+pub(crate) mod lamp;
 pub(crate) mod negative;
 pub(crate) mod neutral_negative;
 pub(crate) mod orient;

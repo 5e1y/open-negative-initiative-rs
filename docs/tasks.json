@@ -896,5 +896,26 @@
     "title": "Each virtual negative develops its own sheet's contrast over a photo's whole range",
     "status": "done",
     "detail": "The digital films looked alike in tone: since #5230 every one developed the screen's code plus a small departure. scripts/film-tones.py now scales each light's step from the grey by its sheet's density over its family's mean (power 0.8), black, grey and white held for every film, and fits the six couplers again so a 123 colour chart keeps its colours. Black and white films read at their maker's normal development. Profiles held down to 2.7 log under a grey: Foma, Double-X, P3200 and Tri-X cut their shadows to black. References unchanged, so no sidecar migrates. Checked by film_tones.rs."
+  },
+  {
+    "id": 6420,
+    "type": "fix",
+    "title": "A digital photo's lamps have their halation, and its bright scenes no veil",
+    "status": "done",
+    "detail": "A light the sensor cut fed the glow no more than a white wall, so a halo hardly showed on the highest notch while bright scenes took 8/255 of red in their shadows. The lamp stage gives a light past 0.7 of the saturation up to 36 times its own on the glow's plate alone; the dose follows the amount's power 1.5, 0.074 at 0.92, an eighth of it on the green layer. The neutral film rests on the low notch."
+  },
+  {
+    "id": 6421,
+    "type": "change",
+    "title": "Each film's grain is its maker's figure",
+    "status": "done",
+    "detail": "scripts/grain-rms.json holds each film's diffuse RMS granularity and its source, laid by scripts/datasheet-profiles.py --grain and read back within 3 %. A silver film's grain grows as the square root of its density, blue's layer is twice as coarse as green's, and grain's levels are shares of the film's own. Format 103 keeps the share of its film's former rest a stored grain held."
+  },
+  {
+    "id": 6422,
+    "type": "feature",
+    "title": "A digital photo is shot on CineStill 800T, 50D and BwXX",
+    "status": "done",
+    "detail": "A stock file names another film's emulsion and states only the effects that part from it: Vision3 500T, 50D and Double-X, 800T's halation high. A family's mean counts the emulsion once."
   }
 ]

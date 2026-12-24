@@ -194,6 +194,9 @@ pub const EXPOSED_CORNERS_VERSION: i64 = 101;
 /// The version a reference came to keep what each frame reads of itself, and whites that stand on it: a build before it
 /// knows no such whites, and one laid on its lights without keeping them says them.
 pub const OWN_READING_VERSION: i64 = 102;
+/// The version a film's grain came to rest on its maker's figure, its levels shares of it, and a lamp's halation to be drawn
+/// from the light its sensor cut: a build before it would snap that grain to levels every film shared.
+pub(crate) const MEASURED_GRAIN_VERSION: i64 = 103;
 
 /// `document` aged to this format's names and units; `mosaic` is `None` for a document of no file.
 pub(super) fn aged(document: Object, version: i64, mosaic: Option<bool>) -> Object {

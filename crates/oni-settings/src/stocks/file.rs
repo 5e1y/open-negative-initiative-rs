@@ -51,6 +51,9 @@ pub struct FilmFile {
     pub dyes: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub film: Option<FilmBlock>,
+    /// The virtual film it is where it carries another stock's emulsion, whose file alone holds the sheet.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub emulsion: Option<Emulsion>,
     /// The stock developed otherwise, a push: each a stock of its own on this one's brand, type and canister.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub developments: Vec<Development>,
@@ -113,6 +116,18 @@ pub struct FilmBlock {
     pub effects: Option<Effects>,
 }
 
+/// A virtual film on another's emulsion: its light, its dyes, its curves and its effects but those stated here.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Emulsion {
+    /// The key a digital photo stores.
+    pub key: String,
+    /// The virtual film whose emulsion it is.
+    pub of: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effects: Option<Effects>,
+}
+
 /// A film's own effects, each on the film: lengths in micrometres of a 135 frame.
 #[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -145,7 +160,11 @@ pub struct Halation {
 impl Effects {
     /// The rests a photo on this film takes, each effect the file leaves out at its own.
     pub fn rests(&self) -> FilmEffects {
-        let own = FilmEffects::default();
+        self.over(FilmEffects::default())
+    }
+
+    /// `own` with each effect the file states in its place.
+    pub fn over(&self, own: FilmEffects) -> FilmEffects {
         FilmEffects {
             halation: self.halation.map_or(own.halation, |h| crate::blocks::Halation { amount: h.dose, size: h.size }),
             bloom: self.bloom.map_or(own.bloom, |size| crate::blocks::Bloom { size }),
@@ -263,6 +282,13 @@ impl File {
                 }
                 if let Some(film) = &f.film {
                     block(film)?;
+                }
+                if let Some(e) = &f.emulsion {
+                    if f.film.is_some() {
+                        return Err("it holds both a film and another's emulsion".into());
+                    }
+                    key(&e.key)?;
+                    key(&e.of)?;
                 }
                 if let Some(set) = &f.dye_set {
                     named(&set.key, &set.aliases, "mean")?;

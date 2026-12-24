@@ -1,7 +1,7 @@
 //! The catalogue the files build: every stock a roll names, every virtual film, dye set and paper, each by its key, in
 //! the order the menus list them. A file whose keys clash or whose names reach nothing is refused, never half taken.
 
-use super::file::{Describes, File, FilmBlock};
+use super::file::{Describes, Emulsion, File, FilmBlock, FilmFile};
 use super::order::natural;
 use super::{Loaded, Origin, Refusal, intern};
 use super::entries::*;
@@ -169,6 +169,9 @@ fn claims(file: &File) -> Vec<Claim> {
                 claim(&mut out, Space::Film, &d.key, &d.aliases);
                 d.film.iter().for_each(|b| block(&mut out, b));
             }
+            if let Some(e) = &f.emulsion {
+                claim(&mut out, Space::Virtual, &e.key, &[]);
+            }
             if let Some(m) = &f.dye_set {
                 claim(&mut out, Space::Dyes, &m.key, &m.aliases);
             }
@@ -195,6 +198,7 @@ fn assemble(files: &[Loaded]) -> Result<Catalogue, (usize, String)> {
         defined.extend(wanted.into_iter().map(|c| (c, at)));
     }
     let mut means: Vec<(usize, &'static str, Vec<String>)> = Vec::new();
+    let mut emulsions: Vec<(usize, &FilmFile, &Emulsion)> = Vec::new();
     for (at, l) in files.iter().enumerate() {
         match &l.file {
             File::Film(f) => {
@@ -224,7 +228,7 @@ fn assemble(files: &[Loaded]) -> Result<Catalogue, (usize, String)> {
                         Some(d) => Some(DyeSet::of(canonical_in(&defined, files, Space::Dyes, d).ok_or_else(|| (at, missing(Space::Dyes, d)))?)),
                         None => None,
                     };
-                    let kind = FilmStockKind { id: intern(key), display_name: intern(name), iso, dyes, film: film.as_ref().map(|b| VirtualStock::of(intern(&b.key))), ..parent };
+                    let kind = FilmStockKind { id: intern(key), display_name: intern(name), iso, dyes, film: film.as_ref().map(|b| VirtualStock::of(intern(&b.key))), ..parent.clone() };
                     if let Some(b) = film {
                         let reference = b.reference.ok_or_else(|| (at, format!("the film \"{}\" holds no reference", b.key)))?;
                         let set = canonical_in(&defined, files, Space::Dyes, &b.dyes).ok_or_else(|| (at, missing(Space::Dyes, &b.dyes)))?;
@@ -241,6 +245,7 @@ fn assemble(files: &[Loaded]) -> Result<Catalogue, (usize, String)> {
                             silver: f.kind == FilmType::BlackAndWhite,
                             reversal: f.kind == FilmType::ColourSlide,
                             neutral: b.neutral,
+                            borrowed: false,
                             couplers: b.couplers,
                             curves: b.curves.as_deref().map(Arc::from),
                             effects: b.effects.unwrap_or_default().rests(),
@@ -251,6 +256,9 @@ fn assemble(files: &[Loaded]) -> Result<Catalogue, (usize, String)> {
                         }
                     }
                     c.films.push(kind);
+                }
+                if let Some(e) = &f.emulsion {
+                    emulsions.push((at, f, e));
                 }
                 if let Some(p) = f.proportions {
                     c.proportions.insert(parent.id, p);
@@ -266,6 +274,18 @@ fn assemble(files: &[Loaded]) -> Result<Catalogue, (usize, String)> {
                 c.papers.push(PaperEntry { paper, name: intern(&p.name), brand: intern(&p.brand), canister, look, profile, rests, revision: l.hash });
             }
         }
+    }
+    for (at, f, e) in emulsions {
+        let named = canonical_in(&defined, files, Space::Virtual, &e.of).and_then(|k| c.virtuals.iter().find(|v| v.stock.key() == k));
+        let Some(base) = named.filter(|v| v.stock.key() != e.key).cloned() else {
+            return Err((at, format!("its emulsion names \"{}\", which no file profiles", e.of)));
+        };
+        let stock = VirtualStock::of(intern(&e.key));
+        let Some(kind) = c.films.iter_mut().find(|k| k.id == f.key) else { continue };
+        kind.film = Some(stock);
+        let (name, catalogue) = (kind.display_name, kind.id);
+        let revision = super::mixed(base.revision, super::hash(e.key.as_bytes()));
+        c.virtuals.push(VirtualEntry { stock, name, catalogue, effects: e.effects.unwrap_or_default().over(base.effects), borrowed: true, revision, ..base });
     }
     for (at, key, of) in means {
         let mut revision = super::hash(key.as_bytes());
@@ -331,6 +351,7 @@ fn entry_key<'a>(file: &'a File, space: Space, key: &'a str) -> &'a str {
                     found = found.or_else(|| owner(&b.key, &b.aliases));
                 }
             }
+            let found = found.or_else(|| f.emulsion.as_ref().filter(|_| space == Space::Virtual).and_then(|e| owner(&e.key, &[])));
             found.or_else(|| f.dye_set.as_ref().filter(|_| space == Space::Dyes).and_then(|m| owner(&m.key, &m.aliases)))
         }
         _ => None,

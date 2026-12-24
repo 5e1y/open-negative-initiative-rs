@@ -38,6 +38,8 @@ pub const VIGNETTE: &str = include_str!("wgsl/vignette.wgsl");
 pub const GRAIN: &str = include_str!("wgsl/grain.wgsl");
 /// `grain_px(p)`, the film grained, reading its layers' field through `load1`; after `GRAIN`.
 pub const GRAIN_LAID: &str = include_str!("wgsl/grain_laid.wgsl");
+/// `lamp_px(s)`, on the scene the glow is drawn from.
+pub const LAMP: &str = include_str!("wgsl/lamp.wgsl");
 /// `halation_tail_px(near, mid, far)`, the glow's three spreads weighed and summed.
 pub const HALATION_TAIL: &str = include_str!("wgsl/halation_tail.wgsl");
 /// `halation_px(e, glow)`.
