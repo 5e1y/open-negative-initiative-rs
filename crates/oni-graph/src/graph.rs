@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::stage::{AuxFrame, Frame, InstanceAux, InstanceFrame, MAX_AUX, PRELUDE, aux_prelude, instanced_source};
-use crate::stages::{AnchoredLanczos, Axis, Lanczos};
+use crate::stages::{AnchoredLanczos, Averaged, Axis, Lanczos};
 use crate::texture::{BYTES_PER_PIXEL, FloatTexture, Meter, Pool, Precision};
 use crate::{Rect, Stage};
 

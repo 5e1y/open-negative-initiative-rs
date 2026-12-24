@@ -21,6 +21,8 @@ pub(crate) const BRADFORD: M3 = [
 pub(crate) struct Conversion {
     pub(crate) mul: [f32; 3],
     pub(crate) matrix: [[f32; 3]; 3],
+    /// Where each channel of LibRaw's output stands at the sensor's white level, over its range.
+    pub(crate) ceiling: [f32; 3],
 }
 
 pub(crate) fn xyz((x, y): (f64, f64)) -> [f64; 3] {
@@ -82,6 +84,7 @@ pub(crate) fn converted_on(cam_xyz: &M3, stops: f64, neutral: Neutral) -> Option
     Some(Conversion {
         mul: n.map(|v| (1.0 / v) as f32),
         matrix: [0, 1, 2].map(|r| [0, 1, 2].map(|c| (m[r][c] * undo[c]) as f32)),
+        ceiling: n.map(|v| (lo / v) as f32),
     })
 }
 
@@ -90,7 +93,7 @@ pub(crate) fn converted_on(cam_xyz: &M3, stops: f64, neutral: Neutral) -> Option
 pub(crate) fn conversion(colors: i32, cam_xyz: &M3, stops: f64, neutral: Neutral) -> Option<Conversion> {
     let gain = stops.exp2() as f32;
     match colors {
-        1 => Some(Conversion { mul: [1.0; 3], matrix: [[gain, 0.0, 0.0], [0.0, gain, 0.0], [0.0, 0.0, gain]] }),
+        1 => Some(Conversion { mul: [1.0; 3], matrix: [[gain, 0.0, 0.0], [0.0, gain, 0.0], [0.0, 0.0, gain]], ceiling: [1.0; 3] }),
         3 => converted_on(cam_xyz, stops, neutral),
         _ => None,
     }

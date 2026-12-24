@@ -1166,5 +1166,19 @@
     "title": "Cartridges drawn after photographs of the real ones",
     "status": "done",
     "detail": "Every stock's label is redrawn from a photograph of the real cartridge, else from its box or its maker's family, and judged by critics who only compare. The shared can carries its film slot at the left, as real ones do; a label asks for bare tin or painted caps with data-caps."
+  },
+  {
+    "id": 6481,
+    "type": "fix",
+    "title": "A blown light of a digital photo stays white under less exposure",
+    "status": "done",
+    "detail": "Green saturates first on a sensor and the balance leaves red and blue above it, so a lamp or a burnt sky turned pink once the photo was exposed less. The decode rebuilds a channel the sensor cut from the two others, on the camera's matrix alone; a film's own channels are left as read. Chosen by the owner on side by side renders."
+  },
+  {
+    "id": 6482,
+    "type": "fix",
+    "title": "No lamp wears a dark ring in a small render of a digital photo",
+    "status": "done",
+    "detail": "The scene was reduced by Lanczos before its film, whose negative lobes dug a dark ring round a strong light. It is reduced by its mean; small pictures are 5 to 12 % softer. Chosen by the owner on side by side renders."
   }
 ]

@@ -12,6 +12,10 @@ Read before touching `oni-decode`, `oni-libraw`, `oni-measure` or an automatic k
 - **A camera LibRaw's table does not list reads on the matrix its DNG carries** (#6443), as every phone's does: the one measured nearest D65,
   as the table's are, under the body's CameraCalibration and AnalogBalance, laid where the table's would be (`oni_files_matrix`). A camera the
   table lists never reads its file's. A sensor with no colour filter has no matrix nor balance: its greys, alike on the three channels.
+- **A light the sensor cut is rebuilt on a digital photo** (owner's call, 2026-12-24; #6481): green saturates first and the balance leaves red
+  and blue over it, so a lamp turned pink once the photo was exposed less. Between 92 and 99 % of its ceiling a channel takes the middle of the
+  two others where they pass it, and a pixel cut on all three is neutral (`linear::unclipped`); a vivid colour cut in its own channel alone
+  stays. At rest 0.25 % of the pixels move at most. A film's own channels are left as read: the light round a negative is no light of its picture.
 - **The balance is 5000 K / tint 0** (Planckian; a slide's RAW 5500 K, `neutral::SLIDE_KELVIN`), derived from the camera's own matrix
   and adapted to D65 by Bradford; never the as-shot one or `pre_mul`. LibRaw's highlight mode 1 keeps
   every channel under the 16-bit ceiling. The exposure is 2^BaselineExposure, 0.48 stop when absent.

@@ -166,6 +166,7 @@ struct Developed {
     stride: usize,
     at: (usize, usize, usize, usize),
     matrix: [[f32; 3]; 3],
+    ceiling: [f32; 3],
     factor: usize,
 }
 
@@ -179,7 +180,7 @@ impl Developed {
     /// The window written to disk under `key`.
     fn kept(&self, key: &str) {
         let (raw, w, (x, y, width, height)) = (self.samples(), self.stride, self.at);
-        let head = cache::Kept { width, height, flip: self.session.0.flip, factor: self.factor, matrix: self.matrix, raw: Vec::new() };
+        let head = cache::Kept { width, height, flip: self.session.0.flip, factor: self.factor, matrix: self.matrix, ceiling: self.ceiling, raw: Vec::new() };
         cache::write(key, &head, (y..y + height).map(|row| &raw[(row * w + x) * 3..(row * w + x + width) * 3]));
     }
 }
@@ -191,6 +192,8 @@ fn decoded_by(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, ro
     let path = cut.as_ref().map_or(path, |c| &c.scan);
     let part = |at: (usize, usize, usize, usize), flip: i32| cut.as_ref().map_or(at, |c| cut::under(&c.frame, at, flip));
     let laid = |m: [[f32; 3]; 3]| if converted { m } else { unconverted(&m) };
+    // A film's own channels keep what the sensor holds: the light round a negative is no light of its picture.
+    let topped = |ceiling: [f32; 3]| converted.then_some(ceiling);
     // A whole or a `HALF` decode is kept on disk, and one kept is read back in place of LibRaw's.
     let (key, half) = keys(path, exposure_gain, side, neutral);
     called_off()?;
@@ -203,14 +206,14 @@ fn decoded_by(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, ro
     let kept = key.as_deref().and_then(cache::read).or_else(|| half.as_deref().and_then(cache::read).filter(|k| k.factor == 2 && k.width.max(k.height) >= side));
     if let Some(k) = kept {
         let at = part((0, 0, k.width, k.height), k.flip);
-        let pixels = linear::converted(&k.raw, k.width, at, k.flip, &laid(k.matrix));
+        let pixels = linear::converted(&k.raw, k.width, at, k.flip, &laid(k.matrix), topped(k.ceiling));
         let (width, height) = linear::upright(k.flip, (at.2, at.3));
         return Ok((Linear { width, height, pixels }, k.factor));
     }
     let made = developed(path, exposure_gain, side, neutral, route, demosaicing)?;
     let flip = made.session.0.flip;
     let at = part(made.at, flip);
-    let pixels = linear::converted(made.samples(), made.stride, at, flip, &laid(made.matrix));
+    let pixels = linear::converted(made.samples(), made.stride, at, flip, &laid(made.matrix), topped(made.ceiling));
     let ((width, height), factor) = (linear::upright(flip, (at.2, at.3)), made.factor);
     // Written behind the caller, whose picture waits on no disk; its flight lasts until it is, so another asking reads it.
     if let Some(key) = key {
@@ -288,7 +291,7 @@ fn developed(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, rou
             conv.mul, d.baseline_exposure, d.cam_xyz, conv.matrix
         );
     }
-    Ok(Developed { session: s, stride: w, at, matrix: conv.matrix, factor })
+    Ok(Developed { session: s, stride: w, at, matrix: conv.matrix, ceiling: conv.ceiling, factor })
 }
 
 #[cfg(test)]

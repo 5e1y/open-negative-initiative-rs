@@ -41,6 +41,9 @@ Read before touching how a digital photo is converted: virtual films, their grai
   never orange (owner's call, 2026-12-24): the red layer, the deepest, takes the light the base sends back, a hundredth of it reaching
   the green one (`HALATION_COLOUR`). CineStill's own sample of 800T (a street lamp on a night sky, discuss.pixls.us/t/48209/343) reads
   a hue of 4 to 9° around its lamp; a hundredth lays 2 to 12° at a strong light's edge, 0.02 up to 17°, 0.12 orange, none -2°.
+- **A digital photo's scene is reduced by its mean, never by Lanczos** (owner's call, 2026-12-24; #6482): a lamp stands far over the white,
+  and a kernel's negative lobes dug a dark ring round it in every small render (`Image::averaged`). Small pictures are 5 to 12 % softer; a
+  scan already on its film keeps Lanczos.
 - **A vivid colour prints deeper, never brighter** (owner's call, 2026-12-24, on the leads page): a colour negative's three layer
   densities fall together toward its bare film by the spread of their shares between the bare film and the sensor's white, past 0.0666 of it
   and easing off as it grows (`virtual_negative::deepened`, `film::DEPTH` 1.283). Chosen by eye, one constant for every colour film, no sheet's figure: 1.7 of
