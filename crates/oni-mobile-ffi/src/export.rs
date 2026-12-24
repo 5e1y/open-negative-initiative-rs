@@ -47,7 +47,8 @@ impl Core {
         }) else {
             return;
         };
-        let (slot, apart) = (self.laid.clone(), self.apart.clone());
+        let (slot, apart, readied) = (self.laid.clone(), self.apart.clone(), self.readied.clone());
+        *readied.lock().unwrap_or_else(|e| e.into_inner()) = Some(PathBuf::from(&path));
         let _ = std::thread::Builder::new()
             .name("export-ahead".into())
             .spawn(move || {
@@ -64,17 +65,18 @@ impl Core {
                 *held = None;
                 let laid = render::decode_full(&path, reading.clone())
                     .and_then(|d| Ok((apart.upload(&d.linear)?, d.seed)));
+                // Held until the slot is let go, so a photo let go meanwhile finds it either empty or free to empty.
+                let wanted = readied.lock().unwrap_or_else(|e| e.into_inner());
                 match laid {
                     Ok((source, seed)) => {
-                        *held = Some(crate::Laid {
-                            path,
-                            reading,
-                            source,
-                            seed,
-                        })
+                        if wanted.as_ref() == Some(&path) {
+                            *held = Some(crate::Laid { path, reading, source, seed });
+                        }
                     }
                     Err(e) => oni_engine::timing::line(&format!("export ahead: {e}")),
                 }
+                drop(held);
+                drop(wanted);
             });
     }
 
@@ -169,6 +171,7 @@ impl Core {
             },
         );
         counter.running.store(false, Ordering::Relaxed);
+        self.let_go(None);
         let (seconds, total) = (counter.spent(), began.elapsed().as_secs_f64());
         let failure = match end {
             End::Failed(i, why) => Some(ExportFailure {
@@ -198,6 +201,19 @@ impl Core {
 }
 
 impl Core {
+    /// The whole decode readied for an export given back, 8 bytes a pixel, unless it is `kept`'s.
+    pub(crate) fn let_go(&self, kept: Option<&str>) {
+        let mut readied = self.readied.lock().unwrap_or_else(|e| e.into_inner());
+        if readied.is_none() || readied.as_deref() == kept.map(Path::new) {
+            return;
+        }
+        *readied = None;
+        // A slot held is a decode under way, which reads `readied` before it keeps its own.
+        if let Ok(mut held) = self.laid.try_lock() {
+            *held = None;
+        }
+    }
+
     /// The open roll's folder and its photos at `indices`, every edit on its way to them written first.
     pub(crate) fn asked(&self, indices: &[u32]) -> Done<(PathBuf, Vec<(u32, String)>)> {
         let mut st = self.lock();

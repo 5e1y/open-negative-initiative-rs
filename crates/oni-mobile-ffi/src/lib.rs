@@ -183,6 +183,8 @@ pub struct Core {
     warming: Mutex<Option<std::thread::JoinHandle<()>>>,
     /// The open photo's whole decode laid on `apart` while its export is chosen.
     laid: Arc<Mutex<Option<Laid>>>,
+    /// The photo `laid` is wanted for, none once let go: a decode under way for another keeps nothing.
+    readied: Arc<Mutex<Option<PathBuf>>>,
     /// Why the last Prepare wrote no roll.
     prepare_failure: Mutex<Option<prepare::PrepareFailure>>,
     /// The dust last found, on the photo it was read on.
@@ -259,6 +261,7 @@ impl Core {
             behind: behind::Behind::started(),
             warming: Mutex::new(warming.ok()),
             laid: Arc::default(),
+            readied: Arc::default(),
             prepare_failure: Mutex::default(),
             found: Mutex::default(),
         }))

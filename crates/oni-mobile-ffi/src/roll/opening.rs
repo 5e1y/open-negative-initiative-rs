@@ -2,6 +2,7 @@
 
 use super::*;
 use oni_core::balance::Auto;
+use std::sync::atomic::Ordering;
 
 /// Whether the file at `path` is a photo by its name. A hidden file is none: a Mac lays a `._` twin of each file on a
 /// card, a photo's extension on it and no picture in it.
@@ -93,6 +94,9 @@ impl Core {
         st.open = Some(index as usize);
         // What the photo left was refused is its own: an edit no disk took is kept, and the next flush tells it.
         st.store.failure = None;
+        if !self.counter.exporting.load(Ordering::Acquire) {
+            self.let_go(Some(&path));
+        }
         let opened = st.settings().clone();
         if let Some(window) = crate::window::missing(&path, &opened) {
             st.store.lay_found_window(&path, window);
@@ -210,6 +214,9 @@ impl Core {
         lists.iter_mut().for_each(|l| l.sort_unstable());
         if st.folder.as_ref() != Some(&folder) || apart && lists[0] != lists[1] {
             st.store.forget_history();
+            if !self.counter.exporting.load(Ordering::Acquire) {
+                self.let_go(None);
+            }
         }
         // A photo in a roll and among the single photos has a sidecar in each: none may land in the other's.
         let left: Vec<&Path> = st.photos.iter().map(Path::new).collect();

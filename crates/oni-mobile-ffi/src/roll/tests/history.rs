@@ -203,3 +203,20 @@ fn a_slider_refused_is_told_on_its_own_photo() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+/// The whole decode an export was readied with goes as another photo opens; the same photo opened again keeps it.
+#[test]
+fn a_photo_readied_for_export_is_let_go_as_another_opens() {
+    let Some((root, core)) = begun("readied") else { return crate::skipped("SKIPPED the readied export: no device") };
+    let holds = || core.laid.lock().unwrap().is_some();
+    core.ready_export();
+    let since = std::time::Instant::now();
+    while !holds() {
+        assert!(since.elapsed().as_secs() < 60, "never readied");
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    open(&core, 0);
+    assert!(holds());
+    open(&core, 1);
+    assert!(!holds());
+    let _ = std::fs::remove_dir_all(&root);
+}
