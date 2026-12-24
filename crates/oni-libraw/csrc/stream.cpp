@@ -3,6 +3,7 @@
 #include "libraw/libraw.h"
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #ifdef _WIN32
 #include <fcntl.h>
 #include <io.h>
@@ -21,15 +22,39 @@ public:
     {
         f = file;
         // Huffman decoders read a byte a call, 25 million for a 24 MP NEF: a wide buffer serves them.
-        setvbuf(f, NULL, _IOFBF, 1 << 20);
+        // Ours, since glibc keeps its own 4 KB when it is handed none.
+        buffer = (char *)malloc(PIECE);
+        setvbuf(f, buffer, _IOFBF, PIECE);
         _fsize = 0;
         if (seek(0, SEEK_END) == 0) _fsize = tell();
         seek(0, SEEK_SET);
+    }
+    ~handle_stream() override
+    {
+        fclose(f);
+        f = NULL;
+        free(buffer);
+    }
+    // A file asked whole in one call comes in pieces, so its place tells how much of it has.
+    int read(void *to, size_t size, size_t count) override
+    {
+        size_t wanted = size * count, come = 0;
+        while (come < wanted) {
+            size_t piece = wanted - come < PIECE ? wanted - come : PIECE;
+            size_t got = fread((char *)to + come, 1, piece, f);
+            come += got;
+            if (got < piece) break;
+        }
+        return size ? (int)(come / size) : 0;
     }
 #ifdef _WIN32
     // The CRT's fgetc locks the stream on every byte; a stream is never shared between threads.
     int get_char() override { return _fgetc_nolock(f); }
 #endif
+
+private:
+    static const size_t PIECE = 1 << 20;
+    char *buffer;
 };
 
 } // namespace

@@ -307,7 +307,8 @@ impl Core {
 
     /// What the engine does now under a hand that waits; none when no such work runs. Never waits on it.
     pub fn doing(&self) -> Option<Doing> {
-        self.counter.told()
+        let asked = self.screens.asking.last().and_then(|i| self.paths.lock().unwrap_or_else(|e| e.into_inner()).get(i as usize).cloned());
+        self.counter.told(asked.and_then(|p| oni_decode::share(std::path::Path::new(&p))))
     }
 
     /// The frames Prepare has measured from the `since`-th on, in the order they were: the screen asks only what it lacks.

@@ -23,6 +23,11 @@ impl Asked {
         flag
     }
 
+    /// The photo asked last.
+    pub fn last(&self) -> Option<u32> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).as_ref().map(|(i, _)| *i)
+    }
+
     /// The flag an open of photo `index` runs under: the photo asked last, asked now when none is; already called off
     /// when another photo is asked, so an open overtaken before it starts reads nothing.
     pub fn open(&self, index: u32) -> Abandon {

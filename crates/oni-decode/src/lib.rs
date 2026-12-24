@@ -16,6 +16,8 @@ mod neutral;
 mod m3;
 mod cut;
 mod size;
+mod share;
+pub use share::share;
 #[cfg(test)]
 mod stamp;
 mod ffi;
@@ -109,11 +111,11 @@ pub fn decode_on(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral)
 /// `decode_on` in the camera's own channels balanced at `neutral` where `matrix` is off. `demosaicing` is told as a mosaic
 /// read is about to be demosaiced: never for a decode kept on disk, a half-size one or a file with no mosaic.
 pub fn decode_with(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, matrix: bool, demosaicing: &dyn Fn()) -> Result<(Linear, usize), DecodeError> {
-    decoded_by(path, exposure_gain, side, neutral, Route::PLATFORM, matrix, demosaicing)
+    decoded_by(path, exposure_gain, side, neutral, Route::WHOLE, matrix, demosaicing)
 }
 
 fn decoded(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral) -> Result<(Linear, usize), DecodeError> {
-    decoded_by(path, exposure_gain, side, neutral, Route::PLATFORM, true, &|| {})
+    decoded_by(path, exposure_gain, side, neutral, Route::WHOLE, true, &|| {})
 }
 
 /// The camera's own channels in place of `matrix`'s conversion: each balanced as `matrix` balances its neutral, its row
@@ -237,7 +239,7 @@ pub fn keep(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral) -> R
     if cache::holds(&key) {
         return Ok(());
     }
-    developed(path, exposure_gain, side, neutral, Route::PLATFORM, &|| {})?.kept(&key);
+    developed(path, exposure_gain, side, neutral, Route::WHOLE, &|| {})?.kept(&key);
     Ok(())
 }
 
@@ -261,7 +263,7 @@ fn developed(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, rou
         return Err(DecodeError(rc));
     }
     s.0.abandoned = watch.as_ref().map_or(std::ptr::null(), Abandon::as_ptr);
-    let rc = s.unpack();
+    let rc = source.told(|| s.unpack());
     if rc != 0 {
         return Err(DecodeError(rc));
     }

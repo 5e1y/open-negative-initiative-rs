@@ -61,6 +61,8 @@ struct Queue {
     working: bool,
     /// The black being read over for a hand that aims.
     aiming: Option<[f32; 3]>,
+    /// The photo being read over the base picked on its roll.
+    reading: Option<String>,
 }
 
 #[derive(Clone, Default)]
@@ -75,7 +77,7 @@ impl Behind {
             loop {
                 let task = own.next();
                 // A photo that cannot be read leaves the ones after it to be read, and says why where it is opened.
-                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| task.done()));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| task.done(&own)));
                 let mut q = own.queue();
                 (q.working, q.aiming) = (false, None);
                 drop(q);
@@ -98,6 +100,7 @@ impl Behind {
                 Some(task) => {
                     let aiming = if let Task::Aimed(aim) = task { Some(aim.black) } else { None };
                     (q.working, q.aiming) = (true, aiming);
+                    q.reading = None;
                     return q.waiting.pop_front().expect("a task waits");
                 }
             };
@@ -179,7 +182,9 @@ impl Behind {
 
     /// Everything still waiting dropped, as its roll is left.
     pub fn clear(&self) {
-        self.queue().waiting.clear();
+        let mut q = self.queue();
+        q.waiting.clear();
+        q.reading = None;
     }
 
     /// Waits until nothing is left to do.
@@ -190,7 +195,7 @@ impl Behind {
 }
 
 impl Task {
-    fn done(self) {
+    fn done(self, behind: &Behind) {
         match self {
             Task::Window { path, scanned } => scanned.ahead(&path),
             Task::Copy { path, film, opens } => {
@@ -206,6 +211,7 @@ impl Task {
             Task::Aimed(aim) => base::read_aimed(&aim),
             Task::Shared { path, on, scanned, viewing } => {
                 viewing.rested();
+                behind.queue().reading = Some(path.clone());
                 let s = windowed(&path, &kept(&path), &scanned);
                 if s.mode == ConversionMode::Negative && s.roll_reference.is_some() {
                     together::said(&path, &s, &on, true);
@@ -219,6 +225,18 @@ impl Task {
 
 #[uniffi::export]
 impl Core {
+    /// Whether photos of the open roll are still to be read behind the hand over the base just picked: until the watcher
+    /// says `shared`.
+    pub fn reads_behind(&self) -> bool {
+        self.behind.queue().waiting.iter().any(|t| matches!(t, Task::Told(_)))
+    }
+
+    /// The one of them being read, so its tile says so; none between two. Waits for no other work.
+    pub fn reading_behind(&self) -> Option<u32> {
+        let path = self.behind.queue().reading.clone()?;
+        self.paths.lock().unwrap_or_else(PoisonError::into_inner).iter().position(|p| *p == path).map(|i| i as u32)
+    }
+
     /// The open roll's photos decoded behind the hand while its film is chosen, as a Prepare on `film` then reads them, one
     /// at a time and kept on disk, none in memory: it finds them read. Never waits; another roll opened calls it off.
     pub fn prepare_ahead(&self, film: Film) {

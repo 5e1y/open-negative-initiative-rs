@@ -45,6 +45,8 @@ pub struct Progress {
 /// What the engine does to the photos a hand waits on, as it does it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
 pub enum Act {
+    /// The disk asked, nothing heard from it yet: one asleep, or far away.
+    Waiting,
     Reading,
     /// The film's bare base looked for, which its black stands on.
     Black,
@@ -54,13 +56,14 @@ pub enum Act {
 }
 
 /// The engine at work under a hand that waits: its `act`, and where that takes several photos, `done` of `total`, with
-/// those of the roll still under it.
-#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+/// those of the roll still under it; where it reads one photo, the `share` of its file come from the disk.
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
 pub struct Doing {
     pub act: Act,
     pub done: u32,
     pub total: u32,
     pub under: Vec<u32>,
+    pub share: Option<f32>,
 }
 
 /// A frame Prepare has measured: its photo, its negative as the measure read it, and whether it voted for the roll.
@@ -155,7 +158,7 @@ impl Acting<'_> {
 
     /// `act` on `total` photos, `under` those the screen can point at.
     pub(crate) fn over(&self, act: Act, total: usize, under: Vec<u32>) {
-        self.tell(|d| *d = Some(Doing { act, done: 0, total: total as u32, under }));
+        self.tell(|d| *d = Some(Doing { act, done: 0, total: total as u32, under, share: None }));
     }
 
     /// One more photo done, the roll's `photo` where it is one of those `under` the work.
@@ -199,8 +202,13 @@ impl Counter {
         acting
     }
 
-    pub(crate) fn told(&self) -> Option<Doing> {
-        self.doing().1.clone()
+    /// The work told, with the `share` of the photo waited for come from the disk: reading it says so even where no work
+    /// took the word, as the screen's own decode, and once it has all come, what is left is its conversion.
+    pub(crate) fn told(&self, share: Option<f32>) -> Option<Doing> {
+        let told = self.doing().1.clone();
+        let Some(share) = share.filter(|_| told.as_ref().is_none_or(|d| d.act == Act::Reading && d.total == 0)) else { return told };
+        let come = share >= 1.0;
+        Some(Doing { act: if come { Act::Converting } else { Act::Reading }, done: 0, total: 0, under: Vec::new(), share: (!come).then_some(share) })
     }
 
     pub(crate) fn begin(&self, total: usize) {
@@ -310,19 +318,32 @@ mod tests {
     #[test]
     fn the_latest_work_alone_says_what_is_done_until_it_ends() {
         let counter = Counter::default();
-        assert_eq!(counter.told(), None);
+        assert_eq!(counter.told(None), None);
         let first = counter.acting(Act::Reading);
         let second = counter.acting(Act::Reading);
         second.over(Act::Black, 2, vec![4, 9]);
         first.at(Act::Converting);
         drop(first);
-        let black = |done, under| Some(Doing { act: Act::Black, done, total: 2, under });
-        assert_eq!(counter.told(), black(0, vec![4, 9]));
+        let black = |done, under| Some(Doing { act: Act::Black, done, total: 2, under, share: None });
+        assert_eq!(counter.told(None), black(0, vec![4, 9]));
         second.one(Some(9));
-        assert_eq!(counter.told(), black(1, vec![4]));
+        assert_eq!(counter.told(None), black(1, vec![4]));
         // Twin: the work that holds the word silences it as it ends.
         drop(second);
-        assert_eq!(counter.told(), None);
+        assert_eq!(counter.told(None), None);
+    }
+
+    #[test]
+    fn a_photo_read_from_a_slow_disk_tells_how_much_of_it_has_come() {
+        let counter = Counter::default();
+        let read = |share| counter.told(share).map(|d| (d.act, d.share));
+        assert_eq!(read(Some(0.25)), Some((Act::Reading, Some(0.25))), "the screen's own decode takes no word");
+        let work = counter.acting(Act::Reading);
+        assert_eq!((read(None), read(Some(0.5))), (Some((Act::Reading, None)), Some((Act::Reading, Some(0.5)))));
+        assert_eq!(read(Some(1.0)), Some((Act::Converting, None)));
+        // Twin: work over several photos keeps its own count.
+        work.over(Act::Reading, 36, Vec::new());
+        assert_eq!((read(Some(0.5)), counter.told(Some(0.5)).map(|d| d.total)), (Some((Act::Reading, None)), Some(36)));
     }
 
     #[test]

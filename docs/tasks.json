@@ -1256,5 +1256,12 @@
     "title": "The phone's engine says what it does under a hand that waits",
     "status": "done",
     "detail": "Core::doing tells the step of the work a hand waits on (reading, the black looked for, measuring, converting, writing), counted where it goes over several photos, with the roll's photos still under it. Prepare's search for the black, a photo's opening, a type changed, a roll or picked photos read together say theirs; before, a colour roll's Prepare showed a measure that was not running."
+  },
+  {
+    "id": 6491,
+    "type": "feature",
+    "title": "The phone's engine tells a slow disk",
+    "status": "done",
+    "detail": "Act::Waiting until the disk lists a roll, its photos then counted as their sidecar and header are read; Doing.share, how much of the one photo read has come (oni_decode::share, a second handle on the file); reading_behind and reads_behind, the photo read again behind a black point."
   }
 ]

@@ -82,7 +82,7 @@ impl Core {
         photos.splice(0..0, fresh);
         list(&folder, &photos)?;
         photos.retain(|p| here(p));
-        let mut roll = self.opened_as_roll(folder, photos.clone(), true)?;
+        let mut roll = self.opened_as_roll(folder, photos.clone(), true, || {})?;
         let read: Vec<(String, ConversionMode)> = photos
             .iter()
             .zip(&roll.prepared)
