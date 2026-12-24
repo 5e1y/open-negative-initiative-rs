@@ -185,7 +185,8 @@ fn moved(s: &PipelineSettings, r: Read) -> Option<Negative> {
     };
     let per_stop = 0.5 * (at_stop(1.0) - at_stop(-1.0));
     // The vignette is that same exposure, its stops whole at the corner.
-    Some(Negative { odds: stops * per_stop, corners: Corners { odds: vignette * per_stop, ..Corners::NONE }, ..lit })
+    let (midpoint, circular) = (1.0 - s.vignette.reach, s.vignette.circular);
+    Some(Negative { odds: stops * per_stop, corners: Corners { odds: vignette * per_stop, midpoint, circular, ..Corners::NONE }, ..lit })
 }
 
 /// The least tone share, from either end, a stop's odds are read at: a grey a stop pushes onto an end stays inside.

@@ -1043,5 +1043,12 @@
     "title": "Every photo's automatic White point read on its own lights once the base is known",
     "status": "done",
     "detail": "Prepare laid the paper white's aim on an assumed reading; each photo now reads its own lights as its base is picked or skipped, and again as the black, the conversion, the film or the window moves. The open one takes it in the same step, the others behind the hand, tiles and exports settled first. A White point or an Exposure the hand set stays, as do photos laid before the aim."
+  },
+  {
+    "id": 6486,
+    "type": "feature",
+    "title": "The vignette takes a reach toward the centre and a circular mask",
+    "status": "done",
+    "detail": "vignette.reach (10 to 100 %, resting at 70 % as every vignette lay before) and vignette.circular, both carried by the negative's corners into the pass that lays Exposure; the phone's Effects show both, idle until a vignette is laid. Format 108."
   }
 ]

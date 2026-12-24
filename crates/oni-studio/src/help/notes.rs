@@ -91,7 +91,8 @@ pub fn note_in(title: &str, shown: Shown) -> Option<&'static str> {
                 them from the paper's profile so a grey prints grey.",
         ),
         "Effects" => tr(
-            "Vignette is Exposure on the corners alone: they lighten above zero and darken below. Chrome greys the colour of the darks and the lights, keeping the mids'.",
+            "Vignette is Exposure on the corners alone: they lighten above zero and darken below. Its reach brings it in toward the centre, along an \
+                oval that follows the frame or a true circle. Chrome greys the colour of the darks and the lights, keeping the mids'.",
         ),
         "Curves" => tr("Draw a curve point by point. A channel's own curve tints its highlights or its shadows."),
         "Colour Mixer" => tr(

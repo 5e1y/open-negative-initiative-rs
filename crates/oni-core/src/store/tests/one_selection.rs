@@ -124,7 +124,7 @@ fn a_gain_and_a_film_type_on_frames_together_reach_each_frame_s_roll_from_that_f
 }
 
 fn vignetted(stops: f32) -> PipelineSettings {
-    PipelineSettings { vignette: oni_settings::blocks::Vignette { stops }, ..PipelineSettings::rest(ConversionMode::Negative, true) }
+    PipelineSettings { vignette: oni_settings::blocks::Vignette { stops, ..Default::default() }, ..PipelineSettings::rest(ConversionMode::Negative, true) }
 }
 
 #[test]

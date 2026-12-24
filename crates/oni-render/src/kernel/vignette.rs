@@ -3,9 +3,6 @@
 
 use super::*;
 
-/// The creative vignette is flat inside this share of the half-diagonal.
-pub const VIGNETTE_MIDPOINT: f32 = 0.3;
-
 /// The share of a corner's dose `at` takes, on an ellipse of `half_side` about `centre`: none inside `midpoint`, all of it
 /// at the corner, on a square's curve.
 pub fn falloff(at: V2, centre: V2, half_side: V2, midpoint: f32) -> f32 {
@@ -24,10 +21,15 @@ pub struct Vignette {
     pub stops: f32,
 }
 
+/// The half side of the square whose corner lies as far from its centre as a `w` by `h` frame's: a circle's `half_side`.
+pub fn round_half_side(w: f32, h: f32) -> f32 {
+    (f64::from(w).hypot(f64::from(h)) / 2.0 / std::f64::consts::SQRT_2) as f32
+}
+
 impl Vignette {
     pub fn on_extent(origin: V2, width: usize, height: usize, stops: f32) -> Self {
         let (w, h) = (width as f32, height as f32);
-        let half_side = (f64::from(w).hypot(f64::from(h)) / 2.0 / std::f64::consts::SQRT_2) as f32;
+        let half_side = round_half_side(w, h);
         Self { centre: [origin[0] + w / 2.0, origin[1] + h / 2.0], half_side, stops }
     }
 

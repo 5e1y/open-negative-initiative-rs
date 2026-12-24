@@ -62,7 +62,7 @@ fn read(p: &str) -> PipelineSettings {
 
 #[test]
 fn a_paste_on_frames_together_is_one_step_undone_to_each_one_s_own_settings() {
-    let own = |stops| PipelineSettings { vignette: oni_settings::blocks::Vignette { stops }, ..PipelineSettings::default() };
+    let own = |stops| PipelineSettings { vignette: oni_settings::blocks::Vignette { stops, ..Default::default() }, ..PipelineSettings::default() };
     let (mut store, dir, [a, b, c]) = three("together-paste", own(-0.7), own(-0.4));
     assert!(joined(&mut store, &[b.clone(), c.clone()]));
     store.board.settings = Some(oni_settings::document::encode_settings(&own(0.2)).unwrap());
@@ -197,7 +197,7 @@ fn a_value_set_lands_on_every_frame_and_moves_nothing_else() {
 #[test]
 fn a_written_edit_lays_the_fields_it_moved_whole_and_no_other() {
     use oni_settings::cg::Point;
-    let mut own = PipelineSettings { vignette: oni_settings::blocks::Vignette { stops: -0.7 }, ..PipelineSettings::default() };
+    let mut own = PipelineSettings { vignette: oni_settings::blocks::Vignette { stops: -0.7, ..Default::default() }, ..PipelineSettings::default() };
     own.manual_curves.red.add(Point::new(0.5, 0.6));
     let (mut store, dir, [_, b, _]) = three("together-written", own.clone(), own.clone());
     assert!(joined(&mut store, std::slice::from_ref(&b)));
@@ -234,7 +234,7 @@ fn a_filter_moved_as_c_m_or_y_moves_each_frame_together_by_its_distance() {
 /// writes replace: it is let wait and read again, so no frame joins on what its sidecar no longer holds.
 #[test]
 fn frames_read_to_join_while_they_are_written_join_on_what_the_writes_laid() {
-    let own = |stops| PipelineSettings { vignette: oni_settings::blocks::Vignette { stops }, ..PipelineSettings::default() };
+    let own = |stops| PipelineSettings { vignette: oni_settings::blocks::Vignette { stops, ..Default::default() }, ..PipelineSettings::default() };
     let (mut store, dir, [a, b, _]) = three("together-joining", own(-0.7), own(-0.4));
     store.board.settings = Some(oni_settings::document::encode_settings(&own(0.2)).unwrap());
     let both = [a.clone(), b.clone()];

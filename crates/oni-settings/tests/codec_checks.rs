@@ -76,7 +76,7 @@ fn full() -> PipelineSettings {
     s.print.red.exposure = 0.3137;
     s.print.blue.exposure = -0.2;
     s.saturation = SaturationCurve::converted(0.4, -0.2);
-    s.vignette = Vignette { stops: -0.75 };
+    s.vignette = Vignette { stops: -0.75, reach: 0.4, circular: true };
     s.sharpen = Sharpen { radius: 3.1373, amount: 1.5, ..Sharpen::default() };
     let mut film = Film::new("Portra 400");
     film.id = Id::parse("6F9619FF-8B86-D011-B42D-00CF4FC964FF").unwrap();

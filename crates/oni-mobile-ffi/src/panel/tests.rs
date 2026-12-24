@@ -292,6 +292,26 @@ fn an_idle_control_says_why_and_the_step_that_brings_it_in() {
 }
 
 #[test]
+fn the_vignette_s_reach_and_shape_wait_for_one_laid() {
+    let mut s = PipelineSettings::default();
+    let waits = |s: &PipelineSettings| {
+        ["effects.vignette-reach", "effects.vignette-shape"].map(|id| match control(param(id).unwrap(), s) {
+            Some(Control::Slider { idle, idle_reason, .. } | Control::Choice { idle, idle_reason, .. }) => (idle, idle_reason.map(|w| w.said)),
+            _ => panic!("a slider or a choice"),
+        })
+    };
+    let why = worded(oni_i18n::current(), "Available with a vignette").to_string();
+    assert_eq!(waits(&s), [(true, Some(why.clone())), (true, Some(why))]);
+    // Twin: a vignette laid takes both.
+    s.vignette.stops = -1.0;
+    assert_eq!(waits(&s), [(false, None), (false, None)]);
+    let oni_params::Control::Choice(shape) = &param("effects.vignette-shape").unwrap().control else { panic!("a choice") };
+    let round = (shape.choose)(&s, Some("circle"));
+    assert!(round.vignette.circular && round.vignette.stops == -1.0 && (shape.chosen)(&round) == Some("circle"));
+    assert_eq!((shape.choose)(&round, Some("oval")), s);
+}
+
+#[test]
 fn an_undo_that_moved_no_control_says_its_step() {
     let s = PipelineSettings::default();
     let mut turned = s.clone();

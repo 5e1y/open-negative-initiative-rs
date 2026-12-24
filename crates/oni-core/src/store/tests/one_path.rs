@@ -98,7 +98,7 @@ fn a_stock_reset_lays_each_frame_s_own_roll_stock_on_its_roll() {
 
 #[test]
 fn an_action_the_first_frame_stands_still_for_still_reaches_the_frames_together() {
-    let mut theirs = PipelineSettings { vignette: oni_settings::blocks::Vignette { stops: -0.7 }, ..PipelineSettings::default() };
+    let mut theirs = PipelineSettings { vignette: oni_settings::blocks::Vignette { stops: -0.7, ..Default::default() }, ..PipelineSettings::default() };
     theirs.print.set_filters([0.25, 0.0, -0.25]);
     theirs.manual_curves.red.add(oni_settings::cg::Point::new(0.5, 0.7));
     let (mut store, dir, p) = frames("still", vec![("a.tif", PipelineSettings::default()), ("b.tif", theirs.clone()), ("c.tif", theirs)]);
@@ -130,7 +130,7 @@ fn an_edit_read_off_each_frame_reads_that_frame_s_own_path() {
     assert!(joined(&mut store, &[p[1].clone()]));
     // What is kept for each photo, as a block's reset reads its own readings by path.
     let kept = |path: &str| if path.ends_with("b.tif") { -0.6 } else { -0.2 };
-    let each = Each::new(move |path, s| PipelineSettings { vignette: oni_settings::blocks::Vignette { stops: kept(path) }, ..s.clone() });
+    let each = Each::new(move |path, s| PipelineSettings { vignette: oni_settings::blocks::Vignette { stops: kept(path), ..Default::default() }, ..s.clone() });
     store.apply_at(Command::Each(each), 0.0);
     store.flush();
     assert_eq!(store.settings().vignette.stops, -0.2, "the first frame takes what is kept for its own path");

@@ -18,6 +18,10 @@ pub const SATURATION: &str = oni_i18n::marked("Saturation Curve");
 const PROOF: (Tab, &str) = (Tab::Colour, oni_i18n::marked("ICC Profile Correction"));
 const EFFECTS: (Tab, &str) = (Tab::Colour, oni_i18n::marked("Effects"));
 
+/// The vignette's two shapes, as the choice keys them.
+const OVAL: &str = "oval";
+const CIRCLE: &str = "circle";
+
 fn negative(equation: &'static str) -> Formula {
     Formula::Kernel { kernel: "negative", equation }
 }
@@ -213,6 +217,18 @@ fn tone() -> Vec<Param> {
     // The gains act only where the picture is proofed on a paper.
     let proofing = |_: &PipelineSettings, p: Prefs| p.proofing_paper;
     let vignette = negative("Exposure's own gain on the odds, its stops whole at the corners, falling to none toward the centre");
+    let reach = negative("the share of the way from the corner to the centre the vignette falls over, on a square's curve");
+    let shape = negative("the vignette's fall read along the frame's own ellipse, or a circle in pixels");
+    let shapes = Choice {
+        options: |_, _| {
+            let entry = |key, name| Entry { key: Some(key), name, group: "" };
+            vec![entry(OVAL, oni_i18n::marked("Oval")), entry(CIRCLE, oni_i18n::marked("Circle"))]
+        },
+        chosen: |s| Some(if s.vignette.circular { CIRCLE } else { OVAL }),
+        choose: |s, key| PipelineSettings { vignette: Vignette { circular: key == Some(CIRCLE), ..s.vignette }, ..s.clone() },
+    };
+    let none_laid = |s: &PipelineSettings| s.vignette.stops == 0.0;
+    let lay_one = |_: &PipelineSettings| Some(Why { said: oni_i18n::marked("Available with a vignette"), unlocks: None });
     let chrome = Formula::Kernel { kernel: "saturation_curve", equation: "the saturation curve's sauce, neutral at 0 up to the double curve" };
     vec![
         choice("tone.paper", oni_i18n::marked("Paper"), TONE, Stage::Paper, paper, papers),
@@ -223,6 +239,9 @@ fn tone() -> Vec<Param> {
         slider("proof.green", "Green", PROOF, Stage::Paper, proof, gain(Channel::Green)).shown(proofing),
         slider("proof.blue", oni_i18n::marked("Blue"), PROOF, Stage::Paper, proof, gain(Channel::Blue)).shown(proofing),
         slider("effects.vignette", "Vignette", EFFECTS, Stage::Negative, vignette, Slider::on(Knob::Vignette, Vignette::RANGE, Readout::Stops)),
+        slider("effects.vignette-reach", oni_i18n::marked("Vignette reach"), EFFECTS, Stage::Negative, reach, Slider::on(Knob::VignetteReach, Vignette::REACH_RANGE, Readout::Percent))
+            .idle_because(none_laid, lay_one),
+        choice("effects.vignette-shape", oni_i18n::marked("Vignette shape"), EFFECTS, Stage::Negative, shape, shapes).idle_because(none_laid, lay_one),
         slider("effects.chrome", "Chrome", EFFECTS, Stage::Effects, chrome, Slider { fill: Fill::Metal, ..Slider::on(Knob::Chrome, SAUCE_RANGE, Readout::Percent) }).shown(coloured),
     ]
 }
