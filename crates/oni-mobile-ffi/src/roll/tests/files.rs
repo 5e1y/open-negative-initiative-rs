@@ -174,3 +174,30 @@ fn an_export_keeps_the_line_a_photo_was_given_and_writes_it() {
     assert!(!named(1) && !oni_settings::sidecar::url_for(Path::new(&core.path_of(1).unwrap())).exists());
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[test]
+fn a_look_followed_while_an_export_runs_is_kept_with_its_files() {
+    let Some((root, core)) = prepared("follow-export") else { return crate::skipped("SKIPPED the look followed: no device or nothing read") };
+    let folder = root.join("roll");
+    // The slot of the photo laid ahead held, the export waits before its first file lands.
+    let slot = core.laid.lock().unwrap();
+    let exporting = core.clone();
+    let export = std::thread::spawn(move || exporting.export(vec![0, 1, 2], true, None));
+    let since = std::time::Instant::now();
+    while !core.progress().begun {
+        assert!(since.elapsed().as_secs() < 30, "the export began");
+        std::thread::yield_now();
+    }
+    let path = core.path_of(1).expect("a photo");
+    let before = kept(&path);
+    let exposure = oni_params::get("lighting.exposure").and_then(oni_params::Param::slider).unwrap().knob;
+    oni_settings::sidecar::update(Path::new(&path), false, |s| exposure.set(s, exposure.get(s) + 1.0)).expect("the roll's step");
+    follow(&root.join("support"), &folder, &[(path, before)], |p| Some(kept(p)));
+    drop(slot);
+    assert_eq!(export.join().unwrap().expect("an export").files.len(), 3);
+    let marks = core.frames();
+    assert!(marks.iter().all(|m| !m.edited), "no hand moved a photo: {marks:?}");
+    // Twin: the files landed are recorded beside the look.
+    assert_eq!(marks.iter().map(|m| m.export).collect::<Vec<_>>(), [Mark::Current, Mark::Stale, Mark::Current]);
+    let _ = std::fs::remove_dir_all(&root);
+}

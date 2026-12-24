@@ -122,8 +122,6 @@ impl Core {
             .begin_on(jobs.len(), photos.iter().map(|(i, _)| *i).collect());
         let counter = &self.counter;
         let (mut written, mut landed) = (Vec::new(), Vec::new());
-        // Each file is recorded as it lands, so a stop or a kill keeps the record of those already written.
-        let mut record = Record::load(&self.support, &folder);
         let laid = |t: &oni_engine::export::Target| {
             let held = self.laid.lock().unwrap_or_else(|e| e.into_inner());
             held.as_ref()
@@ -151,20 +149,13 @@ impl Core {
                 let (job, (index, photo)) = (&jobs[i], &photos[i]);
                 written.push(job.destination.to_string_lossy().into_owned());
                 landed.push(*index);
+                // Each file is recorded as it lands, so a stop or a kill keeps the record of those already written.
                 // The flat-field, never prepared, is never recorded.
                 if oni_engine::prepare::prepared(photo) {
-                    record.landed(
-                        photo,
-                        &job.destination,
-                        &job.target.settings,
-                        jpeg,
-                        now_ms(),
-                    );
-                    if let Err(e) = record.save(&self.support, &folder) {
-                        oni_engine::timing::line(&format!(
-                            "export: the export record is not kept: {e}"
-                        ));
-                    }
+                    Record::update(&self.support, &folder, |record| {
+                        record.landed(photo, &job.destination, &job.target.settings, jpeg, now_ms());
+                        true
+                    });
                 }
             },
         );

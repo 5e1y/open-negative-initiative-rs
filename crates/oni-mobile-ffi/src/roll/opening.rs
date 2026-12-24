@@ -231,12 +231,12 @@ impl Core {
     /// The Soft balance photos of `folder` opened on by default taken off them, once a roll: the roll's own look, no edit.
     /// A roll prepared elsewhere keeps its own, and another choice or a filter the hand moved stays.
     fn unbalanced(&self, folder: &Path, photos: &[String]) {
-        let mut record = Record::load(&self.support, folder);
+        let record = Record::load(&self.support, folder);
         if record.unbalanced {
             return;
         }
-        if record.prepared_here() || crate::loose::is_loose(folder) {
-            let taken = oni_engine::across::each(photos, |p| {
+        let taken = if record.prepared_here() || crate::loose::is_loose(folder) {
+            oni_engine::across::each(photos, |p| {
                 let before = kept(p);
                 if before.auto_balance_mode() != Some(Auto::Soft) {
                     return Ok(None);
@@ -244,7 +244,11 @@ impl Core {
                 let file = Path::new(p);
                 let after = oni_core::balance::original(&before);
                 oni_settings::sidecar::update(file, oni_decode::decodes_via_mosaic(file), oni_core::balance::original).map(|moved| moved.then_some((before, after)))
-            });
+            })
+        } else {
+            Vec::new()
+        };
+        Record::update(&self.support, folder, |record| {
             // A photo whose write was refused is tried again as the roll next opens.
             record.unbalanced = taken.iter().all(Result::is_ok);
             for (photo, moved) in photos.iter().zip(taken) {
@@ -252,11 +256,7 @@ impl Core {
                     record.followed(photo, &before, &after);
                 }
             }
-        } else {
-            record.unbalanced = true;
-        }
-        if let Err(e) = record.save(&self.support, folder) {
-            oni_engine::timing::line(&format!("the export record is not kept: {e}"));
-        }
+            true
+        });
     }
 }

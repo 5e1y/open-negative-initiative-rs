@@ -6,6 +6,7 @@ use oni_settings::PipelineSettings;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 
 /// Bumped whenever the same settings export other pixels, so every file written before reads as changed since.
 pub(crate) const RENDER_GENERATION: u32 = 1;
@@ -100,6 +101,19 @@ impl Record {
 
     pub fn load(support: &Path, folder: &Path) -> Record {
         std::fs::read(Record::path(support, folder)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+    }
+
+    /// The roll's record moved by `change`, which says whether it did, then written: read again under a lock each time, an
+    /// export and the roll's own steps writing it from their own threads.
+    pub fn update(support: &Path, folder: &Path, change: impl FnOnce(&mut Record) -> bool) {
+        static WRITING: Mutex<()> = Mutex::new(());
+        let _held = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut record = Record::load(support, folder);
+        if change(&mut record)
+            && let Err(e) = record.save(support, folder)
+        {
+            oni_engine::timing::line(&format!("the export record is not kept: {e}"));
+        }
     }
 
     /// Written whole through a rename, so a kill mid-write leaves the last record.

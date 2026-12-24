@@ -299,13 +299,7 @@ impl Core {
 /// `photos` of the roll in `folder`, each from the settings given, moved by an automatic step to what `after` reads: an
 /// untouched one takes its new look too, so the step reads as no edit.
 fn follow(support: &Path, folder: &Path, photos: &[(String, PipelineSettings)], after: impl Fn(&str) -> Option<PipelineSettings>) {
-    let mut record = Record::load(support, folder);
-    let moved = photos.iter().filter(|(p, before)| after(p).is_some_and(|a| record.followed(p, before, &a))).count();
-    if moved > 0
-        && let Err(e) = record.save(support, folder)
-    {
-        oni_engine::timing::line(&format!("the export record is not kept: {e}"));
-    }
+    Record::update(support, folder, |record| photos.iter().filter(|(p, before)| after(p).is_some_and(|a| record.followed(p, before, &a))).count() > 0);
 }
 
 impl Core {

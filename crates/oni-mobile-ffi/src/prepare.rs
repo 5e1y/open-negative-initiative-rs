@@ -185,11 +185,10 @@ impl Core {
             ));
         }
         // Each frame's look as Prepare wrote it, which the strip's edited mark reads against.
-        let mut record = Record::load(&self.support, &roll);
-        record.prepared(written.iter().map(|(p, _, _)| (p.clone(), kept(p))));
-        if let Err(e) = record.save(&self.support, &roll) {
-            oni_engine::timing::line(&format!("prepare: the export record is not kept: {e}"));
-        }
+        Record::update(&self.support, &roll, |record| {
+            record.prepared(written.iter().map(|(p, _, _)| (p.clone(), kept(p))));
+            true
+        });
         count.map(|c| c as u32)
     }
 }
