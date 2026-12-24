@@ -12,11 +12,12 @@ fn print(path: &Path, side: usize) -> (usize, i32, u64) {
 fn every_core_gives_the_pixels_one_gave() {
     let dir = std::env::temp_dir().join(format!("oni-cores-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let (lumix, nikon) = (dir.join("a.RW2"), dir.join("a.dng"));
+    let (lumix, nikon, fuji) = (dir.join("a.RW2"), dir.join("a.dng"), dir.join("x.dng"));
     oni_fixtures::rw2::rw2_of(&lumix, 60, 320);
     oni_fixtures::dng::mosaic_dng_of(&nikon, 600, 400);
-    let read = || [print(&lumix, HALF), print(&lumix, 0), print(&nikon, HALF), print(&nikon, 0)];
-    let own = [(330, 160, 7514436233747605945), (660, 320, 14357316230411575869), (300, 200, 14011175068641897251), (600, 400, 1123399111697794748)];
+    oni_fixtures::dng::xtrans_dng_of(&fuji, 1200, 1200);
+    let read = || [print(&lumix, HALF), print(&lumix, 0), print(&nikon, HALF), print(&nikon, 0), print(&fuji, HALF), print(&fuji, 0)];
+    let own = [(330, 160, 7514436233747605945), (660, 320, 14357316230411575869), (300, 200, 14011175068641897251), (600, 400, 1123399111697794748), (600, 600, 15030172777459920497), (1200, 1200, 3759490280850910875)];
     for _ in 0..4 {
         assert_eq!(read(), own);
     }

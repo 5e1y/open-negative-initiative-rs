@@ -274,10 +274,14 @@ void LibRaw::copy_bayer(unsigned short cblack[4], unsigned short *dmaxp)
 {
   // Both cropped and uncropped
   int maxHeight = MIN(int(S.height),int(S.raw_height)-int(S.top_margin));
+  // ONI: at half size two rows land on one, and an X-Trans block holds several greens: one core takes both rows, in
+  // order, so the green kept is always the last.
+  const int rows = 1 << IO.shrink;
 #if defined(LIBRAW_USE_OPENMP)
-#pragma omp parallel for schedule(dynamic) default(none) shared(dmaxp) firstprivate(cblack, maxHeight)
+#pragma omp parallel for schedule(dynamic) default(none) shared(dmaxp) firstprivate(cblack, maxHeight, rows)
 #endif
-  for (int row = 0; row < maxHeight ; row++)
+  for (int top = 0; top < maxHeight; top += rows)
+  for (int row = top; row < MIN(top + rows, maxHeight); row++)
   {
     int col;
     unsigned short ldmax = 0;
