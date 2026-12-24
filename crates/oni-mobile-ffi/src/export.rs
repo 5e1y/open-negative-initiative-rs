@@ -81,21 +81,7 @@ impl Core {
     /// The photos at `indices` written as JPEG or 16-bit TIFF on the sRGB screen to folder `to`, made if missing, else
     /// to the roll's `exports`; each photo's settings read once before its first file, the roll free meanwhile.
     pub fn export(&self, indices: Vec<u32>, jpeg: bool, to: Option<String>) -> Done<Exported> {
-        let (folder, photos) = {
-            let mut st = self.lock();
-            st.store.flush();
-            let folder = st
-                .folder
-                .clone()
-                .ok_or_else(|| failed(tr("No roll is open.")))?;
-            (
-                folder,
-                indices
-                    .iter()
-                    .filter_map(|i| st.photos.get(*i as usize).map(|p| (*i, p.clone())))
-                    .collect::<Vec<_>>(),
-            )
-        };
+        let (folder, photos) = self.asked(&indices)?;
         let _exporting = Exporting::on(&self.counter);
         let to = to.map_or_else(|| folder.join("exports"), PathBuf::from);
         let began = std::time::Instant::now();
@@ -108,18 +94,7 @@ impl Core {
             seconds,
             total,
         };
-        // A folder refused before any photo is an export that wrote nothing, said as a write refused.
-        if let Err(e) = std::fs::create_dir_all(&to) {
-            let reason = format!("{}: {}", to.display(), system(&e));
-            oni_engine::timing::line(&format!(
-                "export: the exports folder is refused: {}",
-                system(&e)
-            ));
-            let failure = ExportFailure {
-                photo: None,
-                writing: true,
-                reason,
-            };
+        if let Some(failure) = closed(&to) {
             return Ok(ended(
                 Vec::new(),
                 Vec::new(),
@@ -137,10 +112,7 @@ impl Core {
             .iter()
             .zip(destinations)
             .map(|((_, p), destination)| Job {
-                target: oni_engine::export::Target {
-                    path: PathBuf::from(p),
-                    settings: crate::roll::own::settled(p, kept(p)),
-                },
+                target: target(p),
                 destination,
                 metadata: oni_export::ExifMetadata::default(),
                 typed: Default::default(),
@@ -225,8 +197,31 @@ impl Core {
     }
 }
 
+impl Core {
+    /// The open roll's folder and its photos at `indices`, every edit on its way to them written first.
+    pub(crate) fn asked(&self, indices: &[u32]) -> Done<(PathBuf, Vec<(u32, String)>)> {
+        let mut st = self.lock();
+        st.store.flush();
+        let folder = st.folder.clone().ok_or_else(|| failed(tr("No roll is open.")))?;
+        let photos = indices.iter().filter_map(|i| st.photos.get(*i as usize).map(|p| (*i, p.clone()))).collect();
+        Ok((folder, photos))
+    }
+}
+
+/// The photo at `path` as an export renders it.
+pub(crate) fn target(path: &str) -> oni_engine::export::Target {
+    oni_engine::export::Target { path: PathBuf::from(path), settings: crate::roll::own::settled(path, kept(path)) }
+}
+
+/// Folder `to` made, or what refused it: an export that wrote nothing, said as a write refused.
+pub(crate) fn closed(to: &Path) -> Option<ExportFailure> {
+    let e = std::fs::create_dir_all(to).err()?;
+    oni_engine::timing::line(&format!("export: the exports folder is refused: {}", system(&e)));
+    Some(ExportFailure { photo: None, writing: true, reason: format!("{}: {}", to.display(), system(&e)) })
+}
+
 /// The longest an export's stage waits on the viewer's work.
-const YIELD: std::time::Duration = std::time::Duration::from_secs(2);
+pub(crate) const YIELD: std::time::Duration = std::time::Duration::from_secs(2);
 
 /// The phone's export: the sRGB screen, as JPEG or 16-bit TIFF, the desktop's defaults beside.
 pub(crate) fn export_settings(jpeg: bool) -> oni_export::Settings {
@@ -274,7 +269,7 @@ impl Drop for Exporting<'_> {
 
 /// What stopped an export, in words the screen shows: the photo, the engine's reason, its kind, and for a write the
 /// system's own refusal when the folder gives it again.
-fn refused(photo: &str, to: &Path, why: Failure) -> String {
+pub(crate) fn refused(photo: &str, to: &Path, why: Failure) -> String {
     let named = format!("{}: {why} [{why:?}]", name_of(photo));
     match (why, refusal(to)) {
         (Failure::Write(_), Some(words)) => format!("{named} {words}"),
