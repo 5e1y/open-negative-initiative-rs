@@ -148,6 +148,17 @@ fn density(t: [f64; 3]) -> [f64; 3] {
     t.map(|v| -v.log10())
 }
 
+/// The largest density gap between the kernel and the reference over `scenes`, and the largest in hundredths of a stop:
+/// over the density a hundredth moves at that scene, never under 0.001.
+fn gaps(kernel: &VirtualNegative, table: &[[f32; 4]], reference: &Reference, scenes: &[([f64; 3], f64)]) -> (f64, f64) {
+    let most = |a: [f64; 3], b: [f64; 3]| (0..3).map(|c| (a[c] - b[c]).abs()).fold(0.0, f64::max);
+    scenes.iter().fold((0.0, 0.0), |(gap, stops), scene| {
+        let off = worst(kernel, table, reference, std::slice::from_ref(scene));
+        let moved = most(density(reference.scan(scene.0, scene.1 + 0.01)), density(reference.scan(scene.0, scene.1)));
+        (off.max(gap), (off / moved.max(0.001)).max(stops))
+    })
+}
+
 /// The largest density gap between the kernel and the reference over `scenes`.
 fn worst(kernel: &VirtualNegative, table: &[[f32; 4]], reference: &Reference, scenes: &[([f64; 3], f64)]) -> f64 {
     scenes
@@ -164,26 +175,21 @@ fn worst(kernel: &VirtualNegative, table: &[[f32; 4]], reference: &Reference, sc
         .fold(0.0, f64::max)
 }
 
-/// On every stock, the kernel within 0.001 density of the reference on every scene inside the gamut, under a
-/// hundredth of a stop on the negative's straight line, and within 0.015 on the locus' primaries, where a tungsten
-/// white's compression steepens the table the kernel reads bilinearly (0.0142 on 500T); the twins, couplers left out
-/// or an exposure off a tenth of a stop, are refused.
+/// Every kernel lies within a hundredth of a stop of its reference (0.001 density where that is more), 0.015 on the locus,
+/// where a tungsten white steepens the table read bilinearly; no coupler, or an exposure a tenth of a stop off, is refused.
 #[test]
 fn the_kernel_reads_the_negative_the_reference_develops() {
     let (inside, locus) = (scenes(), primaries());
     for kind in colour_stocks() {
         let reference = Reference::new(kind);
         let stock = film::stock(kind);
-        let (gap, edge) = (worst(&stock.kernel, &stock.table, &reference, &inside), worst(&stock.kernel, &stock.table, &reference, &locus));
-        eprintln!("{kind:?}: kernel against the reference, {gap:.5} density at worst, {edge:.5} on the locus");
-        // A negative's curves climb the screen's code past its white, steeper than a sheet's shoulder (0.0023 on Gold 200),
-        // read on the same 256 nodes.
-        let bound = 0.0025;
-        assert!(gap < bound && edge < 0.015, "{kind:?}: {gap} {edge}");
+        let ((gap, stops), edge) = (gaps(&stock.kernel, &stock.table, &reference, &inside), worst(&stock.kernel, &stock.table, &reference, &locus));
+        eprintln!("{kind:?}: kernel against the reference, {gap:.5} density and {stops:.2} hundredths of a stop at worst, {edge:.5} on the locus");
+        assert!(stops < 1.0 && edge < 0.015, "{kind:?}: {gap} {stops} {edge}");
         let uncoupled = VirtualNegative { couplers: [[0.0; 3]; 3], ..stock.kernel.clone() };
-        assert!(uncoupled == stock.kernel || worst(&uncoupled, &stock.table, &reference, &inside) > 0.001, "{kind:?}");
+        assert!(uncoupled == stock.kernel || gaps(&uncoupled, &stock.table, &reference, &inside).1 > 1.0, "{kind:?}");
         let off = VirtualNegative { to_film: stock.kernel.to_film.map(|r| r.map(|v| v * 1.072)), ..stock.kernel.clone() };
-        assert!(worst(&off, &stock.table, &reference, &inside) > 0.001, "{kind:?}");
+        assert!(gaps(&off, &stock.table, &reference, &inside).1 > 1.0, "{kind:?}");
     }
 }
 
@@ -365,6 +371,6 @@ fn a_tungsten_film_prints_a_daylight_grey_blue_and_the_filtration_takes_it_away(
     }
     let after = widest(&mut at, &tungsten);
     println!("the filtration {:?}: the ramp's widest channel gap {before:.3} before, {after:.4} after", tungsten.gains.stops);
-    // What stays is the film's own crossover along its grey axis, its layers' departures laid on the screen's code: 0.113 on 500T.
+    // What stays is the film's own crossover along its grey axis, its layers' departures laid on the screen's code: 0.111 on 500T.
     assert!(after < 0.13 && before > 0.3, "{before} {after}");
 }

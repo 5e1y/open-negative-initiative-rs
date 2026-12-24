@@ -41,8 +41,12 @@ POWER = 0.8
 CINE_SHIFT, METERED = 0.25, {"kodak-verita200d"}
 # A sheet's printed line wavers by a pixel: its slope is read through this much log exposure.
 SMOOTHING = 0.06
+# How much a balanced ramp's grey weighs beside a colour of the chart in the couplers' fit.
+BALANCED = 3.0
 # The code's logit is held past these shares, or the last stop before each end would run away.
 SHOULDER = 0.05
+# Past the white, where a saturated colour alone exposes a layer, the slope comes back to the screen's in this much log.
+RECOVERY = 0.1
 LOWEST = -2.7
 GRID = np.arange(-4.0, 3.2, 0.01)
 OFF = ~np.eye(3, dtype=bool)
@@ -114,8 +118,11 @@ def toned(line, mean, power):
     reach = logit(np.clip(screen, SHOULDER, 1 - SHOULDER)) - logit(grey)
     share = 1 / (1 + np.exp(-(logit(np.clip(screen, 1e-9, 1 - 1e-9)) + (k - 1) * reach)))
     over = screen >= 1 - 1e-6
-    rise = np.exp(-(k[np.argmax(over)] - 1) * (logit(1 - SHOULDER) - logit(grey)))
-    return np.where(over, 1 + (screen - 1) * rise, share)
+    first = np.argmax(over)
+    rise = np.exp(-(k[first] - 1) * (logit(1 - SHOULDER) - logit(grey)))
+    slope = np.gradient(screen, GRID) * (1 + (rise - 1) * np.exp(-(GRID - WHITE) / RECOVERY))
+    past = np.cumsum(np.where(over, slope, 0)) * (GRID[1] - GRID[0])
+    return np.where(over, screen[first] + past - past[first], share)
 
 
 def lengthened(block):
@@ -176,18 +183,26 @@ def oklab(share):
     return np.cbrt(decoded(share) @ (XYZ_TO_LMS @ REC2020_TO_XYZ).T) @ LMS_TO_OKLAB.T
 
 
+def seen(share):
+    """The colours of a chart ending on a ramp of greys, its middle one first: as they stand, then the ramp's once its
+    middle one is balanced, as a daylight scene on a tungsten film is by a hand."""
+    greys = share[-len(TABLE["greys"]):]
+    balanced = oklab(greys + greys[0, 1] - greys[0])[:, 1:] * BALANCED
+    return np.concatenate([oklab(share)[:, 1:], balanced]) * 100
+
+
 def fitted(job):
     """The couplers under which `curves` give a chart the colours `was` gave it, no layer near folding."""
     key, exposure, le, was, curves = job
     start = np.array(TABLE["couplers"][key], dtype=float)
-    want = oklab(developed(exposure, le, was, start)[0])
+    want = seen(developed(exposure, le, was, start)[0])
     floor = max(0.006, 0.25 * (le[1] - le[0]))
 
     def off(terms):
         couplers = start.copy()
         couplers[OFF] = terms
         share, step = developed(exposure, le, curves, couplers)
-        return (oklab(share)[:, 1:] - want[:, 1:]).ravel() * 100, step, terms - start[OFF]
+        return (seen(share) - want).ravel(), step, terms - start[OFF]
 
     def cost(terms):
         colours, step, moved = off(terms)
@@ -197,13 +212,13 @@ def fitted(job):
     couplers = start.copy()
     couplers[OFF] = np.round(terms, 4)
     colours, step, _ = off(couplers[OFF])
-    return key, couplers.tolist(), float(np.hypot(*colours.reshape(-1, 2).T).mean()), float(step)
+    return key, couplers.tolist(), float(np.hypot(*colours.reshape(-1, 2).T)[: len(TABLE["chart"])].mean()), float(step)
 
 
 def exposures():
     """What the chart exposes each film's layers to, from the engine, by film key."""
     with tempfile.TemporaryDirectory() as folder:
-        chart = np.array(TABLE["chart"], dtype="<f4")
+        chart = np.array(TABLE["chart"] + TABLE["greys"], dtype="<f4")
         source = Path(folder) / "chart"
         source.write_bytes(f"{len(chart)} 1\n".encode() + chart.tobytes())
         subprocess.run(["cargo", "run", "-q", "-p", "oni-pipeline", "--example", "film_exposures", "--", str(source), folder], cwd=ROOT, check=True)

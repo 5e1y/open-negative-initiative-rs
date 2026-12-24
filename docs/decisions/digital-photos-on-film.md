@@ -27,8 +27,10 @@ Read before touching how a digital photo is converted: virtual films, their grai
   Ektar 0.95, Superia 200 1.16; Retropan 0.70, Pan F 1.13. Colour films, cine included, read against the photographic negatives' mean, black
   and white against its own at its maker's normal development (`scripts/film-tones.json`: the Tri-X, Acros and Retropan traces were pushes).
   Vision3's grey stands a quarter of a log over its sheets' mark. The six couplers are fitted again so a chart of 123 colours keeps its
-  colours (0.66 Oklab ΔE×100 apart on average, a third of a just visible step; Portra 800 pushed two stops 1.4, Vision3 250D 1.1). Both ends'
-  densities stay, so no reference moved and no sidecar migrates.
+  colours (0.68 Oklab ΔE×100 apart on average, a third of a just visible step; Portra 800 pushed two stops 1.5, Vision3 250D 1.0), and so a
+  ramp of greys balanced by a hand keeps its tints: the chart alone left 500T in daylight a wider crossover once filtered (0.138 between
+  channels, 0.111 with the ramp). Past the white the slope comes back to the screen's in a tenth of a log, or a soft film's saturated reds
+  ran away. Both ends' densities stay, so no reference moved and no sidecar migrates.
 - **A sheet is held at its first density down to 2.7 log under a grey**: Foma's start at 1.2, and the black read on a sheet's first
   density cut everything under it to black.
 - **A digital photo's virtual negative is a scan made once** (owner's call, 2026-11-26): its scene shot on its film (shooting
