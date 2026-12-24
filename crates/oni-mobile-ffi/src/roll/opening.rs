@@ -183,6 +183,7 @@ impl Core {
             }
             if st.path().ok().as_deref() == Some(path) { Ok(st) } else { Err(Unread::Closed) }
         };
+        let doing = self.counter.acting(crate::Act::Reading);
         if let Some(window) = crate::window::missing(path, st.settings(), &self.scanned()) {
             st.store.lay_found_window(path, window);
         }
@@ -200,7 +201,8 @@ impl Core {
             let found = {
                 let _watched = crate::asked::Watched::by(asked);
                 decoded(&s);
-                base::found(&[(path.to_string(), s)])
+                doing.at(crate::Act::Black);
+                base::found(&[(path.to_string(), s)], |_| ())
             };
             st = again()?;
             if let Ok(found) = found {
@@ -218,6 +220,7 @@ impl Core {
             let read = {
                 let _watched = crate::asked::Watched::by(asked);
                 decoded(&s);
+                doing.at(crate::Act::Converting);
                 own::made(path, &s, &self.scanned())
             };
             st = again()?;
@@ -231,6 +234,7 @@ impl Core {
             let white = {
                 let _watched = crate::asked::Watched::by(asked);
                 decoded(&s);
+                doing.at(crate::Act::Converting);
                 own::white(path, &s)
             };
             st = again()?;
@@ -247,6 +251,7 @@ impl Core {
                 let read = {
                     let _watched = crate::asked::Watched::by(asked);
                     decoded(&s);
+                    doing.at(crate::Act::Converting);
                     a.read(&Reader, path, &s)
                 };
                 st = again()?;

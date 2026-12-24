@@ -2,7 +2,7 @@
 
 use crate::exports::Record;
 use crate::roll::{Film, Whites, Window, kept};
-use crate::{Core, Done, failed};
+use crate::{Act, Core, Done, failed};
 use oni_core::auto::Modes;
 use oni_engine::prepare::{bare_film, roll_measure};
 use oni_i18n::tr;
@@ -103,6 +103,7 @@ impl Core {
             whites: if measured { oni_settings::frame::Whites::Extremes } else { Whites::at_first(film) },
         };
         let counter = &self.counter;
+        let doing = counter.acting(if measured { Act::Measuring } else { Act::Black });
         let ended = if !measured {
             let ended = roll_measure::generic(asked);
             counter.done.fetch_add(frames.len() as u32, Ordering::Relaxed);
@@ -146,7 +147,9 @@ impl Core {
         };
         // Its black read on its own bare film before it is written; not sure, the roll waits on the hand's pick, shown where.
         let sampled: Vec<_> = bare_film::sample(&written).map(|(p, _, s)| (p.clone(), s.clone())).collect();
-        let found = crate::roll::found(&sampled).ok().flatten();
+        let at = |path: &str| photos.iter().position(|p| p == path).map(|i| i as u32);
+        doing.over(Act::Black, sampled.len(), sampled.iter().filter_map(|(p, _)| at(p)).collect());
+        let found = crate::roll::found(&sampled, |path| doing.one(at(path))).ok().flatten();
         // Asked for while its black was looked for, a stop still finds the roll as it was.
         if counter.stop.load(Ordering::Relaxed) {
             return Err(failed(tr("Prepare the Roll was stopped.")));
@@ -156,6 +159,7 @@ impl Core {
                 *s = oni_core::auto::waiting(oni_core::balance::carried(reference, s), Modes::current());
             }
         }
+        doing.at(Act::Writing);
         let mut st = self.lock();
         // A roll opened while this one was measured keeps its own sidecars: nothing measured here lands on it.
         if st.folder.as_ref() != Some(&folder) {

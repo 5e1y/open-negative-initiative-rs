@@ -42,6 +42,27 @@ pub struct Progress {
     pub at: Option<u32>,
 }
 
+/// What the engine does to the photos a hand waits on, as it does it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
+pub enum Act {
+    Reading,
+    /// The film's bare base looked for, which its black stands on.
+    Black,
+    Measuring,
+    Converting,
+    Writing,
+}
+
+/// The engine at work under a hand that waits: its `act`, and where that takes several photos, `done` of `total`, with
+/// those of the roll still under it.
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct Doing {
+    pub act: Act,
+    pub done: u32,
+    pub total: u32,
+    pub under: Vec<u32>,
+}
+
 /// A frame Prepare has measured: its photo, its negative as the measure read it, and whether it voted for the roll.
 #[derive(uniffi::Record, Clone)]
 pub struct Measured {
@@ -113,6 +134,45 @@ pub(crate) struct Counter {
     pub(crate) photos: Mutex<Vec<u32>>,
     /// Seconds spent in decoding, its demosaic included, rendering, encoding and writing, summed over the frames.
     pub(crate) spent: Mutex<[f64; 4]>,
+    /// The work told, and which `Acting` tells it.
+    doing: Mutex<(u64, Option<Doing>)>,
+}
+
+/// One piece of work's word on what it does, silent once dropped; a newer one takes the word from it.
+pub(crate) struct Acting<'a>(&'a Counter, u64);
+
+impl Acting<'_> {
+    fn tell(&self, tell: impl FnOnce(&mut Option<Doing>)) {
+        let mut doing = self.0.doing();
+        if doing.0 == self.1 {
+            tell(&mut doing.1);
+        }
+    }
+
+    pub(crate) fn at(&self, act: Act) {
+        self.over(act, 0, Vec::new());
+    }
+
+    /// `act` on `total` photos, `under` those the screen can point at.
+    pub(crate) fn over(&self, act: Act, total: usize, under: Vec<u32>) {
+        self.tell(|d| *d = Some(Doing { act, done: 0, total: total as u32, under }));
+    }
+
+    /// One more photo done, the roll's `photo` where it is one of those `under` the work.
+    pub(crate) fn one(&self, photo: Option<u32>) {
+        self.tell(|d| {
+            if let Some(d) = d {
+                d.done += 1;
+                d.under.retain(|p| Some(*p) != photo);
+            }
+        });
+    }
+}
+
+impl Drop for Acting<'_> {
+    fn drop(&mut self) {
+        self.tell(|d| *d = None);
+    }
 }
 
 /// A frame of a step: the furthest stage it has reached, since when, and whether it has landed.
@@ -124,6 +184,25 @@ struct Frame {
 }
 
 impl Counter {
+    fn doing(&self) -> std::sync::MutexGuard<'_, (u64, Option<Doing>)> {
+        self.doing.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// The word taken for a piece of work that begins with `act`.
+    pub(crate) fn acting(&self, act: Act) -> Acting<'_> {
+        let acting = {
+            let mut doing = self.doing();
+            doing.0 += 1;
+            Acting(self, doing.0)
+        };
+        acting.at(act);
+        acting
+    }
+
+    pub(crate) fn told(&self) -> Option<Doing> {
+        self.doing().1.clone()
+    }
+
     pub(crate) fn begin(&self, total: usize) {
         self.begin_on(total, Vec::new());
     }
@@ -225,6 +304,25 @@ mod tests {
         assert!(!counter.read().begun);
         counter.reached(0, Stage::Decoding);
         assert!(counter.read().begun, "an export's frame reaching a stage is read");
+    }
+
+    /// Two opens overlap as a hand goes on to the next photo: the first one's end never silences the second.
+    #[test]
+    fn the_latest_work_alone_says_what_is_done_until_it_ends() {
+        let counter = Counter::default();
+        assert_eq!(counter.told(), None);
+        let first = counter.acting(Act::Reading);
+        let second = counter.acting(Act::Reading);
+        second.over(Act::Black, 2, vec![4, 9]);
+        first.at(Act::Converting);
+        drop(first);
+        let black = |done, under| Some(Doing { act: Act::Black, done, total: 2, under });
+        assert_eq!(counter.told(), black(0, vec![4, 9]));
+        second.one(Some(9));
+        assert_eq!(counter.told(), black(1, vec![4]));
+        // Twin: the work that holds the word silences it as it ends.
+        drop(second);
+        assert_eq!(counter.told(), None);
     }
 
     #[test]

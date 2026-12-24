@@ -177,6 +177,9 @@ Read before touching Prepare the Roll, a roll's or a single photo's reference, t
   beside the sidecars, naming its scan and the part it takes (`oni_settings::cut`). Every reader opens it as a photo and is given that part of
   the scan's own decode (`oni_decode::cut`); the scan is never copied nor rewritten, and leaves the roll while a cut of it stands. Cut again,
   a picture lying over most of one before keeps its file, so its settings. The desktop lists none of them yet: it shows the whole scan.
+- **The engine says what it does while a hand waits** (owner's ask, 2026-12-24, the phone): `Core::doing` names the step under way, read
+  without a lock on the roll, and counts it where it goes over several photos. The latest work alone holds the word (`counter::Acting`), so an
+  open overtaken by the next never silences it. `progress` stays the count of a Prepare or an export.
 - **Strips are found on the embedded preview** (`prepare::strips`), never on a decode, by the bare film between pictures, its scans' formats read together:
   of 168 borrowed scans of one picture, 167 stayed whole and the other does show two; of 28 strips, 19 were given the right count and 15 every
   edge within 5 %. So the hand always sees the parting before a file is written. Nothing is straightened: a leaning strip's pictures are drawn in to stay

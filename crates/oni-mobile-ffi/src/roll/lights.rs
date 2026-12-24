@@ -46,8 +46,18 @@ impl Core {
         let (path, s) = (st.path()?, st.settings().clone());
         let r = filmed(&s).filter(|_| !st.stands_alone()).ok_or_else(|| failed(tr("This roll was never prepared.")))?;
         let (counter, colour) = (&self.counter, s.mode == ConversionMode::Negative);
+        let doing = counter.acting(crate::Act::Measuring);
+        let begun = |total| {
+            counter.begin(total);
+            doing.over(crate::Act::Measuring, total, Vec::new());
+        };
+        let landed = || {
+            landed();
+            doing.one(None);
+        };
         let going = || !counter.stop.load(Ordering::Relaxed);
-        let (mut st, mut read, mut black) = self.roll_read(st, &s, r, colour, (|total| counter.begin(total), &landed), going)?;
+        let (mut st, mut read, mut black) = self.roll_read(st, &s, r, colour, (begun, landed), going)?;
+        doing.at(crate::Act::Converting);
         let (to, live) = loop {
             let live = st.settings().clone();
             // The base may have been picked while the roll was read, or a photo left on another reference opened: the lights

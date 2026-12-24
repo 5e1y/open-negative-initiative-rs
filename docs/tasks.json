@@ -1249,5 +1249,12 @@
     "title": "The phone's found black stands where each photo holds it, and never takes the lamp for the film",
     "status": "done",
     "detail": "Core::find_base looks on the open photo for the bare film of the black it wears (bare_film::held), so its point is never another photo's place, comes back after a restart and goes with an undo. A colour film with a hole and no mask, a lamp falling off, a sliver under 60 rows are never sure; both readings agreeing clear of the lamp are. A photo that cannot be read is no longer taken for one without a base, a lone photo's search can be called off, and Stop holds during a roll's. Judged on 414 real scans, cut, turned and darkened."
+  },
+  {
+    "id": 6490,
+    "type": "feature",
+    "title": "The phone's engine says what it does under a hand that waits",
+    "status": "done",
+    "detail": "Core::doing tells the step of the work a hand waits on (reading, the black looked for, measuring, converting, writing), counted where it goes over several photos, with the roll's photos still under it. Prepare's search for the black, a photo's opening, a type changed, a roll or picked photos read together say theirs; before, a colour roll's Prepare showed a measure that was not running."
   }
 ]
