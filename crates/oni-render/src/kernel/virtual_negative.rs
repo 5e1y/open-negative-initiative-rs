@@ -24,11 +24,13 @@ pub struct VirtualNegative {
     /// Each layer's density on the bare film, and from there to the sensor's white.
     pub bare: V3,
     pub span: V3,
+    /// What a daylit grey at the sensor's saturation exposes each layer to, blue on a tungsten film.
+    pub white: V3,
     /// How deep a vivid colour prints: its densities fall by their spread, a grey's holding; none on a slide or silver.
     pub depth: f32,
 }
 
-/// The spread of the layers' shares a colour keeps its light under, and how the depth eases off as it grows.
+/// The spread a colour keeps its light under, and how the depth eases off as it grows.
 const DEPTH_FROM: f32 = 0.0666;
 const DEPTH_EASE: f32 = 1.388;
 
@@ -40,7 +42,7 @@ impl VirtualNegative {
     pub fn rows(&self) -> Vec<V4> {
         let t = &self.to_film;
         let c = &self.couplers;
-        vec![v3(t[0], self.exposure), v3(t[1], self.log_low), v3(t[2], self.log_span), v3(c[0], self.veil), v3(c[1], 0.0), v3(c[2], 0.0), v3(self.bare, self.depth), v3(self.span, 0.0)]
+        vec![v3(t[0], self.exposure), v3(t[1], self.log_low), v3(t[2], self.log_span), v3(c[0], self.veil), v3(c[1], 0.0), v3(c[2], 0.0), v3(self.bare, self.depth), v3(self.span, 0.0), v3(self.white, 0.0)]
     }
 
     /// The table's width and height as one image.
@@ -108,15 +110,25 @@ fn developed_dyes(e: V3, k: &VirtualNegative, table: &[V4]) -> V3 {
     let log = map(e, |_, v| (v.max(0.0) + 1e-10).log10());
     let first = map(log, |c, e| curve(e, c, 0, k, table));
     let inhibited = map(log, |m, e| e - (0..3).map(|d| first[d] * k.couplers[d][m]).sum::<f32>());
-    deepened(map(inhibited, |c, e| curve(e, c, 1, k, table)), k)
+    deepened(map(inhibited, |c, e| curve(e, c, 1, k, table)), e, k)
 }
 
-/// The densities `d`, a vivid colour's lowered together toward the bare film, so it prints deeper and never brighter.
-fn deepened(d: V3, k: &VirtualNegative) -> V3 {
-    // Past the sensor's white a paper cuts every layer: a white burnt unevenly is no colour.
-    let share = map(d, |c, v| ((v - k.bare[c]) / k.span[c]).min(1.0));
-    let spread = share.iter().copied().fold(f32::MIN, f32::max) - share.iter().copied().fold(f32::MAX, f32::min);
-    let past = (spread - DEPTH_FROM).max(0.0);
+/// The densities `d` of exposures `e`, a vivid colour's lowered together toward the bare film, so it prints deeper and
+/// never brighter: vivid in the scene and on the film both, a cast the film lays over greys being no colour.
+fn deepened(d: V3, e: V3, k: &VirtualNegative) -> V3 {
+    let printed = spread(map(d, |c, v| (v - k.bare[c]) / k.span[c]));
+    let scene = spread(map(e, |c, v| screen_code(v.max(0.0) / k.white[c])));
+    let past = (printed.min(scene) - DEPTH_FROM).max(0.0);
     let kept = 1.0 - k.depth * past / (1.0 + DEPTH_EASE * past);
     map(d, |c, v| k.bare[c] + (v - k.bare[c]) * kept)
+}
+
+/// How far apart three shares lie, each held at the white: a paper cuts them there, and a white burnt unevenly is no colour.
+fn spread(share: V3) -> f32 {
+    let s = share.map(|v| v.min(1.0));
+    s[0].max(s[1]).max(s[2]) - s[0].min(s[1]).min(s[2])
+}
+
+fn screen_code(light: f32) -> f32 {
+    if light <= 0.0031308 { 12.92 * light } else { 1.055 * light.powf(1.0 / 2.4) - 0.055 }
 }

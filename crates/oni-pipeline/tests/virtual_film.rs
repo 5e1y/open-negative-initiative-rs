@@ -182,14 +182,16 @@ fn the_kernel_reads_the_negative_the_reference_develops() {
     let (inside, locus) = (scenes(), primaries());
     for kind in colour_stocks() {
         let reference = Reference::new(kind);
-        let stock = film::stock(kind);
-        let ((gap, stops), edge) = (gaps(&stock.kernel, &stock.table, &reference, &inside), worst(&stock.kernel, &stock.table, &reference, &locus));
+        // The depth of vivid colours is ONI's own, laid over the film the reference develops.
+        let table = &film::stock(kind).table;
+        let kernel = VirtualNegative { depth: 0.0, ..film::stock(kind).kernel.clone() };
+        let ((gap, stops), edge) = (gaps(&kernel, table, &reference, &inside), worst(&kernel, table, &reference, &locus));
         eprintln!("{kind:?}: kernel against the reference, {gap:.5} density and {stops:.2} hundredths of a stop at worst, {edge:.5} on the locus");
         assert!(stops < 1.0 && edge < 0.015, "{kind:?}: {gap} {stops} {edge}");
-        let uncoupled = VirtualNegative { couplers: [[0.0; 3]; 3], ..stock.kernel.clone() };
-        assert!(uncoupled == stock.kernel || gaps(&uncoupled, &stock.table, &reference, &inside).1 > 1.0, "{kind:?}");
-        let off = VirtualNegative { to_film: stock.kernel.to_film.map(|r| r.map(|v| v * 1.072)), ..stock.kernel.clone() };
-        assert!(gaps(&off, &stock.table, &reference, &inside).1 > 1.0, "{kind:?}");
+        let uncoupled = VirtualNegative { couplers: [[0.0; 3]; 3], ..kernel.clone() };
+        assert!(uncoupled == kernel || gaps(&uncoupled, table, &reference, &inside).1 > 1.0, "{kind:?}");
+        let off = VirtualNegative { to_film: kernel.to_film.map(|r| r.map(|v| v * 1.072)), ..kernel.clone() };
+        assert!(gaps(&off, table, &reference, &inside).1 > 1.0, "{kind:?}");
     }
 }
 

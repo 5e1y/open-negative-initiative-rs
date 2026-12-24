@@ -3,9 +3,10 @@
 
 use std::path::Path;
 
+use oni_pipeline::conversion;
 use oni_pipeline::film::{self, GREY, saturation};
 use oni_render::{VirtualNegative, cpu};
-use oni_settings::VirtualStock;
+use oni_settings::{ConversionMode, PipelineSettings, VirtualStock};
 use oni_settings::stocks::VirtualEntry;
 use serde_json::Value;
 
@@ -160,12 +161,12 @@ fn a_vivid_colour_prints_deeper_on_a_colour_negative_and_a_grey_holds() {
             let (deep, plain) = (shares(k, &s.table, light), shares(&flat, &s.table, light));
             (0..3).map(|c| 1.0 - deep[c] / plain[c]).fold(0.0f32, f32::max)
         };
-        // A lamp's film turns a grey blue, which is a colour to it.
-        if stock.balance() == oni_settings::virtual_film::Balance::Daylight {
-            for h in -10..=6 {
-                let v = GREY * 2f32.powf(h as f32 / 2.0);
-                assert!(fell([v; 3]) < 0.02, "{stock:?}: a grey of {v} falls by {}", fell([v; 3]));
-            }
+        // A daylit grey as the pipeline hands it to the film, blue on a tungsten one: a cast is no vivid colour.
+        let scene = conversion::scene_white(&PipelineSettings::rest(ConversionMode::Digital, true).on_stock(stock)).unwrap();
+        for h in -10..=6 {
+            let v = GREY * 2f32.powf(h as f32 / 2.0);
+            let lit = cpu::color_matrix([v, v, v, 1.0], &scene);
+            assert!(fell([lit[0], lit[1], lit[2]]) < 0.02, "{stock:?}: a grey of {v} falls by {}", fell([lit[0], lit[1], lit[2]]));
         }
         // Each against the same film with no depth, its twin, where nothing falls.
         for light in [[0.30, 0.03, 0.02], [0.05, 0.25, 0.04], [0.02, 0.04, 0.30]] {
