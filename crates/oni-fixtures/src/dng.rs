@@ -50,6 +50,17 @@ pub fn mosaic_dng_of(path: &Path, w: usize, h: usize) {
     mosaic(path, (w, h), Vec::new());
 }
 
+/// `mosaic_dng_of` on an X-Trans sensor's 6 x 6 pattern, where a 2 x 2 block holds one green or more.
+pub fn xtrans_dng_of(path: &Path, w: usize, h: usize) {
+    let pattern = b"GGRGGBGGBGGRBRGRBGGGBGGRGGRGGBRBGBRG".map(|c| match c {
+        b'R' => 0,
+        b'G' => 1,
+        _ => 2,
+    });
+    let told = vec![(33421, 3, 2, [6u16.to_le_bytes(), 6u16.to_le_bytes()].concat()), (33422, 1, 36, pattern.to_vec())];
+    mosaic(path, (w, h), told);
+}
+
 /// `mosaic_dng` exposed `1 / shutter` second at f/5.6 and `iso`, told in its first directory as Android writes a DNG's.
 pub fn exposed_dng(path: &Path, shutter: u32, iso: u16) {
     let over = |n: u32, d: u32| [n.to_le_bytes(), d.to_le_bytes()].concat();

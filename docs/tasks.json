@@ -1270,5 +1270,12 @@
     "title": "Asking how far a photo is read never waits on its disk",
     "status": "done",
     "detail": "oni_decode::share asked the file for its place under the lock every decode takes, which waits on Linux for the read under way: the reader now leaves its place in memory after each piece, and a cut picture's scan is remembered instead of read again."
+  },
+  {
+    "id": 6493,
+    "type": "fix",
+    "title": "A Fujifilm X-Trans RAW reads the same every time",
+    "status": "done",
+    "detail": "LibRaw shared its copy of the mosaic among the cores by sensor row; at half size two rows land on one, and an X-Trans block holds several greens, so the green kept was whichever core wrote last (12 to 31 % of the pixels, five cameras). One core now takes both rows: the pixels are those of one core. Whole decodes and Bayer sensors never moved."
   }
 ]
