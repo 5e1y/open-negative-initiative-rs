@@ -85,6 +85,17 @@ pub(crate) fn converted_on(cam_xyz: &M3, stops: f64, neutral: Neutral) -> Option
     })
 }
 
+/// `converted_on` for a sensor of `colors` channels: one with no colour filter has no balance, its greys alike on the
+/// three; none for any other count than one and three.
+pub(crate) fn conversion(colors: i32, cam_xyz: &M3, stops: f64, neutral: Neutral) -> Option<Conversion> {
+    let gain = stops.exp2() as f32;
+    match colors {
+        1 => Some(Conversion { mul: [1.0; 3], matrix: [[gain, 0.0, 0.0], [0.0, gain, 0.0], [0.0, 0.0, gain]] }),
+        3 => converted_on(cam_xyz, stops, neutral),
+        _ => None,
+    }
+}
+
 /// The stops a decode adds: the file's own BaselineExposure, else the camera RAW default.
 pub(crate) fn baseline(tag: f32) -> f64 {
     if tag > -999.0 {

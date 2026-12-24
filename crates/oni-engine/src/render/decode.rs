@@ -145,6 +145,7 @@ fn mosaic(path: &Path, side: usize, reading: &Reading, demosaicing: &dyn Fn()) -
         // Called off as its frame was left: said nowhere, as a decode superseded in its queue is.
         e if e.is_abandoned() => String::new(),
         e if e.is_nikon_he() => tr("it is Nikon’s High Efficiency RAW (HE or HE*), which ONI reads as a DNG: convert it, or set the camera to Lossless compressed RAW").into(),
+        e if e.is_jpeg_xl() => tr("it is a DNG packed as JPEG XL, which ONI does not read: set the phone’s RAW to JPEG lossless, its most compatible format").into(),
         e => tr!("LibRaw cannot decode it (code {code})", code = e.0),
     })?;
     let full_width = (d.width * factor) as f64;

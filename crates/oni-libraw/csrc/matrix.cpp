@@ -1,6 +1,5 @@
-// The colour matrix LibRaw's own table gives a camera, read through the lookup a decode runs, so a check
-// sees the matrix a decode of that camera starts from, its file's model name normalised first or not.
-// Declares LibRaw's own member functions, the model normalisation among them, as its sources do; no member is added.
+// The colour matrix a decode starts from: LibRaw's own table's, read as a decode does so a check sees it, else the one a
+// DNG carries. Declares LibRaw's own member functions, the model normalisation among them, as its sources do.
 #define LIBRAW_LIBRARY_BUILD
 #include "libraw/libraw.h"
 #include <string.h>
@@ -63,4 +62,49 @@ extern "C" int oni_file_matrix(const char *maker, const char *model, float xyz[9
         }
     }
     return -1;
+}
+
+// How near D65, the light of the table's matrices, a DNG's matrix was measured: under a lamp last, 0 where it has none.
+static int oni_nearness(const libraw_dng_color_t &c)
+{
+    bool some = false;
+    for (int i = 0; i < 9; i++) some |= c.colormatrix[i / 3][i % 3] != 0;
+    if (!some) return 0;
+    switch (c.illuminant) {
+    case LIBRAW_WBI_D65: return 3;
+    case LIBRAW_WBI_Tungsten: case LIBRAW_WBI_Ill_A: case LIBRAW_WBI_StudioTungsten: return 1;
+    default: return 2;
+    }
+}
+
+// LibRaw's own conversion of a matrix within reach, which its table's entries go through and its demosaic compares colours by.
+struct Coefficients : public LibRaw
+{
+    static void lay(LibRaw *raw, double xyz[4][3])
+    {
+        (raw->*(&Coefficients::cam_xyz_coeff))(raw->imgdata.color.rgb_cam, xyz);
+    }
+};
+
+// Where the table lists no matrix for a DNG's camera, lays the file's own as the table's would be: its daylight one,
+// under the body's calibration and analog balance as the DNG specification orders them. Any other file is left as it is.
+extern "C" void oni_files_matrix(libraw_data_t *lr)
+{
+    libraw_colordata_t &color = lr->color;
+    if (!lr->idata.dng_version || lr->idata.colors != 3) return;
+    for (int i = 0; i < 9; i++) if (color.cam_xyz[i / 3][i % 3] != 0) return;
+    const libraw_dng_color_t &own = color.dng_color[oni_nearness(color.dng_color[1]) > oni_nearness(color.dng_color[0])];
+    if (!oni_nearness(own)) return;
+    // A file naming no calibration or no balance leaves them at zero.
+    const float *balance = color.dng_levels.analogbalance;
+    bool calibrated = own.calibration[0][0] != 0 && own.calibration[1][1] != 0 && own.calibration[2][2] != 0;
+    bool balanced = balance[0] > 0 && balance[1] > 0 && balance[2] > 0;
+    double xyz[4][3] = {};
+    for (int c = 0; c < 3; c++)
+        for (int i = 0; i < 3; i++) {
+            for (int j = 0; j < 3; j++)
+                xyz[c][i] += (balanced ? double(balance[c]) : 1.0) * (calibrated ? own.calibration[c][j] : c == j) * own.colormatrix[j][i];
+            color.cam_xyz[c][i] = float(xyz[c][i]);
+        }
+    Coefficients::lay(static_cast<LibRaw *>(lr->parent_class), xyz);
 }

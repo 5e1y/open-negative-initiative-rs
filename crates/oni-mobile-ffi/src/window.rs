@@ -140,7 +140,7 @@ impl Core {
                 to = st.lit(to, &s, &self.scanned())?;
             } else if r.lights.is_some() {
                 // A measured roll's lights are its photos' own: the photo moved, they are combined again.
-                let (again, read) = self.roll_read(st, &s, r.spreads.is_some(), |_| (), || true)?;
+                let (again, read, _) = self.roll_read(st, &s, &r, r.spreads.is_some(), (|_| (), || ()), || true)?;
                 st = again;
                 if st.path()? != path {
                     return st.photo();
@@ -161,10 +161,7 @@ impl Core {
             None => {
                 st.store.apply(Command::Write(Box::new(s)));
                 self.draw_as(&st, |s| s.clone());
-                let refused = st.store.flush();
-                if let Some(why) = st.store.failure.take().or(refused) {
-                    return Err(failed(why));
-                }
+                self.told(&mut st);
             }
         }
         st.photo()

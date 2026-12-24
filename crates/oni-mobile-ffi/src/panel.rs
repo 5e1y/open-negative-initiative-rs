@@ -2,7 +2,7 @@
 //! desktop's panel is, each edit a command of the one store.
 
 use crate::roll::Reader;
-use crate::{Core, Done, failed};
+use crate::{Core, Done, State, failed};
 use oni_core::command::{Command, Each};
 use oni_i18n::{Language, tr};
 use oni_params::{Automation, Param, Prefs, Tab};
@@ -192,8 +192,12 @@ impl Core {
         let command = setting(&mut st, k, value)?;
         st.store.apply(command);
         let read = control(p, st.settings()).ok_or_else(|| failed(tr("The slider is out of reach.")));
+        let refused = st.store.failure.take();
         drop(st);
         self.draw();
+        if let Some(why) = refused {
+            self.screens.refuse(why);
+        }
         read
     }
 
@@ -283,8 +287,20 @@ impl Core {
             st.store.release();
             (st.store.history().undo_mark(), st.path().ok().map(|_| st.settings().clone()))
         };
-        self.command(c);
-        // A photo laid back as it stood before it read itself reads itself again.
+        let refused = {
+            let mut st = self.lock();
+            // A photo laid back as it stood before it read itself is drawn once it has read itself again.
+            self.written_last(&mut st, |st| st.store.apply(c), |st| {
+                if !waits(st) {
+                    self.draw_as(st, |s| s.clone());
+                }
+            });
+            settled(&mut st)
+        };
+        self.read_back();
+        if let Some(why) = refused {
+            self.screens.refuse(why);
+        }
         self.read_behind();
         let st = self.lock();
         let history = st.store.history();
@@ -297,21 +313,45 @@ impl Core {
         changes(before.as_ref(), after, named)
     }
 
+    /// The open photo read as its opening reads it, where a step laid it back as it stood before.
+    fn read_back(&self) {
+        let st = self.lock();
+        let (Ok(path), Some(index)) = (st.path(), st.open) else { return };
+        if !waits(&st) {
+            return;
+        }
+        let before = st.settings().clone();
+        let Ok(st) = self.read_open(st, &path, &self.screens.asking.of(index as u32)) else { return };
+        let after = st.settings().clone();
+        self.followed(&st, &[(path, before)], |_| Some(after.clone()));
+        self.draw_as(&st, |s| s.clone());
+    }
+
     fn command(&self, c: Command) {
         let refused = {
             let mut st = self.lock();
             self.seen_first(&mut st, |st| st.store.apply(c), || ());
-            // A command under a held hand joins its step as it lifts; the file is written by the host's next flush,
-            // never before the frame.
-            if !st.store.holding() {
-                st.store.release();
-            }
-            st.store.failure.take()
+            settled(&mut st)
         };
         if let Some(why) = refused {
             self.screens.refuse(why);
         }
     }
+}
+
+/// Whether the open photo stands as it stood before it read itself: its window or its own reading still to come.
+fn waits(st: &State) -> bool {
+    let s = st.settings();
+    st.path().is_ok() && crate::roll::reference(s).is_some_and(|r| r.unread() || s.geometry.measure_window.is_none())
+}
+
+/// Why the step just laid was refused. Under a held hand it joins its step as it lifts; the file is written by the host's
+/// next flush, never before the frame.
+fn settled(st: &mut State) -> Option<String> {
+    if !st.store.holding() {
+        st.store.release();
+    }
+    st.store.failure.take()
 }
 
 /// Whether `s` stands where the bar's reset lays it.

@@ -140,8 +140,8 @@ impl RollStep {
 }
 
 /// The step each roll of the frames that take writes holds, read in the folder's order, a contact sheet last, so no
-/// order of opening or of the host's splits a roll.
-fn roll_steps(frames: &[Frame]) -> Vec<RollStep> {
+/// order of opening or of the host's splits a roll; no gain nor window among it where each frame keeps its `own_channels`.
+fn roll_steps(frames: &[Frame], own_channels: bool) -> Vec<RollStep> {
     let mut order: Vec<&Frame> = frames.iter().filter(|f| f.takes()).collect();
     order.sort_by_key(|f| (f.live.sheet.is_some(), f.path.as_str()));
     let mut rolls: Vec<RollStep> = Vec::new();
@@ -153,7 +153,8 @@ fn roll_steps(frames: &[Frame]) -> Vec<RollStep> {
         });
         let step = &mut rolls[at];
         let taken: BTreeSet<Shared> = step.from.iter().flat_map(|(.., fields)| fields.iter().copied()).collect();
-        let fields: BTreeSet<Shared> = shared(&step.roll.0, &f.recorded, &f.live).difference(&taken).copied().collect();
+        let mut fields: BTreeSet<Shared> = shared(&step.roll.0, &f.recorded, &f.live).difference(&taken).copied().collect();
+        fields.retain(|field| !(own_channels && matches!(field, Shared::Gains | Shared::Levels)));
         if !fields.is_empty() {
             step.from.push((f.path.clone(), f.live.clone(), fields));
         }
@@ -163,6 +164,11 @@ fn roll_steps(frames: &[Frame]) -> Vec<RollStep> {
 }
 
 impl EditorStore {
+    /// Each frame's gains and windows kept its own from now on, as the phone's panel says: a desktop's hand moves its roll's.
+    pub fn keep_channels_apart(&mut self) {
+        self.own_channels = true;
+    }
+
     /// `took` joined to the step under way and laid on every frame that takes a hand, each from its own recorded
     /// settings, a hand's holding each roll on one value of what it shares; the fields it moved on any of them.
     pub(super) fn lay_took(&mut self, took: Took, by_hand: bool) -> FieldSet {
@@ -181,7 +187,7 @@ impl EditorStore {
 
     /// The frames open of each roll taking what the others moved of what it shares.
     fn rolls_held(&mut self) {
-        for step in roll_steps(&self.frames) {
+        for step in roll_steps(&self.frames, self.own_channels) {
             for f in self.frames.iter_mut().filter(|f| f.takes()) {
                 if let Some(next) = step.laid_on(&f.path, &f.live, &f.recorded) {
                     f.live = next;
@@ -208,7 +214,7 @@ impl EditorStore {
     /// What each roll the open frames stand on holds of their step (`roll_steps`), laid on that roll's frames not open:
     /// the frames it reaches and what it lays on each, none read nor written.
     pub(super) fn roll_planned(&mut self) -> Option<(Vec<String>, Transform)> {
-        let rolls = roll_steps(&self.frames);
+        let rolls = roll_steps(&self.frames, self.own_channels);
         let mut reached = Vec::new();
         for step in &rolls {
             let members = self.members_beside(&step.roll.0, &step.from[0].0);

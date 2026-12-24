@@ -30,71 +30,99 @@ impl Core {
     /// The open photo's roll read together, each photo in its own window and none read twice, its whites then as `whites`
     /// says and its photos linked: the base and every edit stay, one step. `progress` counts the photos, `stop` leaves the roll as it was.
     pub fn measure_roll(&self, whites: Whites) -> Done<Photo> {
-        let _preparing = self.preparing()?;
-        let st = self.lock();
-        let s = st.settings().clone();
-        let r = filmed(&s).filter(|_| !st.stands_alone()).ok_or_else(|| failed(tr("This roll was never prepared.")))?;
-        let id = r.id;
         let counter = &self.counter;
-        let (mut st, read) = self.roll_read(st, &s, s.mode == ConversionMode::Negative, |total| counter.begin(total), || {
+        self.roll_measured(whites, || {
             counter.reading();
             counter.done.fetch_add(1, Ordering::Relaxed);
-            !counter.stop.load(Ordering::Relaxed)
-        })?;
-        let live = st.settings().clone();
-        // The base may have been picked while the roll was read: its lights are laid on the reference as it stands now.
-        let on = filmed(&live).filter(|r| r.id == id).ok_or_else(left)?;
-        let on = RollReference { alone: false, spreads: read.spreads, ..on.clone() };
-        let to = oni_measure::roll::measured_on(&on, &read, whites.into(), live.mode);
-        self.laid_on_roll(&mut st, |st| st.lay_carried(id, &to, None, oni_i18n::marked("Conversion")))?;
-        st.photo()
+        })
     }
 }
 
 impl Core {
-    /// The open photo's roll read and combined, how its film spreads too where `spreads` asks it, that photo on `s`, the
-    /// state free meanwhile, then taken again on the same folder: `begun` hears how many photos are read, `landed` each one and says whether to go on.
+    /// `measure_roll`, each photo read told to `landed`, the state free.
+    pub(super) fn roll_measured(&self, whites: Whites, landed: impl Fn()) -> Done<Photo> {
+        let _preparing = self.preparing()?;
+        let st = self.lock();
+        let (path, s) = (st.path()?, st.settings().clone());
+        let r = filmed(&s).filter(|_| !st.stands_alone()).ok_or_else(|| failed(tr("This roll was never prepared.")))?;
+        let (counter, colour) = (&self.counter, s.mode == ConversionMode::Negative);
+        let going = || !counter.stop.load(Ordering::Relaxed);
+        let (mut st, mut read, mut black) = self.roll_read(st, &s, r, colour, (|total| counter.begin(total), &landed), going)?;
+        let (to, live) = loop {
+            let live = st.settings().clone();
+            // The base may have been picked while the roll was read, or a photo left on another reference opened: the lights
+            // are laid on the roll's reference as it stands now, the photo keeping what it read of itself.
+            let here = filmed(&live).filter(|_| live.mode == s.mode).ok_or_else(left)?;
+            let on = if here.id == r.id { here.clone() } else { RollReference { own: here.own, ..filmed(&kept(&path)).ok_or_else(left)?.clone() } };
+            let to = oni_measure::roll::measured_on(&RollReference { alone: false, spreads: read.spreads, ..on.clone() }, &read, whites.into(), live.mode);
+            if !colour || black == to.black {
+                break (to, live);
+            }
+            (st, read, black) = self.roll_read(st, &live, &on, colour, (|_| (), || ()), going)?;
+        };
+        let to = own::read(&st.path()?, &live, to, &self.scanned());
+        self.laid_on_roll(&mut st, |st| st.lay_carried(to.id, &to, None, oni_i18n::marked("Conversion")))?;
+        // A measure that moved the black has each photo read itself over it.
+        self.read_behind();
+        st.photo()
+    }
+
+    /// The open photo's roll read for the reference `on`, that photo on `s`, the state free meanwhile, with the black `on`
+    /// then stands on, over which `spreads` asks how the film spreads; `begun` hears how many are read, `landed` each one.
     pub(crate) fn roll_read<'a>(
         &'a self,
         mut st: MutexGuard<'a, State>,
         s: &PipelineSettings,
+        on: &RollReference,
         spreads: bool,
-        begun: impl FnOnce(usize),
-        landed: impl Fn() -> bool,
-    ) -> Done<(MutexGuard<'a, State>, RollReference)> {
+        (begun, landed): (impl FnOnce(usize), impl Fn()),
+        going: impl Fn() -> bool,
+    ) -> Done<(MutexGuard<'a, State>, RollReference, [f32; 3])> {
         let (folder, open, flat) = (st.folder.clone(), st.path()?, self.flat_field(&st));
         st.store.flush();
         let photos: Vec<String> = st.photos.iter().enumerate().filter(|(i, _)| Some(*i) != flat).map(|(_, p)| p.clone()).collect();
         drop(st);
         begun(photos.len());
-        let (mut read, mut said) = (Vec::new(), Vec::new());
+        // A roll left, or a hand's stop, reads no more of its photos.
+        let goes = || match (self.lock().folder == folder, going()) {
+            (false, _) => Err(left()),
+            (_, false) => Err(failed(tr("Prepare the Roll was stopped."))),
+            _ => Ok(()),
+        };
+        let mut read: Vec<(String, PipelineSettings, Measured)> = Vec::new();
+        let mut said = Vec::new();
         // Every picture of the roll is found before one is read: together they say where each one's window stands.
         let scanned = self.scanned();
         scanned.windows(&photos.iter().map(|p| (p.clone(), Geometry::default())).collect::<Vec<_>>());
         for path in photos {
-            // A roll left reads no more of its photos.
-            if self.lock().folder != folder {
-                return Err(left());
-            }
+            goes()?;
             let own = windowed(&path, &if path == open { s.clone() } else { kept(&path) }, &scanned);
-            if let Some(r) = reference(&own).filter(|_| own.mode == s.mode)
+            if reference(&own).is_some_and(|_| own.mode == s.mode)
                 && let Some(one) = of(&path, &own)
             {
-                if spreads {
-                    said.extend(own::readings(&path, &own, r, &one));
+                // A base picked is the black whatever the lights say: read with them, the photo is opened once.
+                if spreads && on.base.is_some() {
+                    said.extend(own::readings(&path, &own, on, &one));
                 }
-                read.push(one);
+                read.push((path, own, one));
             }
-            if !landed() {
-                return Err(failed(tr("Prepare the Roll was stopped.")));
+            landed();
+        }
+        goes()?;
+        let lights: Vec<Measured> = read.iter().map(|(.., m)| m.clone()).collect();
+        let found = oni_measure::roll::combined(&lights, s.mode, None).ok_or_else(|| failed(tr("Nothing could be read on this photo.")))?;
+        let stands = oni_measure::roll::measured_on(on, &found, on.whites, s.mode);
+        if spreads && on.base.is_none() {
+            for (path, own, one) in &read {
+                goes()?;
+                said.extend(own::readings(path, own, &stands, one));
             }
         }
-        let read = oni_measure::roll::combined(&read, s.mode, None).ok_or_else(|| failed(tr("Nothing could be read on this photo.")))?;
-        let read = RollReference { spreads: spreads.then(|| together(&said)), ..read };
+        let found = RollReference { spreads: spreads.then(|| together(&said)), ..found };
         let st = self.lock();
         if st.folder != folder {
             return Err(left());
         }
-        Ok((st, read))
+        Ok((st, found, stands.black))
     }
 }

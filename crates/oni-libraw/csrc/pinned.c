@@ -1,5 +1,6 @@
 // LibRaw driven with every automatic knob pinned, so a file decodes the same way on every machine.
 #include "libraw/libraw.h"
+#include <stdlib.h>
 #include <string.h>
 
 // From stream.cpp: a file reached through a handle the caller opened.
@@ -7,6 +8,9 @@ int oni_stream_attach(libraw_data_t *lr, void *stream);
 void oni_stream_free(void *stream);
 // From openmp.cpp: the runtime LibRaw's cores run on, never dismantled under it.
 int oni_openmp_kept(void);
+
+// From matrix.cpp: the matrix a DNG carries, laid where LibRaw's table lists none for its camera.
+void oni_files_matrix(libraw_data_t *lr);
 
 // A file by its name, or through `stream` when there is one; `stream` stays the caller's to free.
 static int oni_attach(libraw_data_t *lr, const char *path, void *stream)
@@ -108,10 +112,11 @@ int oni_open(const char *path, void *stream, float exposure_gain, int min_side, 
     int rc = oni_attach(lr, path, stream);
     if (rc != LIBRAW_SUCCESS) { oni_release(out); return rc; }
     // -6 for Nikon's High Efficiency RAW, read through a DNG of it: LibRaw's own decoder of it cannot be cancelled.
+    // -7 for a DNG packed as JPEG XL, which LibRaw names and has no decoder for.
     libraw_decoder_info_t decoder;
-    if (libraw_get_decoder_info(lr, &decoder) == LIBRAW_SUCCESS && decoder.decoder_name && !strcmp(decoder.decoder_name, "nikon_he_load_raw()")) {
-        oni_release(out);
-        return -6;
+    if (libraw_get_decoder_info(lr, &decoder) == LIBRAW_SUCCESS && decoder.decoder_name) {
+        int refused = !strcmp(decoder.decoder_name, "nikon_he_load_raw()") ? -6 : !strcmp(decoder.decoder_name, "jxl_dng_load_raw_placeholder()") ? -7 : 0;
+        if (refused) { oni_release(out); return refused; }
     }
     int longest = lr->sizes.width > lr->sizes.height ? lr->sizes.width : lr->sizes.height;
     if (min_side > 0 && longest >= 2 * min_side) {
@@ -121,6 +126,7 @@ int oni_open(const char *path, void *stream, float exposure_gain, int min_side, 
     out->flip = lr->sizes.flip;
     out->colors = lr->idata.colors;
     out->dng = lr->idata.dng_version != 0;
+    oni_files_matrix(lr);
     memcpy(out->cam_xyz, lr->color.cam_xyz, sizeof out->cam_xyz);
     memcpy(out->cam_mul, lr->color.cam_mul, sizeof out->cam_mul);
     out->baseline_exposure = lr->color.dng_levels.baseline_exposure;
@@ -147,6 +153,23 @@ int oni_mosaic(const oni_decoded *d, const unsigned short **counts, int out[6])
     return 0;
 }
 
+// A monochrome sensor's image on three channels alike, in place of `img`; NULL when there is no memory for it.
+static libraw_processed_image_t *oni_three_alike(libraw_processed_image_t *img)
+{
+    size_t n = (size_t)img->width * img->height;
+    libraw_processed_image_t *out = malloc(sizeof *out + n * 3 * sizeof(unsigned short));
+    if (out) {
+        *out = *img;
+        out->colors = 3;
+        out->data_size = (unsigned)(n * 3 * sizeof(unsigned short));
+        const unsigned short *from = (const unsigned short *)img->data;
+        unsigned short *to = (unsigned short *)out->data;
+        for (size_t i = 0; i < n; i++) to[3 * i] = to[3 * i + 1] = to[3 * i + 2] = from[i];
+    }
+    libraw_dcraw_clear_mem(img);
+    return out;
+}
+
 // Demosaics on the given multipliers, then hands out the camera-space 16-bit image.
 int oni_process(oni_decoded *d, const float mul[3])
 {
@@ -163,6 +186,7 @@ int oni_process(oni_decoded *d, const float mul[3])
     if (rc != LIBRAW_SUCCESS) return rc;
     int err = 0;
     libraw_processed_image_t *img = libraw_dcraw_make_mem_image(lr, &err);
+    if (img && img->colors == 1 && img->bits == 16) img = oni_three_alike(img);
     if (!img || img->colors != 3 || img->bits != 16) { if (img) libraw_dcraw_clear_mem(img); return err ? err : -2; }
     d->width = img->width;
     d->height = img->height;

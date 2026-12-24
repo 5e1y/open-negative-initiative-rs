@@ -153,11 +153,16 @@ impl Core {
         if let Some(why) = st.store.failure.take().or(refused) {
             return Err(failed(why));
         }
+        let at = path.clone();
         let laid = match film {
             Film::Digital => st.store.make_digital(&[path], VirtualStock::NEUTRAL).map(|_| ()),
             _ => st.store.land_roll(&generic(path, film.mode()), None, None).map(|_| ()),
         };
         laid.map_err(|_| failed(tr("The photos could not be written.")))?;
+        if let Some(window) = crate::window::missing(&at, st.settings(), &self.scanned()) {
+            st.store.lay_found_window(&at, window);
+        }
+        self.draw_as(&st, |s| s.clone());
         st.photo()
     }
 }

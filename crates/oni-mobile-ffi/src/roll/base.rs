@@ -50,14 +50,16 @@ fn lit(path: &str, s: &PipelineSettings, alone: bool, r: RollReference, scanned:
 fn on_whites(path: &str, s: &PipelineSettings, alone: bool, whites: Whites, scanned: &Scanned) -> Done<RollReference> {
     let r = filmed(s).ok_or_else(|| failed(tr("This photo has no film to place its whites on.")))?;
     let asked = RollReference { whites: whites.into(), ..r.clone() };
-    let to = if s.mode == ConversionMode::Negative {
+    let to = if s.mode == ConversionMode::Negative || r.linked() == Some(false) {
         own::read(path, s, asked, scanned)
     } else if r.lights.is_none() {
         lit(path, s, alone, asked, scanned)
     } else {
         asked
     };
-    if to.unread() || (to.whites == oni_settings::frame::Whites::Extremes && to.lights.is_none() && to.own.is_none()) {
+    // Before its base is answered a photo reads nothing: the pick reads it on the whites chosen.
+    let unlit = to.whites == oni_settings::frame::Whites::Extremes && to.lights.is_none() && to.own.is_none() && !to.awaiting_base;
+    if to.unread() || unlit {
         return Err(failed(tr("Nothing could be read on this photo.")));
     }
     Ok(oni_measure::span::placed(to))
@@ -91,9 +93,20 @@ impl Core {
         let _first = self.screens.viewing.opening();
         let mut st = self.lock();
         let (read, r, s) = st.base_at(x, y)?;
-        let rebased = oni_measure::roll::rebased(&st.lit(r, &s, &self.scanned())?, read.fractions, s.mode);
+        let shared = r.spreads.is_some() && !st.stands_alone();
+        let mut rebased = oni_measure::roll::rebased(&st.lit(r, &s, &self.scanned())?, read.fractions, s.mode);
         self.behind.picked(rebased.black);
-        let rebased = own::read(&st.path()?, &s, rebased, &self.scanned());
+        let path = st.path()?;
+        if shared {
+            // The proportions a roll shares are read over its black: its photos say them again over the one picked.
+            let (again, read, _) = self.roll_read(st, &s, &rebased, true, (|_| (), || ()), || true)?;
+            st = again;
+            if st.path()? != path {
+                return Err(failed(tr("Another photo was asked.")));
+            }
+            rebased.spreads = read.spreads;
+        }
+        let rebased = own::read(&path, &s, oni_measure::span::placed(rebased), &self.scanned());
         self.laid_on_roll(&mut st, |st| st.lay_roll(st.reach(rebased.id), &rebased, oni_i18n::marked("Pick the Film Base")))?;
         self.read_behind();
         st.photo()
@@ -198,6 +211,9 @@ impl Core {
         }
         if !ones.iter().any(|o| o.0 == open) {
             return Err(failed(tr("Nothing could be read on this photo.")));
+        }
+        if ones.len() < 2 {
+            return Err(failed(tr("Choose another photo of the same roll to read this one with.")));
         }
         let (blacks, lights): (Vec<_>, Vec<_>) = ones.iter().map(|o| (o.2.black, o.3)).unzip();
         let reach = oni_measure::span::roll_reach(&blacks, &lights).ok_or_else(|| failed(tr("Nothing could be read on this photo.")))?;

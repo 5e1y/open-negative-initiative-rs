@@ -202,6 +202,8 @@ pub struct Core {
     warming: Mutex<Option<std::thread::JoinHandle<()>>>,
     /// The open photo's whole decode laid on `apart` while its export is chosen.
     laid: Arc<Mutex<Option<Laid>>>,
+    /// The photo `laid` is wanted for, none once let go: a decode under way for another keeps nothing.
+    readied: Arc<Mutex<Option<PathBuf>>>,
     /// Why the last Prepare wrote no roll.
     prepare_failure: Mutex<Option<prepare::PrepareFailure>>,
     /// The dust last found, on the photo it was read on.
@@ -263,7 +265,10 @@ impl Core {
         let previews: Arc<Mutex<Previews>> = Arc::default();
         let stand_ins = stand_in::StandIns { engine: apart.clone(), previews: previews.clone(), support: support.clone() };
         let screens = screen::Screens::new(&device, engine.clone(), negatives.clone(), stand_ins.clone(), patches);
-        let store = EditorStore::new(Archive::new(Vec::new(), oni_decode::decodes_via_mosaic));
+        let mut store = EditorStore::new(Archive::new(Vec::new(), oni_decode::decodes_via_mosaic));
+        // A photo opens only once prepared: no Undo may leave the open one, or its roll, unprepared.
+        store.never_undone_past(oni_engine::prepare::stands);
+        store.keep_channels_apart();
         let state = State { engine: engine.clone(), store, folder: None, photos: Vec::new(), open: None, negatives: negatives.clone(), flat: None };
         Ok(Arc::new(Core {
             state: Arc::new(Mutex::new(state)),
@@ -281,6 +286,7 @@ impl Core {
             behind: behind::Behind::started(),
             warming: Mutex::new(warming.ok()),
             laid: Arc::default(),
+            readied: Arc::default(),
             prepare_failure: Mutex::default(),
             found: Mutex::default(),
         }))
@@ -316,9 +322,16 @@ impl Core {
         self.counter.commit.store(true, Ordering::Relaxed);
     }
 
-    /// Writes the open photo's edits to its sidecar now.
+    /// Writes every edit not on its disk now, the open photo's and those a write refused on photos left; the first refusal.
     pub fn flush(&self) -> Option<String> {
-        self.lock().store.flush()
+        let mut st = self.lock();
+        let flushed = st.store.flush();
+        let refused = flushed.or(st.store.retry_unsaved(None));
+        // Told here, a refusal answers for no later step.
+        if refused.is_some() {
+            st.store.failure = None;
+        }
+        refused
     }
 
     /// Hands back what the engines can make again: the idle textures always, and when `deep` the photos on the GPU,
