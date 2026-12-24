@@ -51,6 +51,7 @@ fn loose_photos_lay_each_on_its_film_and_keep_their_sidecars_apart() {
     assert_eq!(on.stock.as_deref(), Some("kodak-portra400"));
     // Misread, it is read as a colour negative, its base asked, and back.
     let negative = core.set_film(crate::roll::Film::Colour).expect("read as a negative");
+    assert!(negative.window.is_some(), "its window found, as an opening finds it");
     assert!(negative.laid_film == Some(crate::roll::Film::Colour), "{:?}", negative.laid_film);
     assert!(negative.awaiting_base, "base asked");
     let back = core.set_film(crate::roll::Film::Digital).expect("read as digital again");
@@ -134,6 +135,10 @@ fn photos_standing_alone_read_together_take_the_same_proportions_each_on_its_own
     let over_green = |w: [oni_settings::levels::Levels; 3]| [0, 1, 2].map(|c| (w[c].white - w[c].black) / (w[1].white - w[1].black));
     let spans = |p: &str| over_green(crate::roll::kept(p).levels.windows());
     let before = (spans(&a), spans(&b));
+    // Read with no other photo, it stays as it was: nothing says it is linked.
+    let had = core.lock().settings().clone();
+    assert!(core.read_together(Vec::new()).is_err() && core.read_together(vec![ic]).is_err());
+    assert_eq!(*core.lock().settings(), had);
     core.read_together(vec![ib]).expect("read together");
     let (sa, sb) = (spans(&a), spans(&b));
     let live = over_green(core.lock().settings().levels.windows());

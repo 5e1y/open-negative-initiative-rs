@@ -20,6 +20,13 @@ impl EditorStore {
         self.release_at(now);
     }
 
+    /// `release`, and the step on top closed: a tap or a stroke is a step of its own however soon it follows another,
+    /// where notches of one setting close in time are one.
+    pub fn part(&mut self) {
+        self.release();
+        self.history.close();
+    }
+
     pub fn release_at(&mut self, now: f64) {
         if std::mem::take(&mut self.held) {
             self.settle(now);

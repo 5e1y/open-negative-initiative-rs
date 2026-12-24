@@ -4,8 +4,10 @@ use crate::exports::Mark;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
+mod conversions;
 mod exposures;
 mod files;
+mod history;
 mod laboratory;
 mod looks;
 mod own;
@@ -224,7 +226,7 @@ fn a_prepare_waits_for_an_export_s_end() {
     let stock = core.default_stock(Film::Colour).expect("a stock");
     let window = Window { x: 0.1, y: 0.1, width: 0.8, height: 0.8 };
     {
-        let _running = crate::export::Exporting::on(&core.counter);
+        let _running = core.exporting().expect("the counter");
         let refused = core.prepare(Film::Colour, stock.clone(), window).err().map(|e| e.to_string());
         assert!(refused.is_some_and(|r| r.contains(tr("An export is running."))));
     }

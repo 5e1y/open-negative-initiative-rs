@@ -12,7 +12,7 @@ Read before touching a file of `crates/oni-settings/stocks`, a paper, the finish
   names no stock but the defaults (the neutral film, Portra 800, the generic C-41 set)
   and, in a migration, the papers that left (`migrate::papers_redone`); a key no file defines is kept as stored and renders on the
   default until its file is back, a paper's on no paper.
-- **A canister is drawn from a photograph of the real one** (owner's call, 2026-12-24, #6432): the photo's front, its words, their way of
+- **A canister is drawn from a photograph of the real one** (owner's call, 2026-12-24, #6445): the photo's front, its words, their way of
   reading and its colours, never a layout from memory. Of 158, 105 follow a photo of their own cartridge, 11 their box, 8 a sister
   film's can; 34 have no photo and follow their maker's family soberly, no number or code added. The photographs belong to others and
   stay out of the repository. Two exceptions read like mistakes: today's ColorPlus can does print "Kodacolor", and Nexia's label is

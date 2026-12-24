@@ -36,6 +36,8 @@ pub struct Deferred {
     /// laid side by side on the thread that runs it elsewhere.
     pub(super) writer: Option<Writer>,
     pub(super) here: bool,
+    /// Edits a refused write left in memory, which the gesture is laid over in place of the disk's.
+    pub(super) unsaved: Vec<Unsaved>,
 }
 
 /// What a deferred gesture keeps on the store until its rewrite lands: the open frame's part and how its step is
@@ -96,7 +98,7 @@ impl Deferred {
     pub(super) fn of(paths: Vec<String>, mosaic: Mosaic, transform: Transform) -> Deferred {
         let (labels, done) = (Vec::new(), Arc::default());
         let (marks, writer) = (None, None);
-        Deferred { paths, mosaic, labels, marks, preserving: false, candidates: false, transform, done, writer, here: false }
+        Deferred { paths, mosaic, labels, marks, preserving: false, candidates: false, transform, done, writer, here: false, unsaved: Vec::new() }
     }
 
     /// The frames it rewrites, and how many are done, read as it runs.
@@ -123,7 +125,7 @@ impl Deferred {
             (worn, laid)
         });
         let writer = self.writer.as_ref().map(|w| (w, self.here));
-        let mut done = rewrite(&self.paths, mosaic, (self.preserving, self.candidates), &*self.transform, (&self.done, writer));
+        let mut done = rewrite((&self.paths, &self.unsaved), mosaic, (self.preserving, self.candidates), &*self.transform, (&self.done, writer));
         for ((path, _), (worn, laid)) in self.labels.into_iter().zip(labelled) {
             match laid {
                 Ok(()) => {
@@ -173,12 +175,14 @@ pub struct Rewritten {
     pub(super) marked: Option<(trash::Outcome, bool)>,
     pub(super) gone: usize,
     pub(super) failure: Option<String>,
+    /// The frames whose write was refused, laid all the same and kept in memory until their disk takes them.
+    pub(super) refused: Vec<Unsaved>,
 }
 
 /// Each of `paths`' sidecars read, `transform` laid and what moved written, through `writer` where one is; `done` counts
-/// each frame; a newer version's sidecar is left alone, a missing original is no photo.
+/// each frame; a newer version's sidecar is left alone, a missing original is no photo; `unsaved` read before the disk.
 pub(super) fn rewrite(
-    paths: &[String],
+    (paths, unsaved): (&[String], &[Unsaved]),
     mosaic: &(dyn Fn(&Path) -> bool + Sync),
     (preserving, candidates): (bool, bool),
     transform: &dyn Fn(&str, &PipelineSettings) -> Option<PipelineSettings>,
@@ -210,12 +214,17 @@ pub(super) fn rewrite(
                 continue;
             }
         };
-        let next = transform(path, &loaded.settings);
+        let held = unsaved.iter().find(|u| u.of(path, Some(stamp)));
+        let (was, persisted) = match held {
+            Some(u) => (u.settings.clone(), u.persisted.clone()),
+            None => (loaded.settings.clone(), (!loaded.is_new).then_some(loaded.settings)),
+        };
+        let next = transform(path, &was);
         if next.is_some() {
             reached.push(path.clone());
         }
-        match next.filter(|next| *next != loaded.settings) {
-            Some(next) => writes.push((path.clone(), loaded.settings, next, stamp)),
+        match next.filter(|next| *next != was) {
+            Some(next) => writes.push((path.clone(), was, next, stamp, persisted)),
             None => {
                 done.fetch_add(1, Ordering::Relaxed);
             }
@@ -224,7 +233,7 @@ pub(super) fn rewrite(
     let options = WriteOptions { preserving_revision: preserving, ..WriteOptions::default() };
     let written: Vec<Result<(), sidecar::Error>> = match writer {
         Some((writer, here)) => {
-            for (path, _, next, stamp) in &writes {
+            for (path, _, next, stamp, _) in &writes {
                 writer.post(Snapshot::new(path.into(), next.clone()).preserving(preserving).made_over(Some(*stamp)));
             }
             in_parallel(&writes, |_, (path, ..)| {
@@ -235,24 +244,28 @@ pub(super) fn rewrite(
             });
             writes.iter().map(|_| Ok(())).collect()
         }
-        None => in_parallel(&writes, |_, (path, _, next, _)| {
+        None => in_parallel(&writes, |_, (path, _, next, ..)| {
             let written = sidecar::write(next, Path::new(path), options.clone());
             done.fetch_add(1, Ordering::Relaxed);
             written
         }),
     };
     let (mut before, mut after) = (Settings::new(), Settings::new());
-    for ((path, was, next, _), result) in writes.into_iter().zip(written) {
-        match result {
-            Ok(()) => {
-                before.insert(path.clone(), was);
-                after.insert(path, next);
+    let mut refused = Vec::new();
+    for ((path, was, next, stamp, persisted), result) in writes.into_iter().zip(written) {
+        if let Err(e) = result {
+            let message = refusal::said(&e);
+            match e {
+                sidecar::Error::Unreachable => gone += 1,
+                _ => failure = Some(message.clone()),
             }
-            Err(sidecar::Error::Unreachable) => gone += 1,
-            Err(e) => failure = Some(refusal::said(&e)),
+            let sidecar = sidecar::url_for(Path::new(&path));
+            refused.push(Unsaved { path: path.clone(), settings: next.clone(), persisted, stamp: Some(stamp), sidecar, message });
         }
+        before.insert(path.clone(), was);
+        after.insert(path, next);
     }
-    Rewritten { written: (before, after), reached, worn: BTreeMap::new(), marked: None, gone, failure }
+    Rewritten { written: (before, after), reached, worn: BTreeMap::new(), marked: None, gone, failure, refused }
 }
 
 /// `work` on each item, a few threads at once, the results in the items' order: a roll's sidecars

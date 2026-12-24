@@ -8,6 +8,7 @@ use oni_engine::prepare::roll_measure;
 use oni_i18n::tr;
 use oni_library::history::Marker;
 use oni_settings::cg::Rect;
+use oni_settings::frame::FlatField;
 use oni_settings::ConversionMode;
 use std::sync::atomic::Ordering;
 
@@ -94,7 +95,8 @@ impl Core {
             frames: frames.clone(),
             film,
             window: window.as_ref().map_or(whole, area),
-            mask: flat.map(|(_, f)| f),
+            // None named takes off the one the photos stood on: the step shows that none is laid.
+            mask: Some(flat.map_or_else(FlatField::default, |(_, f)| f)),
             stock: Some(stock.clone()),
             modes: Modes::current(),
             open: None,
@@ -185,11 +187,10 @@ impl Core {
             ));
         }
         // Each frame's look as Prepare wrote it, which the strip's edited mark reads against.
-        let mut record = Record::load(&self.support, &roll);
-        record.prepared(written.iter().map(|(p, _, _)| (p.clone(), kept(p))));
-        if let Err(e) = record.save(&self.support, &roll) {
-            oni_engine::timing::line(&format!("prepare: the export record is not kept: {e}"));
-        }
+        Record::update(&self.support, &roll, |record| {
+            record.prepared(written.iter().map(|(p, _, _)| (p.clone(), kept(p))));
+            true
+        });
         count.map(|c| c as u32)
     }
 }
@@ -198,6 +199,7 @@ impl Core {
     /// The counter taken for a step that reads a roll, until dropped: an export counts its frames on the same one, so
     /// either waits for the other's end.
     pub(crate) fn preparing(&self) -> Done<Preparing<'_>> {
+        let _taking = self.counter.taking.lock().unwrap_or_else(|e| e.into_inner());
         if self.counter.exporting.load(Ordering::Acquire) {
             return Err(failed(tr("An export is running.")));
         }

@@ -2,6 +2,9 @@
 
 use super::*;
 use oni_core::balance::Auto;
+use oni_decode::Abandon;
+use std::sync::MutexGuard;
+use std::sync::atomic::Ordering;
 
 /// Whether the file at `path` is a photo by its name. A hidden file is none: a Mac lays a `._` twin of each file on a
 /// card, a photo's extension on it and no picture in it.
@@ -78,65 +81,31 @@ impl Core {
             self.screens.asking.back(index, st.open.map(|o| o as u32));
             Err(failed(why))
         };
-        let Some(path) = st.photos.get(index as usize).cloned() else { return refused(&st, "No such photo.".into()) };
+        let Some(path) = st.photos.get(index as usize).cloned() else { return refused(&st, tr("This photo is no longer in the roll.").into()) };
+        // Its disk away takes its sidecar along: the photo would read as one its roll never prepared.
+        if oni_settings::sidecar::writer::stamp(Path::new(&path)).is_none() {
+            return refused(&st, tr(oni_core::store::UNSEEN).into());
+        }
         // A photo its roll has not measured opens nothing, as the studio's gallery keeps it.
         if !oni_engine::prepare::prepared(&path) {
-            return refused(&st, "This photo is not prepared yet: prepare the roll first.".into());
+            return refused(&st, tr("This photo is not prepared yet: prepare the roll first.").into());
         }
         st.store.flush();
         // A sidecar that cannot be read is said and the frame opens on its rest, as the studio's does.
         let unread = st.store.open(&path).err().map(|e| e.to_string());
         st.open = Some(index as usize);
+        // What the photo left was refused is its own: an edit no disk took is kept, and the next flush tells it.
+        st.store.failure = None;
+        if !self.counter.exporting.load(Ordering::Acquire) {
+            self.let_go(Some(&path));
+        }
         let opened = st.settings().clone();
-        if let Some(window) = crate::window::missing(&path, &opened, &self.scanned()) {
-            st.store.lay_found_window(&path, window);
-        }
-        // What the photo reads of itself is read outside the lock and under the ask, as an automatic mode's below.
-        if reference(st.settings()).is_some_and(RollReference::unread) {
-            let s = st.settings().clone();
-            drop(st);
-            let read = {
-                let _watched = crate::asked::Watched::by(&asked);
-                own::made(&path, &s, &self.scanned())
-            };
-            st = self.lock();
-            if asked.abandoned() {
-                return Err(failed(tr("Another photo was asked.")));
-            }
-            if st.open != Some(index as usize) {
-                return refused(&st, tr("The roll changed while this photo opened.").into());
-            }
-            if let Some(read) = read {
-                st.store.lay_own_reading(&path, &read);
-            }
-        }
-        for a in oni_params::automations() {
-            let s = st.settings().clone();
-            let mut opening = a.opening(&Reader, &path, &s);
-            if opening == Opening::Reads {
-                // Read outside the lock and under the ask, so a photo asked since opens without waiting for this read.
-                drop(st);
-                let read = {
-                    let _watched = crate::asked::Watched::by(&asked);
-                    a.read(&Reader, &path, &s)
-                };
-                st = self.lock();
-                if asked.abandoned() {
-                    return Err(failed(tr("Another photo was asked.")));
-                }
-                // A step that closed the photo meanwhile (a Prepare) leaves it unopened, said so.
-                if st.open != Some(index as usize) {
-                    return refused(&st, tr("The roll changed while this photo opened.").into());
-                }
-                if read.is_none() {
-                    continue;
-                }
-                opening = a.opening(&Reader, &path, st.settings());
-            }
-            if let Opening::Lays(next) = opening {
-                st.store.lay_read_balance(&path, &next);
-            }
-        }
+        st = match self.read_open(st, &path, &asked) {
+            Ok(st) => st,
+            Err(Unread::Asked) => return Err(failed(tr("Another photo was asked."))),
+            // A step that closed the photo meanwhile (a Prepare) leaves it unopened, said so.
+            Err(Unread::Closed) => return refused(&self.lock(), tr("The roll changed while this photo opened.").into()),
+        };
         // What the automatic modes laid on a photo no hand moved is still the roll's look, no edit.
         if *st.settings() != opened {
             let after = st.settings().clone();
@@ -191,13 +160,77 @@ impl Core {
     }
 }
 
+/// Why what the open photo reads of itself was not all laid: another photo asked, or the photo closed meanwhile.
+pub(crate) enum Unread {
+    Asked,
+    Closed,
+}
+
 impl Core {
+    /// What the open photo at `path` reads of itself laid on it, no step of its own: the window its picture is found in,
+    /// its own reading and what the automatic modes read, each under `asked` with the state free.
+    pub(crate) fn read_open<'a>(&'a self, mut st: MutexGuard<'a, State>, path: &str, asked: &Abandon) -> Result<MutexGuard<'a, State>, Unread> {
+        let again = || {
+            let st = self.lock();
+            if asked.abandoned() {
+                return Err(Unread::Asked);
+            }
+            if st.path().ok().as_deref() == Some(path) { Ok(st) } else { Err(Unread::Closed) }
+        };
+        if let Some(window) = crate::window::missing(path, st.settings(), &self.scanned()) {
+            st.store.lay_found_window(path, window);
+        }
+        if reference(st.settings()).is_some_and(RollReference::unread) {
+            let s = st.settings().clone();
+            drop(st);
+            let read = {
+                let _watched = crate::asked::Watched::by(asked);
+                own::made(path, &s, &self.scanned())
+            };
+            st = again()?;
+            if let Some(read) = read {
+                st.store.lay_own_reading(path, &read);
+            }
+        }
+        for a in oni_params::automations() {
+            let s = st.settings().clone();
+            let mut opening = a.opening(&Reader, path, &s);
+            if opening == Opening::Reads {
+                // Read outside the lock and under the ask, so a photo asked since opens without waiting for this read.
+                drop(st);
+                let read = {
+                    let _watched = crate::asked::Watched::by(asked);
+                    a.read(&Reader, path, &s)
+                };
+                st = again()?;
+                if read.is_none() {
+                    continue;
+                }
+                opening = a.opening(&Reader, path, st.settings());
+            }
+            if let Opening::Lays(next) = opening {
+                st.store.lay_read_balance(path, &next);
+            }
+        }
+        Ok(st)
+    }
+
     /// `photos` opened as the one roll the phone holds, kept in `folder`, their sidecars there where `apart`, else beside
     /// each; the photo open before is written and closed, its writes landed where its own view keeps them.
     pub(crate) fn opened_as_roll(&self, folder: PathBuf, photos: Vec<String>, apart: bool) -> Done<Roll> {
         let mut st = self.lock();
         st.store.flush();
         st.store.close();
+        st.store.retry_unsaved(None);
+        // The steps are the list's: on another they would write photos the screen no longer shows, or their other sidecar.
+        let mut lists = [st.photos.clone(), photos.clone()];
+        lists.iter_mut().for_each(|l| l.sort_unstable());
+        if st.folder.as_ref() != Some(&folder) || apart && lists[0] != lists[1] {
+            st.store.forget_history();
+            if !self.counter.exporting.load(Ordering::Acquire) {
+                self.let_go(None);
+            }
+        }
         // A photo in a roll and among the single photos has a sidecar in each: none may land in the other's.
         let left: Vec<&Path> = st.photos.iter().map(Path::new).collect();
         oni_settings::sidecar::pending::settle(&left);
@@ -236,12 +269,12 @@ impl Core {
     /// The Soft balance photos of `folder` opened on by default taken off them, once a roll: the roll's own look, no edit.
     /// A roll prepared elsewhere keeps its own, and another choice or a filter the hand moved stays.
     fn unbalanced(&self, folder: &Path, photos: &[String]) {
-        let mut record = Record::load(&self.support, folder);
+        let record = Record::load(&self.support, folder);
         if record.unbalanced {
             return;
         }
-        if record.prepared_here() || crate::loose::is_loose(folder) {
-            let taken = oni_engine::across::each(photos, |p| {
+        let taken = if record.prepared_here() || crate::loose::is_loose(folder) {
+            oni_engine::across::each(photos, |p| {
                 let before = kept(p);
                 if before.auto_balance_mode() != Some(Auto::Soft) {
                     return Ok(None);
@@ -249,7 +282,11 @@ impl Core {
                 let file = Path::new(p);
                 let after = oni_core::balance::original(&before);
                 oni_settings::sidecar::update(file, oni_decode::decodes_via_mosaic(file), oni_core::balance::original).map(|moved| moved.then_some((before, after)))
-            });
+            })
+        } else {
+            Vec::new()
+        };
+        Record::update(&self.support, folder, |record| {
             // A photo whose write was refused is tried again as the roll next opens.
             record.unbalanced = taken.iter().all(Result::is_ok);
             for (photo, moved) in photos.iter().zip(taken) {
@@ -257,11 +294,7 @@ impl Core {
                     record.followed(photo, &before, &after);
                 }
             }
-        } else {
-            record.unbalanced = true;
-        }
-        if let Err(e) = record.save(&self.support, folder) {
-            oni_engine::timing::line(&format!("the export record is not kept: {e}"));
-        }
+            true
+        });
     }
 }

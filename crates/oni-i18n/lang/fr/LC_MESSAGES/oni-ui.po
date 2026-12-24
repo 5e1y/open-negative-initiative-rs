@@ -282,6 +282,10 @@ msgid "it is Nikon’s High Efficiency RAW (HE or HE*), which ONI reads as a DNG
 msgstr "c’est le RAW High Efficiency de Nikon (HE ou HE*), qu’ONI lit en DNG : convertissez-le, ou réglez le boîtier sur RAW compression sans perte"
 
 #: crates/oni-engine/src/render/decode.rs
+msgid "it is a DNG packed as JPEG XL, which ONI does not read: set the phone’s RAW to JPEG lossless, its most compatible format"
+msgstr "c’est un DNG compressé en JPEG XL, qu’ONI ne lit pas : réglez le RAW du téléphone sur JPEG sans perte, son format le plus compatible"
+
+#: crates/oni-engine/src/render/decode.rs
 msgid "its samples are unreadable"
 msgstr "ses échantillons sont illisibles"
 
@@ -1681,7 +1685,7 @@ msgstr "Pellicule"
 msgid "Crop"
 msgstr "Recadrage"
 
-#: crates/oni-params/src/lib.rs crates/oni-studio/src/app/bar.rs
+#: crates/oni-mobile-ffi/src/panel.rs crates/oni-params/src/lib.rs crates/oni-studio/src/app/bar.rs
 msgid "De-dust"
 msgstr "Dépoussiérage"
 
@@ -6051,9 +6055,21 @@ msgstr "Publiez les cartes en story et identifiez {} avec {}. Un clic sur une ca
 msgid "Save card {number}"
 msgstr "Enregistrer la carte {number}"
 
+#: crates/oni-mobile-ffi/src/dust.rs crates/oni-mobile-ffi/src/roll/base.rs crates/oni-mobile-ffi/src/roll/opening.rs
+msgid "Another photo was asked."
+msgstr "Une autre photo a été demandée."
+
 #: crates/oni-mobile-ffi/src/export.rs crates/oni-mobile-ffi/src/prepare.rs
 msgid "No roll is open."
 msgstr "Aucun rouleau n’est ouvert."
+
+#: crates/oni-mobile-ffi/src/export.rs crates/oni-mobile-ffi/src/prepare.rs crates/oni-mobile-ffi/src/roll/tests/files.rs
+msgid "Prepare the Roll is already running."
+msgstr "Préparer le rouleau est déjà en cours."
+
+#: crates/oni-mobile-ffi/src/export.rs crates/oni-mobile-ffi/src/prepare.rs crates/oni-mobile-ffi/src/roll/tests.rs
+msgid "An export is running."
+msgstr "Un export est en cours."
 
 #: crates/oni-mobile-ffi/src/lib.rs crates/oni-mobile-ffi/src/roll.rs crates/oni-mobile-ffi/src/roll/base.rs
 msgid "No photo is open."
@@ -6113,19 +6129,11 @@ msgstr "Un autre rouleau a été ouvert pendant la préparation de celui-ci."
 msgid "The roll could not be written."
 msgstr "La pellicule n’a pas pu être écrite."
 
-#: crates/oni-mobile-ffi/src/prepare.rs crates/oni-mobile-ffi/src/roll/tests.rs
-msgid "An export is running."
-msgstr "Un export est en cours."
-
-#: crates/oni-mobile-ffi/src/prepare.rs
-msgid "Prepare the Roll is already running."
-msgstr "Préparer le rouleau est déjà en cours."
-
 #: crates/oni-mobile-ffi/src/roll/base.rs crates/oni-mobile-ffi/src/window.rs
 msgid "This photo has no film to place its whites on."
 msgstr "Cette photo n’a pas de pellicule sur laquelle placer ses blancs."
 
-#: crates/oni-mobile-ffi/src/roll/base.rs crates/oni-mobile-ffi/src/roll/lights.rs
+#: crates/oni-mobile-ffi/src/roll/base.rs crates/oni-mobile-ffi/src/roll/lights.rs crates/oni-mobile-ffi/src/roll/own.rs
 msgid "Nothing could be read on this photo."
 msgstr "Rien n’a pu être lu sur cette photo."
 
@@ -6141,6 +6149,10 @@ msgstr "Cette photo n’a pas de rouleau dont choisir le support."
 msgid "This photo stands on its roll: measure the roll instead."
 msgstr "Cette photo fait partie de son rouleau : mesurez plutôt le rouleau."
 
+#: crates/oni-mobile-ffi/src/roll/base.rs
+msgid "Choose another photo of the same roll to read this one with."
+msgstr "Choisissez une autre photo du même rouleau avec laquelle lire celle-ci."
+
 #: crates/oni-mobile-ffi/src/roll/base.rs crates/oni-mobile-ffi/src/roll/lights.rs crates/oni-mobile-ffi/src/roll/own.rs
 msgid "Conversion"
 msgstr "Conversion"
@@ -6154,16 +6166,16 @@ msgid "This roll was never prepared."
 msgstr "Ce rouleau n’a jamais été préparé."
 
 #: crates/oni-mobile-ffi/src/roll/opening.rs
-msgid "Another photo was asked."
-msgstr "Une autre photo a été demandée."
+msgid "This photo is no longer in the roll."
+msgstr "Cette photo n’est plus dans la pellicule."
+
+#: crates/oni-mobile-ffi/src/roll/opening.rs
+msgid "This photo is not prepared yet: prepare the roll first."
+msgstr "Cette photo n’est pas encore préparée : préparez d’abord la pellicule."
 
 #: crates/oni-mobile-ffi/src/roll/opening.rs
 msgid "The roll changed while this photo opened."
 msgstr "Le rouleau a changé pendant l'ouverture de cette photo."
-
-#: crates/oni-mobile-ffi/src/roll/opening.rs
-msgid "This photo is no longer in the roll."
-msgstr "Cette photo n’est plus dans la pellicule."
 
 #: crates/oni-mobile-ffi/src/roll/opening.rs
 msgid "The light source photo is not measured with its roll."

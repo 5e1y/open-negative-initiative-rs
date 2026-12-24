@@ -41,7 +41,7 @@ mod step;
 use writes::{Written, gather};
 pub use writes::Writing;
 
-pub use opening::{Read, Unsaved};
+pub use opening::{Read, UNSEEN, Unsaved};
 pub use oni_library::roll_folder::{Walk, Walked};
 pub use oni_trash::mark_run;
 
@@ -144,6 +144,8 @@ pub struct EditorStore {
     archive: Archive,
     pub board: Board,
     held: bool,
+    /// What no undo takes a photo back from, once a step brought it there (`never_undone_past`).
+    floor: Option<fn(&PipelineSettings) -> bool>,
     /// A hand edit of a Roll Settings field waiting for its step, to write the roll with it.
     roll_touched: bool,
     /// A look laid on the open frame waiting for its step, to lay it on the rest of the roll.
@@ -151,6 +153,8 @@ pub struct EditorStore {
     deferring: Option<deferred::Landing>,
     /// Whether the host runs the gesture under way's rewrite off its thread, and the one it parked for it.
     defers: bool,
+    /// Whether each frame keeps its gains and its windows its own: a hand's step then shares neither with its roll.
+    own_channels: bool,
     parked: Option<Deferred>,
     /// The reads of frames to open together asked and answered.
     joins: frames::Joins,
@@ -188,9 +192,11 @@ impl EditorStore {
             archive,
             board: Board::default(),
             held: false,
+            floor: None,
             roll_touched: false,
             deferring: None,
             defers: false,
+            own_channels: false,
             parked: None,
             joins: frames::Joins::default(),
             measured: HashMap::new(),

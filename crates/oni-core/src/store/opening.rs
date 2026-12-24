@@ -1,12 +1,13 @@
 //! Opening frames on their sidecars and writing them back.
 
 use super::*;
+use std::path::PathBuf;
 
 /// What a photo whose original cannot be found says as it opens read-only.
 pub(crate) const UNREACHABLE: &str = oni_i18n::marked("The original cannot be found; its disk may be disconnected. The photo opens read-only, and nothing is saved.");
 
 /// What a retry says while the original of edits kept in memory is still out of sight.
-pub(crate) const UNSEEN: &str = oni_i18n::marked("The original cannot be found; its disk may be disconnected.");
+pub const UNSEEN: &str = oni_i18n::marked("The original cannot be found; its disk may be disconnected.");
 
 /// What a retry says when another file stands where the original was, as a disk of the same name.
 pub(crate) const ANOTHER: &str = oni_i18n::marked("Another file now stands where the original was; the edits are kept for it.");
@@ -20,8 +21,27 @@ pub struct Unsaved {
     pub(super) persisted: Option<PipelineSettings>,
     /// The original the edits were made over: another file at its path never takes them.
     pub(super) stamp: Option<Stamp>,
+    /// The sidecar that refused them: a photo in a roll and among the single photos has one in each.
+    pub(super) sidecar: PathBuf,
     /// The refusal, in the disk's words.
     pub message: String,
+}
+
+impl Unsaved {
+    /// Whether they are the edits of `path` as the open list reads it, over the original `now` describes.
+    pub(super) fn of(&self, path: &str, now: Option<Stamp>) -> bool {
+        self.path == path && self.stamp == now && self.here()
+    }
+
+    /// Whether their photo's sidecar is still the one that refused them.
+    fn here(&self) -> bool {
+        sidecar::url_for(Path::new(&self.path)) == self.sidecar
+    }
+
+    /// Whether the file at its path is still the one the edits were made over.
+    pub fn stands(&self) -> bool {
+        self.of(&self.path, stamp(Path::new(&self.path)))
+    }
 }
 
 /// What an opening reads of a photo before the store lays it, made on any thread: its original's stamp, whether it
@@ -88,7 +108,7 @@ impl EditorStore {
         };
         // Edits kept for the hand come back with their photo: a writable one takes them as its own and writes them at once,
         // one still out of sight shows them, read-only. Another file at the same path (a disk of the same name) never takes them.
-        let kept = self.unsaved().into_iter().rfind(|u| u.path == path && (absent || u.stamp == original));
+        let kept = self.unsaved().into_iter().rfind(|u| u.path == path && u.here() && (absent || u.stamp == original));
         let taken = kept.is_some() && writable;
         match &kept {
             Some(u) => settings = u.settings.clone(),
@@ -101,7 +121,7 @@ impl EditorStore {
         if taken {
             match &self.writer {
                 Some(writer) => writer.retry(Path::new(path), original),
-                None => self.unsaved.retain(|u| u.path != path),
+                None => self.unsaved.retain(|u| !u.of(path, original)),
             }
         }
         (frame, result)
@@ -126,10 +146,16 @@ impl EditorStore {
         for at in 0..self.frames.len() {
             let Some(message) = self.flush_frame(at) else { continue };
             let f = &self.frames[at];
-            let kept = Unsaved { path: f.path.clone(), settings: f.live.clone(), persisted: f.open.persisted.clone(), stamp: f.open.stamp, message };
-            self.unsaved.retain(|u| u.path != kept.path);
-            self.unsaved.push(kept);
+            let sidecar = sidecar::url_for(Path::new(&f.path));
+            let kept = Unsaved { path: f.path.clone(), settings: f.live.clone(), persisted: f.open.persisted.clone(), stamp: f.open.stamp, sidecar, message };
+            self.keep_unsaved(kept);
         }
+    }
+
+    /// `kept` in place of the edits kept before it for the same sidecar, which it holds.
+    pub(super) fn keep_unsaved(&mut self, kept: Unsaved) {
+        self.unsaved.retain(|u| (&u.path, &u.sidecar) != (&kept.path, &kept.sidecar));
+        self.unsaved.push(kept);
     }
 
     /// Every path the store holds goes where the disk moved it: the open frames and the edits kept for a refused write;
@@ -148,7 +174,7 @@ impl EditorStore {
         }
         for kept in &mut self.unsaved {
             if let Some(to) = moved(&kept.path) {
-                kept.path = to;
+                (kept.path, kept.sidecar) = (to.clone(), sidecar::url_for(Path::new(&to)));
             }
         }
         if let Some(writer) = &self.writer {
@@ -172,6 +198,7 @@ impl EditorStore {
             settings: k.snapshot.settings,
             persisted: None,
             stamp: k.snapshot.stamp,
+            sidecar: sidecar::url_for(&k.snapshot.original),
             message: super::posting::said(&k.refusal).unwrap_or_default(),
         }).collect()
     }
@@ -197,6 +224,8 @@ impl EditorStore {
                 return true;
             }
             let failure = match stamp(Path::new(&u.path)) {
+                // Another list reads the photo now, its sidecar there not theirs: they wait for their own.
+                _ if !u.here() => Some(u.message.clone()),
                 None => Some(tr(UNSEEN).to_string()),
                 Some(now) if Some(now) != u.stamp => Some(tr(ANOTHER).to_string()),
                 Some(_) => sidecar::flush(&u.settings, Some(Path::new(&u.path)), u.persisted.as_ref(), true),

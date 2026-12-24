@@ -58,7 +58,13 @@ fn every_film_develops_and_reads_as_the_model_does() {
         let held: Vec<f64> = model["K"].as_array().unwrap().iter().flat_map(|r| r.as_array().unwrap().iter().map(|v| v.as_f64().unwrap())).collect();
         let modelled: [[f64; 3]; 3] = std::array::from_fn(|r| std::array::from_fn(|c| held[r * 3 + c]));
         let entry = oni_settings::stocks::VirtualEntry { curves: None, ..VirtualStock::of(key).entry() };
-        let baked = film::bake_through(&entry, modelled).unwrap();
+        // The depth of vivid colours is ONI's own, laid over the model.
+        let through = |couplers| {
+            let mut stock = film::bake_through(&entry, couplers).unwrap();
+            stock.kernel.depth = 0.0;
+            stock
+        };
+        let baked = through(modelled);
         let stock = &baked;
         let veil = f64::from(stock.kernel.veil);
         let bare = stock.shot([0.0, 0.0, 0.0, 1.0], 0.0).map(|t| -((f64::from(t) + veil) / (1.0 + veil)).log10());
@@ -67,7 +73,7 @@ fn every_film_develops_and_reads_as_the_model_does() {
         println!("{key}: widest gaps to the model, log H {:.1e}, density {:.1e}, share {:.1e}", gap[0], gap[1], gap[2]);
         assert!(gap[0] < LOG_H && gap[1] < DENSITY && gap[2] < SHARE, "{key}: {gap:?}");
         // Twin: the same film with no inhibition between its layers misses the model's colours.
-        let free = film::bake_through(&entry, [[0.0; 3]; 3]).unwrap();
+        let free = through([[0.0; 3]; 3]);
         let off = gaps(key, model, &free);
         assert!(off[1] > 10.0 * DENSITY, "twin {key}: {off:?}");
     }

@@ -20,23 +20,25 @@ pub(super) fn readings(path: &str, s: &PipelineSettings, r: &RollReference, m: &
     oni_engine::prepare::spreads::of(path, &start(s), black, m.tails.map(|t| t[1]))
 }
 
-/// `r`, the reference of the photo at `path`, given the photo's own reading where its whites wait on it; as it is where
-/// nothing could be read.
+/// `r`, the reference of the photo at `path`, given the photo's own reading where its whites wait on it, the lights alone
+/// of a black and white one put back alone; as it is where nothing could be read.
 pub(crate) fn read(path: &str, s: &PipelineSettings, r: RollReference, scanned: &Scanned) -> RollReference {
-    if s.mode != ConversionMode::Negative || !r.unread() {
+    let colour = s.mode == ConversionMode::Negative;
+    if !r.unread() || !colour && r.linked() != Some(false) {
         return r;
     }
     let s = &windowed(path, s, scanned);
     let Some(m) = lights::of(path, s) else { return r };
-    let spreads = readings(path, s, &r, &m).map(|x| oni_engine::prepare::spreads::heard(&x)).unwrap_or_default();
+    let spreads = colour.then(|| readings(path, s, &r, &m)).flatten().map(|x| oni_engine::prepare::spreads::heard(&x)).unwrap_or_default();
     let by = moved(&r, &m, s.mode);
     let own = Own { black: r.black, lights: [0, 1, 2].map(|c| m.tails[c][1] + by[c]), spreads };
     placed(RollReference { own: Some(own), ..r })
 }
 
 /// The reference of the photo at `path` on `s`, its own reading made; none where it waited on none or none could be made.
+/// A black and white photo stands as stored: only a hand putting it back alone has it read.
 pub(crate) fn made(path: &str, s: &PipelineSettings, scanned: &Scanned) -> Option<RollReference> {
-    let r = filmed(s).filter(|r| r.unread())?;
+    let r = filmed(s).filter(|r| r.unread() && s.mode == ConversionMode::Negative)?;
     Some(read(path, s, r.clone(), scanned)).filter(|read| !read.unread())
 }
 
@@ -95,12 +97,15 @@ impl Core {
 #[uniffi::export]
 impl Core {
     /// The open photo on what its roll's photos, or those read with it, say together, or put back on its own reading
-    /// alone; its black and every edit stay, one step. Refused where nothing was read together.
+    /// alone; its black and every edit stay, one step. Refused where nothing was read together, or on the photo alone.
     pub fn set_linked(&self, linked: bool) -> Done<Photo> {
         let mut st = self.lock();
         let (path, s) = (st.path()?, st.settings().clone());
         let r = filmed(&s).filter(|r| r.linked().is_some()).ok_or_else(|| failed(tr("This roll was never measured.")))?;
         let to = placed(read(&path, &s, RollReference { alone: !linked, ..r.clone() }, &self.scanned()));
+        if !linked && to.unread() {
+            return Err(failed(tr("Nothing could be read on this photo.")));
+        }
         if to != *r {
             self.laid_on_roll(&mut st, |st| st.lay_reaching(Reach::Frames(vec![path]), &to, &s, None, oni_i18n::marked("Conversion")))?;
         }
