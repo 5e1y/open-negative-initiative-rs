@@ -37,6 +37,11 @@ impl Unsaved {
     fn here(&self) -> bool {
         sidecar::url_for(Path::new(&self.path)) == self.sidecar
     }
+
+    /// Whether the file at its path is still the one the edits were made over.
+    pub fn stands(&self) -> bool {
+        self.of(&self.path, stamp(Path::new(&self.path)))
+    }
 }
 
 /// What an opening reads of a photo before the store lays it, made on any thread: its original's stamp, whether it

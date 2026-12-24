@@ -185,11 +185,10 @@ impl Core {
             ));
         }
         // Each frame's look as Prepare wrote it, which the strip's edited mark reads against.
-        let mut record = Record::load(&self.support, &roll);
-        record.prepared(written.iter().map(|(p, _, _)| (p.clone(), kept(p))));
-        if let Err(e) = record.save(&self.support, &roll) {
-            oni_engine::timing::line(&format!("prepare: the export record is not kept: {e}"));
-        }
+        Record::update(&self.support, &roll, |record| {
+            record.prepared(written.iter().map(|(p, _, _)| (p.clone(), kept(p))));
+            true
+        });
         count.map(|c| c as u32)
     }
 }
@@ -198,6 +197,7 @@ impl Core {
     /// The counter taken for a step that reads a roll, until dropped: an export counts its frames on the same one, so
     /// either waits for the other's end.
     pub(crate) fn preparing(&self) -> Done<Preparing<'_>> {
+        let _taking = self.counter.taking.lock().unwrap_or_else(|e| e.into_inner());
         if self.counter.exporting.load(Ordering::Acquire) {
             return Err(failed(tr("An export is running.")));
         }
