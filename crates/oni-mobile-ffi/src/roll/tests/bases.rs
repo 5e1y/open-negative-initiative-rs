@@ -115,7 +115,9 @@ fn the_point_lies_where_each_photo_holds_the_black_laid() {
     core.lock().bases.clear();
     assert!(near(&core, 0).1 < 1e-2, "looked for again");
     // Twin: the middle of the picture reads another black, picked there the point stands there, and undone it goes back.
-    let picked = core.pick_base(0.5, 0.5).expect("a pick").base_shown.expect("the pick's place");
+    let photo = core.pick_base(0.5, 0.5).expect("a pick");
+    assert!(photo.base_laid);
+    let picked = photo.base_shown.expect("the pick's place");
     assert_eq!((picked.x, picked.y), (0.5, 0.5));
     core.undo();
     let (back, off) = near(&core, 0);

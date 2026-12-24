@@ -62,6 +62,11 @@ fn laid_base(s: &PipelineSettings) -> Option<[f32; 3]> {
     reference(s).filter(|r| !r.awaiting_base)?.base
 }
 
+/// Whether the photo on `s` stands on bare film read by a hand or with none.
+pub(super) fn laid(s: &PipelineSettings) -> bool {
+    laid_base(s).is_some()
+}
+
 /// Each channel's density under the decode's white of the base the photo on `s` stands on, as `bare_film` tells a tone.
 fn laid_tone(s: &PipelineSettings) -> Option<[f32; 3]> {
     use oni_settings::axis::{density_axis, graduation};

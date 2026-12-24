@@ -172,6 +172,9 @@ pub struct Photo {
     /// Where it shows the black it wears, picked or found with no hand; none until `find_base` looked for it on this photo.
     #[uniffi(default = None)]
     pub base_shown: Option<ScanPoint>,
+    /// Whether the black it wears was read on bare film, by a hand or with none: neither while it is asked nor once skipped.
+    #[uniffi(default = false)]
+    pub base_laid: bool,
 }
 
 /// A place on a photo's scan, before its turns and its crop: shares of it from its top left.

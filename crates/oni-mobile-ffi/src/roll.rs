@@ -160,6 +160,7 @@ impl State {
             },
             window: crate::window::shown(s),
             base_shown: self.base_shown(),
+            base_laid: base::laid(s),
         })
     }
 
