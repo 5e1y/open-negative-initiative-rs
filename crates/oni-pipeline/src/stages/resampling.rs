@@ -11,6 +11,7 @@ shader!(GAUSSIAN_COEFF, [wgsl::DETAIL_TAPS, wgsl::TEXTURE_MATH, wgsl::GAUSSIAN],
 shader!(GRAIN, [wgsl::GRAIN, wgsl::GRAIN_LAID], "fn pixel(p: vec2<i32>) -> vec4<f32> { return grain_px(p); }");
 shader!(GRAIN_FIELD, [wgsl::GRAIN], "fn pixel(p: vec2<i32>) -> vec4<f32> { return grain_field_px(p); }");
 shader!(HALATION_LAID, [wgsl::HALATION_LAID], "fn pixel(p: vec2<i32>) -> vec4<f32> { return halation_laid_px(p); }");
+shader!(RESCUE, [wgsl::RESCUE], "fn pixel(p: vec2<i32>) -> vec4<f32> { return rescue_px(p); }");
 shader!(AFFINE, [wgsl::AFFINE], "fn pixel(p: vec2<i32>) -> vec4<f32> { return affine_px(p); }");
 shader!(ORIENT, [wgsl::ORIENT], "fn pixel(p: vec2<i32>) -> vec4<f32> { return orient_px(p); }");
 shader!(WARP, [wgsl::WARP], "fn pixel(p: vec2<i32>) -> vec4<f32> { return warp_px(p); }");
@@ -315,4 +316,30 @@ impl Stage for HalationLaid {
 /// The halation of `k`, its glow read off a plate of extent `plate` through `map`.
 pub fn halation_laid(k: &oni_render::Halation, map: [[f32; 3]; 2], plate: Rect) -> HalationLaid {
     HalationLaid { k: *k, map, plate }
+}
+
+/// A recipe's map of extent `drawn` laid on a scan, where `place` takes a pixel's centre.
+pub struct Rescued {
+    pub k: oni_render::Rescue,
+    pub place: [[f32; 3]; 2],
+    pub drawn: Rect,
+}
+
+impl Stage for Rescued {
+    fn name(&self) -> &'static str {
+        "rescue"
+    }
+
+    fn shader(&self) -> &'static str {
+        RESCUE.as_str()
+    }
+
+    fn params(&self) -> Vec<u8> {
+        let [x, y] = self.place;
+        uniform([0; 4], &[self.k.rows(), vec![[x[0], x[1], x[2], 0.0], [y[0], y[1], y[2], 0.0]]].concat())
+    }
+
+    fn aux_region(&self, _index: usize, output: Rect) -> Rect {
+        mapped(&self.place, output, 2).nearest_in(&self.drawn)
+    }
 }

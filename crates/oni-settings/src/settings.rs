@@ -15,6 +15,7 @@ use crate::lens::{LensCorrection, Radial};
 use crate::levels::{Levels, LevelsSet};
 use crate::modes::{ConversionMode, SourceEncoding};
 use crate::paper::PaperStock;
+use crate::rescue::Rescue;
 use crate::spectrogram::Spectrogram;
 use crate::tone::Print;
 use crate::virtual_film::{VirtualFilm, VirtualStock};
@@ -91,6 +92,9 @@ pub struct PipelineSettings {
     /// Settings keeps that mode on.
     #[serde(rename = "autoWhitePoint", skip_serializing_if = "Option::is_none", default)]
     pub auto_white_point: Option<f32>,
+    /// The laboratory's recipe laid on a ruined negative; none on a photo its conversion holds.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub rescue: Option<Rescue>,
     pub print: Print,
     /// The paper the enlarger prints the negative on; none shows the pure inversion.
     #[serde(rename = "printPaper", skip_serializing_if = "Option::is_none", default)]
@@ -147,6 +151,7 @@ impl Default for PipelineSettings {
             balance_filters: None,
             balance_mode: None,
             auto_white_point: None,
+            rescue: None,
             print: Print::default(),
             print_paper: None,
             density: 0.0,
@@ -298,6 +303,18 @@ impl PipelineSettings {
             }
         }
         moved
+    }
+
+    /// The reference a negative of the laboratory stands on; none on a slide, a digital photo, or a negative whose bare film
+    /// is still to pick.
+    pub fn laboratory(&self) -> Option<&RollReference> {
+        let film = matches!(self.mode, ConversionMode::Negative | ConversionMode::Monochrome) && !self.inverted_source;
+        self.roll_reference.as_ref().filter(|r| film && !r.awaiting_base)
+    }
+
+    /// The recipe the photo is drawn by, with the reference it stands on; none where it takes none, or at no amount.
+    pub fn rescued(&self) -> Option<(Rescue, &RollReference)> {
+        self.rescue.filter(|x| x.amount > 0.0).zip(self.laboratory())
     }
 
     /// The lens corrections' radial map on a scan of `size` pixels: a digital photo's alone, so a film

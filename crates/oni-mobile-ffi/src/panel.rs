@@ -43,7 +43,7 @@ fn caps(name: &str) -> String {
 }
 
 fn prefs() -> Prefs {
-    Prefs { base_radius: oni_measure::pipette::radius(oni_measure::roll::BASE_RADIUS), ..Prefs::default() }
+    Prefs { base_radius: oni_measure::pipette::radius(oni_measure::roll::BASE_RADIUS), laboratory: true, ..Prefs::default() }
 }
 
 /// Whether the phone lays `p` on `s`: the Roll and Colour tabs, and the Crop tab's sliders (its angle) beside its turn.
@@ -153,10 +153,10 @@ impl Core {
             let c = if field::holds(p.id) { (p.id == field::FIRST).then(|| field::control(s)).flatten() } else { control(p, s) };
             let Some(c) = c else { continue };
             let (tab, name, roll) = (tr(p.tab.label_on(s)).to_string(), worded(oni_i18n::current(), p.block).to_string(), roll_wide(p));
-            let frame = p.tab == Tab::Crop;
+            let (frame, laboratory) = (p.tab == Tab::Crop, p.stage == oni_params::Stage::Rescue);
             match blocks.last_mut() {
                 Some(b) if b.name == name && b.tab == tab && b.roll == roll => b.controls.push(c),
-                _ => blocks.push(Block { tab, caps: caps(&name), name, controls: vec![c], roll, frame }),
+                _ => blocks.push(Block { tab, caps: caps(&name), name, controls: vec![c], roll, frame, laboratory }),
             }
         }
         Ok(blocks)

@@ -75,6 +75,7 @@ fields! {
     BalanceFilters => "balanceFilters", balance_filters, Frame;
     BalanceMode => "balanceMode", balance_mode, Look;
     AutoWhitePoint => "autoWhitePoint", auto_white_point, Frame;
+    Rescue => "rescue", rescue, Look;
     Print => "print", print, Look;
     PrintPaper => "printPaper", print_paper, Look;
     Density => "density", density, Look;
