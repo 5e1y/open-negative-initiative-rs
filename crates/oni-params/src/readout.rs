@@ -90,6 +90,7 @@ impl Quantity {
             | Knob::Chrome
             | Knob::FlatFieldAmount
             | Knob::GrainAmount
+            | Knob::Rescue
             | Knob::HalationAmount
             | Knob::LensDistortion
             | Knob::LensRed

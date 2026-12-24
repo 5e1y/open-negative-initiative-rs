@@ -7,6 +7,7 @@ use oni_settings::blocks::{Bloom, ChromaDenoise, Gains, Grain, Halation, PaperCo
 use oni_settings::frame::{FlatField, Geometry};
 use oni_settings::lens::LensCorrection;
 use oni_settings::levels::Levels;
+use oni_settings::rescue::Rescue;
 use oni_settings::tone::{Print, color_density};
 use oni_settings::{PipelineSettings, VirtualFilm};
 
@@ -88,6 +89,8 @@ pub enum Knob {
     GrainSize,
     HalationAmount,
     HalationSize,
+    /// How much of the laboratory's recipe is laid, where the photo has one.
+    Rescue,
     /// A film's own blur, its deviation on the film.
     Bloom,
     /// A digital photo's lens corrections, each a share of its slider.
@@ -137,6 +140,7 @@ impl Knob {
             Knob::Angle => Field::Geometry,
             Knob::GrainAmount | Knob::GrainSize => Field::Grain,
             Knob::HalationAmount | Knob::HalationSize => Field::Halation,
+            Knob::Rescue => Field::Rescue,
             Knob::Bloom => Field::Bloom,
             Knob::LensDistortion | Knob::LensRed | Knob::LensBlue | Knob::LensVignetting => Field::LensCorrection,
             Knob::FilmExposure => Field::VirtualFilm,
@@ -188,6 +192,7 @@ impl Knob {
             Knob::GrainSize => Grain::SIZE_RANGE,
             Knob::HalationAmount => Halation::AMOUNT_RANGE,
             Knob::HalationSize => Halation::SIZE_RANGE,
+            Knob::Rescue => Rescue::RANGE,
             Knob::Bloom => Bloom::RANGE,
             Knob::LensDistortion | Knob::LensRed | Knob::LensBlue | Knob::LensVignetting => LensCorrection::RANGE,
             Knob::FilmExposure => VirtualFilm::EXPOSURE_RANGE,
@@ -238,6 +243,8 @@ impl Knob {
             Knob::GrainSize => s.grain.size,
             Knob::HalationAmount => s.halation.amount,
             Knob::HalationSize => s.halation.size,
+            // A recipe comes whole, so that is its rest.
+            Knob::Rescue => s.rescue.map_or(Rescue::RANGE.1, |r| r.amount),
             Knob::Bloom => s.bloom.size,
             Knob::LensDistortion => s.lens_correction.distortion,
             Knob::LensRed => s.lens_correction.red,
@@ -313,6 +320,7 @@ impl Knob {
             Knob::GrainSize => out.grain.size = v,
             Knob::HalationAmount => out.halation.amount = v,
             Knob::HalationSize => out.halation.size = v,
+            Knob::Rescue => out.rescue = s.rescue.map(|r| Rescue { amount: v, ..r }),
             Knob::Bloom => out.bloom.size = v,
             Knob::LensDistortion => out.lens_correction.distortion = v,
             Knob::LensRed => out.lens_correction.red = v,
@@ -353,47 +361,12 @@ fn stretch(s: &PipelineSettings, c: Channel) -> f32 {
     if now > Levels::EPSILON { span / now - 1.0 } else { 0.0 }
 }
 
-fn handle(l: &Levels, h: Handle) -> f32 {
-    match h {
-        Handle::Black => l.black,
-        Handle::Shadows => l.shadows,
-        Handle::Mid => l.mid,
-        Handle::Highlights => l.highlights,
-        Handle::White => l.white,
-    }
-}
-
-/// The ends through their setters, which keep the black under the white.
-fn set_handle(l: &mut Levels, h: Handle, v: f32) {
-    match h {
-        Handle::Black => l.set_black(v),
-        Handle::Shadows => l.shadows = v,
-        Handle::Mid => l.mid = v,
-        Handle::Highlights => l.highlights = v,
-        Handle::White => l.set_white(v),
-    }
-}
-
-fn levels(s: &PipelineSettings, c: Channel) -> &Levels {
-    match c {
-        Channel::Red => &s.levels.red,
-        Channel::Green => &s.levels.green,
-        Channel::Blue => &s.levels.blue,
-    }
-}
-
-fn levels_mut(s: &mut PipelineSettings, c: Channel) -> &mut Levels {
-    match c {
-        Channel::Red => &mut s.levels.red,
-        Channel::Green => &mut s.levels.green,
-        Channel::Blue => &mut s.levels.blue,
-    }
-}
-
 mod gains;
+mod window;
 
 pub(crate) use gains::{gain_temperature, gain_tint};
 use gains::{GAIN_TEMPERATURE_AXIS, GAIN_TINT_AXIS, shift_gains};
+use window::{handle, levels, levels_mut, set_handle};
 
 #[cfg(test)]
 mod tests;

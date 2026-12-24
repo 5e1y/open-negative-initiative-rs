@@ -97,6 +97,7 @@ settings: PipelineSettings {
         Original,
     ),
     auto_white_point: None,
+    rescue: None,
     print: Print {
         exposure: -0.5190341,
         contrast: -0.24551085,

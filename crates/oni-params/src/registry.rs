@@ -9,6 +9,7 @@ use oni_settings::PipelineSettings;
 
 mod colour;
 mod details;
+mod laboratory;
 mod roll;
 
 pub use colour::{CURVES, SATURATION};
@@ -18,6 +19,7 @@ pub use roll::{FILTRATION, LEVELS, STRETCH};
 pub(super) fn all() -> Vec<Param> {
     let mut out = roll::all();
     out.extend(details::crop());
+    out.extend(laboratory::all());
     out.extend(colour::all());
     out.extend(details::all());
     out

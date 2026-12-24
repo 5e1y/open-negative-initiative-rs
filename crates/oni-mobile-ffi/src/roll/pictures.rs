@@ -104,6 +104,20 @@ impl Core {
         st.developed(&s, side).map(Some)
     }
 
+    /// Photo `index` as choice `id` would leave it on the option keyed `key`, `side` on its long side, nothing laid; none
+    /// once another photo is open.
+    pub fn choice_picture(&self, index: u32, id: String, key: Option<String>, side: u32) -> Done<Option<Picture>> {
+        let p = oni_params::get(&id).ok_or_else(|| failed(format!("No parameter {id}.")))?;
+        let oni_params::Control::Choice(c) = &p.control else { return Err(failed(tr("Not a choice."))) };
+        self.screens.viewing.yielded(base::PICTURE_YIELD);
+        let mut st = self.lock();
+        if st.open != Some(index as usize) {
+            return Ok(None);
+        }
+        let on = (c.choose)(st.settings(), key.as_deref());
+        st.developed(&on, side).map(Some)
+    }
+
     /// The open photo's size in full-resolution pixels, cut and turned as shown: a picture's zoom reaches 100 % at it.
     pub fn extent(&self) -> Done<Extent> {
         let mut st = self.lock();

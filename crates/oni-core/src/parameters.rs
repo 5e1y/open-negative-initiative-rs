@@ -156,6 +156,7 @@ pub fn all() -> &'static [Row] {
                 ],
                 carry: carry!(paper_correction),
             },
+            Row { id: "rescue", covers: &["rescue"], sliders: vec![], carry: carry!(rescue) },
             Row {
                 id: "vignette",
                 covers: &["vignette"],

@@ -40,6 +40,17 @@ impl Grid {
     }
 }
 
+/// `plate` read bilinearly where `place` takes `at`, a pixel's centre.
+pub(super) fn between(plate: &Grid, at: V2, place: [[f32; 3]; 2]) -> V4 {
+    let q = place.map(|r| r[0] * at[0] + r[1] * at[1] + r[2] - 0.5);
+    let f = q.map(f32::floor);
+    let t = [q[0] - f[0], q[1] - f[1]];
+    let (i, j) = (f[0] as i32, f[1] as i32);
+    let top = mix4(plate.load([i, j]), plate.load([i + 1, j]), t[0]);
+    let bottom = mix4(plate.load([i, j + 1]), plate.load([i + 1, j + 1]), t[0]);
+    mix4(top, bottom, t[1])
+}
+
 pub(super) fn mix4(a: V4, b: V4, t: f32) -> V4 {
     std::array::from_fn(|c| a[c] + (b[c] - a[c]) * t)
 }
