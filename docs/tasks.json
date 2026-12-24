@@ -898,6 +898,13 @@
     "detail": "The digital films looked alike in tone: since #5230 every one developed the screen's code plus a small departure. scripts/film-tones.py now scales each light's step from the grey by its sheet's density over its family's mean (power 0.8), black, grey and white held for every film, and fits the six couplers again so a 123 colour chart keeps its colours. Black and white films read at their maker's normal development. Profiles held down to 2.7 log under a grey: Foma, Double-X, P3200 and Tri-X cut their shadows to black. References unchanged, so no sidecar migrates. Checked by film_tones.rs."
   },
   {
+    "id": 6391,
+    "type": "fix",
+    "title": "Fujicolor 160NL is balanced for tungsten light",
+    "status": "done",
+    "detail": "Its sheet (163Ai064B) balances it for 3200 K, no filter, and asks for an LBA-12 in daylight; the file said D55, so a night scene came out orange and a daylight one neutral. Balance and illuminant set, couplers fitted again under the lamp by scripts/film-tones.py; its reference stays, so no sidecar migrates. scripts/datasheet-profiles.py names it, its key ending with no T."
+  },
+  {
     "id": 6386,
     "type": "feature",
     "title": "A laboratory for ruined negatives",
