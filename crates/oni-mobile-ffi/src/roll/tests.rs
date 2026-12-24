@@ -4,6 +4,7 @@ use crate::exports::Mark;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
+mod conversions;
 mod exposures;
 mod files;
 mod laboratory;

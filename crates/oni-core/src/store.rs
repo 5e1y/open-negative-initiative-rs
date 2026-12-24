@@ -151,6 +151,8 @@ pub struct EditorStore {
     deferring: Option<deferred::Landing>,
     /// Whether the host runs the gesture under way's rewrite off its thread, and the one it parked for it.
     defers: bool,
+    /// Whether each frame keeps its gains and its windows its own: a hand's step then shares neither with its roll.
+    own_channels: bool,
     parked: Option<Deferred>,
     /// The reads of frames to open together asked and answered.
     joins: frames::Joins,
@@ -191,6 +193,7 @@ impl EditorStore {
             roll_touched: false,
             deferring: None,
             defers: false,
+            own_channels: false,
             parked: None,
             joins: frames::Joins::default(),
             measured: HashMap::new(),

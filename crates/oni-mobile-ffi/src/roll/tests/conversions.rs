@@ -1,0 +1,53 @@
+//! What a photo's own controls, a step walked back and a reading of the roll lay on each photo of it.
+
+use super::*;
+use oni_settings::frame::RollReference;
+
+fn all(core: &Core) -> Vec<PipelineSettings> {
+    core.lock().store.flush();
+    (0..core.lock().photos.len() as u32).map(|i| kept(&core.path_of(i).expect("a photo"))).collect()
+}
+
+fn references(core: &Core) -> Vec<RollReference> {
+    all(core).into_iter().map(|s| s.roll_reference.expect("on the roll")).collect()
+}
+
+fn go(core: &Core, i: u32) -> Photo {
+    core.ask_photo(i);
+    core.open_photo(i).expect("a prepared photo")
+}
+
+/// A colour roll laid with no frame read, photo 1 open on it.
+fn laid(name: &str) -> Option<(PathBuf, Arc<Core>)> {
+    let (root, core) = negatives(name)?;
+    core.prepare_generic("kodak-portra400".into()).expect("a roll laid");
+    go(&core, 1);
+    Some((root, core))
+}
+
+/// A channel's gain, its stretch and the measuring window are their photo's own: moved on one, the others stay as they were.
+#[test]
+fn a_photo_s_own_channel_moves_no_other_photo() {
+    let Some((root, core)) = laid("own-channel") else { return crate::skipped("SKIPPED a photo's own channel: no device") };
+    core.pick_base(0.05, 0.05).expect("a pick");
+    core.behind.idle();
+    let slider = |id: &'static str| Box::new(move |c: &Core| _ = c.set_slider(id.into(), 0.6).expect("a slider")) as Box<dyn Fn(&Core)>;
+    let window = Box::new(|c: &Core| _ = c.set_window(Window { x: 0.3, y: 0.2, width: 0.4, height: 0.4 }).expect("a window"));
+    let mut moved_others = Vec::new();
+    for (name, moved) in [("gain", slider("filtration.red")), ("stretch", slider("stretch.green")), ("window", window)] {
+        let before = all(&core);
+        moved(&core);
+        let after = all(&core);
+        assert_ne!(after[1], before[1], "{name}");
+        if (&after[0], &after[2]) != (&before[0], &before[2]) {
+            moved_others.push(name);
+        }
+        core.undo();
+    }
+    assert!(moved_others.is_empty(), "{moved_others:?}");
+    // Twin: what the panel says is the roll's still reaches every photo of it.
+    let was = all(&core);
+    core.lock().store.apply(oni_core::command::Command::Each(oni_core::command::Each::new(|_, s| PipelineSettings { density_ceiling: s.density_ceiling + 0.5, ..s.clone() })));
+    assert!(all(&core).iter().zip(&was).all(|(a, b)| a.density_ceiling == b.density_ceiling + 0.5));
+    let _ = std::fs::remove_dir_all(&root);
+}
