@@ -73,6 +73,8 @@ pub enum Knob {
     Filtration(Channel),
     Density,
     Vignette,
+    /// How far the vignette comes in from the corners, 1 at the centre.
+    VignetteReach,
     Texture,
     SharpenAmount,
     SharpenRadius,
@@ -130,7 +132,7 @@ impl Knob {
             | Knob::Tint
             | Knob::Filtration(_) => Field::Print,
             Knob::Density => Field::Density,
-            Knob::Vignette => Field::Vignette,
+            Knob::Vignette | Knob::VignetteReach => Field::Vignette,
             Knob::Texture => Field::Texture,
             Knob::SharpenAmount | Knob::SharpenRadius | Knob::SharpenHalo => Field::Sharpen,
             Knob::ChromaForce | Knob::ChromaRadius => Field::Chroma,
@@ -177,6 +179,7 @@ impl Knob {
             Knob::Filtration(_) => Print::FILTER_RANGE,
             Knob::Density => color_density::RANGE,
             Knob::Vignette => Vignette::RANGE,
+            Knob::VignetteReach => Vignette::REACH_RANGE,
             Knob::Texture => Texture::RANGE,
             Knob::SharpenAmount => Sharpen::AMOUNT_RANGE,
             Knob::SharpenRadius => Sharpen::radius_range(),
@@ -227,6 +230,7 @@ impl Knob {
             Knob::Filtration(c) => p.filters()[c.index()],
             Knob::Density => s.density,
             Knob::Vignette => s.vignette.stops,
+            Knob::VignetteReach => s.vignette.reach,
             Knob::Texture => s.texture.amount,
             Knob::SharpenAmount => s.sharpen.amount,
             Knob::SharpenRadius => s.sharpen.radius,
@@ -304,6 +308,7 @@ impl Knob {
             }
             Knob::Density => out.density = v,
             Knob::Vignette => out.vignette.stops = v,
+            Knob::VignetteReach => out.vignette.reach = v,
             Knob::Texture => out.texture.amount = v,
             Knob::SharpenAmount => out.sharpen.amount = v,
             Knob::SharpenRadius => out.sharpen.radius = v,

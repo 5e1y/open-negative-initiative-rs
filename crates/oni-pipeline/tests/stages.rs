@@ -167,9 +167,13 @@ fn a_vignette_centres_on_its_extent() {
     // The creative one, on the negative: each pixel read with its own share of the corner's exposure, in either pass.
     let film: Vec<V4> = noise(extent.w, extent.h, 10, 0.002, 0.9);
     let input = g.upload_at(extent, &film).unwrap();
-    for (stops, exposure, density) in [(-8.0, 0.0, 0.0), (1.5, 0.4, 0.0), (-2.0, -0.3, 0.3)] {
+    let rest = oni_settings::blocks::Vignette::REACH_REST;
+    for (stops, reach, circular, exposure, density) in
+        [(-8.0, rest, false, 0.0, 0.0), (1.5, 1.0, false, 0.4, 0.0), (-2.0, rest, true, -0.3, 0.3), (-4.0, 0.3, true, 0.0, 0.0)]
+    {
         let mut s = unpapered(ConversionMode::Negative);
-        (s.vignette.stops, s.print.exposure, s.density) = (stops, exposure, density);
+        s.vignette = oni_settings::blocks::Vignette { stops, reach, circular };
+        (s.print.exposure, s.density) = (exposure, density);
         let k = conversion::stage47(&s);
         let laid = k.negative.expect("a vignette lays on the negative").on_extent([40.0, 10.0], [51.0, 33.0]);
         let printed = |n: &oni_render::Negative| -> Vec<V4> {
@@ -177,7 +181,11 @@ fn a_vignette_centres_on_its_extent() {
             film.iter().enumerate().map(|(i, p)| cpu::stage47(*p, &oni_render::Stage47 { negative: Some(n.at(centre(i))), ..k })).collect()
         };
         let out = whole(&mut g, &stages::converted(Image::new(&input), &k));
-        judge(&format!("vignette {stops} stops"), &out, &printed(&laid), &printed(&laid.on_extent([42.0, 10.0], [51.0, 33.0])));
+        let mut other = laid;
+        other.corners.circular = !circular;
+        for twin in [laid.on_extent([42.0, 10.0], [51.0, 33.0]), other.on_extent([40.0, 10.0], [51.0, 33.0])] {
+            judge(&format!("vignette {stops} stops, reach {reach}, circular {circular}"), &out, &printed(&laid), &printed(&twin));
+        }
     }
 }
 

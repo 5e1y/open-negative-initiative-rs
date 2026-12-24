@@ -160,7 +160,7 @@ pub fn all() -> &'static [Row] {
             Row {
                 id: "vignette",
                 covers: &["vignette"],
-                sliders: vec![slider("vignette.stops", carry!(vignette.stops))],
+                sliders: vec![slider("vignette.stops", carry!(vignette.stops)), slider("vignette.reach", carry!(vignette.reach))],
                 carry: carry!(vignette),
             },
             Row { id: "grain", covers: &["grain"], carry: carry!(grain), sliders: vec![slider("grain.amount", carry!(grain.amount)), slider("grain.size", carry!(grain.size))] },

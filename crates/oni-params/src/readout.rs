@@ -91,6 +91,7 @@ impl Quantity {
             | Knob::FlatFieldAmount
             | Knob::GrainAmount
             | Knob::Rescue
+            | Knob::VignetteReach
             | Knob::HalationAmount
             | Knob::LensDistortion
             | Knob::LensRed

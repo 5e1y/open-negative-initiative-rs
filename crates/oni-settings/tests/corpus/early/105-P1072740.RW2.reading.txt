@@ -472,6 +472,8 @@ settings: PipelineSettings {
     },
     vignette: Vignette {
         stops: 0.0,
+        reach: 0.7,
+        circular: false,
     },
     secret_sauce: 0.5,
     paper_correction: PaperCorrection {

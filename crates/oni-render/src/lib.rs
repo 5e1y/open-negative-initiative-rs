@@ -30,7 +30,7 @@ pub use kernel::spectrogram::Spectrogram;
 pub use kernel::stage47::{Shown, Stage47};
 pub use kernel::stroke_mask::StrokeMask;
 pub use kernel::texture::{TextureCoeff, Texture};
-pub use kernel::vignette::{VIGNETTE_MIDPOINT, Vignette, falloff};
+pub use kernel::vignette::{Vignette, falloff};
 pub use kernel::virtual_negative::VirtualNegative;
 pub use prelude::{LUMA, uniform};
 

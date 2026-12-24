@@ -1211,5 +1211,12 @@
     "files": [
       "crates/oni-mobile-ffi/src/roll/base.rs"
     ]
+  },
+  {
+    "id": 6486,
+    "type": "feature",
+    "title": "The vignette takes a reach toward the centre and a circular mask",
+    "status": "done",
+    "detail": "vignette.reach (10 to 100 %, resting at 70 % as every vignette lay before) and vignette.circular, both carried by the negative's corners into the pass that lays Exposure; the phone's Effects show both, idle until a vignette is laid. Format 108."
   }
 ]

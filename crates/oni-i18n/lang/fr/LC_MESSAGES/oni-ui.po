@@ -1882,6 +1882,18 @@ msgid "ONI Flat"
 msgstr "ONI Flat"
 
 #: crates/oni-params/src/registry/colour.rs
+msgid "Oval"
+msgstr "Ovale"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Circle"
+msgstr "Cercle"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Available with a vignette"
+msgstr "Disponible avec un vignetage"
+
+#: crates/oni-params/src/registry/colour.rs
 msgid "Paper"
 msgstr "Papier"
 
@@ -1896,6 +1908,14 @@ msgstr "Noir relevé"
 #: crates/oni-params/src/registry/colour.rs
 msgid "White lift"
 msgstr "Blanc abaissé"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Vignette reach"
+msgstr "Étendue du vignetage"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Vignette shape"
+msgstr "Forme du vignetage"
 
 #: crates/oni-params/src/registry/colour.rs
 msgid "No grain"
@@ -4658,8 +4678,8 @@ msgid "Red, Green and Blue gains for the paper the picture is proofed on; in any
 msgstr "Gains rouge, vert et bleu pour le papier sur lequel l’image est épreuvée ; dans tout autre espace de travail, ils ne font rien. Correction ICC auto les règle d’après le profil du papier pour qu’un gris s’imprime gris."
 
 #: crates/oni-studio/src/help/notes.rs
-msgid "Vignette is Exposure on the corners alone: they lighten above zero and darken below. Chrome greys the colour of the darks and the lights, keeping the mids'."
-msgstr "Vignetage est l'Exposition sur les seuls coins : il les éclaircit au-dessus de zéro et les assombrit en dessous. Chrome grise la couleur des ombres et des lumières, en gardant celle des tons moyens."
+msgid "Vignette is Exposure on the corners alone: they lighten above zero and darken below. Its reach brings it in toward the centre, along an oval that follows the frame or a true circle. Chrome greys the colour of the darks and the lights, keeping the mids'."
+msgstr "Vignetage est l'Exposition sur les seuls coins : il les éclaircit au-dessus de zéro et les assombrit en dessous. Son étendue le rapproche du centre, sur un ovale qui suit le cadre ou un vrai cercle. Chrome grise la couleur des ombres et des lumières, en gardant celle des tons moyens."
 
 #: crates/oni-studio/src/help/notes.rs
 msgid "Draw a curve point by point. A channel's own curve tints its highlights or its shadows."
