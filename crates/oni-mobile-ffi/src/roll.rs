@@ -160,7 +160,7 @@ impl State {
         let based = oni_core::balance::rebased(reference, self.settings());
         let followed = self.balanced_on(&based, None)?;
         self.store.lay_base(reach, reference, step, followed);
-        self.flushed()
+        Ok(())
     }
 
     /// The roll `from` carried onto another reference of its own, its whites, its film or its decode chosen otherwise, its
@@ -179,7 +179,7 @@ impl State {
         let based = oni_core::balance::carried(reference, moved);
         let followed = self.balanced_on(&based, stock)?;
         self.store.lay_carried(reach, reference, step, followed);
-        self.flushed()
+        Ok(())
     }
 
     /// What a step on the roll lays on each frame after it: `stock`'s dyes where one is named, and on the open photo,
@@ -199,12 +199,6 @@ impl State {
         Ok(move |p: &str, s: PipelineSettings| {
             if p == path { oni_core::balance::opened(&laid, outcome.as_ref(), default).unwrap_or_else(|| laid.clone()) } else { dyed(s) }
         })
-    }
-
-    /// A write the disk refused is said, as the bar's commands say it.
-    fn flushed(&mut self) -> Done<()> {
-        let flushed = self.store.flush();
-        self.store.failure.take().or(flushed).map_or(Ok(()), |why| Err(failed(why)))
     }
 }
 
@@ -314,16 +308,27 @@ impl Core {
         }
     }
 
+    /// What the step just laid was refused, a write its disk did not take included: told as a command's, the step standing.
+    pub(crate) fn told(&self, st: &mut State) {
+        let flushed = st.store.flush();
+        if let Some(why) = st.store.failure.take().or(flushed) {
+            self.screens.refuse(why);
+        }
+    }
+
     /// `lay` laying a roll on every frame of it, each untouched frame's new look taken as its own.
     pub(crate) fn laid_on_roll(&self, st: &mut State, lay: impl FnOnce(&mut State) -> Done<()>) -> Done<()> {
         let open = st.open.and_then(|i| st.photos.get(i).cloned()).map(|p| (p, st.settings().clone()));
         let photos = st.photos.clone();
         let before = kept_all(&photos, open.as_ref().map(|(p, s)| (p.as_str(), s)));
         lay(st)?;
+        self.told(st);
+        let unsaved = st.store.unsaved();
+        let now = |p: &str| unsaved.iter().find(|u| u.path == p).map_or_else(|| kept(p), |u| u.settings.clone());
         let path = st.path().ok();
         let live = st.settings().clone();
         let pairs: Vec<(String, PipelineSettings)> = photos.into_iter().zip(before).collect();
-        self.followed(st, &pairs, |p| Some(if path.as_deref() == Some(p) { live.clone() } else { kept(p) }));
+        self.followed(st, &pairs, |p| Some(if path.as_deref() == Some(p) { live.clone() } else { now(p) }));
         Ok(())
     }
 }

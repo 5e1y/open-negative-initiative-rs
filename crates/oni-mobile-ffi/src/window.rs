@@ -105,10 +105,7 @@ impl Core {
             Some(to) => self.laid_on_roll(&mut st, |st| st.lay_moved(to.id, &to, &s, None, oni_i18n::marked("Measuring Window")))?,
             None => {
                 st.store.apply(Command::Write(Box::new(s)));
-                let refused = st.store.flush();
-                if let Some(why) = st.store.failure.take().or(refused) {
-                    return Err(failed(why));
-                }
+                self.told(&mut st);
             }
         }
         let photo = st.photo();

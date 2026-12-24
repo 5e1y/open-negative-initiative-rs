@@ -198,6 +198,7 @@ impl Core {
         let mut st = self.lock();
         st.store.flush();
         st.store.close();
+        st.store.retry_unsaved(None);
         // The steps are the list's: on another they would write photos the screen no longer shows, or their other sidecar.
         let mut lists = [st.photos.clone(), photos.clone()];
         lists.iter_mut().for_each(|l| l.sort_unstable());

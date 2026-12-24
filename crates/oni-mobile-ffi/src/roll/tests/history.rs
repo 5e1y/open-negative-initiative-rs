@@ -1,6 +1,24 @@
 //! What the bar's Undo reaches, and what becomes of an edit its disk refused.
 
 use super::*;
+use std::os::unix::fs::PermissionsExt;
+
+/// Every refusal the screen is told.
+struct Told(std::sync::Mutex<std::sync::mpsc::Sender<String>>);
+impl crate::Watcher for Told {
+    fn landed(&self, _: u32) {}
+    fn presented(&self, _: u32, _: u32) {}
+    fn displayed(&self, _: crate::Displayed) {}
+    fn refused(&self, reason: String) {
+        let _ = self.0.lock().unwrap().send(reason);
+    }
+}
+
+fn told(core: &Core) -> std::sync::mpsc::Receiver<String> {
+    let (tell, hear) = std::sync::mpsc::channel();
+    core.watch(Box::new(Told(std::sync::Mutex::new(tell))));
+    hear
+}
 
 const STOCK: &str = "kodak-gold200";
 
@@ -28,6 +46,11 @@ fn expose(core: &Core, to: f32) {
 
 fn exposure(path: &Path) -> f32 {
     kept(&text(path)).print.exposure
+}
+
+/// Whether the folder takes a write.
+fn takes(folder: &Path, writes: bool) {
+    std::fs::set_permissions(folder, std::fs::Permissions::from_mode(if writes { 0o755 } else { 0o555 })).unwrap();
 }
 
 /// The roll's steps stay its own: another roll opens with nothing to take back and its Undo writes none of the first's.
@@ -89,6 +112,59 @@ fn single_photos_open_with_nothing_to_take_back() {
     assert!(open(&core, 0).can_undo, "the same list keeps its steps");
     core.open_photos(text(&apart), vec![text(&folder.join("N1.png"))]).expect("another list");
     assert!(!open(&core, 0).can_undo);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// An edit its folder refused is told by every flush, whatever photo or roll is open, until one writes it.
+#[test]
+fn a_flush_tells_an_edit_refused_on_a_photo_left_until_it_lands() {
+    let Some((root, core)) = begun("flush-left") else { return crate::skipped("SKIPPED the refused edit: no device") };
+    let (first, other) = (root.join("roll"), root.join("other"));
+    std::fs::create_dir_all(&other).unwrap();
+    std::fs::copy(first.join("N0.png"), other.join("O0.png")).unwrap();
+    let rest = exposure(&first.join("N0.png"));
+    takes(&first, false);
+    expose(&core, 0.8);
+    open(&core, 1);
+    assert!(core.flush().is_some(), "photo 0's edit is on no disk");
+    core.open_roll(text(&other)).expect("another roll");
+    assert!(core.flush().is_some(), "nor is it from another roll");
+    assert_eq!(exposure(&first.join("N0.png")), rest);
+    takes(&first, true);
+    assert_eq!(core.flush(), None);
+    assert_ne!(exposure(&first.join("N0.png")), rest);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A roll's step its folder refuses is laid on every photo all the same: the open one shows it, the refusal is told, the
+/// others keep it with their own edits until their disk takes them, and an undo meanwhile takes it back from all.
+#[test]
+fn a_pick_refused_is_laid_and_lands_on_the_whole_roll() {
+    let Some((root, core)) = begun("pick-refused") else { return crate::skipped("SKIPPED the refused pick: no device") };
+    let folder = root.join("roll");
+    let blacks = || [0, 1, 2].map(|i| kept(&text(&folder.join(format!("N{i}.png")))).roll_reference.expect("a roll").black);
+    let first = blacks();
+    let hear = told(&core);
+    open(&core, 1);
+    takes(&folder, false);
+    expose(&core, 0.8);
+    open(&core, 0);
+    let photo = core.pick_base(0.05, 0.05).expect("laid");
+    assert!(!photo.awaiting_base && photo.can_undo);
+    assert!(hear.try_recv().is_ok(), "the refusal is told");
+    core.behind.idle();
+    assert_eq!(blacks(), first, "nothing on the disk yet");
+    core.undo();
+    takes(&folder, true);
+    assert_eq!(core.flush(), None);
+    assert_eq!(blacks(), first, "taken back from every photo");
+    takes(&folder, false);
+    core.redo();
+    takes(&folder, true);
+    assert_eq!(core.flush(), None);
+    let now = blacks();
+    assert!(now[0] != first[0] && now.iter().all(|b| *b == now[0]), "{now:?}");
+    assert_ne!(exposure(&folder.join("N1.png")), exposure(&folder.join("N2.png")), "the edit refused before it landed with it");
     let _ = std::fs::remove_dir_all(&root);
 }
 

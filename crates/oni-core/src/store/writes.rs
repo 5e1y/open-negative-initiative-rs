@@ -41,7 +41,7 @@ impl EditorStore {
     ) -> Written {
         let paths = once_each(&self.not_open(paths));
         let writer = self.writer.clone();
-        let done = rewrite(&paths, &*self.mosaic_rule(), (preserving, false), &transform, (&AtomicUsize::new(0), writer.as_ref().map(|w| (w, true))));
+        let done = rewrite((&paths, &self.unsaved), &*self.mosaic_rule(), (preserving, false), &transform, (&AtomicUsize::new(0), writer.as_ref().map(|w| (w, true))));
         self.rewritten(done)
     }
 
@@ -57,6 +57,11 @@ impl EditorStore {
             self.failure = Some(refusal::left_out(done.gone));
         }
         let (before, after) = done.written;
+        // What a frame was just laid on took the edits kept for it: written with them, or kept again below.
+        self.unsaved.retain(|u| !after.contains_key(&u.path) || !u.of(&u.path, stamp(Path::new(&u.path))));
+        for kept in done.refused {
+            self.keep_unsaved(kept);
+        }
         let moved: Vec<RollKey> = before
             .iter()
             .filter_map(|(p, was)| Some((RollKey::of(p, was), RollKey::of(p, after.get(p)?))))
@@ -83,7 +88,7 @@ impl EditorStore {
     ) -> Deferred {
         let paths = once_each(&self.not_open(others));
         self.deferring = Some(Landing { open, finish });
-        Deferred { writer: self.writer.clone(), ..Deferred::of(paths, self.mosaic_rule(), Box::new(transform)) }
+        Deferred { writer: self.writer.clone(), unsaved: self.unsaved.clone(), ..Deferred::of(paths, self.mosaic_rule(), Box::new(transform)) }
     }
 
     /// `deferred` run here when the host runs no rewrite off its thread or there is nothing to rewrite, else parked

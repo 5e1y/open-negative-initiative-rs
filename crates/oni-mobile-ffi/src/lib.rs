@@ -294,9 +294,16 @@ impl Core {
         self.counter.commit.store(true, Ordering::Relaxed);
     }
 
-    /// Writes the open photo's edits to its sidecar now.
+    /// Writes every edit not on its disk now, the open photo's and those a write refused on photos left; the first refusal.
     pub fn flush(&self) -> Option<String> {
-        self.lock().store.flush()
+        let mut st = self.lock();
+        let flushed = st.store.flush();
+        let refused = flushed.or(st.store.retry_unsaved(None));
+        // Told here, a refusal answers for no later step.
+        if refused.is_some() {
+            st.store.failure = None;
+        }
+        refused
     }
 
     /// Hands back what the engines can make again: the idle textures always, and when `deep` the photos on the GPU,
