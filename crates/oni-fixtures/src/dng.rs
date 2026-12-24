@@ -5,6 +5,9 @@ use std::path::Path;
 pub const MOSAIC_W: usize = 96;
 pub const MOSAIC_H: usize = 64;
 
+/// The Z f's matrix as LibRaw's table holds it, XYZ at D65 to its channels by rows.
+pub const Z_F_MATRIX: [f64; 9] = [1.1607, -0.4491, -0.0977, -0.4522, 1.246, 0.2304, -0.0458, 0.1519, 0.7616];
+
 pub type Tag = (u16, u16, u32, Vec<u8>);
 
 /// Appends one directory, its long values and its strip, `273` pointing at the strip; the next
@@ -48,11 +51,20 @@ pub fn exposed_dng(path: &Path, shutter: u32, iso: u16) {
     mosaic(path, vec![(33434, 5, 1, over(1, shutter)), (33437, 5, 1, over(56, 10)), (34855, 3, 1, iso.to_le_bytes().to_vec())]);
 }
 
+/// `mosaic_dng` with `told` in its first directory, each tag in place of its own: another camera's name, another matrix.
+pub fn told_dng(path: &Path, told: Vec<Tag>) {
+    mosaic(path, told);
+}
+
+/// `v` as SRATIONALs to the ten-thousandth, a colour matrix's values.
+pub fn signed_rationals(v: &[f64]) -> Vec<u8> {
+    v.iter().flat_map(|v| [((v * 10000.0).round() as i32).to_le_bytes(), 10000i32.to_le_bytes()].concat()).collect()
+}
+
 fn mosaic(path: &Path, told: Vec<Tag>) {
     let pixels: Vec<u8> = (0..MOSAIC_W * MOSAIC_H).flat_map(|i| ((2000 + (i % MOSAIC_W) * 300 + (i / MOSAIC_W) * 150 + (i * 7919) % 900) as u16).to_le_bytes()).collect();
     let preview: Vec<u8> = (0..16 * 8 * 3).map(|i| (i * 37 % 251) as u8).collect();
-    let rational = |v: f64| [((v * 10000.0).round() as i32).to_le_bytes(), 10000i32.to_le_bytes()].concat();
-    let matrix: Vec<u8> = [1.1607, -0.4491, -0.0977, -0.4522, 1.246, 0.2304, -0.0458, 0.1519, 0.7616].iter().flat_map(|&v| rational(v)).collect();
+    let matrix = signed_rationals(&Z_F_MATRIX);
     let short = |v: u16| v.to_le_bytes().to_vec();
     let long = |v: usize| (v as u32).to_le_bytes().to_vec();
     let mut raw: Vec<Tag> = vec![
@@ -78,6 +90,7 @@ fn mosaic(path: &Path, told: Vec<Tag>) {
         (50721, 10, 9, matrix),
         (50778, 3, 1, short(21)),
     ];
+    raw.retain(|t| told.iter().all(|n| n.0 != t.0));
     raw.extend(told);
     raw.sort_by_key(|t| t.0);
     let thumb: Vec<Tag> = vec![

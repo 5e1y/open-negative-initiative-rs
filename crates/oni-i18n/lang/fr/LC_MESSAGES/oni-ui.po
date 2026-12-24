@@ -282,6 +282,10 @@ msgid "it is Nikon’s High Efficiency RAW (HE or HE*), which ONI reads as a DNG
 msgstr "c’est le RAW High Efficiency de Nikon (HE ou HE*), qu’ONI lit en DNG : convertissez-le, ou réglez le boîtier sur RAW compression sans perte"
 
 #: crates/oni-engine/src/render/decode.rs
+msgid "it is a DNG packed as JPEG XL, which ONI does not read: set the phone’s RAW to JPEG lossless, its most compatible format"
+msgstr "c’est un DNG compressé en JPEG XL, qu’ONI ne lit pas : réglez le RAW du téléphone sur JPEG sans perte, son format le plus compatible"
+
+#: crates/oni-engine/src/render/decode.rs
 msgid "its samples are unreadable"
 msgstr "ses échantillons sont illisibles"
 
