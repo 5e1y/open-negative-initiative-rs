@@ -12,9 +12,12 @@ struct Input {
     measuring: bool,
 }
 
-fn input(source: &Source, request: &Request) -> Input {
+/// `scene` for a digital photo's, not yet on its film: its lights stand over the white, so it is reduced by its mean.
+fn input(source: &Source, request: &Request, scene: bool) -> Input {
     let mut image = Image::new(source);
-    if request.scale != 1.0 {
+    if scene && request.scale < 1.0 {
+        image = image.averaged(request.scale);
+    } else if request.scale != 1.0 {
         image = image.lanczos(request.scale);
     }
     let e = image.extent();
@@ -27,7 +30,7 @@ fn input(source: &Source, request: &Request) -> Input {
 impl Pipeline {
     /// `apply` as a recipe on `source`: evaluate any region of it, materialise it, or read it whole.
     pub fn image(&mut self, graph: &mut Graph, source: &Source, s: &PipelineSettings, request: &Request, inputs: &Inputs) -> Result<Image> {
-        let input = input(source, request);
+        let input = input(source, request, s.mode.is_digital());
         if s.mode.is_digital() {
             let scanned = self.shot(graph, &input, source, s, inputs)?;
             return self.read_scan(graph, scanned, s, &input);
@@ -40,14 +43,14 @@ impl Pipeline {
     /// A digital photo's scan on its virtual film: `source`, its scene, shot and scanned on the scan's own grid, before
     /// any crop or turn, so the canvas keeps it while its film's settings hold and reads it as a scanned negative.
     pub fn scan(&mut self, graph: &mut Graph, source: &Source, s: &PipelineSettings, request: &Request, inputs: &Inputs) -> Result<Image> {
-        let input = input(source, request);
+        let input = input(source, request, true);
         self.shot(graph, &input, source, s, inputs)
     }
 
     /// A digital photo's frame read off its scan, `scanned`, a source on the scan's grid at the full frame's width
     /// `request.full_width`, as a scanned negative's frame is: framed, then read and printed.
     pub fn on_scan(&mut self, graph: &mut Graph, scanned: &Source, s: &PipelineSettings, request: &Request) -> Result<Image> {
-        let input = input(scanned, request);
+        let input = input(scanned, request, false);
         let image = input.image.clone();
         self.read_scan(graph, image, s, &input)
     }

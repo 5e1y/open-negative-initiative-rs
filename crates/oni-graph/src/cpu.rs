@@ -146,3 +146,26 @@ pub fn lanczos(input: &Plane, axis: Axis, to: u32) -> Plane {
         sum.map(|s| s / weights)
     })
 }
+
+/// `Averaged` along `axis` to `to` pixels, in f32 and the kernel's own order of operations.
+pub fn averaged(input: &Plane, axis: Axis, to: u32) -> Plane {
+    let e = input.extent;
+    let (origin, from) = if axis == Axis::X { (e.x, e.w) } else { (e.y, e.h) };
+    let extent = if axis == Axis::X { Rect::new(0, e.y, to, e.h) } else { Rect::new(e.x, 0, e.w, to) };
+    let step = from as f32 / to as f32;
+    let reach = 0.5 * step + 0.5;
+    input.map(extent, |x, y| {
+        let centre = (if axis == Axis::X { x } else { y } as f32 + 0.5) * step - 0.5;
+        let mut sum = [0.0f32; 4];
+        let mut weights = 0.0f32;
+        for i in ((centre - reach).ceil() as i32).max(0)..=((centre + reach).floor() as i32).min(from as i32 - 1) {
+            let w = (reach - (i as f32 - centre).abs()).clamp(0.0, 1.0);
+            let p = if axis == Axis::X { input.load(origin + i, y) } else { input.load(x, origin + i) };
+            for c in 0..4 {
+                sum[c] += w * p[c];
+            }
+            weights += w;
+        }
+        sum.map(|s| s / weights)
+    })
+}

@@ -61,6 +61,7 @@ pub(crate) struct Kept {
     pub flip: i32,
     pub factor: usize,
     pub matrix: [[f32; 3]; 3],
+    pub ceiling: [f32; 3],
     pub raw: Vec<u16>,
 }
 
@@ -139,7 +140,11 @@ fn opened(dir: &Path, key: &str) -> Option<(std::fs::File, PathBuf, Kept)> {
     for v in matrix.iter_mut().flatten() {
         *v = f32::from_bits(next(&mut f)?);
     }
-    Some((f, at, Kept { width, height, flip, factor, matrix, raw: Vec::new() }))
+    let mut ceiling = [0.0f32; 3];
+    for v in &mut ceiling {
+        *v = f32::from_bits(next(&mut f)?);
+    }
+    Some((f, at, Kept { width, height, flip, factor, matrix, ceiling, raw: Vec::new() }))
 }
 
 /// Writes a decode's `rows` under `key` straight from the decoder's buffer, then lets the oldest
@@ -162,7 +167,7 @@ fn store<'a>(dir: &Path, key: &str, kept: &Kept, rows: impl Iterator<Item = &'a 
         for v in [kept.width as u32, kept.height as u32, kept.flip as u32, kept.factor as u32] {
             out.write_all(&v.to_le_bytes())?;
         }
-        for v in kept.matrix.iter().flatten() {
+        for v in kept.matrix.iter().flatten().chain(&kept.ceiling) {
             out.write_all(&v.to_bits().to_le_bytes())?;
         }
         let mut bytes = Vec::with_capacity(kept.width * 6);
@@ -244,10 +249,10 @@ mod tests {
         let dir = temporary("round");
         let raw: Vec<u16> = (0..4 * 3 * 3).map(|i| (i * 2731 % 65536) as u16).collect();
         let matrix = [[1.25, -0.5, 0.125], [0.0, 1.0, 0.0], [-0.0625, 0.25, 0.8125]];
-        let kept = Kept { width: 4, height: 3, flip: 6, factor: 1, matrix, raw: Vec::new() };
+        let kept = Kept { width: 4, height: 3, flip: 6, factor: 1, matrix, ceiling: [1.0, 0.5, 0.8], raw: Vec::new() };
         store(&dir, "frame|a", &kept, raw.chunks(12));
         let back = read_in(&dir, "frame|a").expect("kept");
-        assert_eq!((back.width, back.height, back.flip, back.factor, back.matrix), (4, 3, 6, 1, matrix));
+        assert_eq!((back.width, back.height, back.flip, back.factor, back.matrix, back.ceiling), (4, 3, 6, 1, matrix, kept.ceiling));
         assert_eq!(back.raw, raw);
         // Twin: another reading of the same file finds nothing, and a file whose bytes moved reads otherwise.
         assert!(read_in(&dir, "frame|b").is_none());
@@ -282,7 +287,7 @@ mod tests {
     #[test]
     fn a_decode_stopped_midway_leaves_the_kept_one_whole() {
         let dir = temporary("stopped");
-        let kept = Kept { width: 2, height: 2, flip: 0, factor: 1, matrix: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], raw: Vec::new() };
+        let kept = Kept { width: 2, height: 2, flip: 0, factor: 1, matrix: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], ceiling: [1.0, 0.5, 0.8], raw: Vec::new() };
         let samples = vec![7u16; 12];
         store(&dir, "frame", &kept, samples.chunks(6));
         let failing = std::iter::once(&samples[..6]).chain(std::iter::from_fn(|| panic!("the decoder stopped")));
@@ -299,7 +304,7 @@ mod tests {
     #[test]
     fn a_decode_read_back_is_dated_as_used() {
         let dir = temporary("used");
-        let kept = Kept { width: 1, height: 1, flip: 0, factor: 1, matrix: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], raw: Vec::new() };
+        let kept = Kept { width: 1, height: 1, flip: 0, factor: 1, matrix: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], ceiling: [1.0, 0.5, 0.8], raw: Vec::new() };
         let old = SystemTime::now() - Duration::from_secs(3600);
         for key in ["read", "left"] {
             store(&dir, key, &kept, [[1u16, 2, 3]].iter().map(|r| &r[..]));
@@ -316,7 +321,7 @@ mod tests {
     #[test]
     fn a_decode_held_is_dated_as_used_and_only_under_its_own_key() {
         let dir = temporary("held");
-        let kept = Kept { width: 1, height: 1, flip: 0, factor: 1, matrix: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], raw: Vec::new() };
+        let kept = Kept { width: 1, height: 1, flip: 0, factor: 1, matrix: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], ceiling: [1.0, 0.5, 0.8], raw: Vec::new() };
         store(&dir, "frame|a", &kept, [[1u16, 2, 3]].iter().map(|r| &r[..]));
         // The same bytes under another reading's name: their head names "frame|a".
         std::fs::copy(file(&dir, "frame|a"), file(&dir, "frame|b")).unwrap();
@@ -337,7 +342,7 @@ mod tests {
     #[test]
     fn the_oldest_decodes_go_first_past_the_cap() {
         let dir = temporary("trim");
-        let kept = Kept { width: 10, height: 10, flip: 0, factor: 1, matrix: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], raw: Vec::new() };
+        let kept = Kept { width: 10, height: 10, flip: 0, factor: 1, matrix: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], ceiling: [1.0, 0.5, 0.8], raw: Vec::new() };
         for (i, key) in ["old", "mid", "new"].iter().enumerate() {
             let samples = vec![i as u16; 300];
             store(&dir, key, &kept, samples.chunks(30));
