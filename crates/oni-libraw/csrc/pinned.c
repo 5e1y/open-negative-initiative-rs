@@ -308,6 +308,9 @@ typedef struct {
     float iso, shutter, aperture;
     // The white level's place in the range of the counts; 1 for a DNG, whose BaselineExposure carries its white to its ISO.
     float reach;
+    // The as-shot balance's gains and the camera's own under daylight, red, green, blue and second green.
+    float cam_mul[4];
+    float pre_mul[4];
 } oni_described;
 
 // `stream`, when given, is freed before the call returns.
@@ -329,6 +332,8 @@ int oni_describe(const char *path, void *stream, oni_described *out)
         out->reach = 1.0f;
         if (!lr->idata.dng_version && c->raw_bps > 0 && c->raw_bps <= 16 && c->maximum > c->black + c->cblack[1])
             out->reach = (float)(c->maximum - c->black - c->cblack[1]) / (float)(1u << c->raw_bps);
+        memcpy(out->cam_mul, c->cam_mul, sizeof out->cam_mul);
+        memcpy(out->pre_mul, c->pre_mul, sizeof out->pre_mul);
     }
     libraw_close(lr);
     if (stream) oni_stream_free(stream);
