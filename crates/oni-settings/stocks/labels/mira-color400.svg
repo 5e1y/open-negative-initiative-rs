@@ -1,14 +1,63 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
-  <rect x="-20" y="-20" width="420" height="408" fill="#f6f5f1"/>
-  <rect x="-20" y="-20" width="62" height="150" fill="#f1b92f"/>
-  <polygon points="-20,230 -20,400 400,400 400,300 170,300" fill="#e0287f"/>
-  <polygon points="-20,160 70,160 150,300 -20,300" fill="#f0a62a"/>
-  <text x="190" y="140" font-family="Archivo Black" font-size="80" text-anchor="middle" fill="#17171a">MIRA</text>
-  <text x="300" y="168" font-family="Archivo" font-weight="700" font-size="13" letter-spacing="4" text-anchor="end" fill="#17171a">FILMS</text>
-  <text x="300" y="258" font-family="Archivo" font-weight="300" font-size="86" text-anchor="end" fill="none" stroke="#17171a" stroke-width="2.5">400</text>
-  <rect x="165" y="274" width="135" height="6" fill="#4cb5e8"/>
-  <rect x="165" y="274" width="95" height="6" fill="#7cc24a"/>
-  <rect x="165" y="274" width="45" height="6" fill="#f1c22f"/>
-  <text x="100" y="334" font-family="Archivo" font-weight="800" font-size="30" fill="#f6f5f1">DX</text>
-  <text x="300" y="334" font-family="Archivo" font-weight="400" font-size="34" text-anchor="end" fill="#17171a">36</text>
+  <rect x="-20" y="-20" width="420" height="408" fill="#f5f5f2"/>
+  <rect x="-20" y="156" width="260" height="66.6" fill="#f2dc33"/>
+  <rect x="-20" y="222" width="260" height="52.6" fill="#f2a632"/>
+  <rect x="-20" y="274" width="260" height="52.6" fill="#c8446f"/>
+  <rect x="-20" y="326" width="260" height="68.6" fill="#bd3661"/>
+  <path fill="#f5f5f2" d="M-20 -20H400V400H178L162 368C116 298 66 238 53 164H-20Z"/>
+  <!-- Black end of the label, its bare contacts -->
+  <rect x="290" y="-20" width="110" height="420" fill="#15171a"/>
+  <rect x="283" y="6" width="110" height="58" rx="5" fill="#b4b6b6" stroke="#15171a" stroke-width="1.200"/>
+  <rect x="283" y="178" width="110" height="58" rx="5" fill="#b4b6b6" stroke="#15171a" stroke-width="1.200"/>
+  <path fill="none" stroke="#e8e8e6" stroke-width="2.7" d="M312 83.5L332 80.5M341.6 82.0l8 -2M356.4 82.0l8 -2M312 88.6l10 -2M327 87.6l9 -2M343.2 87.6l8 -2M354.8 87.6l8 -2M312 94.2l10 -2M327 93.2l9 -2M344.8 93.2l8 -2M353.2 93.2l8 -2M312 99.8l10 -2M327 98.8l9 -2M346.4 98.8l8 -2M351.6 98.8l8 -2M312 105.4l10 -2M327 104.4l9 -2M348.0 104.4l8 -2M350.0 104.4l8 -2M312 111.0l10 -2M327 110.0l9 -2M346.4 110.0l8 -2M351.6 110.0l8 -2M312 116.6l10 -2M327 115.6l9 -2M344.8 115.6l8 -2M353.2 115.6l8 -2M312 122.2l10 -2M327 121.2l9 -2M343.2 121.2l8 -2M354.8 121.2l8 -2M312 128.3L332 125.3M341.6 126.8l8 -2M356.4 126.8l8 -2"/>
+  <text transform="translate(312 152) scale(0.23 0.22)" font-family="Barlow Semi Condensed" font-weight="600" font-size="100" fill="#e8e8e6">CODE</text>
+  <g transform="translate(0 6)">
+  <path transform="translate(48 20) scale(0.41 1.32)" fill="#eebd1e" fill-rule="evenodd" d="M7 0H93Q100 0 100 6V46H100V94Q100 100 93 100H7Q0 100 0 94V6Q0 0 7 0Z"/>
+  <path fill="none" stroke="#f4f4f1" stroke-width="5" d="M80 39.1H66.9V48.4H55V130.9Q55 138.1 61.1 138.1H90.2"/>
+  <text transform="translate(90.4 138) scale(1.157 1.257)" font-family="Bebas Neue" font-weight="400" font-size="100" fill="#18191c">M</text>
+  <text transform="translate(151 138) scale(1.25 1.257)" font-family="Bebas Neue" font-weight="400" font-size="100" fill="#18191c">I</text>
+  <text transform="translate(174.6 138) scale(1.088 1.257)" font-family="Bebas Neue" font-weight="400" font-size="100" fill="#18191c">R</text>
+  <text transform="translate(219.5 138) scale(1.27 1.257)" font-family="Bebas Neue" font-weight="400" font-size="100" fill="#18191c">A</text>
+  <text transform="translate(98.1 161) scale(0.17 0.157)" font-family="Barlow Condensed" font-weight="600" font-size="100" fill="#18191c" letter-spacing="9">FILMS</text>
+  <path fill="none" stroke="#18191c" stroke-width="7.2" d="M114 178L88 226H129M118 203V243"/>
+  <ellipse cx="164" cy="211" rx="29.500" ry="30" fill="none" stroke="#18191c" stroke-width="7.2"/>
+  <ellipse cx="231" cy="211" rx="29.500" ry="30" fill="none" stroke="#18191c" stroke-width="7.2"/>
+  <path fill="#1fa0d0" d="M92 251H99.1V258.5H97Z"/>
+  <rect x="98.6" y="251" width="7.1" height="7.5" fill="#24a3ba"/>
+  <rect x="105.2" y="251" width="7.1" height="7.5" fill="#29a6a5"/>
+  <rect x="111.8" y="251" width="7.1" height="7.5" fill="#2ea88f"/>
+  <rect x="118.4" y="251" width="7.1" height="7.5" fill="#39a975"/>
+  <rect x="125" y="251" width="7.1" height="7.5" fill="#46aa5a"/>
+  <rect x="131.6" y="251" width="7.1" height="7.5" fill="#52ab3f"/>
+  <rect x="138.2" y="251" width="7.1" height="7.5" fill="#61ae32"/>
+  <rect x="144.8" y="251" width="7.1" height="7.5" fill="#72b330"/>
+  <rect x="151.4" y="251" width="7.1" height="7.5" fill="#82b82d"/>
+  <rect x="158" y="251" width="7.1" height="7.5" fill="#93bd2c"/>
+  <rect x="164.6" y="251" width="7.1" height="7.5" fill="#a4c22a"/>
+  <rect x="171.2" y="251" width="7.1" height="7.5" fill="#b5c729"/>
+  <rect x="177.8" y="251" width="7.1" height="7.5" fill="#c5cb28"/>
+  <rect x="184.4" y="251" width="7.1" height="7.5" fill="#cecc29"/>
+  <rect x="191" y="251" width="7.1" height="7.5" fill="#d8ce29"/>
+  <rect x="197.6" y="251" width="7.1" height="7.5" fill="#e1cf2a"/>
+  <rect x="204.2" y="251" width="7.1" height="7.5" fill="#e0c62c"/>
+  <rect x="210.8" y="251" width="7.1" height="7.5" fill="#ddbd2e"/>
+  <rect x="217.4" y="251" width="7.1" height="7.5" fill="#dab32f"/>
+  <rect x="224" y="251" width="7.1" height="7.5" fill="#d7a835"/>
+  <rect x="230.6" y="251" width="7.1" height="7.5" fill="#d49c3c"/>
+  <rect x="237.2" y="251" width="7.1" height="7.5" fill="#d19144"/>
+  <rect x="243.8" y="251" width="7.1" height="7.5" fill="#cf7f4f"/>
+  <rect x="250.4" y="251" width="7.1" height="7.5" fill="#d0665e"/>
+  <rect x="257" y="251" width="7.1" height="7.5" fill="#d14d6c"/>
+  <rect x="263.6" y="251" width="7.1" height="7.5" fill="#d23a78"/>
+  <rect x="270.2" y="251" width="7.1" height="7.5" fill="#d23a78"/>
+  <rect x="276.8" y="251" width="7.1" height="7.5" fill="#d23a78"/>
+  <rect x="283.4" y="251" width="7.1" height="7.5" fill="#d23a78"/>
+  <text transform="translate(147 293) scale(0.194 0.2)" font-family="Barlow Semi Condensed" font-weight="500" font-size="100" fill="#18191c">5500K</text>
+  <text transform="translate(156.1 310) scale(0.122 0.114)" font-family="Barlow Semi Condensed" font-weight="500" font-size="100" fill="#18191c">DIN</text>
+  <text transform="translate(173.3 311) scale(0.172 0.186)" font-family="Barlow Semi Condensed" font-weight="500" font-size="100" fill="#18191c">27°</text>
+  <text transform="translate(161.5 339) scale(0.206 0.304) skewX(-12)" font-family="Archivo" font-weight="900" font-size="100" fill="#18191c">DX</text>
+  <rect x="201.8" y="275" width="2.6" height="67" fill="#18191c"/>
+  <text transform="translate(208.8 307) scale(0.484 0.429)" font-family="Montserrat" font-weight="500" font-size="100" fill="#18191c">36</text>
+  <text transform="translate(206.5 337) scale(0.303 0.329)" font-family="Montserrat" font-weight="500" font-size="100" fill="#18191c">EXP</text>
+  </g>
 </svg>

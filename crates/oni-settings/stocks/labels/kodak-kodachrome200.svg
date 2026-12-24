@@ -1,57 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-<rect x="-20" y="-20" width="420" height="408" fill="#e2a85c"/>
-<rect x="-20" y="-20" width="75" height="408" fill="#e2a85c"/>
-<rect x="266" y="-20" width="140" height="408" fill="#d99c52"/>
-<rect x="147" y="-20" width="65" height="408" fill="#c4474a"/>
-<rect x="-20" y="-20" width="420" height="22" fill="#c4474a"/><rect x="-20" y="356" width="420" height="36" fill="#c4474a"/>
-<rect x="86" y="-20" width="55" height="408" fill="#2b2622"/>
-<rect x="89" y="8" width="4" height="6" fill="#efe3c8"/><rect x="134" y="8" width="4" height="6" fill="#efe3c8"/>
-<rect x="89" y="21" width="4" height="6" fill="#efe3c8"/><rect x="134" y="21" width="4" height="6" fill="#efe3c8"/>
-<rect x="89" y="34" width="4" height="6" fill="#efe3c8"/><rect x="134" y="34" width="4" height="6" fill="#efe3c8"/>
-<rect x="89" y="47" width="4" height="6" fill="#efe3c8"/><rect x="134" y="47" width="4" height="6" fill="#efe3c8"/>
-<rect x="89" y="60" width="4" height="6" fill="#efe3c8"/><rect x="134" y="60" width="4" height="6" fill="#efe3c8"/>
-<rect x="89" y="73" width="4" height="6" fill="#efe3c8"/><rect x="134" y="73" width="4" height="6" fill="#efe3c8"/>
-<rect x="89" y="86" width="4" height="6" fill="#efe3c8"/><rect x="134" y="86" width="4" height="6" fill="#efe3c8"/>
-<rect x="89" y="99" width="4" height="6" fill="#efe3c8"/><rect x="134" y="99" width="4" height="6" fill="#efe3c8"/>
-<rect x="89" y="112" width="4" height="6" fill="#efe3c8"/><rect x="134" y="112" width="4" height="6" fill="#efe3c8"/>
-<rect x="89" y="125" width="4" height="6" fill="#efe3c8"/><rect x="134" y="125" width="4" height="6" fill="#efe3c8"/>
-<rect x="89" y="138" width="4" height="6" fill="#efe3c8"/><rect x="134" y="138" width="4" height="6" fill="#efe3c8"/>
-<rect x="89" y="151" width="4" height="6" fill="#efe3c8"/><rect x="134" y="151" width="4" height="6" fill="#efe3c8"/>
-<rect x="89" y="164" width="4" height="6" fill="#efe3c8"/><rect x="134" y="164" width="4" height="6" fill="#efe3c8"/>
-<rect x="89" y="177" width="4" height="6" fill="#efe3c8"/><rect x="134" y="177" width="4" height="6" fill="#efe3c8"/>
-<rect x="89" y="190" width="4" height="6" fill="#efe3c8"/><rect x="134" y="190" width="4" height="6" fill="#efe3c8"/>
-<rect x="89" y="203" width="4" height="6" fill="#efe3c8"/><rect x="134" y="203" width="4" height="6" fill="#efe3c8"/>
-<rect x="89" y="216" width="4" height="6" fill="#efe3c8"/><rect x="134" y="216" width="4" height="6" fill="#efe3c8"/>
-<rect x="89" y="229" width="4" height="6" fill="#efe3c8"/><rect x="134" y="229" width="4" height="6" fill="#efe3c8"/>
-<rect x="89" y="242" width="4" height="6" fill="#efe3c8"/><rect x="134" y="242" width="4" height="6" fill="#efe3c8"/>
-<rect x="89" y="255" width="4" height="6" fill="#efe3c8"/><rect x="134" y="255" width="4" height="6" fill="#efe3c8"/>
-<rect x="89" y="268" width="4" height="6" fill="#efe3c8"/><rect x="134" y="268" width="4" height="6" fill="#efe3c8"/>
-<rect x="89" y="281" width="4" height="6" fill="#efe3c8"/><rect x="134" y="281" width="4" height="6" fill="#efe3c8"/>
-<rect x="89" y="294" width="4" height="6" fill="#efe3c8"/><rect x="134" y="294" width="4" height="6" fill="#efe3c8"/>
-<rect x="89" y="307" width="4" height="6" fill="#efe3c8"/><rect x="134" y="307" width="4" height="6" fill="#efe3c8"/>
-<rect x="89" y="320" width="4" height="6" fill="#efe3c8"/><rect x="134" y="320" width="4" height="6" fill="#efe3c8"/>
-<rect x="89" y="333" width="4" height="6" fill="#efe3c8"/><rect x="134" y="333" width="4" height="6" fill="#efe3c8"/>
-<rect x="89" y="346" width="4" height="6" fill="#efe3c8"/><rect x="134" y="346" width="4" height="6" fill="#efe3c8"/>
-<rect x="89" y="359" width="4" height="6" fill="#efe3c8"/><rect x="134" y="359" width="4" height="6" fill="#efe3c8"/>
-<rect x="97" y="-20" width="33" height="408" fill="#3a332d"/>
-<rect x="99" y="10" width="29" height="32" fill="#b9b2a5"/>
-<rect x="99" y="50" width="29" height="32" fill="#b9b2a5"/>
-<rect x="99" y="90" width="29" height="32" fill="#b9b2a5"/>
-<rect x="99" y="130" width="29" height="32" fill="#b9b2a5"/>
-<rect x="99" y="170" width="29" height="32" fill="#b9b2a5"/>
-<rect x="99" y="210" width="29" height="32" fill="#d2cabb"/>
-<rect x="99" y="250" width="29" height="32" fill="#d2cabb"/>
-<rect x="99" y="290" width="29" height="32" fill="#d2cabb"/>
-<rect x="99" y="330" width="29" height="32" fill="#d2cabb"/>
-<rect x="103" y="128" width="21" height="124" fill="#2b2622"/>
-<text transform="translate(106 132) rotate(90)" font-family="Barlow Semi Condensed" font-weight="700" font-size="14" letter-spacing="3.5" fill="#efe3c8">UNMOUNTED</text>
-<text transform="translate(57 16) rotate(90)" font-family="Archivo" font-weight="800" font-size="19" textLength="132" lengthAdjust="spacingAndGlyphs" fill="#c4474a">35 mm film</text>
-<text transform="translate(57 296) rotate(90)" font-family="Archivo" font-weight="800" font-size="22" fill="#c4474a">DX</text>
-<text transform="translate(152 30) rotate(90)" font-family="Archivo" font-weight="500" font-size="68" textLength="116" lengthAdjust="spacingAndGlyphs" fill="#c4474a" stroke="#efe3c8" stroke-width="2.2">200</text>
-<text transform="translate(214 17) rotate(90)" font-family="Archivo" font-weight="700" font-size="50" textLength="296" lengthAdjust="spacingAndGlyphs" fill="#c4474a">Kodachrome</text>
-<text transform="translate(272 18) rotate(90)" font-family="Barlow" font-weight="700" font-size="10" fill="#c4474a">PROCESSING BY KODAK</text>
-<text transform="translate(285 18) rotate(90)" font-family="Barlow" font-weight="700" font-size="10" fill="#c4474a">KODAK PROCESSING</text>
-<text transform="translate(298 150) rotate(90)" font-family="Barlow" font-weight="700" font-size="10" fill="#c4474a">NOT AVAILABLE</text>
-<text transform="translate(298 18) rotate(90)" font-family="Barlow" font-weight="700" font-size="10" fill="#c4474a">K-14 PROCESS ONLY</text>
-<text transform="translate(311 150) rotate(90)" font-family="Barlow" font-weight="700" font-size="10" fill="#c4474a">IN THE U.S.A.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
+  <rect x="-20" y="-20" width="420" height="408" fill="#f6b433"/>
+  <rect x="112" y="-20" width="76" height="408" fill="#cf353b"/>
+  <rect x="-20" y="350" width="420" height="40" fill="#cf353b"/>
+  <text transform="translate(79 24) rotate(90)" font-family="Archivo" font-weight="700" font-size="22" textLength="112" lengthAdjust="spacingAndGlyphs" fill="#cf353b">35 mm film</text>
+  <text transform="translate(123 22) rotate(90)" font-family="Archivo" font-weight="700" font-size="76" textLength="140" lengthAdjust="spacingAndGlyphs" fill="#f8ecd2">200</text>
+  <text transform="translate(199 22) rotate(90)" font-family="Archivo" font-weight="700" font-size="54" textLength="312" lengthAdjust="spacingAndGlyphs" fill="#cf353b">Kodachrome</text>
+  <path transform="translate(302 24) rotate(90) scale(0.082)" fill="#cf353b" fill-rule="evenodd" d="M0 0H122V135L240 0H378L232 200L395 430H248L125 255V430H0Z M357 268A183 172 0 1 0 723 268A183 172 0 1 0 357 268Z M467 266A68 75 0 1 0 603 266A68 75 0 1 0 467 266Z M980 0H1092V262C1092 380 1020 440 915 440C805 440 738 370 738 268C738 165 805 98 900 98C935 98 962 108 980 122Z M847 265A68 75 0 1 0 983 265A68 75 0 1 0 847 265Z M1160 118C1195 104 1230 98 1268 98C1375 98 1432 150 1432 245V300C1432 390 1370 440 1268 440C1165 440 1108 392 1108 325C1108 255 1165 218 1260 218C1285 218 1305 218 1325 215C1312 192 1285 185 1250 185C1220 185 1190 192 1160 202Z M1210 320C1222 300 1262 298 1328 298C1328 328 1305 345 1265 345C1235 345 1215 335 1210 320Z M1458 0H1572V220L1668 120H1788L1675 262L1800 430H1660L1572 318V430H1458Z"/>
 </svg>

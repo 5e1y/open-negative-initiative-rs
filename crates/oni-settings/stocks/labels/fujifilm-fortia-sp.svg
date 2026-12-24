@@ -1,11 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#f1f1ee"/>
-  <rect x="-20" y="-20" width="420" height="250" fill="#2e9a4c"/>
-  <rect x="-20" y="222" width="420" height="52" fill="#c42b32"/>
-  <text x="190" y="84" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="32" letter-spacing="1" fill="#f6f6f2">FUJIFILM</text>
-  <text x="190" y="138" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="26" fill="#f6f6f2">FUJICHROME</text>
-  <text x="190" y="176" text-anchor="middle" font-family="Archivo Narrow" font-weight="500" font-size="16" letter-spacing="1.5" fill="#dff1e3">COLOR REVERSAL FILM</text>
-  <text x="190" y="261" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="40" letter-spacing="2" fill="#f6f6f2">ISO 50</text>
-  <text x="190" y="298" text-anchor="middle" font-family="Archivo Narrow" font-weight="600" font-size="16" letter-spacing="3" fill="#3a3a3a">DAYLIGHT  E-6</text>
-  <text x="190" y="343" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="42" textLength="200" lengthAdjust="spacingAndGlyphs" fill="#c42b32">FORTIA SP</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
+  <rect x="-20" y="-20" width="420" height="408" fill="#f4f4f2"/>
+  <!-- The lip's white strip: the count, the name, the format. -->
+  <text transform="translate(63.5 101) scale(0.57 1.02)" font-family="Archivo Narrow" font-weight="500" font-size="100" fill="#544e4f">36</text>
+  <text transform="translate(68 132) scale(0.186 0.292)" font-family="Archivo Narrow" font-weight="400" font-size="100" fill="#6b6b70">Fortia</text>
+  <text transform="translate(68 156) scale(0.165 0.248)" font-family="Archivo Narrow" font-weight="500" font-size="100" fill="#6b6b70">SP</text>
+  <text transform="translate(68 174) scale(0.117 0.175)" font-family="Archivo Narrow" font-weight="400" font-size="100" fill="#6b6b70">135</text>
+  <!-- The fields: green, white, the accent, green. -->
+  <rect x="120" y="-20" width="300" height="119" fill="#12b52c"/>
+  <rect x="120" y="176" width="300" height="31" fill="#c4286c"/>
+  <rect x="120" y="207" width="300" height="200" fill="#12b52c"/>
+  <text transform="translate(132 90) scale(0.739 0.901)" font-family="Saira Semi Condensed" font-weight="700" font-size="100" fill="#ffffff">Fortia</text>
+  <text transform="translate(132 166) scale(0.613 0.816)" font-family="Archivo" font-weight="600" font-size="100" fill="#c4286c">SP</text>
+  <text transform="translate(236 166) scale(0.591 0.671)" font-family="Archivo" font-weight="600" font-size="100" fill="#c4286c">50</text>
+  <text transform="translate(320 161) scale(0.232 0.349)" font-family="Archivo" font-weight="800" font-size="100" fill="#222222">DX</text>
+  <text transform="translate(132 199) scale(0.141 0.219)" font-family="Archivo" font-weight="700" font-size="100" fill="#ffffff">DAYLIGHT</text>
+  <!-- The data lines and the wordmark. -->
+  <path transform="translate(132 216) scale(0.202 0.2)" fill="#ffffff" fill-rule="evenodd" d="M0 100V0H60V18H29V40H56V57H29V100Z M68 0H96V68Q96 83 105.5 83Q115 83 115 68V0H143V64Q143 102 105.5 102Q68 102 68 64Z M151 82H169Q183 82 183 68V0H211V64Q211 102 177 102H151Z M219 0H247V100H219Z M328 37H300Q300 17 292 17Q283 17 283 34V66Q283 83 292 83Q300 83 300 62H328Q328 102 292 102Q255 102 255 64V36Q255 -2 292 -2Q328 -2 328 37Z M336 0H364V39H384V0H412V100H384V59H364V100H336Z M420 0H462Q495 0 495 28Q495 48 478 53Q491 56 493 74L497 100H468L465 75Q463 61 453 61H448V100H420ZM448 18V44H455Q467 44 467 31Q467 18 455 18Z M544 -2Q583 -2 583 36V64Q583 102 544 102Q505 102 505 64V36Q505 -2 544 -2ZM544 17Q533 17 533 34V66Q533 83 544 83Q555 83 555 66V34Q555 17 544 17Z M591 0H625L641 64L657 0H691V100H665V32L649 100H633L617 32V100H591Z M699 0H755V18H727V40H752V58H727V82H756V100H699Z"/>
+  <text transform="translate(132 254) scale(0.166 0.19)" font-family="Archivo" font-weight="600" font-size="100" fill="#ffffff">COLOR REVERSAL FILM</text>
+  <text transform="translate(132 273) scale(0.141 0.19)" font-family="Archivo" font-weight="600" font-size="100" fill="#ffffff">PROCESS</text>
+  <text transform="translate(211 273) scale(0.193 0.19)" font-family="Archivo" font-weight="700" font-size="100" fill="#ffffff">CR-56/E-6</text>
+  <text transform="translate(130 301) scale(0.246 0.301) skewX(-12)" font-family="IBM Plex Sans Condensed" font-weight="500" font-size="100" fill="#ffffff">Professional</text>
+  <path transform="translate(132 316) scale(0.2 0.28)" fill="#ffffff" fill-rule="evenodd" d="M0 100V6Q0 0 6 0H70V11H36Q30 11 30 17V37H70V50H30V100ZM82 0H111V72Q111 87 127 87Q143 87 143 72V0H173V72Q173 103 127.5 103Q82 103 82 72ZM180 91H200Q217 91 217 76V0H246V72Q246 103 212 103H180ZM265 0H294.5V31L265 50ZM265 50H294.5V100H265ZM301 50L319 38V6Q319 0 325 0H386V11H355Q349 11 349 17V37H386V50H349V100H319V50ZM400 0H430V100H400ZM449 0H479V79Q479 87 487 87H515V100H466Q449 100 449 83ZM525 0H554L575 70L588 0H630V100H600V24L583 100H562L540 26V100H525Z"/>
 </svg>

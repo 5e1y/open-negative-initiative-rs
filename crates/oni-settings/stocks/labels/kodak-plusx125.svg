@@ -1,17 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#5a2a76"/>
-  <rect x="-20" y="-20" width="420" height="53" fill="#b4b8bb"/>
-  <rect x="-20" y="51" width="285" height="309" fill="#e8b033"/>
-  <text x="159" y="25" font-family="Archivo" font-weight="800" font-size="29" text-anchor="middle" textLength="74" lengthAdjust="spacingAndGlyphs" fill="#1c1a1e">B&amp;W</text>
-  <text transform="translate(322 44) rotate(90)" font-family="Archivo" font-weight="800" font-size="17" textLength="106" lengthAdjust="spacingAndGlyphs" fill="#f0b429">Kodak</text>
-  <text transform="translate(272 41) rotate(90)" font-family="Archivo" font-weight="900" font-size="56" textLength="189" lengthAdjust="spacingAndGlyphs" fill="#f0b429">Plus-X pan</text>
-  <text transform="translate(275 235) rotate(90)" font-family="Archivo Black" font-size="80" textLength="97" lengthAdjust="spacingAndGlyphs" fill="#ffffff">125</text>
-  <text transform="translate(238 65) rotate(90)" font-family="Archivo" font-weight="400" font-size="26" textLength="229" lengthAdjust="spacingAndGlyphs" fill="#1a1612">Black &amp; White Print Film</text>
-  <text transform="translate(182 65) rotate(90)" font-family="Archivo" font-weight="700" font-size="54" textLength="106" lengthAdjust="spacingAndGlyphs" fill="#1a1612">PX-36</text>
-  <text transform="translate(136 69) rotate(90)" font-family="Archivo Black" font-size="56" textLength="52" lengthAdjust="spacingAndGlyphs" fill="#1a1612">DX</text>
-  <text transform="translate(161 253) rotate(90)" font-family="Archivo Black" font-size="88" textLength="84" lengthAdjust="spacingAndGlyphs" fill="#1a1612">125</text>
-  <text transform="translate(90 253) rotate(90)" font-family="Archivo Black" font-size="74" textLength="84" lengthAdjust="spacingAndGlyphs" fill="#1a1612">125</text>
-  <text transform="translate(14 253) rotate(90)" font-family="Archivo Black" font-size="74" textLength="84" lengthAdjust="spacingAndGlyphs" fill="#1a1612">125</text>
-  <rect x="-20" y="51" width="72" height="320" fill="#5a2a76"/>
-  <rect x="-20" y="360" width="420" height="30" fill="#5a2a76"/>
+  <rect x="-20" y="-20" width="420" height="408" fill="#55307f"/>
+  <rect x="-20" y="41" width="237" height="347" fill="#fccf1f"/>
+  <rect x="-20" y="-20" width="335" height="61" fill="#c9c7c8"/>
+  <text transform="translate(92 32.5) scale(0.385 0.33)" font-family="Barlow Semi Condensed" font-weight="600" font-size="100" fill="#231f20">B&amp;W</text>
+  <path transform="translate(10.727 -131.455) scale(0.864 0.662)" fill="#231f20" fill-rule="evenodd" d="M64 280H108V319L84.5 333Q83 333.5 82 332.5L66 318Q64 313 64 308ZM73 297C84 295 90 296 96 300C97 308 92 314 83 319C78 314 72 306 73 297Z"/>
+  <path transform="translate(10.727 -131.455) scale(0.864 0.662)" fill="#231f20" fill-rule="evenodd" d="M69 329L78 337Q68 342 64 351V335ZM96 332L108 343V357Q99 350 88 339Z"/>
+  <text transform="translate(111 56) rotate(90) scale(0.568 0.486)" font-family="Barlow Semi Condensed" font-weight="700" font-size="100" fill="#231f20">PX-36</text>
+  <text transform="translate(153 54) rotate(90) scale(0.246 0.3)" font-family="Barlow Semi Condensed" font-weight="400" font-size="100" fill="#231f20">Black and White Print Film</text>
+  <text transform="translate(183 55) rotate(90) scale(0.243 0.314)" font-family="Barlow" font-weight="500" font-size="100" letter-spacing="45" fill="#231f20">PROFESSIONAL</text>
+  <text transform="translate(56 245) rotate(90) scale(0.625 0.686)" font-family="Barlow" font-weight="900" font-size="100" fill="#231f20">125</text>
+  <text transform="translate(232 53) rotate(90) scale(0.543 0.557)" font-family="Barlow" font-weight="800" font-size="100" fill="#ffffff">Plus-X</text>
+  <path transform="translate(297 108) rotate(90) scale(0.042 0.047)" fill="#fdbf2d" fill-rule="evenodd" d="M0 0H122V135L240 0H378L232 200L395 430H248L125 255V430H0Z M357 268A183 172 0 1 0 723 268A183 172 0 1 0 357 268Z M467 266A68 75 0 1 0 603 266A68 75 0 1 0 467 266Z M980 0H1092V262C1092 380 1020 440 915 440C805 440 738 370 738 268C738 165 805 98 900 98C935 98 962 108 980 122Z M847 265A68 75 0 1 0 983 265A68 75 0 1 0 847 265Z M1160 118C1195 104 1230 98 1268 98C1375 98 1432 150 1432 245V300C1432 390 1370 440 1268 440C1165 440 1108 392 1108 325C1108 255 1165 218 1260 218C1285 218 1305 218 1325 215C1312 192 1285 185 1250 185C1220 185 1190 192 1160 202Z M1210 320C1222 300 1262 298 1328 298C1328 328 1305 345 1265 345C1235 345 1215 335 1210 320Z M1458 0H1572V220L1668 120H1788L1675 262L1800 430H1660L1572 318V430H1458Z"/>
+  <text transform="translate(229 235) rotate(90) scale(0.713 0.914)" font-family="Barlow" font-weight="900" font-size="100" fill="#ffffff">125</text>
+  <rect x="330" y="21" width="64" height="161" fill="#e6e6e4"/>
+  <rect x="324" y="236" width="76" height="106" fill="#e6e6e4"/>
 </svg>

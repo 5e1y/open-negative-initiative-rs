@@ -1,14 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#f2c23a"/>
-  <rect x="-20" y="-20" width="420" height="66" fill="#16233f"/>
-  <rect x="-20" y="-20" width="68" height="408" fill="#3a5088"/>
-  <text x="197" y="40" font-family="Archivo" font-weight="700" font-size="24" text-anchor="middle" fill="#ffffff">C-41</text>
-  <text transform="translate(22 58) rotate(90)" font-family="Archivo" font-weight="800" font-size="24" textLength="287" lengthAdjust="spacingAndGlyphs" fill="#e8ecf8">Pro Image 100</text>
-  <text transform="translate(56 116) rotate(90)" font-family="Libre Baskerville" font-weight="400" font-size="10" textLength="119" lengthAdjust="spacing" fill="#2a2a4a">Pro Image 100 - 36</text>
-  <text transform="translate(96 80) rotate(90)" font-family="Barlow" font-weight="300" font-size="38" textLength="116" lengthAdjust="spacing" fill="#16233f">135 / 36</text>
-  <text transform="translate(178 85) rotate(90)" font-family="Barlow" font-weight="500" font-size="20" textLength="158" lengthAdjust="spacing" fill="#16233f">color negative film</text>
-  <text transform="translate(207 81) rotate(90)" font-family="Roboto Condensed" font-weight="900" font-size="56" textLength="180" lengthAdjust="spacingAndGlyphs" fill="#101a30">Pro Image</text>
-  <text transform="translate(207 269) rotate(90)" font-family="Saira Extra Condensed" font-weight="800" font-size="86" textLength="83" lengthAdjust="spacingAndGlyphs" fill="#101a30">100</text>
-  <text transform="translate(309 74) rotate(90)" font-family="Archivo" font-weight="900" font-size="44" textLength="94" lengthAdjust="spacingAndGlyphs" fill="#161210">Kodak</text>
-  <text transform="translate(307 170) rotate(90)" font-family="Archivo" font-weight="400" font-size="30" textLength="179" lengthAdjust="spacingAndGlyphs" fill="#161210">Professional</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
+  <rect x="-20" y="-20" width="420" height="408" fill="#f8ca2f"/>
+  <rect x="-20" y="-20" width="105" height="408" fill="#4a66b0"/>
+  <rect x="-20" y="-20" width="420" height="62" fill="#152040"/>
+  <text transform="translate(170 33) scale(0.286 0.243)" font-family="Barlow" font-weight="600" font-size="100" fill="#f4f7fb">C-41</text>
+  <text transform="translate(59 54) rotate(90) scale(0.336 0.228)" font-family="Barlow" font-weight="700" font-size="100" letter-spacing="12" fill="#eef2fb">Pro Image</text>
+  <text transform="translate(58 245) rotate(90) scale(0.581 0.3)" font-family="Barlow" font-weight="800" font-size="100" fill="#eef2fb">100</text>
+  <text transform="translate(89.5 114) rotate(90) scale(0.162 0.09)" font-family="Barlow" font-weight="500" font-size="100" fill="#6e2f1e">Pro Image 100 • 36</text>
+  <text transform="translate(106 75) rotate(90) scale(0.322 0.3)" font-family="Barlow" font-weight="500" font-size="100" letter-spacing="8" fill="#1a1c34">135 / 36</text>
+  <text transform="translate(177.5 70) rotate(90) scale(0.216 0.214)" font-family="Barlow Semi Condensed" font-weight="500" font-size="100" letter-spacing="4" fill="#1a1c34">color negative film</text>
+  <text transform="translate(209 69) rotate(90) scale(0.424 0.534)" font-family="Roboto Condensed" font-weight="800" font-size="100" letter-spacing="7" fill="#1a1c34">Pro Image</text>
+  <text transform="translate(207 268) rotate(90) scale(0.756 0.843)" font-family="Barlow Condensed" font-weight="700" font-size="100" fill="#1a1c34">100</text>
+  <path transform="translate(326 70) rotate(90) scale(0.052 0.058)" fill="#15100f" fill-rule="evenodd" d="M0 0H122V135L240 0H378L232 200L395 430H248L125 255V430H0Z M357 268A183 172 0 1 0 723 268A183 172 0 1 0 357 268Z M467 266A68 75 0 1 0 603 266A68 75 0 1 0 467 266Z M980 0H1092V262C1092 380 1020 440 915 440C805 440 738 370 738 268C738 165 805 98 900 98C935 98 962 108 980 122Z M847 265A68 75 0 1 0 983 265A68 75 0 1 0 847 265Z M1160 118C1195 104 1230 98 1268 98C1375 98 1432 150 1432 245V300C1432 390 1370 440 1268 440C1165 440 1108 392 1108 325C1108 255 1165 218 1260 218C1285 218 1305 218 1325 215C1312 192 1285 185 1250 185C1220 185 1190 192 1160 202Z M1210 320C1222 300 1262 298 1328 298C1328 328 1305 345 1265 345C1235 345 1215 335 1210 320Z M1458 0H1572V220L1668 120H1788L1675 262L1800 430H1660L1572 318V430H1458Z"/>
+  <text transform="translate(301 172) rotate(90) scale(0.301 0.335)" font-family="Archivo" font-weight="700" font-size="100" fill="#853818">Professional</text>
 </svg>

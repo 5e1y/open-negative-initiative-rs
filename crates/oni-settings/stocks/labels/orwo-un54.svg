@@ -1,10 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#1b1b1c"/>
-  <text x="190" y="82" text-anchor="middle" font-family="Montserrat" font-weight="600" font-size="58" letter-spacing="5" fill="#f1f1ee">ORWO</text>
-  <text x="190" y="116" text-anchor="middle" font-family="Montserrat" font-weight="400" font-size="21" letter-spacing="9" fill="#d9d9d5">WOLFEN</text>
-  <rect x="-20" y="136" width="420" height="2" fill="#b9b9b5"/>
-  <text x="190" y="218" text-anchor="middle" font-family="Montserrat" font-weight="600" font-size="90" fill="#f1f1ee">UN</text>
-  <text x="190" y="295" text-anchor="middle" font-family="Montserrat" font-weight="600" font-size="90" fill="#f1f1ee">54</text>
-  <text x="190" y="329" text-anchor="middle" font-family="Montserrat" font-weight="600" font-size="16" fill="#f1f1ee">BW negative film</text>
-  <text x="190" y="347" text-anchor="middle" font-family="Montserrat" font-weight="400" font-size="13" letter-spacing="1" fill="#a9a9a5">ISO 100/21° 135-36</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
+  <rect x="-20" y="-20" width="420" height="408" fill="#fbfbf8"/>
+  <rect x="-20" y="-20" width="127" height="408" fill="#1c1c1d"/>
+  <text transform="translate(71 197) rotate(-90) scale(0.336 0.218)" font-family="Archivo" font-weight="800" font-size="100" fill="#fff">36</text>
+  <text transform="translate(94 343) rotate(-90) scale(0.249 0.248)" font-family="Archivo" font-weight="600" font-size="100" fill="#fff">ISO 100/21°</text>
+  <text transform="translate(94 199) rotate(-90) scale(0.263 0.247)" font-family="Archivo" font-weight="900" font-size="100" fill="#fff">UN54</text>
+  <text transform="translate(94 112) rotate(-90) scale(0.251 0.248)" font-family="Archivo" font-weight="600" font-size="100" fill="#fff">36 EXP</text>
+  <text transform="translate(211 324) rotate(-90) scale(0.936 0.698)" font-family="Anton" font-weight="400" stroke="#0d0d0d" stroke-width="3" font-size="100" fill="#0d0d0d">UN</text>
+  <text transform="translate(264 324) rotate(-90) scale(0.921 0.547)" font-family="Anton" font-weight="400" stroke="#0d0d0d" stroke-width="3" font-size="100" fill="#0d0d0d">54</text>
+  <text transform="translate(165 200) rotate(-90) scale(0.266 0.276)" font-family="Archivo" font-weight="900" stroke="#0d0d0d" stroke-width="3" font-size="100" fill="#0d0d0d">WOLFEN</text>
+  <g transform="translate(166 211) rotate(-90) scale(1 1.045)">
+    <ellipse cx="17" cy="43.5" rx="17" ry="43.5" fill="#0d0d0d"/>
+    <ellipse cx="17" cy="43.5" rx="10.5" ry="33.5" fill="#c9c9c6"/>
+    <path fill="#0d0d0d" fill-rule="evenodd" stroke="#0d0d0d" stroke-width="1.4" d="M0 0H15Q29 0 29 23Q29 39 22 44Q28 48 28 60V80Q28 85 30 87H20Q18.500 83 18.500 77V60Q18.500 50 12 50H9.500V87H0ZM9.500 10V40H13Q19.500 40 19.500 25Q19.500 10 13 10Z" transform="translate(36 0)"/>
+    <path fill="#0d0d0d" fill-rule="evenodd" stroke="#0d0d0d" stroke-width="1.4" d="M70 0H79.500L83.500 58L89 14H97L102.500 58L106.500 0H116L107.500 87H98L93 42L88 87H78.500Z" transform="translate(-0.3 0)"/>
+    <ellipse cx="139.5" cy="43.5" rx="18.5" ry="43.5" fill="#0d0d0d"/>
+    <ellipse cx="139.5" cy="43.5" rx="12" ry="33.5" fill="#77777a"/>
+  </g>
+  <text transform="translate(273 194) rotate(-90) scale(0.141 0.203)" font-family="Archivo" font-weight="900" font-size="100" fill="#0d0d0d">Black &amp; White</text>
 </svg>

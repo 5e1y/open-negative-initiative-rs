@@ -1,10 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#8a1f5e"/>
-  <rect x="-20" y="-20" width="170" height="408" fill="#f1f1ec"/>
-  <rect x="150" y="-20" width="8" height="408" fill="#f7c05a"/>
-  <text transform="translate(118 346) rotate(-90)" font-family="Archivo" font-weight="800" font-size="76" fill="#8a1f5e">800</text>
-  <text transform="translate(143 346) rotate(-90)" font-family="Barlow" font-weight="600" font-size="13" letter-spacing="1.5" fill="#5a5a55">COLOR PRINT FILM</text>
-  <text transform="translate(294 346) rotate(-90)" font-family="Barlow" font-weight="500" font-size="20" letter-spacing="4" fill="#f1f1ec">FUJICOLOR</text>
-  <text transform="translate(262 346) rotate(-90)" font-family="Archivo" font-weight="800" font-size="60" fill="#f4f4f0">SUPERIA</text>
-  <text transform="translate(206 346) rotate(-90)" font-family="Archivo" font-weight="800" font-size="38" letter-spacing="2" fill="#f7c05a">VENUS</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
+  <rect x="-20" y="-20" width="420" height="408" fill="#10c238"/>
+  <!-- White lip strip, its green panel, and the bowed stripe. -->
+  <path d="M-20 -20H159C157.8 -15 155.5 -7.5 152 10C148.5 27.5 141.5 58.3 138 85C134.5 111.7 131.7 140.8 131 170C130.3 199.2 131.5 233.3 134 260C136.5 286.7 141.8 308.7 146 330C150.2 351.3 156.8 378.3 159 388H-20Z" fill="#f6f6f8"/>
+  <path d="M-20 97H121C115 140 115 210 119 260C123 310 132 345 144 388H-20Z" fill="#10c238"/>
+  <path d="M159 -20C157.8 -15 155.5 -7.5 152 10C148.5 27.5 141.5 58.3 138 85C134.5 111.7 131.7 140.8 131 170C130.3 199.2 131.5 233.3 134 260C136.5 286.7 141.8 308.7 146 330C150.2 351.3 156.8 378.3 159 388H187C185.2 378.3 179.5 351.3 176 330C172.5 308.7 168.2 286.7 166 260C163.8 233.3 162.5 199.2 163 170C163.5 140.8 165.8 111.7 169 85C172.2 58.3 178.5 27.5 182 10C185.5 -7.5 188.7 -15 190 -20Z" fill="#fbe236"/>
+  <!-- White wedge at the foot, behind the speed. -->
+  <path d="M166 388L275 257L329 205L400 152V388Z" fill="#f6f6f8"/>
+  <rect x="164" y="149" width="165" height="104" fill="#fbe236"/>
+  <rect x="164" y="146.5" width="165" height="3" fill="#f6f6f8"/>
+  <path d="M329 251.5H165" stroke="#2a2a2a" stroke-width="4.5" fill="none"/>
+  <path d="M190 -20C188.7 -15 185.5 -7.5 182 10C178.5 27.5 172.2 58.3 169 85C165.8 111.7 163.5 140.8 163 170C162.5 199.2 163.8 233.3 166 260C168.2 286.7 172.5 308.7 176 330C179.5 351.3 185.2 378.3 187 388" stroke="#2a2a2a" stroke-width="4" fill="none"/>
+  <text transform="translate(183 56) scale(0.306 0.343) skewX(-12)" font-family="Barlow Semi Condensed" font-weight="700" font-size="100" fill="#ffffff">SUPERIA</text>
+  <text transform="translate(157.252 139.1) scale(1.033 1.006) skewX(-20)" font-family="Playfair Display" font-weight="900" font-size="100" fill="#1f3a26">V</text>
+  <text transform="translate(218.6 133.1) scale(0.458 0.674) skewX(-20)" font-family="Playfair Display" font-weight="900" font-size="100" fill="#1f3a26">enus</text>
+  <text transform="translate(154.652 137) scale(1.033 1.006) skewX(-20)" font-family="Playfair Display" font-weight="900" font-size="100" fill="#ffffff">V</text>
+  <text transform="translate(216 131) scale(0.458 0.674) skewX(-20)" font-family="Playfair Display" font-weight="900" font-size="100" fill="#ffffff">enus</text>
+  <text transform="translate(177 236) scale(0.669 0.846)" font-family="Libre Baskerville" font-weight="400" font-size="100" fill="#2a2a2a">800</text>
+  <text transform="translate(66 86) scale(0.5 0.744)" font-family="Libre Baskerville" font-weight="400" font-size="100" stroke="#3a3a3c" stroke-width="0.8" fill="#3a3a3c">36</text>
+  <text transform="translate(66 127) scale(0.134 0.231)" font-family="Libre Baskerville" font-weight="700" font-size="100" fill="#ffffff">CZ135</text>
+  <text transform="translate(66 230) scale(0.084 0.124)" font-family="Archivo" font-weight="700" font-size="100" fill="#ffffff">PROCESS</text>
+  <text transform="translate(70 249.3) scale(0.108 0.15)" font-family="Archivo" font-weight="800" font-size="100" fill="#ffffff">CN-16</text>
+  <text transform="translate(73 267.3) scale(0.118 0.15)" font-family="Archivo" font-weight="800" font-size="100" fill="#ffffff">C-41</text>
+  <text transform="translate(65 328) scale(0.193 0.392)" font-family="Archivo" font-weight="900" font-size="100" fill="#ffffff">DX</text>
+  <rect x="66" y="235" width="42" height="18" fill="none" stroke="#ffffff" stroke-width="2"/>
+  <rect x="66" y="253" width="42" height="18" fill="none" stroke="#ffffff" stroke-width="2"/>
+  <rect x="96" y="310" width="15" height="18" fill="#ffffff"/>
+  <text transform="translate(100 325) scale(0.112 0.174)" font-family="Archivo" font-weight="900" font-size="100" fill="#10c238">F</text>
+  <text transform="translate(127.5 246) rotate(-90) scale(0.123 0.087)" font-family="Archivo" font-weight="500" font-size="100" fill="#6a6a70">VENUS 800-36-800/30°</text>
+  <!-- The names run round the can to the right. -->
+  <path transform="translate(268 269) scale(0.227 0.23)" fill="#242326" fill-rule="evenodd" d="M0 100V6Q0 0 6 0H70V11H36Q30 11 30 17V37H70V50H30V100ZM82 0H111V72Q111 87 127 87Q143 87 143 72V0H173V72Q173 103 127.5 103Q82 103 82 72ZM180 91H200Q217 91 217 76V0H246V72Q246 103 212 103H180ZM265 0H294.5V31L265 50ZM265 50H294.5V100H265ZM301 50L319 38V6Q319 0 325 0H386V11H355Q349 11 349 17V37H386V50H349V100H319V50ZM400 0H430V100H400ZM449 0H479V79Q479 87 487 87H515V100H466Q449 100 449 83ZM525 0H554L575 70L588 0H630V100H600V24L583 100H562L540 26V100H525Z"/>
+  <path transform="translate(268 301) scale(0.215 0.17)" fill="#242326" fill-rule="evenodd" d="M0 100V0H60V18H29V40H56V57H29V100Z M68 0H96V68Q96 83 105.5 83Q115 83 115 68V0H143V64Q143 102 105.5 102Q68 102 68 64Z M151 82H169Q183 82 183 68V0H211V64Q211 102 177 102H151Z M219 0H247V100H219Z M328 37H300Q300 17 292 17Q283 17 283 34V66Q283 83 292 83Q300 83 300 62H328Q328 102 292 102Q255 102 255 64V36Q255 -2 292 -2Q328 -2 328 37Z M375 -2Q414 -2 414 36V64Q414 102 375 102Q336 102 336 64V36Q336 -2 375 -2ZM375 17Q364 17 364 34V66Q364 83 375 83Q386 83 386 66V34Q386 17 375 17Z M422 0H450V81H479V100H422Z M526 -2Q565 -2 565 36V64Q565 102 526 102Q487 102 487 64V36Q487 -2 526 -2ZM526 17Q515 17 515 34V66Q515 83 526 83Q537 83 537 66V34Q537 17 526 17Z M573 0H615Q648 0 648 28Q648 48 631 53Q644 56 646 74L650 100H621L618 75Q616 61 606 61H601V100H573ZM601 18V44H608Q620 44 620 31Q620 18 608 18Z"/>
+  <text transform="translate(229 337) scale(0.151 0.16)" font-family="Archivo" font-weight="500" font-size="100" fill="#242326">FILM FOR COLOR PRINTS</text>
 </svg>

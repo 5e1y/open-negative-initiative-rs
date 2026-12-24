@@ -1,26 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
-  <rect x="-20" y="-20" width="420" height="408" fill="#f6f6f4"/>
-  <rect x="58" y="-20" width="38" height="408" fill="#08657a"/>
-  <rect x="116" y="0" width="151" height="18" fill="#08657a"/>
-  <text transform="translate(90 252) rotate(-90) scale(1.25 1)" font-family="Barlow Condensed" font-weight="700" font-size="23" letter-spacing="3" fill="#ffffff">135-36</text>
-  <polygon points="157.0,37.2 184.2,37.2 139.2,151.2 116.2,151.2" fill="#08657a"/>
-  <polygon points="115.6,35.6 136.6,35.6 147.7,63.6 147.2,76.4" fill="#08657a"/>
-  <polygon points="158.2,100.8 168.5,100.8 188.8,149.6 174.1,149.6" fill="#08657a"/>
-  <polygon points="228.5,37.2 201.1,37.2 246.6,151.2 270.4,151.2" fill="#08657a"/>
-  <polygon points="270.9,35.6 249.2,35.6 237.9,63.6 238.4,76.4" fill="#08657a"/>
-  <polygon points="227.2,100.8 216.9,100.8 196.4,149.6 211.2,149.6" fill="#08657a"/>
-  <polygon points="117.0,164.1 133.5,164.1 133.5,180.1 117.0,180.1" fill="#08657a"/>
-  <polygon points="138.4,164.1 155.8,164.1 158.9,176.9 158.9,202.6 128.0,250.8 115.6,270.1 115.0,252.4 137.1,213.9 138.4,181.8" fill="#08657a"/>
-  <polygon points="133.3,255.6 163.0,255.6 163.0,270.1 128.0,270.1" fill="#08657a"/>
-  <polygon points="171.3,167.3 184.2,167.3 184.2,221.9 171.3,221.9" fill="#08657a"/>
-  <polygon points="185.3,164.1 212.2,164.1 212.2,180.1 185.3,180.1" fill="#08657a"/>
-  <polygon points="190.0,206.8 207.5,206.8 217.0,220.3 217.0,258.8 208.7,272.3 193.5,272.3 193.5,258.8 205.2,255.6 205.2,223.5 190.0,223.5" fill="#08657a"/>
-  <polygon points="171.3,255.6 188.8,255.6 188.8,272.3 171.3,272.3" fill="#08657a"/>
-  <polygon points="226.6,164.1 240.3,164.1 239.0,268.5 226.6,268.5 222.5,260.4 222.5,172.1" fill="#08657a"/>
-  <polygon points="251.5,164.1 267.3,164.1 273.8,172.1 273.8,260.4 267.3,268.5 251.5,268.5" fill="#08657a"/>
-  <rect x="116" y="283" width="161" height="90" fill="#08657a"/>
-  <text transform="translate(198 320) scale(0.66 1)" font-family="Barlow Condensed" font-weight="700" font-size="27" text-anchor="middle" fill="#ffffff">BLACK &amp; WHITE FILM</text>
-  <text transform="translate(198 349) scale(0.8 1)" font-family="Barlow Condensed" font-weight="700" font-size="23" text-anchor="middle" fill="#ffffff">ISO 200/24°</text>
-  <text transform="translate(303 297) rotate(-90) scale(1.5 1)" font-family="Barlow" font-weight="700" font-size="13" fill="#1d1d1d">Converted from KODAK</text>
-  <text transform="translate(321 297) rotate(-90) scale(1.5 1)" font-family="Barlow" font-weight="500" font-size="13" fill="#1d1d1d">Eastman Double-X 5222</text>
+  <rect x="-20" y="-20" width="420" height="408" fill="#f8f8f8"/>
+  <rect x="63" y="-20" width="35" height="408" fill="#066674"/>
+  <rect x="116" y="-20" width="151" height="40" fill="#066674"/>
+  <text transform="translate(92 261) rotate(-90) scale(0.418 0.348)" font-family="'Exo 2'" font-weight="800" font-size="100" letter-spacing="4" fill="#ffffff">135-36</text>
+  <path transform="translate(-13.4 -9) scale(1.07 1)" fill="#066674" fill-rule="evenodd" d="M168 40H186L143 146Q139 155 130 155H116L159 50Q162 40 168 40ZM116 38H129Q136 38 139 45L149 67L141 88ZM165.500 102L190 154H176Q170 154 167 147L157 121Z"/>
+  <path transform="translate(397 -9) scale(-1.07 1)" fill="#066674" fill-rule="evenodd" d="M168 40H186L143 146Q139 155 130 155H116L159 50Q162 40 168 40ZM116 38H129Q136 38 139 45L149 67L141 88ZM165.500 102L190 154H176Q170 154 167 147L157 121Z"/>
+  <path transform="translate(0 -9)" fill="#066674" fill-rule="evenodd" d="M118 168H135V185H118ZM139 167H146Q161 167 161 184V206Q161 216 156 224L124 276H117V259L142.500 217Q146 211 146 205V190Q146 185 141 185H139ZM140 258H165V276H129Z"/>
+  <path transform="translate(0 -9)" fill="#066674" fill-rule="evenodd" d="M172 168H180L187 186V228H172ZM184 168H213V186H190.500ZM191 209H200Q217.500 209 217.500 228V257Q217.500 277 200 277H195V259H197Q203 259 203 252V234Q203 228 197 228H191ZM172 258H191V276H172Z"/>
+  <path transform="translate(0 -9)" fill="#066674" fill-rule="evenodd" d="M244.500 167H242Q222 167 222 188V255Q222 277 242 277H246V259Q237 259 237 248V195Q237 185 244.500 185ZM249 167H253Q273.500 167 273.500 188V255Q273.500 277 253 277H250.500V259Q259 259 259 248V195Q259 185 249 185Z"/>
+  <rect x="118" y="281" width="159" height="107" fill="#066674"/>
+  <text transform="translate(123 312) scale(0.149 0.246)" font-family="'Exo 2'" font-weight="700" font-size="100" fill="#ffffff">BLACK &amp; WHITE FILM</text>
+  <text transform="translate(157 339) scale(0.141 0.232)" font-family="'Exo 2'" font-weight="700" font-size="100" fill="#ffffff">ISO 200/24°</text>
+  <text transform="translate(301.5 303) rotate(-90) scale(0.212 0.181)" font-family="'Exo 2'" font-weight="600" font-size="100" fill="#2b2b2e">Converted from KODAK</text>
+  <text transform="translate(324 303) rotate(-90) scale(0.207 0.181)" font-family="'Exo 2'" font-weight="600" font-size="100" fill="#2b2b2e">Eastman Double-X 5222</text>
+  <text transform="translate(346 277) rotate(-90) scale(0.204 0.159)" font-family="'Exo 2'" font-weight="500" font-size="100" fill="#4a4a4c">Em. 511 001 – 12/24</text>
+  <text transform="translate(58 342) rotate(-90) scale(0.194 0.13)" font-family="'Exo 2'" font-weight="500" font-size="100" letter-spacing="8" fill="#a2a2a6">WITH EXCELLENT SHARPNESS</text>
 </svg>

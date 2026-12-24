@@ -1,14 +1,61 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#d9902c"/>
-  <rect x="-20" y="-20" width="420" height="150" fill="#6b4331"/>
-  <rect x="-20" y="130" width="420" height="40" fill="#8b5a3a"/>
-  <circle cx="130" cy="78" r="26" fill="#e2b9a0"/>
-  <circle cx="230" cy="70" r="26" fill="#e2b9a0"/>
-  <circle cx="180" cy="128" r="16" fill="#e2b9a0"/>
-  <rect x="86" y="186" width="116" height="28" rx="4" fill="#e2352d"/>
-  <text x="144" y="206" font-family="Barlow" font-weight="700" font-size="19" text-anchor="middle" fill="#fff">lomography</text>
-  <text x="86" y="252" font-family="Barlow Semi Condensed" font-weight="700" font-size="36" fill="#b7342b">REDSCALE XR</text>
-  <rect x="86" y="266" width="208" height="3" fill="#6b4331"/>
-  <text x="86" y="292" font-family="Barlow" font-weight="600" font-size="15" letter-spacing="0.5" fill="#4a2c1f">NEGATIVE · 35 MM · 36 EXP.</text>
-  <text x="86" y="340" font-family="Barlow Semi Condensed" font-weight="600" font-size="52" fill="#fbeedd">50-200</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
+  <rect x="-20" y="-20" width="420" height="408" fill="#ff4f5d"/>
+  <polygon fill="#f0884e" points="40,36 73,34.5 73,86.5 40,88"/>
+  <polygon fill="#9c4148" points="73,34.5 95,33.5 95,85.5 73,86.5"/>
+  <polygon fill="#6b2a40" points="95,33.5 118,32.5 118,84.5 95,85.5"/>
+  <polygon fill="#10b0bd" points="118,32.5 144,31.3 144,83.3 118,84.5"/>
+  <polygon fill="#2c4a68" points="144,31.3 173,30 173,82 144,83.3"/>
+  <polygon fill="#93cf8f" points="173,30 202,28.6 202,80.6 173,82"/>
+  <polygon fill="#4e6470" points="202,28.6 231,27.3 231,79.3 202,80.6"/>
+  <polygon fill="#5c7480" points="231,27.3 260,26 260,78 231,79.3"/>
+  <text transform="translate(52.5 72.9) scale(0.409 0.371)" font-family="Barlow Semi Condensed" font-weight="600" font-size="100" fill="#ffffff">R</text>
+  <text transform="translate(73.5 72) scale(0.409 0.371)" font-family="Barlow Semi Condensed" font-weight="600" font-size="100" fill="#ffffff">E</text>
+  <text transform="translate(95.4 71) scale(0.409 0.371)" font-family="Barlow Semi Condensed" font-weight="600" font-size="100" fill="#ffffff">D</text>
+  <text transform="translate(120.4 69.9) scale(0.409 0.371)" font-family="Barlow Semi Condensed" font-weight="700" font-size="100" fill="#ffffff">S</text>
+  <text transform="translate(147.6 68.6) scale(0.409 0.371)" font-family="Barlow Semi Condensed" font-weight="600" font-size="100" fill="#ffffff">C</text>
+  <text transform="translate(176.2 67.3) scale(0.409 0.371)" font-family="Barlow Semi Condensed" font-weight="600" font-size="100" fill="#ffffff">A</text>
+  <text transform="translate(206.4 66) scale(0.409 0.371)" font-family="Barlow Semi Condensed" font-weight="600" font-size="100" fill="#ffffff">L</text>
+  <text transform="translate(235 64.7) scale(0.409 0.371)" font-family="Barlow Semi Condensed" font-weight="600" font-size="100" fill="#ffffff">E</text>
+  <polygon fill="#4a5230" points="274,26 303,24.5 303,74.5 274,76"/>
+  <polygon fill="#82cbd2" points="303,24.5 333,23 333,73 303,74.5"/>
+  <text transform="translate(276.3 62) scale(0.436 0.357)" font-family="Barlow Semi Condensed" font-weight="600" font-size="100" fill="#ffffff">X</text>
+  <text transform="translate(305.3 60.5) scale(0.436 0.357)" font-family="Barlow Semi Condensed" font-weight="600" font-size="100" fill="#ffffff">R</text>
+  <polygon fill="#82cbd2" points="40,98 266,89 266,140 40,150"/>
+  <text transform="translate(53.2 138) scale(0.471 0.386)" font-family="Barlow Semi Condensed" font-weight="600" font-size="100" fill="#ffffff">N</text>
+  <text transform="translate(81.2 136.9) scale(0.471 0.386)" font-family="Barlow Semi Condensed" font-weight="600" font-size="100" fill="#ffffff">E</text>
+  <text transform="translate(106.9 135.9) scale(0.471 0.386)" font-family="Barlow Semi Condensed" font-weight="600" font-size="100" fill="#ffffff">G</text>
+  <text transform="translate(132.9 134.8) scale(0.471 0.386)" font-family="Barlow Semi Condensed" font-weight="600" font-size="100" fill="#ffffff">A</text>
+  <text transform="translate(160 133.8) scale(0.471 0.386)" font-family="Barlow Semi Condensed" font-weight="600" font-size="100" fill="#ffffff">T</text>
+  <text transform="translate(192.7 132.7) scale(0.471 0.386)" font-family="Barlow Semi Condensed" font-weight="600" font-size="100" fill="#ffffff">I</text>
+  <text transform="translate(212 131.7) scale(0.471 0.386)" font-family="Barlow Semi Condensed" font-weight="600" font-size="100" fill="#ffffff">V</text>
+  <text transform="translate(238.9 130.6) scale(0.471 0.386)" font-family="Barlow Semi Condensed" font-weight="600" font-size="100" fill="#ffffff">E</text>
+  <polygon fill="#82cbd2" points="40,154 338,145 338,180 40,193"/>
+  <text transform="translate(61.3 183) scale(0.243 0.243)" font-family="Barlow Semi Condensed" font-weight="500" font-size="100" fill="#ffffff">3</text>
+  <text transform="translate(75.7 182.5) scale(0.243 0.243)" font-family="Barlow Semi Condensed" font-weight="500" font-size="100" fill="#ffffff">5</text>
+  <text transform="translate(88.2 182) scale(0.243 0.243)" font-family="Barlow Semi Condensed" font-weight="500" font-size="100" fill="#ffffff">M</text>
+  <text transform="translate(102.6 181.5) scale(0.243 0.243)" font-family="Barlow Semi Condensed" font-weight="500" font-size="100" fill="#ffffff">M</text>
+  <text transform="translate(133 180.6) scale(0.243 0.243)" font-family="Barlow Semi Condensed" font-weight="500" font-size="100" fill="#ffffff">F</text>
+  <text transform="translate(150.4 180.1) scale(0.243 0.243)" font-family="Barlow Semi Condensed" font-weight="500" font-size="100" fill="#ffffff">I</text>
+  <text transform="translate(161.8 179.6) scale(0.243 0.243)" font-family="Barlow Semi Condensed" font-weight="500" font-size="100" fill="#ffffff">L</text>
+  <text transform="translate(174.5 179.1) scale(0.243 0.243)" font-family="Barlow Semi Condensed" font-weight="500" font-size="100" fill="#ffffff">M</text>
+  <text transform="translate(206.1 178.1) scale(0.243 0.243)" font-family="Barlow Semi Condensed" font-weight="500" font-size="100" fill="#ffffff">/</text>
+  <text transform="translate(233.9 177.1) scale(0.243 0.243)" font-family="Barlow Semi Condensed" font-weight="500" font-size="100" fill="#ffffff">3</text>
+  <text transform="translate(248.3 176.6) scale(0.243 0.243)" font-family="Barlow Semi Condensed" font-weight="500" font-size="100" fill="#ffffff">6</text>
+  <text transform="translate(276.6 175.7) scale(0.243 0.243)" font-family="Barlow Semi Condensed" font-weight="500" font-size="100" fill="#ffffff">E</text>
+  <text transform="translate(290.8 175.2) scale(0.243 0.243)" font-family="Barlow Semi Condensed" font-weight="500" font-size="100" fill="#ffffff">X</text>
+  <text transform="translate(305.3 174.7) scale(0.243 0.243)" font-family="Barlow Semi Condensed" font-weight="500" font-size="100" fill="#ffffff">P</text>
+  <text transform="translate(323.1 174.2) scale(0.243 0.243)" font-family="Barlow Semi Condensed" font-weight="500" font-size="100" fill="#ffffff">.</text>
+  <polygon fill="#82cbd2" points="40,203 320,189 320,273 40,289"/>
+  <path transform="translate(66 226)" fill="none" stroke="#ffffff" stroke-width="6.500" stroke-linecap="round" stroke-linejoin="round" d="M22 0H3L1 18Q6 15 13 15Q23 15 23 27Q23 40 12 40Q4 40 0 35"/>
+  <path transform="translate(106 224)" fill="none" stroke="#ffffff" stroke-width="6.500" stroke-linecap="round" stroke-linejoin="round" d="M7 0H17Q24 0 24 8V32Q24 40 17 40H7Q0 40 0 32V8Q0 0 7 0z"/>
+  <path transform="translate(149 243)" fill="none" stroke="#ffffff" stroke-width="6.500" stroke-linecap="round" stroke-linejoin="round" d="M0 0H22"/>
+  <path transform="translate(190 220)" fill="none" stroke="#ffffff" stroke-width="6.500" stroke-linecap="round" stroke-linejoin="round" d="M0 9Q1 0 12 0Q24 0 24 10Q24 17 15 24L0 40H25"/>
+  <path transform="translate(237 218)" fill="none" stroke="#ffffff" stroke-width="6.500" stroke-linecap="round" stroke-linejoin="round" d="M7 0H17Q24 0 24 8V32Q24 40 17 40H7Q0 40 0 32V8Q0 0 7 0z"/>
+  <path transform="translate(283 216)" fill="none" stroke="#ffffff" stroke-width="6.500" stroke-linecap="round" stroke-linejoin="round" d="M7 0H17Q24 0 24 8V32Q24 40 17 40H7Q0 40 0 32V8Q0 0 7 0z"/>
+  <g transform="rotate(-3.500 215 310)">
+    <text transform="translate(215 310) scale(0.216 0.239)" font-family="Roboto Condensed" font-weight="700" font-size="100" fill="#ffffff">I DON'T LOOK FU</text>
+  </g>
+  <g transform="rotate(-3.500 117 339)">
+    <text transform="translate(117 339) scale(0.206 0.239)" font-family="Roboto Condensed" font-weight="700" font-size="100" fill="#ffffff">I'M JUST A RECYCLED CANIS</text>
+  </g>
 </svg>

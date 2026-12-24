@@ -1,20 +1,29 @@
-//! The phone's screenshot fixtures: the canisters of a few stocks and both generics, 256 px, as `<key>.png` in the folder
+//! The phone's screenshot fixtures: the canisters of a few stocks and generics, 256 px, as `<key>.png` in the folder
 //! given, in straight RGBA as a PNG holds it.
 
 use oni_mobile_ffi::canister;
 
-const KEYS: [&str; 11] = [
-    "kodak-portra160",
-    "kodak-portra400",
+const KEYS: [&str; 20] = [
+    "cinestill-800t",
+    "foma-cine-ortho400",
+    "foma-fomapan100",
+    "fujifilm-c200",
+    "fujifilm-pro400h",
+    "fujifilm-superia-xtra400",
+    "generic-black-and-white",
+    "generic-color-negative",
+    "generic-digital",
+    "generic-neutral",
     "ilford-hp5",
+    "kodak-400tx",
     "kodak-ektar100",
     "kodak-gold200",
-    "cinestill-800t",
-    "kodak-400tx",
-    "fujifilm-superia-xtra400",
-    "fujifilm-pro400h",
-    "generic-color-negative",
-    "generic-black-and-white",
+    "kodak-portra160",
+    "kodak-portra160vc",
+    "kodak-portra400",
+    "kodak-portra400nc",
+    "kodak-portra400vc",
+    "kodak-portra800",
 ];
 
 fn main() {

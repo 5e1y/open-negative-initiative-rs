@@ -1,11 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#1fa653"/>
-  <rect x="-20" y="-20" width="420" height="152" fill="#f1f1ee"/>
-  <rect x="-20" y="126" width="420" height="8" fill="#1fa653"/>
-  <polygon points="-20,150 400,150 400,196 250,196 250,226 150,226 150,256 -20,256" fill="#18181a"/>
-  <polyline points="-20,256 150,256 150,226 250,226 250,196 400,196" fill="none" stroke="#f0b323" stroke-width="5"/>
-  <text x="84" y="62" font-family="Archivo" font-weight="800" font-size="30" letter-spacing="3" fill="#1b1b1c">FUJICOLOR</text>
-  <text x="84" y="108" font-family="Archivo Narrow" font-weight="700" font-size="44" fill="#1b1b1c">REALA ACE</text>
-  <text x="90" y="318" font-family="Barlow" font-weight="600" font-size="40" letter-spacing="2" fill="#f4f4f2">ISO 100</text>
-  <text x="90" y="344" font-family="Barlow" font-weight="500" font-size="16" letter-spacing="1.5" fill="#dff0e2">COLOR NEGATIVE FILM</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
+  <rect x="-20" y="-20" width="420" height="408" fill="#f8f7f9"/>
+  <!-- The stripes under the white band. -->
+  <rect x="-20" y="105" width="109" height="300" fill="#efca4c"/>
+  <rect x="89" y="105" width="52" height="300" fill="#0cb83a"/>
+  <rect x="160" y="105" width="172" height="300" fill="#d6b23c"/>
+  <rect x="332" y="-20" width="20" height="420" fill="#0cb83a"/>
+  <!-- The count and the speed. -->
+  <path transform="translate(75 34) scale(0.43 0.53) skewX(-12)" fill="#2a272a" stroke="#2a272a" stroke-width="1.500" fill-rule="evenodd" d="M4 20Q9 -2 31 -2Q56 -2 56 20Q56 38 40 45Q59 51 59 70Q59 102 24 102Q9 102 0 95L4 81Q13 93 23 93Q38 93 38 71Q38 52 17 52V44Q36 42 36 23Q36 9 26 9Q16 9 11 23Z M125 -2V5Q95 10 89 43Q95 38 104 38Q128 38 128 67Q128 102 97 102Q66 102 66 62Q66 8 125 -2ZM97 47Q87 47 87 63Q87 93 98 93Q108 93 108 70Q108 47 97 47Z"/>
+  <text transform="translate(136 67) scale(0.115 0.155) skewX(-12)" font-family="Libre Baskerville" font-weight="700" font-size="100" fill="#2a272a">CS</text>
+  <text transform="translate(132 87) scale(0.105 0.18) skewX(-12)" font-family="Libre Baskerville" font-weight="700" font-size="100" fill="#2a272a">135</text>
+  <path transform="translate(160 98) scale(0.663 0.818) skewX(-13) translate(0 -88)" fill="#2a272a" fill-rule="evenodd" d="M0 14L36 0H39V87H19V18L4 24Z M53 44C53 18.5 66.1 0 84.3 0C102.5 0 115.6 18.5 115.6 44C115.6 69.5 102.5 88 84.3 88C66.1 88 53 69.5 53 44Z M70.9 44C70.9 20.9 76.3 5.5 84.3 5.5C92.3 5.5 97.7 20.9 97.7 44C97.7 67.1 92.3 82.5 84.3 82.5C76.3 82.5 70.9 67.1 70.9 44Z M128.5 44C128.5 18.5 141.6 0 159.8 0C178 0 191.1 18.5 191.1 44C191.1 69.5 178 88 159.8 88C141.6 88 128.5 69.5 128.5 44Z M146.4 44C146.4 20.9 151.8 5.5 159.8 5.5C167.8 5.5 173.2 20.9 173.2 44C173.2 67.1 167.8 82.5 159.8 82.5C151.8 82.5 146.4 67.1 146.4 44Z"/>
+  <!-- DX and the process on the green, the edge code on the white. -->
+  <g transform="translate(95 121) rotate(90)" fill="none" stroke-linejoin="miter">
+    <path stroke="#ffffff" stroke-width="7" d="M4 -3.500V-22.500H10Q19 -22.500 19 -13Q19 -3.500 10 -3.500ZM24 -1L43 -25M24 -25L43 -1"/>
+    <path stroke="#0cb83a" stroke-width="1.300" d="M4 -3.500V-22.500H10Q19 -22.500 19 -13Q19 -3.500 10 -3.500ZM24 -1L43 -25M24 -25L43 -1"/>
+  </g>
+  <rect x="95" y="171" width="24" height="20" rx="3" fill="#ffffff"/>
+  <text transform="translate(98.500 175) rotate(90) scale(0.19 0.25)" font-family="Archivo" font-weight="700" font-size="100" fill="#0cb83a">F</text>
+  <text transform="translate(120 212) rotate(90) scale(0.131 0.117)" font-family="Archivo" font-weight="500" font-size="100" fill="#14501f">PROCESS</text>
+  <rect x="96" y="207" width="18" height="116" fill="none" stroke="#14501f" stroke-width="1.2"/>
+  <rect x="96" y="268" width="18" height="1.2" fill="#14501f"/>
+  <text transform="translate(100 213) rotate(90) scale(0.166 0.146)" font-family="Archivo" font-weight="500" font-size="100" fill="#14501f">CN-16</text>
+  <text transform="translate(100 275) rotate(90) scale(0.185 0.146)" font-family="Archivo" font-weight="500" font-size="100" fill="#14501f">C-41</text>
+  <text transform="translate(146 115) rotate(90) scale(0.119 0.117)" font-family="Archivo Narrow" font-weight="500" font-size="100" fill="#77757a">REALA ACE 100-36 100/21°</text>
+  <!-- The maker, then the name with its drop shadow. -->
+  <path transform="translate(187 150) rotate(90) scale(0.24 0.215)" fill="#2a272a" fill-rule="evenodd" d="M0 5Q0 0 5 0H77L98 17H17V28H24V34H17V59H0Z M29 24H40V46Q40 50 44 50Q48 50 48 46V24H58V46Q58 60 43.5 60Q29 60 29 46Z M65 24H76V56Q76 79 54 79H22L10 69H52Q65 69 65 56Z M83 24H94V59H83Z M102 20L120 36V96Q120 100 116 100H51L34 86H102Z"/>
+  <path transform="translate(184.500 187) rotate(90) scale(0.26 0.18)" fill="#2a272a" fill-rule="evenodd" d="M0 100V0H60V18H29V40H56V57H29V100Z M68 0H96V68Q96 83 105.5 83Q115 83 115 68V0H143V64Q143 102 105.5 102Q68 102 68 64Z M151 82H169Q183 82 183 68V0H211V64Q211 102 177 102H151Z M219 0H247V100H219Z M255 100V0H315V18H284V40H311V57H284V100Z M323 0H351V100H323Z M359 0H387V81H416V100H359Z M424 0H458L474 64L490 0H524V100H498V32L482 100H466L450 32V100H424Z"/>
+  <text transform="translate(195 122) rotate(90) scale(0.199 0.148)" font-family="Archivo Narrow" font-weight="500" font-size="100" fill="#2a272a">FILM FOR COLOR PRINTS</text>
+  <path transform="translate(216 118) rotate(90) scale(0.153 0.147) translate(17 -495)" fill="#2b2320" fill-rule="evenodd" d="M0 505L235 215L270 200L325 505H245L233 435H115L62 505Z M130 405H230L215 295Z M632 218L606 268Q575 232 530 232C465 232 425 310 420 385C416 450 445 480 492 480Q540 480 590 446L572 494Q530 512 470 512C380 512 338 460 345 385C355 280 435 200 545 200Q595 200 632 218Z M635 505L705 260Q710 230 685 208H965L942 240H785L760 318H920L898 350H750L715 478H890L866 505Z"/>
+  <path transform="translate(216 118) rotate(90) scale(0.153 0.147) translate(0 -512)" fill="#ffffff" fill-rule="evenodd" d="M0 505L235 215L270 200L325 505H245L233 435H115L62 505Z M130 405H230L215 295Z M632 218L606 268Q575 232 530 232C465 232 425 310 420 385C416 450 445 480 492 480Q540 480 590 446L572 494Q530 512 470 512C380 512 338 460 345 385C355 280 435 200 545 200Q595 200 632 218Z M635 505L705 260Q710 230 685 208H965L942 240H785L760 318H920L898 350H750L715 478H890L866 505Z"/>
+  <path transform="translate(270 106.8) rotate(90) scale(0.153 0.164) translate(17 -488)" fill="#2b2320" fill-rule="evenodd" d="M60 505L85 465L160 255Q165 230 145 208H310C400 208 425 250 408 295C392 335 350 352 305 352L385 505H310L212 340C270 345 325 335 338 290C350 250 320 232 270 232H240L175 440Q160 480 150 505Z M405 505L475 260Q480 230 455 208H735L712 240H555L530 318H690L668 350H520L485 478H625L850 215L885 200L940 505H860L848 435H715L655 505Z M745 405H845L830 295Z M965 505L1040 270Q1045 235 1025 208H1145L1062 478H1215L1445 215L1480 200L1535 505H1455L1442 435H1310L1250 505Z M1338 405H1438L1424 295Z"/>
+  <path transform="translate(270 106.8) rotate(90) scale(0.153 0.164) translate(0 -505)" fill="#ffffff" fill-rule="evenodd" d="M60 505L85 465L160 255Q165 230 145 208H310C400 208 425 250 408 295C392 335 350 352 305 352L385 505H310L212 340C270 345 325 335 338 290C350 250 320 232 270 232H240L175 440Q160 480 150 505Z M405 505L475 260Q480 230 455 208H735L712 240H555L530 318H690L668 350H520L485 478H625L850 215L885 200L940 505H860L848 435H715L655 505Z M745 405H845L830 295Z M965 505L1040 270Q1045 235 1025 208H1145L1062 478H1215L1445 215L1480 200L1535 505H1455L1442 435H1310L1250 505Z M1338 405H1438L1424 295Z"/>
 </svg>

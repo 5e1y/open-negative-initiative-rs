@@ -1,15 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#1f8a96"/>
-  <rect x="134" y="-20" width="76" height="408" fill="#eef1ec"/>
-  <rect x="238" y="-20" width="190" height="408" fill="#177783"/>
-  <text transform="translate(92 340) rotate(-90)" font-family="Archivo Black" font-size="44" fill="#f6f6f2">FOMAPAN</text>
-  <text transform="translate(120 340) rotate(-90)" font-family="Barlow" font-weight="500" font-size="17" letter-spacing="1" fill="#d5ecee">profi line</text>
-  <text transform="translate(186 340) rotate(-90)" font-family="Archivo Black" font-size="46" fill="#177783">ORTHO</text>
-  <text transform="translate(224 340) rotate(-90)" font-family="Barlow" font-weight="600" font-size="14" letter-spacing="1" fill="#f6f6f2">B&amp;W NEGATIVE FILM</text>
-  <rect x="248" y="70" width="60" height="46" fill="#c8352c"/>
-  <text x="278" y="105" font-family="Archivo Black" font-size="30" text-anchor="middle" fill="#f6f6f2">400</text>
-  <text x="278" y="158" font-family="Barlow" font-weight="600" font-size="12" text-anchor="middle" fill="#f6f6f2">ISO 400/27°</text>
-  <text x="278" y="180" font-family="Barlow" font-weight="500" font-size="12" text-anchor="middle" fill="#d5ecee">135-36</text>
-  <ellipse cx="278" cy="248" rx="26" ry="19" fill="none" stroke="#f4f4f0" stroke-width="2"/>
-  <text x="278" y="254" font-family="Yellowtail" font-size="20" text-anchor="middle" fill="#f4f4f0">foma</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-caps="tin" data-shade="soft">
+  <rect x="-20" y="-20" width="112" height="408" fill="#16b2dc"/>
+  <rect x="92" y="-20" width="21" height="408" fill="#35913f"/>
+  <rect x="113" y="-20" width="184" height="408" fill="#eff1ec"/>
+  <rect x="297" y="-20" width="103" height="408" fill="#35913f"/>
+  <text transform="translate(79 229.2) rotate(-90) scale(1.50 1)" font-family="Archivo" font-weight="800" font-size="42.3" fill="#eff1ec">400/36</text>
+  <g transform="translate(62 302) rotate(-90) scale(0.094 0.079)">
+    <ellipse rx="352" ry="226" fill="none" stroke="#eff1ec" stroke-width="12"/>
+    <path fill="#16b2dc" stroke="#eff1ec" stroke-width="9" transform="translate(-8 2) scale(0.94 0.86)" stroke-linejoin="round" d="M-150-133L-92-82L-112-45L265-85L307-58L297 27C270 45 235 25 215 42C190 58 160 35 135 50C105 66 80 42 50 57C25 68-10 58-40 70L-184 60C-190 110-225 145-265 170L-352 215L-413 165Z"/>
+    <path fill-rule="evenodd" fill="#eff1ec" transform="translate(-413 48) rotate(-7) scale(.62 .47)" d="M465-390C380-372 300-325 255-262C240-240 228-222 218-208L155-210L148-173L208-173L158-20C95-12 45 45 22 105C8 145 5 180 3 212C70 195 130 160 165 100C185 62 195 20 205-15L263-173L323-173L331-215L298-215C350-228 395-252 420-290C442-322 456-355 465-390ZM378-343C330-328 295-290 293-252C340-262 380-300 378-343ZM155 18C100 30 45 90 33 165C85 145 115 120 132 85C145 60 153 40 155 18ZM425 -216C485 -216 524 -166 510 -104C496 -42 436 8 375 8C315 8 276 -42 290 -104C304 -166 364 -216 425 -216ZM427 -162C451 -162 463 -141 455 -114C447 -87 422 -66 399 -66C375 -66 363 -87 371 -114C379 -141 404 -162 427 -162ZM498 0L565-210L643-210L636-190C660-208 690-217 718-217C745-217 757-208 760-192C785-210 812-217 840-217C868-217 870-195 862-170L806 0L730 0L775-135C780-152 765-160 748-148C738-141 733-130 729-118L690 0L613 0L658-135C663-152 648-160 631-148C621-141 616-130 612-118L575 0ZM1103-215L1030-215L1024-195C1010-212 985-218 960-215C895-207 852-130 854-62C856-15 885 5 915 3C940 0 955-8 967-22L960 0L1035 0ZM985-168C955-160 932-100 934-68C937-45 955-48 970-62C985-80 1003-140 1004-155C1003-168 995-172 985-168Z"/>
+    <g font-family="Libre Baskerville" font-weight="700" font-size="102" fill="#eff1ec"><text transform="translate(-322 264) rotate(30) skewX(-10)">s</text><text transform="translate(-272 296) rotate(25) skewX(-10)">i</text><text transform="translate(-236 312) rotate(20) skewX(-10)">n</text><text transform="translate(-160 338) rotate(13) skewX(-10)">c</text><text transform="translate(-94 352) rotate(7) skewX(-10)">e</text><text transform="translate(30 352) rotate(-5) skewX(-10)">1</text><text transform="translate(92 346) rotate(-11) skewX(-10)">9</text><text transform="translate(160 330) rotate(-17) skewX(-10)">2</text><text transform="translate(226 308) rotate(-23) skewX(-10)">1</text></g>
+  </g>
+  <text transform="translate(108.5 318) rotate(-90) scale(1.02 1)" font-family="Archivo" font-weight="700" font-size="18.2" fill="#eff1ec">FOMA ORTHO · 36 · ISO 400/27°</text>
+  <path fill-rule="evenodd" fill="#d8190c" transform="translate(193 341.5) rotate(-90) scale(0.16 0.14)" d="M465-390C380-372 300-325 255-262C240-240 228-222 218-208L155-210L148-173L208-173L158-20C95-12 45 45 22 105C8 145 5 180 3 212C70 195 130 160 165 100C185 62 195 20 205-15L263-173L323-173L331-215L298-215C350-228 395-252 420-290C442-322 456-355 465-390ZM378-343C330-328 295-290 293-252C340-262 380-300 378-343ZM155 18C100 30 45 90 33 165C85 145 115 120 132 85C145 60 153 40 155 18ZM425 -216C485 -216 524 -166 510 -104C496 -42 436 8 375 8C315 8 276 -42 290 -104C304 -166 364 -216 425 -216ZM427 -162C451 -162 463 -141 455 -114C447 -87 422 -66 399 -66C375 -66 363 -87 371 -114C379 -141 404 -162 427 -162ZM498 0L565-210L643-210L636-190C660-208 690-217 718-217C745-217 757-208 760-192C785-210 812-217 840-217C868-217 870-195 862-170L806 0L730 0L775-135C780-152 765-160 748-148C738-141 733-130 729-118L690 0L613 0L658-135C663-152 648-160 631-148C621-141 616-130 612-118L575 0ZM1103-215L1030-215L1024-195C1010-212 985-218 960-215C895-207 852-130 854-62C856-15 885 5 915 3C940 0 955-8 967-22L960 0L1035 0ZM985-168C955-160 932-100 934-68C937-45 955-48 970-62C985-80 1003-140 1004-155C1003-168 995-172 985-168Z"/>
+  <text transform="translate(193 154.2) rotate(-90) scale(1.083 1) skewX(-13)" font-family="Archivo" font-weight="700" font-size="43.7" fill="#d8190c">Ortho</text>
+  <text transform="translate(275 346.1) rotate(-90) scale(1.165 1)" font-family="Archivo" font-weight="700" font-size="35.0" fill="#d8190c">135 – 36</text>
+  <text transform="translate(318 298.7) rotate(-90) scale(0.982 1)" font-family="Archivo" font-weight="700" font-size="17.5" fill="#eff1ec">ČERNOBÍLÝ NEGATIVNÍ FILM</text>
+  <text transform="translate(336 262.2) rotate(-90) scale(1.077 1)" font-family="Archivo" font-weight="700" font-size="16.0" fill="#eff1ec">B/W NEGATIVE FILM</text>
 </svg>
