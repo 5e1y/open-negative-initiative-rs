@@ -88,7 +88,7 @@ impl Core {
         let unread = st.store.open(&path).err().map(|e| e.to_string());
         st.open = Some(index as usize);
         let opened = st.settings().clone();
-        if let Some(window) = crate::window::missing(&path, &opened) {
+        if let Some(window) = crate::window::missing(&path, &opened, &self.scanned()) {
             st.store.lay_found_window(&path, window);
         }
         // What the photo reads of itself is read outside the lock and under the ask, as an automatic mode's below.
@@ -97,7 +97,7 @@ impl Core {
             drop(st);
             let read = {
                 let _watched = crate::asked::Watched::by(&asked);
-                own::made(&path, &s)
+                own::made(&path, &s, &self.scanned())
             };
             st = self.lock();
             if asked.abandoned() {
@@ -209,10 +209,15 @@ impl Core {
         let prepared: Vec<bool> = oni_engine::across::each(&photos, |p| oni_engine::prepare::prepared(p));
         let names = photos.iter().map(|p| name_of(p)).collect();
         // What was asked behind the hand was the roll left's; the same roll opened again, a Prepare written, keeps it.
-        if st.folder.as_ref() != Some(&folder) {
+        let same = st.folder.as_ref() == Some(&folder);
+        if !same {
             self.behind.clear();
         }
         *self.paths.lock().unwrap_or_else(|e| e.into_inner()) = photos.clone();
+        // Single photos come from any camera: none says where another's picture lies.
+        let format = self.scanned().format.filter(|_| same);
+        let together = if crate::loose::is_loose(&folder) { Vec::new() } else { photos.clone() };
+        *self.scanned.lock().unwrap_or_else(|e| e.into_inner()) = Scanned { photos: Arc::new(together), format };
         (st.folder, st.photos, st.open, st.flat) = (Some(folder.clone()), photos, None, None);
         st.negatives.clear();
         self.screens.release();

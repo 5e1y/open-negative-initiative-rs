@@ -199,6 +199,9 @@ pub const RESCUE_VERSION: i64 = 104;
 /// The version a film's grain came to rest on its maker's figure, its levels shares of it, and a lamp's halation to be drawn
 /// from the light its sensor cut: a build before it would snap that grain to levels every film shared.
 pub(crate) const MEASURED_GRAIN_VERSION: i64 = 105;
+/// The version the measuring window came to lie on the picture's edge, its margin left unread: a build before it would
+/// read to the window's edge, one it wrote is widened to read what it read.
+pub const WINDOW_ON_EDGE_VERSION: i64 = 106;
 
 /// `document` aged to this format's names and units; `mosaic` is `None` for a document of no file.
 pub(super) fn aged(document: Object, version: i64, mosaic: Option<bool>) -> Object {

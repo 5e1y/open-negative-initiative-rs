@@ -3,7 +3,9 @@
 
 use super::chain::WHITES_VERSION;
 use crate::axis::graduation;
+use crate::cg::Rect;
 use crate::frame::{Lights, RollReference, Whites};
+use crate::geometry::relative;
 use crate::virtual_film::StockReference;
 use crate::{ConversionMode, PipelineSettings};
 use serde::Deserialize;
@@ -43,7 +45,7 @@ pub fn caught_up(version: i64, mut settings: PipelineSettings, raw: Option<&Valu
         return settings;
     }
     let Some(stored) = settings.roll_reference.take() else { return settings };
-    if stored.generic && settings.geometry.measure_window_in_crop().is_none() {
+    if stored.generic && settings.geometry.measure_window.is_some_and(|w| relative(w, settings.geometry.crop) == Rect::UNIT) {
         settings.geometry.measure_window = None;
     }
     let silver = settings.mode == ConversionMode::Monochrome;

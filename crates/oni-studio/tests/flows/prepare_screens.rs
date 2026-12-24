@@ -37,7 +37,7 @@ fn escape_leaves_the_window_step_asking_first_only_for_a_window_drawn() {
         oni_fixtures::tiff::graded_tiff(&root.scans().join(n), 96, 64, 0.9 - 0.1 * i as f32);
     }
     let untouched = ["wait 2000", "prepare negative", "wait 600", "keys escape", "wait 300", "state untouched"];
-    let drawn = ["prepare negative", "wait 600", "window-drag 0 30 20", "wait 300", "keys escape", "wait 300", "state asked"];
+    let drawn = ["prepare negative", "wait 600", "window-drag 1 30 20", "wait 300", "keys escape", "wait 300", "state asked"];
     let steps: Vec<&str> = untouched.into_iter().chain(drawn).chain(["click ask-key-0 0.5 0.5", "wait 300", "state discarded"]).collect();
     common::run(&root, &steps, &[]);
 

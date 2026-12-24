@@ -66,7 +66,7 @@ impl Core {
         let found = plan(std::slice::from_ref(&own), &[], &ledger);
         let destination = if found.clashes == [Clash::Export] { own } else { found.renamed().remove(0) };
         let sheet = ContactSheet {
-            targets: photos.iter().map(|(_, p)| target(p)).collect(),
+            targets: photos.iter().map(|(_, p)| target(p, &self.scanned())).collect(),
             folders: HashMap::from([(oni_library::paths::normal(&folder.to_string_lossy()).into_owned(), self.lock().photos.iter().map(|p| oni_library::paths::normal(p).into_owned()).collect())]),
             sizes: None,
             metadata: oni_export::ExifMetadata::default(),

@@ -14,7 +14,7 @@ exif: ExifMetadata {
 draft: 938D6748-8C34-440E-B2A2-A9364E9EBD0F flags Negative camera
   passes: Some(Bgr) None
   flat field: Some(FlatField { mask: None, custom: None, amount: 1.0, temperature: 0.0, tint: 0.0, kept: None })
-  window: Some(Rect { x: 0.18155787810114504, y: 0.20962845896946566, width: 0.6541343048328663, height: 0.6412545473520992 })
+  window: Some(Rect { x: 0.11925937287896729, y: 0.14855659731688478, width: 0.7787313152772218, height: 0.763398270657261 })
   ticked true
 settings: PipelineSettings {
     mode: Negative,
@@ -47,10 +47,10 @@ settings: PipelineSettings {
         mirrored_vertically: false,
         measure_window: Some(
             Rect {
-                x: 0.18155787810114504,
-                y: 0.20962845896946566,
-                width: 0.6541343048328663,
-                height: 0.6412545473520992,
+                x: 0.11925937287896729,
+                y: 0.14855659731688478,
+                width: 0.7787313152772218,
+                height: 0.763398270657261,
             },
         ),
         crop_bypassed: false,
