@@ -3,8 +3,9 @@
 
 use std::path::{Path, PathBuf};
 
-/// Each crate a reading runs through, from the decode to the means and the spreads, and the engine's decode branch.
-const READ: [&str; 14] = [
+/// Each crate a reading runs through, from the decode to the means and the spreads, the engine's decode branch, and the
+/// finding of the picture it is read in, its networks' weights included.
+const READ: [&str; 16] = [
     "src",
     "../oni-pipeline/src",
     "../oni-render/src",
@@ -18,6 +19,8 @@ const READ: [&str; 14] = [
     "../oni-engine/src/render/decode.rs",
     "../oni-engine/src/flat_fields.rs",
     "../oni-engine/src/patches.rs",
+    "../oni-engine/src/prepare/window_found.rs",
+    "../oni-engine/src/prepare/window_found",
     "../../Cargo.lock",
 ];
 

@@ -17,8 +17,9 @@ pub type Size = (f64, f64);
 /// Floor for one side of the crop frame: a frame closed on itself could not be reopened.
 pub(crate) const MIN_CROP: f64 = 0.05;
 
-/// How far inside the crop a proposed measuring window starts, on each side.
-pub const MEASURE_WINDOW_INSET: f64 = 0.1;
+/// The share of the measuring window's width and height no reading takes, on each side: the window is laid on the picture's
+/// edge, and one laid a little past it, or aslant, still reads the picture alone, never the film's rebate nor the holder.
+pub const MEASURE_MARGIN: f64 = 0.08;
 
 fn max_x(r: Rect) -> f64 {
     r.x + r.width
@@ -96,19 +97,17 @@ impl Geometry {
         self.fit_crop_inside_image(image);
     }
 
-    /// The window over what stage 0 hands on, the crop or the whole frame while it is bypassed;
-    /// `None` when it restricts nothing.
-    pub fn measure_window_in_crop(&self) -> Option<Rect> {
-        let window = self.measure_window?;
-        let seen = relative(window, if self.crop_bypassed { Rect::UNIT } else { self.crop });
+    /// What a reading takes of what stage 0 hands on, the crop or the whole frame while it is bypassed: the measuring
+    /// window clear of its margin, the crop's own while none is laid; `None` when it leaves nothing out.
+    pub fn read_in_crop(&self) -> Option<Rect> {
+        let read = clear_of_margin(self.measure_window.unwrap_or(self.crop));
+        let seen = relative(read, if self.crop_bypassed { Rect::UNIT } else { self.crop });
         (seen != Rect::UNIT).then_some(seen)
     }
 
-    /// Arming an untouched window proposes one inside the crop; a placed one is left alone.
-    pub fn propose_measure_window(&mut self, sheet: bool) {
-        if self.measure_window.is_none() {
-            self.measure_window = Some(proposal(self.crop, sheet));
-        }
+    /// Arming an untouched window lays it on the crop it follows; a placed one is left alone.
+    pub fn propose_measure_window(&mut self) {
+        self.measure_window.get_or_insert(self.crop);
     }
 
     pub fn oriented_size(&self, image: Size) -> Size {
@@ -234,10 +233,22 @@ pub fn absolute(rect: Rect, base: Rect) -> Rect {
     Rect { x: base.x + rect.x * base.width, y: base.y + rect.y * base.height, width: rect.width * base.width, height: rect.height * base.height }
 }
 
-pub fn proposal(crop: Rect, sheet: bool) -> Rect {
-    let inset = if sheet { 0.0 } else { MEASURE_WINDOW_INSET };
-    let (dx, dy) = (crop.width * inset, crop.height * inset);
-    Rect { x: crop.x + dx, y: crop.y + dy, width: crop.width - 2.0 * dx, height: crop.height - 2.0 * dy }
+/// What is read of a measuring `window`: all of it but its margin.
+pub fn clear_of_margin(window: Rect) -> Rect {
+    let (dx, dy) = (window.width * MEASURE_MARGIN, window.height * MEASURE_MARGIN);
+    Rect { x: window.x + dx, y: window.y + dy, width: window.width - 2.0 * dx, height: window.height - 2.0 * dy }
+}
+
+/// The measuring window that reads `read`, past the scan where `read` comes near its edge: the inverse of `clear_of_margin`.
+pub fn read_as(read: Rect) -> Rect {
+    let whole = 1.0 - 2.0 * MEASURE_MARGIN;
+    let (width, height) = (read.width / whole, read.height / whole);
+    Rect { x: read.x - width * MEASURE_MARGIN, y: read.y - height * MEASURE_MARGIN, width, height }
+}
+
+/// The part of a measuring window that lies on the scan.
+pub(crate) fn on_scan(window: Rect) -> Rect {
+    intersection(window, Rect::UNIT)
 }
 
 pub fn rotated_crop(crop: Rect) -> Rect {
@@ -337,16 +348,17 @@ mod tests {
     #[test]
     fn the_measuring_window_reads_inside_the_crop() {
         let mut g = Geometry { crop: Rect { x: 0.2, y: 0.2, width: 0.6, height: 0.6 }, ..Geometry::default() };
-        assert_eq!(g.measure_window_in_crop(), None, "an untouched window restricts nothing");
-        g.propose_measure_window(false);
-        let w = g.measure_window.unwrap();
-        assert!(close(w, Rect { x: 0.26, y: 0.26, width: 0.48, height: 0.48 }), "{w:?}");
-        let inside = g.measure_window_in_crop().unwrap();
-        assert!(close(inside, Rect { x: 0.1, y: 0.1, width: 0.8, height: 0.8 }), "{inside:?}");
-        assert!(close(absolute(inside, g.crop), w));
+        let followed = g.read_in_crop().unwrap();
+        assert!(close(followed, Rect { x: 0.08, y: 0.08, width: 0.84, height: 0.84 }), "{followed:?}");
+        g.propose_measure_window();
+        assert_eq!(g.measure_window, Some(g.crop), "laid on the crop it followed");
+        assert!(close(g.read_in_crop().unwrap(), followed), "and reads what it read");
+        assert!(close(read_as(absolute(followed, g.crop)), g.crop), "a reading and its window are each other's inverse");
+        // Twin: read to its edge, the window would hold what stands round the picture.
+        assert!(!close(g.crop, clear_of_margin(g.crop)));
         // Twin: a placed window is never replaced by a new proposal.
         g.measure_window = Some(Rect { x: 0.3, y: 0.3, width: 0.1, height: 0.1 });
-        g.propose_measure_window(true);
+        g.propose_measure_window();
         assert!(close(g.measure_window.unwrap(), Rect { x: 0.3, y: 0.3, width: 0.1, height: 0.1 }));
         assert_eq!(pixel_label((4000.4, 2666.6)), "4000 × 2667 px");
     }

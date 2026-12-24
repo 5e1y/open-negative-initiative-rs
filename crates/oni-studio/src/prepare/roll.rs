@@ -50,7 +50,7 @@ impl Studio {
             _ if s.decoded_from_mosaic => Capture::Camera,
             _ => Capture::Scanner,
         });
-        let window = s.geometry.measure_window.unwrap_or_else(|| oni_settings::geometry::proposal(s.geometry.crop, false));
+        let window = s.geometry.measure_window.unwrap_or(s.geometry.crop);
         (p.drawn, p.laid) = (Some(window), Some(window));
     }
 }

@@ -9,6 +9,7 @@ use oni_export::Failure;
 use oni_export::file::Ledger;
 use oni_export::landing::{Clash, plan};
 use oni_i18n::tr;
+use oni_engine::prepare::window_found::Scanned;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 
@@ -112,7 +113,7 @@ impl Core {
             .iter()
             .zip(destinations)
             .map(|((_, p), destination)| Job {
-                target: target(p),
+                target: target(p, &self.scanned()),
                 destination,
                 metadata: oni_export::ExifMetadata::default(),
                 typed: Default::default(),
@@ -209,8 +210,8 @@ impl Core {
 }
 
 /// The photo at `path` as an export renders it.
-pub(crate) fn target(path: &str) -> oni_engine::export::Target {
-    oni_engine::export::Target { path: PathBuf::from(path), settings: crate::roll::own::settled(path, kept(path)) }
+pub(crate) fn target(path: &str, scanned: &Scanned) -> oni_engine::export::Target {
+    oni_engine::export::Target { path: PathBuf::from(path), settings: crate::roll::own::settled(path, kept(path), scanned) }
 }
 
 /// Folder `to` made, or what refused it: an export that wrote nothing, said as a write refused.

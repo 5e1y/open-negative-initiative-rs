@@ -37,6 +37,7 @@ pub use orient::Orientation;
 pub use paste::CopiedSettings;
 pub use strips::Strip;
 pub use weight::Weights;
+pub use window::FilmFormat;
 pub use screen::{Bands, Bounds, Displayed, Mat, View, Watcher, Zoom};
 
 pub(crate) use counter::{Counter, shown, srgb_code};
@@ -44,6 +45,7 @@ use oni_core::EditorStore;
 use oni_core::auto::Modes;
 use oni_core::balance::Auto;
 use oni_core::store::Archive;
+use oni_engine::prepare::window_found::Scanned;
 use oni_engine::render::{self, Device, Engine, Negative, Previews, Reading, Shared};
 use oni_settings::PipelineSettings;
 use oni_settings::frame::FlatField;
@@ -173,6 +175,8 @@ pub struct Core {
     negatives: Negatives,
     /// The open roll's photos again, so a preview or a place is read while a step holds `state`.
     paths: Mutex<Vec<String>>,
+    /// The open roll as its camera scanned it, which each photo's window is found by.
+    scanned: Mutex<Scanned>,
     apart: Shared,
     previews: Arc<Mutex<Previews>>,
     support: PathBuf,
@@ -249,6 +253,7 @@ impl Core {
             engine,
             negatives,
             paths: Mutex::default(),
+            scanned: Mutex::default(),
             apart,
             previews: Arc::new(Mutex::new(Previews::default())),
             support,
@@ -329,6 +334,10 @@ impl Core {
     pub fn warmed(&self) {
         let warming = self.warming.lock().unwrap_or_else(|e| e.into_inner()).take();
         let _ = warming.map(std::thread::JoinHandle::join);
+    }
+
+    pub(crate) fn scanned(&self) -> Scanned {
+        self.scanned.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     pub(crate) fn lock(&self) -> MutexGuard<'_, State> {

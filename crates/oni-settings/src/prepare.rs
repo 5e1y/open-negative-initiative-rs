@@ -14,7 +14,9 @@ use std::path::{Path, PathBuf};
 
 pub const FILE: &str = ".oni-prepare.json";
 /// Moved at every change of the file's shape; a newer file reads as none and is never rewritten.
-pub const VERSION: i64 = 3;
+pub const VERSION: i64 = 4;
+/// The version a draft's window came to lie on the picture's edge, its margin left unread.
+const WINDOW_ON_EDGE_VERSION: i64 = 4;
 
 /// The folder's file: a frame belongs to one draft at most, a draft holds one frame at least.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -101,7 +103,12 @@ fn kept(folder: &Path, aside: bool) -> Result<Vec<Draft>, Error> {
         return Err(Error::Newer);
     }
     match serde_json::from_slice::<Kept>(&bytes) {
-        Ok(k) => Ok(k.drafts),
+        Ok(mut k) => {
+            if k.version < WINDOW_ON_EDGE_VERSION {
+                k.drafts.iter_mut().for_each(|d| d.window = d.window.map(crate::migrate::window_on_edge::widened));
+            }
+            Ok(k.drafts)
+        }
         Err(_) if aside => set_aside(folder).map(|_| Vec::new()).map_err(Error::Io),
         Err(_) => Ok(Vec::new()),
     }
@@ -215,7 +222,7 @@ mod tests {
         assert!(!path(&dir).exists());
         write(&dir, &names(&d), None).unwrap();
         // Twin: a newer file reads as none and is never rewritten.
-        let newer = br#"{"version": 4, "drafts": [], "more": true}"#;
+        let newer = br#"{"version": 5, "drafts": [], "more": true}"#;
         std::fs::write(path(&dir), newer).unwrap();
         assert_eq!(read(&dir), []);
         assert!(matches!(write(&dir, &names(&d), Some(&d)), Err(Error::Newer)));
@@ -274,7 +281,7 @@ mod tests {
         assert_eq!(drafts[0].frames.values().copied().collect::<Vec<_>>(), [Mark { ticked: true }, Mark { ticked: false }]);
         write(&dir, &names(&drafts[0]), Some(&drafts[0])).unwrap();
         let text = std::fs::read_to_string(path(&dir)).unwrap();
-        assert!(!text.contains("flagged") && text.contains("\"version\": 3"), "{text}");
+        assert!(!text.contains("flagged") && text.contains("\"version\": 4"), "{text}");
         // Twin: the former file itself still carries its flags, so the check reads the rewrite.
         assert!(std::str::from_utf8(former).unwrap().contains("flagged"));
         let _ = std::fs::remove_dir_all(&dir);

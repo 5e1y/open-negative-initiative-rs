@@ -198,7 +198,7 @@ mod tests {
     #[test]
     fn the_window_dragged_past_the_photo_stays_on_it_and_leaves_the_crop() {
         let mut s = PipelineSettings::rest(ConversionMode::Negative, true);
-        s.geometry.propose_measure_window(false);
+        s.geometry.propose_measure_window();
         let past = Rect { x: 0.9, y: 0.9, width: 0.5, height: 0.5 };
         let next = dragged(&s, Armed::Window, Handle::Body, past, SCAN).expect("dragged");
         let held = next.geometry.measure_window.expect("a window");

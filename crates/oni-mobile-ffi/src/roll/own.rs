@@ -17,15 +17,16 @@ fn moved(r: &RollReference, m: &Measured, mode: ConversionMode) -> [f32; 3] {
 pub(super) fn readings(path: &str, s: &PipelineSettings, r: &RollReference, m: &Measured) -> Option<Readings> {
     let by = moved(r, m, s.mode);
     let black = [0, 1, 2].map(|c| r.black[c] - by[c]);
-    oni_engine::prepare::spreads::of(path, s.geometry.measure_window, |window| start_in(s, window), black, m.tails.map(|t| t[1]))
+    oni_engine::prepare::spreads::of(path, &start(s), black, m.tails.map(|t| t[1]))
 }
 
 /// `r`, the reference of the photo at `path`, given the photo's own reading where its whites wait on it; as it is where
 /// nothing could be read.
-pub(crate) fn read(path: &str, s: &PipelineSettings, r: RollReference) -> RollReference {
+pub(crate) fn read(path: &str, s: &PipelineSettings, r: RollReference, scanned: &Scanned) -> RollReference {
     if s.mode != ConversionMode::Negative || !r.unread() {
         return r;
     }
+    let s = &windowed(path, s, scanned);
     let Some(m) = lights::of(path, s) else { return r };
     let spreads = readings(path, s, &r, &m).map(|x| oni_engine::prepare::spreads::heard(&x)).unwrap_or_default();
     let by = moved(&r, &m, s.mode);
@@ -34,28 +35,39 @@ pub(crate) fn read(path: &str, s: &PipelineSettings, r: RollReference) -> RollRe
 }
 
 /// The reference of the photo at `path` on `s`, its own reading made; none where it waited on none or none could be made.
-pub(crate) fn made(path: &str, s: &PipelineSettings) -> Option<RollReference> {
+pub(crate) fn made(path: &str, s: &PipelineSettings, scanned: &Scanned) -> Option<RollReference> {
     let r = filmed(s).filter(|r| r.unread())?;
-    Some(read(path, s, r.clone())).filter(|read| !read.unread())
+    Some(read(path, s, r.clone(), scanned)).filter(|read| !read.unread())
 }
 
 /// `s` as the photo at `path` is shown: on its own reading where its whites wait on it.
-pub(crate) fn settled(path: &str, s: PipelineSettings) -> PipelineSettings {
-    match made(path, &s) {
+pub(crate) fn settled(path: &str, s: PipelineSettings, scanned: &Scanned) -> PipelineSettings {
+    match made(path, &s, scanned) {
         Some(r) => oni_core::balance::carried(&r, &s),
         None => s,
     }
 }
 
-/// The photo at `path` of the open roll read for itself where it waits on it, then written; the open one is read as it opens.
-pub(crate) fn written(state: &Mutex<State>, support: &Path, path: &str) {
+/// The photo at `path` of the open roll read for itself where it waits on it, every picture of the roll found first, then
+/// written; the open one is read as it opens.
+pub(crate) fn written(state: &Mutex<State>, support: &Path, path: &str, scanned: &Scanned) {
     let lock = || state.lock().unwrap_or_else(PoisonError::into_inner);
     let held = |st: &State| st.photos.iter().any(|p| p == path) && st.path().ok().as_deref() != Some(path);
     if !held(&lock()) {
         return;
     }
     let before = kept(path);
-    let Some(own) = made(path, &before).and_then(|r| r.own) else { return };
+    if !filmed(&before).is_some_and(RollReference::unread) {
+        return;
+    }
+    for other in scanned.photos.iter() {
+        // A roll left has no more of its pictures found.
+        if !held(&lock()) {
+            return;
+        }
+        scanned.ahead(other);
+    }
+    let Some(own) = made(path, &before, scanned).and_then(|r| r.own) else { return };
     let st = lock();
     if !held(&st) {
         return;
@@ -76,7 +88,7 @@ impl Core {
     /// Every photo of the open roll whose whites wait on its own reading read behind the hand, one at a time.
     pub(crate) fn read_behind(&self) {
         let photos = self.paths.lock().unwrap_or_else(PoisonError::into_inner).clone();
-        self.behind.own(photos, &self.state, &self.support);
+        self.behind.own(photos, &self.scanned(), &self.state, &self.support);
     }
 }
 
@@ -88,7 +100,7 @@ impl Core {
         let mut st = self.lock();
         let (path, s) = (st.path()?, st.settings().clone());
         let r = filmed(&s).filter(|r| r.linked().is_some()).ok_or_else(|| failed(tr("This roll was never measured.")))?;
-        let to = placed(read(&path, &s, RollReference { alone: !linked, ..r.clone() }));
+        let to = placed(read(&path, &s, RollReference { alone: !linked, ..r.clone() }, &self.scanned()));
         if to != *r {
             self.laid_on_roll(&mut st, |st| st.lay_reaching(Reach::Frames(vec![path]), &to, &s, None, oni_i18n::marked("Conversion")))?;
         }
