@@ -51,6 +51,7 @@ fn loose_photos_lay_each_on_its_film_and_keep_their_sidecars_apart() {
     assert_eq!(on.stock.as_deref(), Some("kodak-portra400"));
     // Misread, it is read as a colour negative, its base asked, and back.
     let negative = core.set_film(crate::roll::Film::Colour).expect("read as a negative");
+    assert!(negative.window.is_some(), "its window found, as an opening finds it");
     assert!(negative.laid_film == Some(crate::roll::Film::Colour), "{:?}", negative.laid_film);
     assert!(negative.awaiting_base, "base asked");
     let back = core.set_film(crate::roll::Film::Digital).expect("read as digital again");
