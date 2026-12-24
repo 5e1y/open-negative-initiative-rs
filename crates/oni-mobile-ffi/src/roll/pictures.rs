@@ -164,7 +164,7 @@ impl Core {
     }
 
     /// Photo `index`'s path, read without `state`.
-    pub(super) fn path_of(&self, index: u32) -> Option<String> {
+    pub(crate) fn path_of(&self, index: u32) -> Option<String> {
         self.paths.lock().unwrap_or_else(|e| e.into_inner()).get(index as usize).cloned()
     }
 }

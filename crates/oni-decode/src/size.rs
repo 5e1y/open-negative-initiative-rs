@@ -12,6 +12,9 @@ unsafe extern "C" {
 
 /// The width and height the whole decode of `path` has; `None` for a file that does not read.
 pub fn full_size(path: &Path) -> Option<(usize, usize)> {
+    if let Some(cut) = oni_settings::cut::of(path) {
+        return full_size(&cut.scan).map(|whole| crate::cut::size(&cut, whole));
+    }
     match route(path) {
         Branch::Mosaic => mosaic(path),
         Branch::LinearRgb => crate::container::pixel_size(path),

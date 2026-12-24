@@ -8,6 +8,7 @@ use std::path::Path;
 
 /// Whether `path` is Nikon's High Efficiency RAW, told by LibRaw's identification alone.
 pub fn is_nikon_he(path: &Path) -> bool {
+    let path = &*oni_settings::cut::source(path);
     let Ok(mut source) = Source::open(path, Route::PLATFORM) else { return false };
     let mut s = Session(unsafe { std::mem::zeroed() });
     unsafe { oni_open(source.name(), source.take(), 1.0, 0, &mut s.0) == NIKON_HE }
@@ -15,6 +16,7 @@ pub fn is_nikon_he(path: &Path) -> bool {
 
 /// Whether LibRaw opens and unpacks every pixel of `path`: a decode's own reading, no demosaic.
 pub fn reads(path: &Path) -> bool {
+    let path = &*oni_settings::cut::source(path);
     let Ok(mut source) = Source::open(path, Route::PLATFORM) else { return false };
     let mut s = Session(unsafe { std::mem::zeroed() });
     let opened = unsafe { oni_open(source.name(), source.take(), 1.0, 0, &mut s.0) } == 0;

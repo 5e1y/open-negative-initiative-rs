@@ -21,12 +21,17 @@ pub(crate) fn is_loose(folder: &Path) -> bool {
     folder.join(LIST).is_file()
 }
 
-fn listed(folder: &Path) -> Vec<String> {
+pub(crate) fn listed(folder: &Path) -> Vec<String> {
     std::fs::read(folder.join(LIST)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
 }
 
+/// Whether the file a loose photo's pixels lie in is there, its card in.
+fn here(photo: &str) -> bool {
+    oni_settings::cut::source(Path::new(photo)).is_file() && Path::new(photo).is_file()
+}
+
 /// The list written whole beside itself, then moved over the last, so a write cut short never loses it.
-fn list(folder: &Path, photos: &[String]) -> Done<()> {
+pub(crate) fn list(folder: &Path, photos: &[String]) -> Done<()> {
     let (at, beside) = (folder.join(LIST), folder.join(format!("{LIST}.new")));
     let bytes = serde_json::to_vec(photos).map_err(|e| failed(e.to_string()))?;
     std::fs::write(&beside, bytes).and_then(|()| std::fs::rename(&beside, &at)).map_err(|e| failed(crate::roll::system(&e)))
@@ -36,7 +41,7 @@ fn list(folder: &Path, photos: &[String]) -> Done<()> {
 /// out, its place on the list kept for the day it is back.
 #[uniffi::export]
 pub fn loose_photos(apart: String) -> Vec<String> {
-    listed(Path::new(&apart)).into_iter().filter(|p| Path::new(p).is_file()).collect()
+    listed(Path::new(&apart)).into_iter().filter(|p| here(p)).collect()
 }
 
 /// `photos` taken out of the loose photos kept in `apart`, no photo touched; their sidecars stay, so one added again
@@ -76,7 +81,7 @@ impl Core {
         photos.retain(|p| !fresh.contains(p));
         photos.splice(0..0, fresh);
         list(&folder, &photos)?;
-        photos.retain(|p| Path::new(p).is_file());
+        photos.retain(|p| here(p));
         let mut roll = self.opened_as_roll(folder, photos.clone(), true)?;
         let read: Vec<(String, ConversionMode)> = photos
             .iter()

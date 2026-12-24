@@ -23,12 +23,14 @@ const RAW_EXTENSIONS: &[&str] = &[
 
 /// Whether the extension names a camera RAW, consulted only when the bytes claim nothing.
 pub fn is_raw(path: &Path) -> bool {
+    let path = &*oni_settings::cut::source(path);
     path.extension().and_then(|e| e.to_str()).is_some_and(|e| RAW_EXTENSIONS.contains(&e.to_ascii_lowercase().as_str()))
 }
 
 /// Sorted on the bytes: a CFA is a mosaic, LinearRaw a linear scan; a file neither claims falls back
 /// on the extension, so the probe only ever adds files to the linear branch.
 pub fn route(path: &Path) -> Branch {
+    let path = &*oni_settings::cut::source(path);
     let _wait = oni_settings::waits::wait("oni_decode::route");
     match container::probe(path) {
         Some(container::Kind::Mosaic) => Branch::Mosaic,
@@ -40,6 +42,7 @@ pub fn route(path: &Path) -> Branch {
 
 /// The format no reader takes of a file `route` already sorted on `branch`, by its extension in capitals.
 pub fn unsupported_on(path: &Path, branch: Branch) -> Option<String> {
+    let path = &*oni_settings::cut::source(path);
     (branch == Branch::Plain).then(|| plain::unsupported(path)).flatten()
 }
 
@@ -51,6 +54,7 @@ pub fn decodes_via_mosaic(path: &Path) -> bool {
 /// Whether a file holds 8 bits per channel or fewer: a warning and never a refusal, since
 /// the density inversion bands low-code shadows. A RAW name is never low.
 pub fn is_low_precision(path: &Path) -> bool {
+    let path = &*oni_settings::cut::source(path);
     if container::probe(path) == Some(container::Kind::LinearRgb)
         && let Some(bits) = container::bits_per_sample(path)
     {

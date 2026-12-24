@@ -3,7 +3,7 @@
 
 use crate::display::{Params, Screen};
 use crate::render;
-use crate::preview::rgb_of;
+use crate::preview::camera_s;
 use crate::thumbnails::{SIDE, jpeg};
 use oni_decode::embedded;
 use std::path::Path;
@@ -17,12 +17,8 @@ pub(crate) fn is_converted(settings: &oni_settings::PipelineSettings) -> bool {
 /// The tile's JPEG of the file as it holds itself; `None` for a RAW carrying no preview it reads.
 pub fn scan(path: &Path) -> Option<Vec<u8>> {
     if oni_decode::decodes_via_mosaic(path) {
-        let e = embedded::embedded(path)?;
-        let (rgb, w, h) = match e.preview {
-            embedded::Preview::Jpeg(bytes) => rgb_of(&bytes, SIDE)?,
-            embedded::Preview::Rgb { width, height, pixels } => (pixels, width, height),
-        };
-        let (rgb, w, h) = embedded::turned(&rgb, (w, h), e.flip);
+        let (rgb, sides, flip) = camera_s(path, SIDE)?;
+        let (rgb, w, h) = embedded::turned(&rgb, sides, flip);
         let (rgba, w, h) = reduced(&rgb, w, h, SIDE);
         return jpeg(&rgba, w, h);
     }
