@@ -1,9 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
-<rect x="-20" y="-20" width="420" height="408" fill="#f3f3f0"/>
-<rect x="-20" y="-20" width="82" height="408" fill="#2f8fcf"/>
-<text transform="translate(120 340) rotate(-90)" font-family="Archivo Black" font-weight="400" font-size="40" letter-spacing="1" fill="#1b1b1d">ILFORD</text>
-<text transform="translate(190 340) rotate(-90)" font-family="Archivo Black" font-weight="400" font-size="72" letter-spacing="0" fill="#2f8fcf">DELTA</text>
-<text transform="translate(268 340) rotate(-90)" font-family="Archivo Black" font-weight="400" font-size="84" letter-spacing="0" fill="#1b1b1d">100</text>
-<text transform="translate(290 340) rotate(-90)" font-family="Archivo" font-weight="800" font-size="15" letter-spacing="2" fill="#2f8fcf">PROFESSIONAL</text>
-<text transform="translate(310 340) rotate(-90)" font-family="Archivo" font-weight="600" font-size="12" letter-spacing="2.5" fill="#555558">BLACK &amp; WHITE FILM</text>
+  <rect x="-20" y="-20" width="420" height="408" fill="#f7f7f5"/>
+  <!-- the striped delta -->
+  <path d="M253 66V308M247.4 69.4V304.6M241.8 72.8V301.2M236.2 76.2V297.8M230.6 79.6V294.4M225 82.9V291.1M219.4 86.3V287.7M213.8 89.7V284.3M208.2 93.1V280.9M202.6 96.5V277.5M129.8 140.5V233.5M124.2 143.9V230.1M118.6 147.3V226.7M113 150.7V223.3M107.4 154.1V219.9M101.8 157.5V216.5M96.2 160.9V213.1M90.6 164.3V209.7M85 167.6V206.4M79.4 171V203M73.8 174.4V199.6M68.2 177.8V196.2M62.6 181.2V192.8M57 184.6V189.4" fill="none" stroke="#4a98cb" stroke-width="1.9"/>
+  <!-- ILFORD -->
+  <path transform="translate(84 308) rotate(-90) scale(0.515 0.48)" fill="#1d1b1b" fill-rule="evenodd" d="M0 0H31V100H0Z M39 0H70V73H104V100H39Z M110 0H171V26H141V39H168V64H141V100H110Z M231 -6A56 56 0 0 1 231 106A56 56 0 0 1 231 -6Z M231 23A27 27 0 0 0 231 77A27 27 0 0 0 231 23Z M291 0H330Q368 0 368 32Q368 54 349 61L379 100H342L322 67V100H291Z M322 23V46H327Q338 46 338 34.5Q338 23 327 23Z M384 0H416Q470 2 470 50Q470 98 416 100H384Z M415 27V73Q439 73 439 50Q439 27 415 27Z"/>
+  <!-- DELTA, cut by white lines -->
+  <path transform="translate(135.2 308) rotate(-90) scale(0.595 0.616)" fill="#f7f7f5" fill-rule="evenodd" d="M0 0H40Q97 2 97 50Q97 98 40 100H0Z M31 27V73Q65 75 65 50Q65 25 31 27Z M104 0H164V24H135V38H161V62H135V76H164V100H104Z M173 0H203V74H236V100H172Z M224 0H311V26H283V100H252V26H224Z M333 0H372L407 100H374L369 83H335L330 100H297Z M352 30L343 60H361Z" stroke="#f7f7f5" stroke-width="8.5"/>
+  <path transform="translate(135.2 308) rotate(-90) scale(0.595 0.616)" fill="#1c86c9" fill-rule="evenodd" d="M0 0H40Q97 2 97 50Q97 98 40 100H0Z M31 27V73Q65 75 65 50Q65 25 31 27Z M104 0H164V24H135V38H161V62H135V76H164V100H104Z M173 0H203V74H236V100H172Z M224 0H311V26H283V100H252V26H224Z M333 0H372L407 100H374L369 83H335L330 100H297Z M352 30L343 60H361Z"/>
+  <path d="M194.2 63V311M188.6 63V311M183 63V311M177.4 63V311M171.8 63V311M166.2 63V311M160.6 63V311M155 63V311M149.4 63V311M143.8 63V311M138.2 63V311" fill="none" stroke="#f7f7f5" stroke-width="1.35"/>
+  <text transform="translate(247 251) rotate(-90) scale(0.658 0.657)" font-family="Jost" font-weight="900" font-size="100" fill="#1d1b1b">100</text>
+  <text transform="translate(284 308) rotate(-90) scale(0.297 0.314)" font-family="Jost" font-weight="900" font-size="100" fill="#1c86c9">PROFESSIONAL</text>
+  <text transform="translate(311 308) rotate(-90) scale(0.256 0.286)" font-family="Jost" font-weight="400" font-size="100" fill="#1d1b1b">BLACK &amp; WHITE FILM</text>
 </svg>

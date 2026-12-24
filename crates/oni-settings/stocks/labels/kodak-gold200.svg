@@ -1,12 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#fdae3e"/>
-  <rect x="159" y="-20" width="60" height="408" fill="#1a1514"/>
-  <text transform="translate(171.5 21) rotate(90)" font-family="Archivo Black" font-size="52" textLength="171" lengthAdjust="spacingAndGlyphs" fill="#e3261e">KODAK</text>
-  <text transform="translate(171.5 209) rotate(90)" font-family="Archivo Black" font-size="52" textLength="137" lengthAdjust="spacingAndGlyphs" fill="#f6f1e6">GOLD</text>
-  <text transform="translate(89 102) rotate(90)" font-family="Archivo Black" font-size="76" textLength="156" lengthAdjust="spacingAndGlyphs" fill="#2a2220">200</text>
-  <text transform="translate(46 70) rotate(90)" font-family="Barlow Condensed" font-weight="500" font-size="11" textLength="223" lengthAdjust="spacingAndGlyphs" fill="#3b2f25">35MM COLOR NEGATIVE FILM</text>
-  <text transform="translate(61 140) rotate(90)" font-family="Barlow Condensed" font-weight="500" font-size="11" textLength="140" lengthAdjust="spacingAndGlyphs" fill="#3b2f25">PROCESS C-41</text>
-  <rect x="241" y="139" width="74" height="86" rx="3" fill="#e8483e"/>
-  <polygon points="248,184 278,152 308,184 308,198 278,168 248,198" fill="#fdae3e"/>
-  <text x="252" y="214" font-family="Archivo" font-weight="500" font-size="10" textLength="54" lengthAdjust="spacing" fill="#fdae3e">KODAK</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
+  <rect x="-20" y="-20" width="420" height="408" fill="#fdae33"/>
+  <rect x="161" y="-20" width="59" height="408" fill="#1d1718"/>
+  <text transform="translate(173 20) rotate(90) scale(0.432 0.514)" font-family="Montserrat" font-weight="800" font-size="100" fill="#e93a34">KODAK</text>
+  <text transform="translate(172 205) rotate(90) scale(0.453 0.521)" font-family="Montserrat" font-weight="700" font-size="100" fill="#f7f6f2">GOLD</text>
+  <text transform="translate(93 108) rotate(90) scale(0.789 0.771)" font-family="Archivo" font-weight="800" font-size="100" fill="#2a2223">200</text>
+  <text transform="translate(69 68) rotate(90) scale(0.153 0.124)" font-family="Archivo" font-weight="700" font-size="100" fill="#3b2a1c">35MM COLOR NEGATIVE FILM</text>
+  <text transform="translate(57 127) rotate(90) scale(0.146 0.109)" font-family="Archivo" font-weight="700" font-size="100" fill="#3b2a1c">PROCESS C-41</text>
+  <path fill="#e93a34" fill-rule="evenodd" d="M244 140H312Q315 140 315 143V171L278 146L241 171V143Q241 140 244 140Z M278 150.5L315 193V222Q315 225 312 225H244Q241 225 241 222V193Z"/>
+  <g transform="rotate(180 278 212.5)">
+    <text transform="translate(246 218) scale(0.126 0.157)" font-family="Montserrat" font-weight="700" font-size="100" fill="#ffc04a">K</text>
+    <text transform="translate(258 218) scale(0.136 0.157)" font-family="Montserrat" font-weight="700" font-size="100" fill="#ffc04a">O</text>
+    <text transform="translate(273 218) scale(0.121 0.157)" font-family="Montserrat" font-weight="700" font-size="100" fill="#ffc04a">D</text>
+    <text transform="translate(285.6 218) scale(0.14 0.157)" font-family="Montserrat" font-weight="700" font-size="100" fill="#ffc04a">A</text>
+    <text transform="translate(300 218) scale(0.126 0.157)" font-family="Montserrat" font-weight="700" font-size="100" fill="#ffc04a">K</text>
+  </g>
 </svg>

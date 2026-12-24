@@ -1,12 +1,33 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#1e3ba6"/>
-  <ellipse cx="190" cy="56" rx="30" ry="22" fill="none" stroke="#f4f4f0" stroke-width="2.5"/>
-  <text x="190" y="62" font-family="Yellowtail" font-size="24" text-anchor="middle" fill="#f4f4f0">foma</text>
-  <text x="190" y="134" font-family="Archivo Black" font-size="40" text-anchor="middle" fill="#f6f6f2">FOMAPAN</text>
-  <text x="190" y="164" font-family="Barlow" font-weight="500" font-size="20" letter-spacing="2" text-anchor="middle" fill="#dfe4f6">profi line</text>
-  <rect x="96" y="186" width="188" height="130" fill="#f5e12a"/>
-  <text x="190" y="236" font-family="Archivo Black" font-size="44" text-anchor="middle" fill="#1e3ba6">401/36</text>
-  <text x="190" y="262" font-family="Barlow" font-weight="600" font-size="14" letter-spacing="1" text-anchor="middle" fill="#1e3ba6">BLACK/WHITE NEGATIVE</text>
-  <text x="190" y="298" font-family="Archivo Black" font-size="26" letter-spacing="2" text-anchor="middle" fill="#1e3ba6">ACTION</text>
-  <text x="190" y="340" font-family="Barlow" font-weight="500" font-size="14" letter-spacing="1" text-anchor="middle" fill="#dfe4f6">ISO 400/27° 135-36</text>
+  <rect x="-20" y="-20" width="420" height="408" fill="#1b2079"/>
+  <rect x="107" y="-20" width="23" height="408" fill="#f4f4f5"/>
+  <rect x="306" y="-20" width="94" height="408" fill="#fafafa"/>
+  <text transform="translate(99 234) rotate(-90)" font-family="Archivo Black" font-size="54" textLength="212" lengthAdjust="spacingAndGlyphs" fill="#ffffff"><tspan fill="#6abd2b">401/</tspan><tspan fill="#ffffff">36</tspan></text>
+  <g transform="translate(42.5 327) rotate(-90) scale(0.58 0.86)">
+    <g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+      <path stroke-width="1.5" d="M20.5 40C18 23 40 7 67 7C90 7 106 18 105.500 31C105 46 85 57 62 57C49 57 38 55 30 51"/>
+      <path stroke-width="1.5" d="M49 17.500L53.500 21.500L51.500 25.500M98 22.500L101.500 26L100 35L96 37.500Q92 35.500 88 38.500Q83 36.500 79 39.500Q74 37.500 70 40Q65 38.500 61 41Q56 39.500 52 41.500Q47 42.500 41 40.500C40 45 35 49 29 52Q24 55.500 19 56L13 51"/>
+      <path stroke-width="3.2" d="M27 42C31 34 30 20 46 19C46 25 39 28 33 31M27 42C20 40 13 45 13 50C20 51 26 46 29 38"/>
+      <path stroke-width="4.2" d="M32 30L28.500 41"/>
+      <ellipse cx="44" cy="31.800" rx="5.300" ry="3.900" transform="rotate(-30 44 31.800)" stroke-width="3.2"/>
+      <path stroke-width="3.2" stroke-linecap="butt" d="M57 24.500L53.500 36M57 28Q63 23.500 66.500 26L63.500 35.500M67 27.500Q73 23 76.500 25.500L73.500 35"/>
+      <ellipse cx="87" cy="28.500" rx="5.200" ry="3.900" transform="rotate(-30 87 28.500)" stroke-width="3.2"/>
+      <path stroke-width="4.2" stroke-linecap="butt" d="M95.500 22L92 33.500"/>
+    </g>
+  </g>
+  <text transform="translate(93.5 325) rotate(-68) skewX(-12)" font-family="Libre Baskerville" font-size="9" textLength="24" lengthAdjust="spacingAndGlyphs" fill="#ffffff">since</text>
+  <text transform="translate(102.500 295) rotate(-104) skewX(-12)" font-family="Libre Baskerville" font-size="9" textLength="23" lengthAdjust="spacingAndGlyphs" fill="#ffffff">1921</text>
+  <text transform="translate(123.5 284) rotate(-90)" font-family="Archivo" font-weight="600" font-size="13.5" textLength="200" lengthAdjust="spacingAndGlyphs" fill="#1d1c22">FPAN · 36 · ISO 400/27°</text>
+  <text transform="translate(182 342) rotate(-90)" font-family="Archivo Black" font-size="55" textLength="320" lengthAdjust="spacingAndGlyphs" fill="#ffffff">FOMAPAN</text>
+  <text transform="translate(226 338) rotate(-90)" font-family="Work Sans" font-weight="400" font-size="34" fill="#ffffff" letter-spacing="2.7"><tspan fill="#ffffff">profi line</tspan> <tspan fill="#6abd2b">action</tspan></text>
+  <text transform="translate(287 337) rotate(-90)" font-family="Archivo" font-weight="700" font-size="35" textLength="149" lengthAdjust="spacingAndGlyphs" fill="#ffffff">135 – 36</text>
+  <g transform="translate(266 49) rotate(-90) scale(0.95)">
+    <g fill="none" stroke="#ffffff" stroke-width="2.6">
+      <path d="M-11.500 -6L-3 -20Q0 -24 3 -20L8 -12M13 -3L19 7.500Q21 12.500 16 13.500L6 13.500M-5 13.500L-16 13.500Q-21 12.500 -19 7.500L-15.500 1.500"/>
+    </g>
+    <path fill="#ffffff" stroke="#ffffff" stroke-width="1" stroke-linejoin="round" d="M11 -6.500L3.800 -9.700L10.500 -14.500ZM1 13.500L6.700 9.500L6.700 17.500ZM-13 -2.500L-11 4L-18.500 1.200Z"/>
+    <text x="0" y="5.500" font-family="Archivo" font-weight="700" font-size="12" text-anchor="middle" fill="#ffffff">40</text>
+    <text x="0" y="31" font-family="Archivo" font-weight="600" font-size="14" text-anchor="middle" fill="#ffffff">FE</text>
+  </g>
+  <text transform="translate(330 296) rotate(-90)" font-family="Archivo" font-weight="400" font-size="14" textLength="243" lengthAdjust="spacingAndGlyphs" fill="#6a696f">ČERNOBÍLÝ NEGATIVNÍ FILM</text>
 </svg>

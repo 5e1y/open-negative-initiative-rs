@@ -1,18 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#c8202f"/>
-  <rect x="80" y="32" width="24" height="24" rx="7" fill="#7a0f1c"/>
-  <rect x="128" y="32" width="24" height="24" rx="7" fill="#7a0f1c"/>
-  <rect x="176" y="32" width="24" height="24" rx="7" fill="#7a0f1c"/>
-  <rect x="224" y="32" width="24" height="24" rx="7" fill="#7a0f1c"/>
-  <rect x="272" y="32" width="24" height="24" rx="7" fill="#7a0f1c"/>
-  <rect x="80" y="316" width="24" height="24" rx="7" fill="#7a0f1c"/>
-  <rect x="128" y="316" width="24" height="24" rx="7" fill="#7a0f1c"/>
-  <rect x="176" y="316" width="24" height="24" rx="7" fill="#7a0f1c"/>
-  <rect x="224" y="316" width="24" height="24" rx="7" fill="#7a0f1c"/>
-  <rect x="272" y="316" width="24" height="24" rx="7" fill="#7a0f1c"/>
-  <text x="84" y="82" font-family="Jost" font-weight="400" font-size="15" letter-spacing="0.5" fill="#f3d6d6">EI 800/30° Tungsten 3200K</text>
-  <text x="80" y="196" font-family="Jost" font-weight="400" font-size="94" fill="#f6eceb">800T</text>
-  <text x="84" y="256" font-family="Jost" font-weight="400" font-size="44" fill="#f6eceb">CineStill</text>
-  <text transform="translate(298 256) rotate(-90)" font-family="Jost" font-weight="400" font-size="22" fill="#f6eceb">film</text>
-  <text x="84" y="296" font-family="Jost" font-weight="400" font-size="15" fill="#f3d6d6">color film for low light</text>
+  <rect x="-20" y="-20" width="420" height="408" fill="#101012"/>
+  <path d="M400 -20H226L207 20H188Q183 20 183 25V45Q183 50 188 50H193C179 86 170.5 134 170.5 186C170.5 234 180 280 195 320H190Q185 320 185 325V345Q185 350 190 350H207L226 388H400Z" fill="#dc1512"/>
+  <g fill="#dc1512">
+    <rect x="36" y="18.5" width="20" height="30" rx="5"/>
+    <rect x="65" y="18.5" width="21" height="30" rx="5"/>
+    <rect x="95" y="18.5" width="22" height="30" rx="5"/>
+    <rect x="127" y="18.5" width="23" height="30" rx="5"/>
+    <rect x="36" y="318.5" width="20" height="30" rx="5"/>
+    <rect x="65" y="318.5" width="21" height="30" rx="5"/>
+    <rect x="95" y="318.5" width="22" height="30" rx="5"/>
+    <rect x="127" y="318.5" width="23" height="30" rx="5"/>
+  </g>
+  <g font-family="Jost" font-weight="400">
+    <text transform="translate(105 245) rotate(-90) skewX(-12)" font-size="32" textLength="151" lengthAdjust="spacingAndGlyphs" fill="#e0261f">800Tungsten</text>
+    <text transform="translate(127 202) rotate(-90) skewX(-12)" font-size="26" textLength="105" lengthAdjust="spacingAndGlyphs" fill="#e0261f">Xpro C-41</text>
+    <text transform="translate(144 249) rotate(-90)" font-size="19" textLength="148" lengthAdjust="spacingAndGlyphs" fill="#f0eeee">color film for low light</text>
+    <text transform="translate(161 246) rotate(-90)" font-size="14" textLength="131" lengthAdjust="spacingAndGlyphs" fill="#f0eeee">EI 800/30° Tungsten 3200K</text>
+    <text transform="translate(73 289) rotate(-90)" font-size="13" textLength="210" lengthAdjust="spacingAndGlyphs" fill="#f0eeee">24x36mm - 36 exposures - for color prints</text>
+    <text transform="translate(86 166) rotate(-90)" font-size="12" textLength="65" lengthAdjust="spacingAndGlyphs" fill="#f0eeee">mask window</text>
+  </g>
+  <g transform="translate(45 0) scale(0.855 1)" fill="none" stroke="#f6f4f4" stroke-width="9.8">
+    <path stroke-width="10.8" d="M187 226.6A38.7 38.7 0 1 0 233.6 227.6"/>
+    <path stroke-width="10.8" d="M237 285.4A38.7 38.7 0 0 0 247 268C249.6 258.5 255 251 259 243.5A39.5 39.5 0 1 1 307.6 297.4"/>
+    <path d="M181 206.5H244M181 187H244M244 149.5H206C191 149.5 185.5 157 185.5 166C185.5 176 193 183 204 187"/>
+    <path stroke-miterlimit="6" d="M230 84.5C236 91 239 99 239 108A27 26.5 0 0 1 185 108C185 99 189 91 196 86L221.5 129"/>
+    <path d="M257 199.5H318C329 199.5 333.3 194 333.3 176M279 179V211M273 167.5H338M249 147.5H338M249 127H338"/>
+    <path stroke-width="5.8" d="M251.5 117V84C251.5 76 255 74 262.5 75M242 88H262.5M269 83V117M280.5 71V117M293 82V117M293 95C293 83 313.7 82 313.7 95V117M313.7 95C313.7 83 334 82 334 95V117"/>
+  </g>
 </svg>

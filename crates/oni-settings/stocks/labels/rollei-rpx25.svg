@@ -1,7 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#141414"/>
-  <text transform="translate(96 340) rotate(-90)" font-family="Barlow" font-weight="400" font-size="12" letter-spacing="1" fill="#a8a8a8">ISO 25/15° RPX 25 36 EXP</text>
-  <text transform="translate(190 340) rotate(-90)" font-family="Work Sans" font-weight="800" font-size="104" fill="#f2f2f0">Rollei</text>
-  <text transform="translate(268 340) rotate(-90)" font-family="Barlow Condensed" font-weight="700" font-size="76" fill="#e0a915">RPX 25</text>
-  <text transform="translate(296 340) rotate(-90)" font-family="Barlow" font-weight="500" font-size="14" letter-spacing="2" fill="#a8a8a8">BLACK &amp; WHITE FILM</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
+  <rect x="-20" y="-20" width="420" height="408" fill="#121213"/>
+  <text transform="translate(75 201.5) rotate(-90) scale(0.248 0.167)" font-family="Work Sans" font-weight="700" font-size="100" fill="#f2f2f4">36</text>
+  <text transform="translate(91 328) rotate(-90) scale(0.204 0.152)" font-family="Work Sans" font-weight="700" font-size="100" letter-spacing="5" fill="#f2f2f4">ISO 25/15° RPX 25 36 EXP</text>
+  <path transform="translate(91 328) rotate(-90) scale(0.204 0.152)" fill="#f2f2f4" d="M-10.56 -66h52.92v11.22h-52.92zM-10.56 -11.22h52.92v11.22h-52.92z"/>
+  <path transform="translate(126 341) rotate(-90) scale(0.198 0.188)" fill="#f6f6f7" fill-rule="evenodd" d="M143 305C55 280 0 222 0 158C0 68 105 0 240 0C375 0 480 68 480 158C480 212 445 254 395 280L465 400H380L310 299C300 302 285 303 270 303V400H183V133H270V240C340 238 395 208 395 158C395 104 330 65 240 65C150 65 85 104 85 158C85 192 105 220 143 237ZM660 110C758 110 838 178 838 265C838 350 758 418 660 418C562 418 482 350 482 265C482 178 562 110 660 110ZM660 173C609 173 568 214 568 265C568 315 609 354 660 354C711 354 752 315 752 265C752 214 711 173 660 173ZM860 28H935V400H860ZM973 28H1047V400H973ZM1404 289H1170C1176 328 1204 353 1240 353C1268 353 1290 340 1304 309H1398C1382 372 1318 414 1238 414C1145 414 1071 350 1071 262C1071 176 1145 110 1238 110C1335 110 1408 180 1404 289ZM1168 228H1310C1302 193 1275 170 1240 170C1204 170 1176 193 1168 228ZM1425 23H1505V100H1425ZM1425 124H1505V400H1425Z"/>
+  <text transform="translate(268 311) rotate(-90) scale(0.682 0.712)" font-family="Work Sans" font-weight="800" font-size="100" letter-spacing="5" fill="#ffd92e">RPX</text>
+  <text transform="translate(268 147) rotate(-90) scale(0.708 0.712)" font-family="Work Sans" font-weight="800" font-size="100" letter-spacing="5" fill="#ffd92e">25</text>
+  <text transform="translate(325 347) rotate(-90) scale(0.283 0.197)" font-family="Work Sans" font-weight="800" font-size="100" letter-spacing="5" fill="#f2f2f4">BLACK &amp; WHITE FILM</text>
+  <path transform="translate(325 347) rotate(-90) scale(0.283 0.197)" fill="#f2f2f4" d="M670.54 -66h53.72v11.22h-53.72zM670.54 -11.22h53.72v11.22h-53.72zM946.04 -66h53.72v11.22h-53.72zM946.04 -11.22h53.72v11.22h-53.72z"/>
 </svg>

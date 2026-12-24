@@ -1001,5 +1001,12 @@
     "title": "A tungsten film's daylight cast is no vivid colour",
     "status": "done",
     "detail": "The depth of vivid colours (#6444) read the spread on the print alone, so the blue a tungsten film lays on daylight took up to a stop off its greys: it now takes the smaller of the print's and the scene's. The film checks read a colour film without the depth laid over it."
+  },
+  {
+    "id": 6480,
+    "type": "feature",
+    "title": "Cartridges drawn after photographs of the real ones",
+    "status": "done",
+    "detail": "Every stock's label is redrawn from a photograph of the real cartridge, else from its box or its maker's family, and judged by critics who only compare. The shared can carries its film slot at the left, as real ones do; a label asks for bare tin or painted caps with data-caps."
   }
 ]

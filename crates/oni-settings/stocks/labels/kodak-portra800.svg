@@ -1,15 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#f6dc3e"/>
-  <rect x="-20" y="-20" width="420" height="54" fill="#2b2b2b"/>
-  <rect x="306" y="34" width="87" height="340" fill="#1f1e1c"/>
-  <polygon points="126,298 269,248 269,380 126,380" fill="#c978b8"/>
-  <line x1="190" y1="36" x2="190" y2="272" stroke="#4a3410" stroke-width="1.2"/>
-  <text x="123" y="31" font-family="Archivo" font-weight="700" font-size="29" text-anchor="middle" fill="#f4f4f2">C-41</text>
-  <text transform="translate(142 49) rotate(90)" font-family="Barlow" font-weight="500" font-size="13" letter-spacing="3" fill="#5c4a10">NOTES</text>
-  <text transform="translate(173 52) rotate(90)" font-family="Barlow" font-weight="400" font-size="14" letter-spacing="2.5" fill="#4a3a10">COLOR NEGATIVE FILM</text>
-  <text transform="translate(198 53) rotate(90)" font-family="Archivo" font-weight="400" font-size="34" letter-spacing="15" fill="#e84a5a">PORTRA</text>
-  <text transform="translate(279 48) rotate(90)" font-family="Archivo" font-weight="700" font-size="25" fill="#e5552d">Kodak</text>
-  <text transform="translate(279 138) rotate(90)" font-family="Archivo" font-weight="400" font-size="26" letter-spacing="5" fill="#e5552d">Professional</text>
-  <text x="196" y="350" font-family="Bodoni Moda" font-weight="700" font-size="68" text-anchor="middle" fill="#fbf3f6">800</text>
-  <text transform="translate(80 266) rotate(90)" font-family="Archivo" font-weight="800" font-size="44" fill="#2a2420">800</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
+  <rect x="-20" y="-20" width="420" height="408" fill="#2e2d2c"/>
+  <rect x="-20" y="41" width="325" height="347" fill="#f9dc42"/>
+  <rect x="328" y="22" width="72" height="38" fill="#ecece9"/>
+  <rect x="328" y="184" width="72" height="106" fill="#ecece9"/>
+  <polygon points="125,299 268,249 268,388 125,388" fill="#d673bd"/>
+  <line x1="189" y1="41" x2="189" y2="277" stroke="#5a4a10" stroke-width="1.8"/>
+  <text transform="translate(93 37) scale(0.32 0.325)" font-family="Libre Baskerville" font-weight="700" font-size="100" fill="#f6f6f4">C-41</text>
+  <text transform="translate(134 55) rotate(90) scale(0.156 0.186)" font-family="DM Sans" font-weight="500" font-size="100" letter-spacing="4" fill="#6b5a16">NOTES</text>
+  <text transform="translate(169 55) rotate(90) scale(0.132 0.169) skewX(-12)" font-family="Libre Baskerville" font-weight="600" font-size="100" fill="#4a3c0c">COLOR NEGATIVE FILM</text>
+  <text transform="translate(194 54) rotate(90) scale(0.344 0.433)" font-family="Cormorant Garamond" font-weight="700" font-size="100" letter-spacing="42" fill="#cf3a5c">PORTRA</text>
+  <path transform="translate(299 52) rotate(90) scale(0.047 0.053)" fill="#f04a2c" fill-rule="evenodd" d="M0 0H122V135L240 0H378L232 200L395 430H248L125 255V430H0Z M357 268A183 172 0 1 0 723 268A183 172 0 1 0 357 268Z M467 266A68 75 0 1 0 603 266A68 75 0 1 0 467 266Z M980 0H1092V262C1092 380 1020 440 915 440C805 440 738 370 738 268C738 165 805 98 900 98C935 98 962 108 980 122Z M847 265A68 75 0 1 0 983 265A68 75 0 1 0 847 265Z M1160 118C1195 104 1230 98 1268 98C1375 98 1432 150 1432 245V300C1432 390 1370 440 1268 440C1165 440 1108 392 1108 325C1108 255 1165 218 1260 218C1285 218 1305 218 1325 215C1312 192 1285 185 1250 185C1220 185 1190 192 1160 202Z M1210 320C1222 300 1262 298 1328 298C1328 328 1305 345 1265 345C1235 345 1215 335 1210 320Z M1458 0H1572V220L1668 120H1788L1675 262L1800 430H1660L1572 318V430H1458Z"/>
+  <text transform="translate(276 150) rotate(90) scale(0.262 0.273)" font-family="Libre Baskerville" font-weight="700" font-size="100" letter-spacing="9" fill="#c79d20">Professional</text>
+  <text transform="translate(133 344) scale(0.58 0.61)" font-family="Libre Baskerville" font-weight="600" font-size="100" fill="#fdf8fb">800</text>
+  <text transform="translate(78 281) rotate(90) scale(0.467 0.529)" font-family="Barlow Condensed" font-weight="900" font-size="100" fill="#2a1f16">800</text>
 </svg>

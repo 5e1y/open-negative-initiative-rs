@@ -1,11 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
-  <rect x="-20" y="-20" width="420" height="408" fill="#f4f4f1"/>
-  <rect x="-20" y="190" width="420" height="200" fill="#8c9ca4"/>
-  <rect x="86" y="40" width="26" height="26" fill="#d9262f"/>
-  <text x="124" y="62" font-family="Archivo" font-weight="700" font-size="13" letter-spacing="1" fill="#1d2f5c">BLACK AND WHITE FILM</text>
-  <text x="190" y="140" font-family="WenQuanYi Zen Hei" font-size="38" text-anchor="middle" fill="#2a2a2e">乐凯黑白胶卷</text>
-  <polygon points="90,262 290,232 292,246 92,278" fill="#d9262f"/>
-  <text x="190" y="228" font-family="WenQuanYi Zen Hei" font-size="30" text-anchor="middle" fill="#f4f4f1">新一代</text>
-  <text x="86" y="334" font-family="Archivo Black" font-size="38" fill="#1d2f5c">SHD</text>
-  <text x="300" y="334" font-family="Archivo Black" font-size="58" text-anchor="end" fill="#1d3f9a">400</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft" data-caps="#0d1927">
+  <rect x="-20" y="-20" width="420" height="120" fill="#f0f0ec"/>
+  <rect x="-20" y="99" width="420" height="124" fill="#04223a"/>
+  <rect x="-20" y="222" width="420" height="170" fill="#cdd0ce"/>
+  <!-- Lip strip: emblem, DX, 135-36, and its line of words -->
+  <rect x="-20" y="99" width="102" height="290" fill="#bcc0be"/>
+  <path transform="translate(58 26) scale(0.245 0.65)" fill="#cf2f3a" stroke="#cf2f3a" stroke-width="3" fill-rule="evenodd" d="M0 14L17 0V75H100L82 100H14Q0 100 0 86Z M22 37L100 0V11L33 45Z M40 47L100 17V28L49 53Z M56 54L100 34V45L65 60Z M71 62L100 50V73Z"/>
+  <text transform="translate(84.5 105.1) rotate(90) scale(0.122 0.093)" font-family="Barlow" font-weight="600" font-size="100" fill="#e8ebea">BLACK &amp; WHITE FILM</text>
+  <text transform="translate(84.5 225.9) rotate(90) scale(0.15 0.093)" font-family="Barlow" font-weight="600" font-size="100" fill="#3b4a50">ISO400 DX D76</text>
+  <text transform="translate(60.8 252) scale(0.147 0.171)" font-family="Barlow" font-weight="500" font-size="100" fill="#7d8785">DX</text>
+  <text transform="translate(60.5 271) scale(0.109 0.157)" font-family="Barlow" font-weight="600" font-size="100" fill="#7d8785">135-</text>
+  <text transform="translate(60.4 306) scale(0.188 0.371)" font-family="Barlow" font-weight="700" font-size="100" fill="#47705f">36</text>
+  <path transform="translate(90 27) scale(0.583 0.62)" fill="#04223a" fill-rule="evenodd" d="M0 0H17V84Q17 88 21 88H29L33 100H9Q0 100 0 91Z M41 0H58V86H76V0H94V100H41Z M190 35H170Q165 17 145 17Q118 17 118 50Q118 83 145 83Q165 83 170 65H190Q184 101 145 101Q98 101 98 50Q98 -1 145 -1Q184 -1 190 35Z M197 0H217V100H197Z M221 49L249 5Q252 0 258 0H279L298 40L316 0H336L308 56V100H287V56L267 15L243 49L275 100H251Z"/>
+  <rect x="294" y="22" width="106" height="1.6" fill="#5a6068"/>
+  <rect x="294" y="35" width="106" height="1.6" fill="#5a6068"/>
+  <rect x="294" y="48.5" width="106" height="1.6" fill="#5a6068"/>
+  <rect x="294" y="62" width="106" height="1.6" fill="#5a6068"/>
+  <rect x="294" y="75.5" width="106" height="1.6" fill="#5a6068"/>
+  <rect x="294" y="89" width="106" height="1.6" fill="#5a6068"/>
+  <path transform="translate(95 127) scale(0.586 0.68)" fill="#f6f6f3" fill-rule="evenodd" stroke="#f6f6f3" stroke-width="3" d="M3 9Q4 0 13 0H97L93 11H23Q20 11 20 15L18 44H41V17H62V44H97L93 56H62V88Q62 99 51 99H27L31 90H38Q41 90 41 87V56H0Z M17 60H33L14 98H-1Z M70 60H85L101 99H83Z"/>
+  <path transform="translate(156.5 127) scale(0.586 0.68)" fill="#f6f6f3" fill-rule="evenodd" stroke="#f6f6f3" stroke-width="3" d="M1 0H11V25H19V0H29V25H37V0H48V30Q48 35 43 35H6Q1 35 1 30Z M1 42H48V66Q48 73 41 73H13V88H46Q52 88 52 83V0H78Q84 0 84 6V84Q84 88 88 88H100L97 100H80Q72 100 72 92V11H63V88Q63 99 52 99H1V63H37V52H1Z"/>
+  <path transform="translate(218 127) scale(0.586 0.68)" fill="#f6f6f3" fill-rule="evenodd" stroke="#f6f6f3" stroke-width="3" d="M8 0H94V42H62V49H98V58H62V66H100V75H0V66H44V58H2V49H44V42H8Z M23 10V32H44V10Z M62 10V32H79V10Z M27 13H34L40 28H33Z M72 13H79L72 28H65Z M11 81H25L14 100H-1Z M34 81H47L49 100H34Z M56 81H69L76 100H61Z M79 81H92L104 100H88Z"/>
+  <path transform="translate(279.5 127) scale(0.586 0.68)" fill="#f6f6f3" fill-rule="evenodd" stroke="#f6f6f3" stroke-width="3" d="M30 0H49L43 15H90Q97 15 97 22V100H4V46Q22 30 30 0Z M23 27V50H79V27Z M23 61V88H79V61Z"/>
+  <path transform="translate(341 127) scale(0.586 0.68)" fill="#f6f6f3" fill-rule="evenodd" stroke="#f6f6f3" stroke-width="3" d="M6 0H44V90Q44 100 34 100H26V89H31V70H19Q18 90 12 100H-1Q6 85 6 60Z M19 11V28H31V11Z M19 39V59H31V39Z M66 0H79V12H100V23H48V12H66Z M57 28H69L60 45H47Z M80 28H92L102 45H89Z M55 49H70L75.500 59L80 49H95L84 73L101 100H84L74 85L65 100H47L64 73Z"/>
+  <path transform="translate(402.5 127) scale(0.586 0.68)" fill="#f6f6f3" fill-rule="evenodd" stroke="#f6f6f3" stroke-width="3" d="M18 0H31L37 12H45V0H57V12H63L70 0H83L76 12H92V22H57V31H100V41H78L102 68H85L62 41H38L15 68H-2L22 41H0V31H45V22H8V12H24Z M27 53H73V79H41V89H79L76 100H27V70H60V63H27Z"/>
+  <text transform="translate(95.5 259) scale(0.281 0.337)" font-family="Libre Franklin" font-weight="500" font-size="100" fill="#22303f">BLACK &amp; WHITE</text>
+  <text transform="translate(92.7 342) scale(0.518 0.698) skewX(-12)" font-family="Archivo" font-weight="800" font-size="100" fill="#06573d">SHD</text>
+  <text transform="translate(198.9 342) scale(1.118 1.05) skewX(-12)" font-family="Archivo" font-weight="700" font-size="100" fill="#06573d">4</text>
+  <text transform="translate(259.3 342) scale(1.192 1.05) skewX(-12)" font-family="Archivo" font-weight="700" font-size="100" fill="#06573d">0</text>
+  <text transform="translate(323.3 342) scale(1.192 1.05) skewX(-12)" font-family="Archivo" font-weight="700" font-size="100" fill="#06573d">0</text>
 </svg>

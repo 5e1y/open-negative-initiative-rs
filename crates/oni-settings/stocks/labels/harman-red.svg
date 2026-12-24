@@ -1,7 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#c9283c"/>
-  <text x="190" y="82" font-family="Barlow" font-weight="800" font-size="30" letter-spacing="3" text-anchor="middle" fill="#fbeaea">HARMAN</text>
-  <text x="190" y="215" font-family="Barlow" font-weight="300" font-size="130" text-anchor="middle" fill="none" stroke="#fbeaea" stroke-width="4">RED</text>
-  <text x="190" y="262" font-family="Barlow" font-weight="600" font-size="20" letter-spacing="1" text-anchor="middle" fill="#fbeaea">ISO 125 REDSCALE FILM</text>
-  <text x="190" y="334" font-family="Barlow" font-weight="800" font-size="30" text-anchor="middle" fill="#fbeaea">HARMAN<tspan font-weight="300">PHOTO</tspan></text>
+  <rect x="-20" y="-20" width="420" height="408" fill="#cb1f33"/>
+  <text transform="translate(116 115.5) scale(0.304 0.3)" font-family="Jost" font-weight="900" font-size="100" stroke="#f8ecec" stroke-width="4" stroke-linejoin="bevel" fill="#f8ecec">HARMAN</text>
+  <g transform="translate(2 0)" fill="none" stroke="#fbdcd8" stroke-width="1.8" stroke-linejoin="miter">
+    <path d="M94,139 H122 C139,139 149,147 149,160 C149,171 143,178 133,180 L157,211 H133 L114,182 V211 H94 Z M114,153 V170 H119 C127,170 130,166 130,161 C130,156 127,153 119,153 Z"/>
+    <path d="M164,139 H206 V155 H183 V168 H205 V183 H183 V195 H206 V211 H164 Z"/>
+    <path d="M219,139 H240 C266,139 283,153 283,175 C283,197 266,211 240,211 H219 Z M238,155 V195 C254,196 263,189 263,175 C263,161 254,154 238,155 Z"/>
+  </g>
+  <text transform="translate(64 255) scale(0.205 0.214)" font-family="Jost" font-weight="800" font-size="100" fill="#f8ecec">ISO 125 REDSCALE FILM</text>
+  <text transform="translate(88 347.5) scale(0.269 0.243)" font-family="Jost" font-weight="900" font-size="100" stroke="#f8ecec" stroke-width="4" stroke-linejoin="bevel" fill="#f8ecec">HARMAN</text>
+  <text transform="translate(223 348) scale(0.216 0.211)" font-family="Jost" font-weight="300" font-size="100" fill="#f8ecec">PHOTO</text>
 </svg>

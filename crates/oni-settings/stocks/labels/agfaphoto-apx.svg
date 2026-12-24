@@ -1,15 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368">
-  <rect x="-20" y="-20" width="420" height="408" fill="#dcdddf"/>
-  <rect x="-20" y="96" width="420" height="22" fill="#c2c3c6"/>
-  <rect x="-20" y="118" width="420" height="124" fill="#7d7e82"/>
-  <rect x="-20" y="150" width="420" height="10" fill="#6c6d71"/>
-  <rect x="-20" y="196" width="420" height="10" fill="#6c6d71"/>
-  <rect x="-20" y="242" width="420" height="22" fill="#c2c3c6"/>
-  <circle cx="92" cy="50" r="9" fill="#d8231f"/>
-  <text x="114" y="58" font-family="Archivo" font-weight="800" font-size="23" letter-spacing="3" fill="#3a3a3c">AGFA<tspan font-weight="300">PHOTO</tspan></text>
-  <text x="190" y="214" text-anchor="middle" transform="skewX(0)" font-family="Archivo Black" font-weight="400" font-size="104" fill="#ffffff">APX</text>
-  <rect x="-20" y="276" width="192" height="44" fill="#d8231f"/>
-  <text x="84" y="311" font-family="Archivo Black" font-weight="400" font-size="40" fill="#ffffff">100</text>
-  <text x="300" y="304" text-anchor="end" font-family="Archivo" font-weight="500" font-size="12" letter-spacing="2" fill="#5a5b5e">PROFESSIONAL</text>
-  <text x="190" y="340" text-anchor="middle" font-family="Barlow" font-weight="500" font-size="15" fill="#3a3a3c">black and white negative film</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 368" width="380" height="368" data-shade="soft">
+  <rect x="-20" y="-20" width="420" height="408" fill="#d0d2d1"/>
+  <rect x="-20" y="-20" width="420" height="40" fill="#6f7476"/>
+  <rect x="-20" y="354" width="420" height="40" fill="#6f7476"/>
+  <g transform="translate(44.145 375.995) rotate(-90) scale(0.204 0.243)">
+    <text transform="translate(193.851 310.764) scale(1.168 1)" font-family="Archivo Black" font-weight="400" font-size="269.663" fill="#262628">AGFA</text>
+    <g transform="translate(1430 224) scale(4.5 3.894)">
+      <polygon points="-50,0 0,-33 50,0 0,33" fill="#e8432f"/>
+      <g transform="scale(.93)" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round">
+        <path d="M-34 7L-16 -8.5M-25 1.8L-16 1.8" stroke-width="3"/>
+        <path d="M-13 -10L-16.6 7" stroke-width="5"/>
+        <path d="M5.6 -5.5L2.4 8Q1 13 -4 12.6L-9 11.6"/>
+        <ellipse cx="-2.4" cy="0" rx="4.8" ry="5.2"/>
+        <path d="M22.4 -8.6Q15.4 -10.5 14 -5L10.4 7M10 -3L18.6 -3"/>
+        <ellipse cx="23" cy="1" rx="4.8" ry="5"/>
+        <path d="M32 -5.5L28.8 7.4"/>
+      </g>
+    </g>
+  </g>
+  <g transform="translate(65.807 371.258) rotate(-90) scale(0.203 0.184)">
+    <text transform="translate(525.104 493.75) scale(1.205 1)" font-family="Archivo Narrow" font-weight="400" font-size="86.735" letter-spacing="2.602" fill="#3a3b3d">APX · 36 · 400/27°</text>
+  </g>
+  <g transform="translate(70.23 369.274) rotate(-90) scale(0.204 0.175)">
+    <rect x="130" y="592" width="1525" height="200" fill="#54585b"/>
+    <rect x="130" y="788" width="1525" height="60" fill="#e8432f"/>
+    <text transform="translate(163.885 743.194) scale(0.926 1) skewX(-12)" font-family="Archivo" font-weight="800" font-size="150.492" letter-spacing="42.138" fill="#ffffff">AGFAPAN</text>
+  </g>
+  <g transform="translate(44.037 371.449) rotate(-90) scale(0.205 0.206)">
+    <rect x="136" y="850" width="1522" height="348" fill="#c6c9c8" stroke="#2c2c2e" stroke-width="6"/>
+    <text transform="translate(196.762 1168)" font-family="Archivo" font-weight="900" font-size="322.674" fill="#1c1c1e" stroke="#1c1c1e" stroke-width="7">APX</text>
+    <text transform="translate(983.734 1165.386) scale(1.062 1)" font-family="Archivo Narrow" font-weight="700" font-size="384.507" fill="#1c1c1e" stroke="#1c1c1e" stroke-width="7">400</text>
+    <text transform="translate(186.784 1161)" font-family="Archivo" font-weight="900" font-size="322.674" fill="#ffffff" stroke="#1c1c1e" stroke-width="2.5">APX</text>
+    <text transform="translate(973.764 1157.403) scale(1.056 1)" font-family="Archivo Narrow" font-weight="700" font-size="383.099" fill="#ffffff" stroke="#1c1c1e" stroke-width="2.5">400</text>
+  </g>
+  <g transform="translate(-130.812 377.857) rotate(-90) scale(0.207 0.35)">
+    <text transform="translate(154.509 1313.392) scale(1.425 1) skewX(-12)" font-family="Archivo" font-weight="600" font-size="50.704" letter-spacing="31.437" fill="#262628">PROFESSIONAL</text>
+    <text transform="translate(1259.392 1317.459) scale(1.536 1) skewX(-12)" font-family="Archivo" font-weight="500" font-size="45.07" letter-spacing="4.507" fill="#262628">135</text>
+    <text transform="translate(1426.724 1320.532) scale(1.573 1)" font-family="Archivo" font-weight="800" font-size="122.363" fill="#262628">36</text>
+  </g>
 </svg>
