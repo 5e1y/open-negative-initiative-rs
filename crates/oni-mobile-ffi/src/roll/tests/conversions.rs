@@ -1,7 +1,7 @@
 //! What a photo's own controls, a step walked back and a reading of the roll lay on each photo of it.
 
 use super::*;
-use oni_settings::frame::RollReference;
+use oni_settings::frame::{FlatFieldMask, RollReference};
 
 fn all(core: &Core) -> Vec<PipelineSettings> {
     core.lock().store.flush();
@@ -72,5 +72,22 @@ fn a_step_walked_over_the_open_photo_leaves_it_read() {
     assert_eq!((&walked.roll_reference, &walked.levels, walked.geometry.measure_window), (&shown.roll_reference, &shown.levels, shown.geometry.measure_window));
     // Twin: unread, the photo stands on other whites.
     assert_ne!(unread(&shown).levels, shown.levels, "{path}");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A roll prepared again with no flat-field named stands on none, whatever its photos were corrected by.
+#[test]
+fn a_flat_field_taken_off_is_off_every_photo_prepared_again() {
+    let Some((root, core)) = negatives("flat-off") else { return crate::skipped("SKIPPED the flat-field taken off: no device") };
+    let flat = root.join("flat.png");
+    image::RgbImage::from_fn(300, 200, |x, y| image::Rgb([(240 - x / 5) as u8, (240 - y / 5) as u8, 230])).save(&flat).unwrap();
+    let masks = || all(&core).iter().map(|s| s.flat_field.mask).collect::<Vec<_>>();
+    core.set_flat(Some(flat.to_string_lossy().into_owned())).expect("a flat-field");
+    core.prepare_generic("kodak-portra400".into()).expect("a roll laid");
+    assert_eq!(masks(), [FlatFieldMask::Custom; 3]);
+    core.set_flat(None).expect("none");
+    assert_eq!(core.prepared_on(0, Film::Colour).expect("a photo").1.flat_field.mask, FlatFieldMask::None, "the step's own picture");
+    core.prepare_generic("kodak-portra400".into()).expect("laid again");
+    assert_eq!(masks(), [FlatFieldMask::None; 3]);
     let _ = std::fs::remove_dir_all(&root);
 }

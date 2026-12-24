@@ -8,6 +8,7 @@ use oni_engine::prepare::roll_measure;
 use oni_i18n::tr;
 use oni_library::history::Marker;
 use oni_settings::cg::Rect;
+use oni_settings::frame::FlatField;
 use oni_settings::ConversionMode;
 use std::sync::atomic::Ordering;
 
@@ -94,7 +95,8 @@ impl Core {
             frames: frames.clone(),
             film,
             window: window.as_ref().map_or(whole, area),
-            mask: flat.map(|(_, f)| f),
+            // None named takes off the one the photos stood on: the step shows that none is laid.
+            mask: Some(flat.map_or_else(FlatField::default, |(_, f)| f)),
             stock: Some(stock.clone()),
             modes: Modes::current(),
             open: None,
