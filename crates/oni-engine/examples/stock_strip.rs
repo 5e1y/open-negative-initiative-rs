@@ -1,7 +1,5 @@
-//! `stock_strip <raw> <out> [side] [stock profile,...]`: a digital photo rendered headless at its rest on each virtual
-//! stock, as the editor renders it: on Endura Premier (`paper-<stock>`) and on no paper (`oni-<stock>`), and the
-//! scene each film reads (`scene-<stock>`). `ONI_FILM_EXPOSURE` sets the virtual film's exposure, `ONI_PRINT_EXPOSURE`
-//! moves Lighting's Exposure, `ONI_PAPER` names the paper by its key. Each as `w h` then f32 RGB, linear Rec. 2020.
+//! `stock_strip <raw> <out> [side] [stocks]`: a digital photo as the editor renders it at rest on each stock, printed
+//! (`paper-`), on no paper (`oni-`), and its scene (`scene-`), each `w h` then f32 RGB, linear Rec. 2020; `main` reads its knobs.
 
 use oni_engine::render::{self, Device, Engine, Linear, Reading};
 use oni_graph::Image;
@@ -25,9 +23,14 @@ fn main() {
     let (raw, out) = (Path::new(&args[0]), Path::new(&args[1]));
     let side: usize = args.get(2).map_or(1200, |s| s.parse().unwrap());
     let wanted: Option<Vec<String>> = args.get(3).map(|s| s.split(',').map(str::to_string).collect());
+    // The virtual film's exposure, Lighting's, the paper by its key, a folder of stock files standing for the shipped ones.
     let film_stops: f32 = std::env::var("ONI_FILM_EXPOSURE").map_or(0.0, |v| v.parse().unwrap());
     let print_stops: f32 = std::env::var("ONI_PRINT_EXPOSURE").map_or(0.0, |v| v.parse().unwrap());
     let on_paper: Option<oni_settings::PaperStock> = std::env::var("ONI_PAPER").ok().map(|k| serde_json::from_str(&format!("\"{k}\"")).expect("a paper's key"));
+    if let Some(read) = std::env::var_os("ONI_STOCKS").and_then(|f| oni_pipeline::stocks::Loader::new(f.into()).reload()) {
+        assert!(read.refused.is_empty(), "{:?}", read.refused);
+        oni_settings::stocks::install(read.catalogue);
+    }
     std::fs::create_dir_all(out).unwrap();
     // The photo's own framing and corrections, its colour at the digital rest.
     let owner = oni_settings::sidecar::read(raw, true).map(|l| l.settings).unwrap_or_else(|_| PipelineSettings::rest(ConversionMode::Digital, true));

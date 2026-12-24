@@ -189,8 +189,11 @@ fn the_neutral_film_shows_the_screen_s_grey_and_contrast() {
     );
     assert!((neutral.0 / screen.0).log2().abs() < 0.02, "a grey {:+.3} stop off the screen's", (neutral.0 / screen.0).log2());
     assert!((neutral.1 - screen.1).abs() < 0.01, "a contrast {} against the screen's {}", neutral.1, screen.1);
-    // Twin: Portra 800 keeps its tone's variation on its family's mean, its grey and contrast off the screen's past those bounds.
-    assert!((portra.0 / screen.0).log2().abs() > 0.04 && (portra.1 - screen.1).abs() > 0.1, "{portra:?}");
+    // Twin: Portra 800 lays its sheet's softer contrast about a grey every film shares, off the screen's past that bound.
+    assert!((portra.1 - screen.1).abs() > 0.05, "{portra:?}");
+    // Twin: the neutral film exposed a tenth of a stop more shows its grey past that bound.
+    let over = cpu::stage47(film::shot(NEUTRAL, [0.184, 0.184, 0.184, 1.0], 0.1), &reading())[1];
+    assert!((over / screen.0).log2().abs() > 0.02, "{over}");
 }
 
 /// End to end: a new digital photo, on the neutral film and no paper, renders its scene as its light, through

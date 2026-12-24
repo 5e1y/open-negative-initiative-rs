@@ -1003,5 +1003,12 @@
       "crates/oni-engine/src/contact.rs",
       "crates/oni-mobile-ffi/src/sheet.rs"
     ]
+  },
+  {
+    "id": 6360,
+    "type": "improve",
+    "title": "Each virtual negative develops its own sheet's contrast over a photo's whole range",
+    "status": "done",
+    "detail": "The digital films looked alike in tone: since #5230 every one developed the screen's code plus a small departure. scripts/film-tones.py now scales each light's step from the grey by its sheet's density over its family's mean (power 0.8), black, grey and white held for every film, and fits the six couplers again so a 123 colour chart keeps its colours. Black and white films read at their maker's normal development. Profiles held down to 2.7 log under a grey: Foma, Double-X, P3200 and Tri-X cut their shadows to black. References unchanged, so no sidecar migrates. Checked by film_tones.rs."
   }
 ]
