@@ -11,12 +11,7 @@ pub(super) fn answered(s: &PipelineSettings) -> Option<&RollReference> {
 
 /// The settings the roll was measured from, which a pick reads on, on the decode the photo's levels apply to.
 pub(crate) fn start(s: &PipelineSettings) -> PipelineSettings {
-    // Clear of the frame's edges where no window was drawn: the holder, opaque, would read as the photo's lights.
-    start_in(s, s.geometry.measure_window.unwrap_or_else(|| proposal(s.geometry.crop, false)))
-}
-
-/// `start`, measured inside `window`.
-pub(super) fn start_in(s: &PipelineSettings, window: oni_settings::cg::Rect) -> PipelineSettings {
+    let window = s.geometry.measure_window.unwrap_or(s.geometry.crop);
     let mut start = oni_measure::roll::start(s, s.mode, window, None, s.capture_stops);
     start.camera_channels = s.camera_channels;
     start.inverted_source = false;
@@ -42,23 +37,23 @@ pub(super) const PICTURE_YIELD: std::time::Duration = std::time::Duration::from_
 
 /// The reference a photo standing `alone` has its whites placed on, given the photo's own lights as its framing holds
 /// them; those read with other photos of its film are kept, and a roll's are its measure's.
-fn lit(path: &str, s: &PipelineSettings, alone: bool, r: RollReference) -> RollReference {
+fn lit(path: &str, s: &PipelineSettings, alone: bool, r: RollReference, scanned: &Scanned) -> RollReference {
     if !alone || matches!(r.lights, Some(Lights::Over(_))) {
         return r;
     }
     // A photo with nothing to place its lights on keeps its film's spans as they are.
-    RollReference { lights: lights::tails(path, s).map(Lights::At), ..r }
+    RollReference { lights: lights::tails(path, &windowed(path, s, scanned)).map(Lights::At), ..r }
 }
 
 /// The reference of the photo at `path` on `s` with its whites as `whites` says, all it waits on read. Refused where nothing
 /// could be read.
-fn on_whites(path: &str, s: &PipelineSettings, alone: bool, whites: Whites) -> Done<RollReference> {
+fn on_whites(path: &str, s: &PipelineSettings, alone: bool, whites: Whites, scanned: &Scanned) -> Done<RollReference> {
     let r = filmed(s).ok_or_else(|| failed(tr("This photo has no film to place its whites on.")))?;
     let asked = RollReference { whites: whites.into(), ..r.clone() };
     let to = if s.mode == ConversionMode::Negative {
-        own::read(path, s, asked)
+        own::read(path, s, asked, scanned)
     } else if r.lights.is_none() {
-        lit(path, s, alone, asked)
+        lit(path, s, alone, asked, scanned)
     } else {
         asked
     };
@@ -70,8 +65,8 @@ fn on_whites(path: &str, s: &PipelineSettings, alone: bool, whites: Whites) -> D
 
 impl State {
     /// `lit` for the open photo.
-    pub(crate) fn lit(&self, r: RollReference, s: &PipelineSettings) -> Done<RollReference> {
-        Ok(lit(&self.path()?, s, self.stands_alone(), r))
+    pub(crate) fn lit(&self, r: RollReference, s: &PipelineSettings, scanned: &Scanned) -> Done<RollReference> {
+        Ok(lit(&self.path()?, s, self.stands_alone(), r, scanned))
     }
 
     /// The bare film read at `x`, `y`, fractions of the photo shown from its top left, as a pick reads it: the disc,
@@ -96,9 +91,9 @@ impl Core {
         let _first = self.screens.viewing.opening();
         let mut st = self.lock();
         let (read, r, s) = st.base_at(x, y)?;
-        let rebased = oni_measure::roll::rebased(&st.lit(r, &s)?, read.fractions, s.mode);
+        let rebased = oni_measure::roll::rebased(&st.lit(r, &s, &self.scanned())?, read.fractions, s.mode);
         self.behind.picked(rebased.black);
-        let rebased = own::read(&st.path()?, &s, rebased);
+        let rebased = own::read(&st.path()?, &s, rebased, &self.scanned());
         self.laid_on_roll(&mut st, |st| st.lay_roll(st.reach(rebased.id), &rebased, oni_i18n::marked("Pick the Film Base")))?;
         self.read_behind();
         st.photo()
@@ -112,7 +107,7 @@ impl Core {
         let (read, r, s) = st.base_at(x, y).ok()?;
         // What the photo says over the film aimed at is read while the hand stands there, so its pick finds it made.
         let reference = oni_measure::roll::rebased(&r, read.fractions, s.mode);
-        self.behind.aimed(Aim { path: st.path().ok()?, settings: s.clone(), reference, since: Instant::now() });
+        self.behind.aimed(Aim { path: st.path().ok()?, scanned: self.scanned(), settings: s.clone(), reference, since: Instant::now() });
         let negative = st.negative().ok()?;
         let (full, shown) = (negative.full(), negative.shown(&s));
         // The disc's radius is in pixels of the measuring copy, its long side the scan's at most `MEASURE_SIDE`.
@@ -126,7 +121,7 @@ impl Core {
         let mut st = self.lock();
         let r = reference(st.settings()).filter(|r| r.awaiting_base).map(|r| RollReference { awaiting_base: false, ..r.clone() });
         if let Some(r) = r {
-            let r = own::read(&st.path()?, &st.settings().clone(), r);
+            let r = own::read(&st.path()?, &st.settings().clone(), r, &self.scanned());
             self.laid_on_roll(&mut st, |st| st.lay_roll(Reach::Measured(r.id), &r, oni_i18n::marked("Skip the Film Base")))?;
         }
         self.read_behind();
@@ -139,7 +134,7 @@ impl Core {
         let mut st = self.lock();
         let s = st.settings().clone();
         let r = filmed(&s).ok_or_else(|| failed(tr("This photo has no film to place its whites on.")))?.clone();
-        let to = on_whites(&st.path()?, &s, st.stands_alone(), whites)?;
+        let to = on_whites(&st.path()?, &s, st.stands_alone(), whites, &self.scanned())?;
         if to != r {
             self.laid_on_roll(&mut st, |st| st.lay_carried(r.id, &to, None, oni_i18n::marked("Conversion")))?;
         }
@@ -158,7 +153,7 @@ impl Core {
             }
             (st.path()?, st.settings().clone(), st.stands_alone())
         };
-        let to = on_whites(&path, &s, alone, whites)?;
+        let to = on_whites(&path, &s, alone, whites, &self.scanned())?;
         self.screens.viewing.yielded(PICTURE_YIELD);
         let mut st = self.lock();
         if !on(&st) {
@@ -195,6 +190,7 @@ impl Core {
             let Some(path) = st.photos.get(i).cloned() else { continue };
             let s = if i == open { st.settings().clone() } else { kept(&path) };
             let Some(r) = answered(&s).cloned() else { continue };
+            let s = windowed(&path, &s, &self.scanned());
             if let Some(read) = lights::of(&path, &s) {
                 said.extend(own::readings(&path, &s, &r, &read));
                 ones.push((i, path, r, read.tails.map(|t| t[1])));

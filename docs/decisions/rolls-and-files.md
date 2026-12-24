@@ -40,22 +40,55 @@ Read before touching Prepare the Roll, a roll's or a single photo's reference, t
 - **A reference's whites are a function of what was read, never of the whites already laid** (`oni_measure::span::placed`): its black,
   its film's spans (`film`), what the roll and the photo itself read (`lights`, `spreads`, `own`) and the choice. A width read back off a window a pick had already moved would
   narrow it at each change, until no pick could bring the photo back.
-- **The measuring window is found on the scan** (owner's call, 2026-12-22, the phone, `prepare::window_found`): read off the file's
-  own preview at 640 pixels (some 20 ms), from each side inward past the opaque holder, then the bare film, the lightest colour three sides
-  share (perforations, lighter, lie on two), to where a fifth of the side's lines turn denser on one line; the window stands a hundredth
-  inside. A side as clear as the film, a night photo's, stops past its perforations. With no film's edge to find, a scan cropped to its
-  picture, it stays a tenth in (`geometry::proposal`). It is laid as a photo of a film opens with none (`Core::open_photo`), no undo step, and a window
-  drawn by hand is never moved. A roll's is the one nine in ten of its photos hold (`Core::found_window`), proposed before its measure.
-  Over 75 real scans no window held the holder; four or five cut up to a tenth into the picture on one side, which moves no light much.
-- **A 35 mm film scanned with its whole border is read by its perforations** (owner's question, 2026-12-23): a row along two facing sides
-  where the lamp shows on a fifth to seven tenths of the lines, clearer in blue than the bare film. The picture starts past them by the
-  film's own geometry (25.4 mm between the rows, 24 mm of picture), so no edge print nor perforation is ever in the window; the bare film
-  is read there where neighbours hide it. On 90 borders laid round ten real pictures, 89 windows hold the picture alone, 22 before.
-- **The window is found whatever the film's format and what stands round it** (owner's ask, 2026-12-22; `window_found::frames`): the bare
-  lamp's white is left out as the holder is; the bare film may show on two facing sides alone, the film running on under the others; and
-  where a scan shows a frame's neighbours, as a 6x7 on a 3:2 sensor, the clear line between two frames is its edge, taken from the middle
-  out where it leaves a camera's format. A clear wall round a painting has no picture past it, so it parts nothing. With no edge at all the
-  window stays inside the holder, never a share of the scan. On 2,000 drawn scans of nine formats, 1 % hold what is no picture, 66 % before.
+- **The measuring window is found on the scan by small networks** (owner's call, 2026-12-22, the phone; rebuilt 2026-12-24 on the owner's
+  ask that the frame lie on the picture's edges; `prepare::window_found`): the first reads the file's preview brought to 192 pixels and
+  says about where each side lies, two sets of its weights voting together since each errs on other scans; the second reads a band laid along each side of the preview at 640 pixels and puts the side on its
+  edge. Their weights, 710 kB, are files beside the code (`whole.bin`, `whole-again.bin`, `band.bin`), trained on drawn scans alone, laid round
+  photographs of Open Images (CC BY 2.0): holders, perforations,
+  neighbours, straight lines of the scene that are no edge, in colour, black and white and slides alike. A scan cropped to its picture is
+  its own window. No library runs them, a forward pass of 200 lines does. On 196 real scans, 111 of them kept from
+  whoever made the methods and used only to choose between what they made, so a little flattering:
+
+  | On those 111 | Before | Now | Now, their format told |
+  |---|---|---|---|
+  | The rectangle read, 8 % in, wholly in the picture | 60 % | 96 % | 99 % |
+  | Its four sides within 1 % of the picture's | 0 % | 76 % | 83 % |
+
+  The last column is over the 88 of the 111 whose format is known: 97 % and 77 % without it. What still fails: two half frames read as one,
+  a line of the scene taken for a side, the bare film beside a picture in a tight holder taken in. A longer training on harder drawn scans alone did worse
+  on the real ones than the weights before it: drawn scans never choose the weights.
+- **A roll puts right the photo it disagrees with** (2026-12-24, `window_found::agree`): one camera and one holder give one size of picture,
+  so once three of its photos are read, a length one photo alone gives is put to the one most give, from the side it read right. On a roll of
+  21 frames the four sides within 1 % go from 33 % to 86 %, its night scenes melting into the bare film. A length that makes a camera's frame with the other is heard louder, or the
+  holder's opening, taken for the picture on many dark photos, would win the vote. A photo asks only what is already read of the others, never a reading of them, and each
+  reading is kept with the measure's copies, on the file, the format told and the finding's own code and weights; the whole roll is read
+  before it is written or measured together (`Scanned::windows`), so every window of it is agreed on then.
+- **A window is laid as a photo of a film opens with none** (`Core::open_photo`), no undo step, and one drawn by hand is never moved. A roll's is
+  the one nine in ten of its photos hold (`Core::found_window`), proposed before its measure.
+- **The film's format may be said before a roll is prepared** (owner's offer, 2026-12-24, `Core::set_format`): full frame, half frame, 6x4.5,
+  6x6, 6x7, 6x9, panoramic, the camera's gate in millimetres; none said, each picture is found by itself. It holds for the open roll alone
+  and is not written beside its photos; the windows already laid stay.
+- **The measuring window is laid on the picture's edges, and read 8 % inside them on every side** (owner's ask, 2026-12-24:
+  "a safety margin, so the work is only to lay the frame on the photo's edges"). The margin has one place,
+  `geometry::MEASURE_MARGIN`, taken by `Geometry::read_in_crop`: the lights, the spreads, the automatic keys and the histogram all read
+  through it, on the phone and the desktop, and both draw a fainter line round what is read. A sheet's cells, cut by their own grid, are
+  read whole. Format 106 widens an older window so it reads the same film as before (one near the scan's edge stops there and reads up to
+  8 % less); nothing else in the file moves, no kept light, white or balance. `.oni-prepare.json` goes to 4 the same way.
+  Measured on 17 real RAWs laid in a drawn border (1 % of bare film, then the holder), against the frame well laid and read 8 % in,
+  the middle photo's error:
+
+  | Frame too wide by | Read in by | Black | Lights | Widths, one shot | Widths, full shot |
+  |---|---|---|---|---|---|
+  | 0 % | 0, 4, 12 % | 0.00 D | 0.01 to 0.03 D | 0.4 to 1.8 % | under 1 % |
+  | 3 % | 0 % | 0.23 D | 1.8 D | 23 to 24 % | 21 % |
+  | 3 % | 4, 8, 12 % | 0.00 D | 0.01 to 0.03 D | 0.5 to 1.5 % | 0.2 to 1.2 % |
+  | 5 % | 0 % | 0.23 D | 1.8 D | 22 to 26 % | 16 to 22 % |
+  | 5 % | 4 % | 0.23 D | 0.02 D | 1.3 to 2.7 % | 0.7 to 1.1 % |
+  | 5 % | 8, 12 % | 0.00 D | 0.00 to 0.03 D | 0.4 to 1.2 % | 0.1 to 0.7 % |
+
+  8 % a side holds a frame up to 9.5 % too wide on each side; 8 % in all, 4 a side, gives way past 4.3 %, the bare film then read as the
+  photo's black. A single photo may still turn on what lies in the margin: the worst of the seventeen moves by 0.25 D in its lights and
+  13 % in its widths between no margin and 8 %, the frame well laid; its roll read together moves by under 1 %.
 - **A hidden file is no photo** (`roll::is_photo`): a Mac lays a `._` twin of each file on a card, of a photo's name and holding none.
 - **A photo's own lights are read clear of its holder** (2026-12-22): a window over the whole scan counted the holder, opaque, as the
   photo's lights: every white at the axis' end, a black picture, both conversions alike. None is written but a drawn or a found one.

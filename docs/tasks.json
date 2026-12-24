@@ -1052,5 +1052,19 @@
     "title": "A digital photo is shot on CineStill 800T, 50D and BwXX",
     "status": "done",
     "detail": "A stock file names another film's emulsion and states only the effects that part from it: Vision3 500T, 50D and Double-X, 800T's halation high. A family's mean counts the emulsion once."
+  },
+  {
+    "id": 6430,
+    "type": "change",
+    "title": "The measuring window is laid on the picture's edges and read 8 % inside",
+    "status": "done",
+    "detail": "Every reading takes the window clear of geometry::MEASURE_MARGIN, 8 % on each side, on the phone and the desktop, which both draw a fainter line round what is read; the window proposed is the picture's edge found, else the whole crop. Format 106 widens an older window so it reads the same film, and .oni-prepare.json goes to 4 the same way."
+  },
+  {
+    "id": 6431,
+    "type": "change",
+    "title": "The picture is found on its scan by small networks, and its roll puts it right",
+    "status": "done",
+    "detail": "prepare::window_found reads a photo's preview with small networks of 710 kB, run by the engine's own forward pass, in place of the search for the film's bare border: on 111 real scans kept from those who made it, the rectangle read is wholly in the picture on 96 % against 60 %, and the four sides lie within 1 % on 76 % against none. A reading is kept once made, on the file, the format told and the finding's code and weights, and a photo its roll disagrees with is put right by the readings already kept. Core::set_format tells the open roll's film format before it is prepared. Lights and spreads are kept on the window's own numbers."
   }
 ]

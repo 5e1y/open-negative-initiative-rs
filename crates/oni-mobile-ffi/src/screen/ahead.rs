@@ -1,6 +1,7 @@
 //! The roll read ahead of the hand, so a photo opens, a key answers and a picture stands in at once.
 
 use super::screens::Viewing;
+use oni_engine::prepare::window_found::Scanned;
 use super::*;
 
 /// A photo to read ahead, and the name its pictures are kept under.
@@ -9,11 +10,13 @@ pub(crate) struct Neighbour {
     pub key: String,
 }
 
-/// What to read ahead: the photo the hand stands on, none in the grid, then the others in the order it may reach them.
+/// What to read ahead: the photo the hand stands on, none in the grid, then the others in the order it may reach them, and the
+/// roll they were scanned on, which each one's window is found by.
 #[derive(Default)]
 pub(crate) struct Ahead {
     pub open: Option<Neighbour>,
     pub others: Vec<Neighbour>,
+    pub scanned: Scanned,
 }
 
 /// The photos around the open one laid on the GPU too, the next then the one before, twice: a move to one only renders it.
@@ -35,7 +38,7 @@ impl Reader {
         oni_engine::decode_gate::in_background();
         let newer = ahead.clone();
         oni_engine::decode_gate::only_while(move || !newer.waiting());
-        while let Taken::Value(Ahead { open, others }) = ahead.take(None) {
+        while let Taken::Value(Ahead { open, others, scanned }) = ahead.take(None) {
             // A step of a list a newer one replaced is skipped; a photo that panics leaves those after it to be read.
             let step = |run: &dyn Fn()| {
                 self.viewing.rested();
@@ -46,7 +49,7 @@ impl Reader {
             // The measuring copy a pick of the film base and each automatic key read, made before their press.
             let copied = || {
                 if let (Some(open), Some(m)) = (&open, oni_engine::measuring::measurer()) {
-                    let s = crate::roll::kept(&open.path);
+                    let s = opened(&open.path, crate::roll::kept(&open.path), &scanned);
                     step(&|| m.prepare(&open.path, &s));
                     if crate::roll::reference(&s).is_some() {
                         step(&|| m.prepare_base(&open.path, &crate::roll::start(&s)));
@@ -56,6 +59,7 @@ impl Reader {
             let others = within(&others, crate::DECODES_KEPT);
             copied();
             let photos: Vec<&Neighbour> = open.iter().chain(others).collect();
+            let mut found = false;
             let near = if open.is_some() { NEAR + 1 } else { 0 };
             for (i, photo) in photos.iter().enumerate() {
                 if ahead.waiting() {
@@ -69,9 +73,15 @@ impl Reader {
                 }
                 let own = std::cell::OnceCell::new();
                 step(&|| {
-                    let _ = own.set(crate::roll::own::settled(path, s.clone()));
+                    let _ = own.set(crate::roll::own::settled(path, s.clone(), &scanned));
                 });
-                let s = own.into_inner().unwrap_or(s);
+                let mut s = own.into_inner().unwrap_or(s);
+                // Every picture of the roll found before one is read: together they say where each one's window stands.
+                if !found && s.geometry.measure_window.is_none() && crate::roll::reference(&s).is_some() {
+                    scanned.photos.iter().for_each(|p| step(&|| scanned.ahead(p)));
+                    found = true;
+                }
+                s = opened(path, s, &scanned);
                 // What the photo gives its roll, so the roll's measure reads none, its tile drawn long before or not.
                 if crate::roll::reference(&s).is_some() {
                     step(&|| {
@@ -91,7 +101,7 @@ impl Reader {
                 });
                 // Asked again after each, so the open photo's copy is never the one let go.
                 copied();
-                step(&|| self.stand_ins.draw(path, &photo.key));
+                step(&|| self.stand_ins.draw(path, &photo.key, &scanned));
             }
         }
     }
@@ -116,6 +126,14 @@ impl Reader {
             self.waits.took(crate::pace::Wait::Ahead, began.elapsed());
         });
     }
+}
+
+/// `s` as the photo at `path` opens on it: in the window its picture is found in where a film's was never laid.
+fn opened(path: &str, mut s: PipelineSettings, scanned: &Scanned) -> PipelineSettings {
+    if let Some(window) = crate::window::missing(path, &s, scanned) {
+        s.geometry.measure_window = Some(window);
+    }
+    s
 }
 
 /// The file at `path` read to its end, which leaves it in the system's memory, while `wanted` holds; whether it was.

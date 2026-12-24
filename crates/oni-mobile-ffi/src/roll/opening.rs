@@ -89,7 +89,7 @@ impl Core {
         let unread = st.store.open(&path).err().map(|e| e.to_string());
         st.open = Some(index as usize);
         let opened = st.settings().clone();
-        if let Some(window) = crate::window::missing(&path, &opened) {
+        if let Some(window) = crate::window::missing(&path, &opened, &self.scanned()) {
             st.store.lay_found_window(&path, window);
         }
         // The decode the photo is shown from, made first, gives the copy each read below asks: one decode serves them all.
@@ -106,7 +106,7 @@ impl Core {
             let read = {
                 let _watched = crate::asked::Watched::by(&asked);
                 decoded(&s);
-                own::made(&path, &s)
+                own::made(&path, &s, &self.scanned())
             };
             st = self.lock();
             if asked.abandoned() {
@@ -204,7 +204,7 @@ impl Core {
     /// from it to the roll's ends.
     pub(super) fn around(&self, st: &State, i: usize) -> Ahead {
         let around = (1..st.photos.len()).flat_map(|n| [i + n, i.wrapping_sub(n)]);
-        Ahead { open: self.named(st.photos.get(i).into_iter()).pop(), others: self.named(around.filter_map(|n| st.photos.get(n))) }
+        Ahead { open: self.named(st.photos.get(i).into_iter()).pop(), others: self.named(around.filter_map(|n| st.photos.get(n))), scanned: self.scanned() }
     }
 
     /// `photos` opened as the one roll the phone holds, kept in `folder`, their sidecars there where `apart`, else beside
@@ -224,10 +224,15 @@ impl Core {
         let prepared: Vec<bool> = oni_engine::across::each(&photos, |p| oni_engine::prepare::prepared(p));
         let names = photos.iter().map(|p| name_of(p)).collect();
         // What was asked behind the hand was the roll left's; the same roll opened again, a Prepare written, keeps it.
-        if st.folder.as_ref() != Some(&folder) {
+        let same = st.folder.as_ref() == Some(&folder);
+        if !same {
             self.behind.clear();
         }
         *self.paths.lock().unwrap_or_else(|e| e.into_inner()) = photos.clone();
+        // Single photos come from any camera: none says where another's picture lies.
+        let format = self.scanned().format.filter(|_| same);
+        let together = if crate::loose::is_loose(&folder) { Vec::new() } else { photos.clone() };
+        *self.scanned.lock().unwrap_or_else(|e| e.into_inner()) = Scanned { photos: Arc::new(together), format };
         (st.folder, st.photos, st.open, st.flat) = (Some(folder.clone()), photos, None, None);
         *self.loose.lock().unwrap_or_else(|e| e.into_inner()) = apart.then(|| folder.clone());
         st.negatives.clear();
@@ -240,7 +245,7 @@ impl Core {
         self.unbalanced(&folder, &st.photos);
         // The roll read from its opening, while its film is chosen: its tiles, its measure and its photos then wait on no RAW,
         // and it reads each look as just laid.
-        self.screens.read_ahead(Ahead { open: None, others: self.named(st.photos.iter()) });
+        self.screens.read_ahead(Ahead { open: None, others: self.named(st.photos.iter()), scanned: self.scanned() });
         self.read_behind();
         let film = st.photos.iter().zip(&prepared).find(|(_, ready)| **ready).and_then(|(p, _)| Film::of(kept(p).mode));
         let stock = film.and(oni_library::folders::roll(&folder.to_string_lossy()).and_then(|f| f.stock));

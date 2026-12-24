@@ -4,13 +4,12 @@
 use crate::roll::{Photo, Reader, Window, filmed, kept, reference};
 use crate::{Core, Done, State, failed};
 use oni_core::command::Command;
-use oni_engine::prepare::window_found;
+use oni_engine::prepare::window_found::{self, Scanned};
 use oni_i18n::tr;
 use oni_settings::PipelineSettings;
 use oni_settings::cg::Rect;
 use oni_settings::frame::RollReference;
 use oni_settings::geometry::{absolute, relative};
-use std::path::Path;
 use std::sync::MutexGuard;
 
 /// `s`'s measuring window on the photo as shown, cut to it; none on a photo no film holds.
@@ -22,9 +21,50 @@ pub(crate) fn shown(s: &PipelineSettings) -> Option<Window> {
     Some(of(Rect { x: left, y: low, width: right - left, height: high - low }))
 }
 
-/// The window found for the photo at `path` where it holds a film and was never given one.
-pub(crate) fn missing(path: &str, s: &PipelineSettings) -> Option<Rect> {
-    reference(s).filter(|_| s.geometry.measure_window.is_none()).map(|_| window_found::window_of(Path::new(path), &s.geometry))
+/// The window found for the photo at `path` of `scanned` where it holds a film and was never given one.
+pub(crate) fn missing(path: &str, s: &PipelineSettings, scanned: &Scanned) -> Option<Rect> {
+    reference(s).filter(|_| s.geometry.measure_window.is_none()).map(|_| scanned.window(path, &s.geometry))
+}
+
+/// `s` read in its own window, else in the one its picture is found in on the photo at `path` of `scanned`.
+pub(crate) fn windowed(path: &str, s: &PipelineSettings, scanned: &Scanned) -> PipelineSettings {
+    let mut s = s.clone();
+    if s.geometry.measure_window.is_none() {
+        s.geometry.measure_window = Some(scanned.window(path, &s.geometry));
+    }
+    s
+}
+
+/// The format a film was exposed at, the camera's gate, which the hand may say before a roll is prepared.
+#[derive(uniffi::Enum, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FilmFormat {
+    /// 24 by 36 mm.
+    Full,
+    /// 18 by 24 mm.
+    Half,
+    SixFourFive,
+    /// 6 by 6, and any other square.
+    SixSix,
+    SixSeven,
+    SixNine,
+    /// 24 by 65 mm.
+    Panoramic,
+}
+
+impl FilmFormat {
+    /// The gate's long side over its short one, in millimetres.
+    fn ratio(self) -> f32 {
+        let (long, short) = match self {
+            FilmFormat::Full => (36.0, 24.0),
+            FilmFormat::Half => (24.0, 18.0),
+            FilmFormat::SixFourFive => (56.0, 41.5),
+            FilmFormat::SixSix => (56.0, 56.0),
+            FilmFormat::SixSeven => (69.0, 56.0),
+            FilmFormat::SixNine => (84.0, 56.0),
+            FilmFormat::Panoramic => (65.0, 24.0),
+        };
+        long / short
+    }
 }
 
 /// The engine's rectangle, its origin at the lower left, as the screen lays it, and back.
@@ -38,8 +78,23 @@ pub(crate) fn area(w: &Window) -> Rect {
 
 #[uniffi::export]
 impl Core {
-    /// The window the open roll's pictures hold, proposed before its measure, read off its photos' previews; none where no
-    /// film's edge shows. The flat-field is left out.
+    /// The open roll's format as the hand says it, none leaving each picture found by itself: the windows not laid yet are
+    /// found on it, those laid stay. Another roll opened starts with none.
+    pub fn set_format(&self, format: Option<FilmFormat>) {
+        let ratio = format.map(FilmFormat::ratio);
+        let scanned = {
+            let mut own = self.scanned.lock().unwrap_or_else(|e| e.into_inner());
+            if own.format == ratio {
+                return;
+            }
+            own.format = ratio;
+            own.clone()
+        };
+        self.behind.windows(&scanned);
+    }
+
+    /// The window the open roll's pictures hold, proposed before its measure, read off its photos' previews; none for a
+    /// roll with no photo. The flat-field is left out.
     pub fn found_window(&self) -> Option<Window> {
         let photos: Vec<_> = {
             let st = self.lock();
@@ -47,7 +102,7 @@ impl Core {
             st.photos.iter().enumerate().filter(|(i, _)| Some(*i) != flat).map(|(_, p)| p.clone()).collect()
         };
         let turned: Vec<_> = photos.into_iter().map(|p| (kept(&p).geometry, p)).map(|(g, p)| (p, g)).collect();
-        window_found::window_over(&turned).map(of)
+        window_found::shared(&self.scanned().windows(&turned)).map(of)
     }
 
     /// The open photo measured inside `window`, on the photo as shown: a single photo's lights are read again there and its
@@ -65,7 +120,7 @@ impl Core {
         let st = self.lock();
         let (path, mut s) = (st.path()?, st.settings().clone());
         s.geometry.measure_window = None;
-        s.geometry.measure_window = missing(&path, &s);
+        s.geometry.measure_window = missing(&path, &s, &self.scanned());
         self.lay_window(st, &path, s)
     }
 }
@@ -82,7 +137,7 @@ impl Core {
             // Read through the window left, the photo's own reading is made again.
             let mut to = RollReference { own: None, ..r.clone() };
             if st.stands_alone() {
-                to = st.lit(to, &s)?;
+                to = st.lit(to, &s, &self.scanned())?;
             } else if r.lights.is_some() {
                 // A measured roll's lights are its photos' own: the photo moved, they are combined again.
                 let (again, read) = self.roll_read(st, &s, r.spreads.is_some(), |_| (), || true)?;
@@ -92,7 +147,7 @@ impl Core {
                 }
                 to = oni_measure::roll::measured_on(&RollReference { spreads: read.spreads, ..to }, &read, r.whites, s.mode);
             }
-            let to = oni_measure::span::placed(crate::roll::own::read(path, &s, to));
+            let to = oni_measure::span::placed(crate::roll::own::read(path, &s, to, &self.scanned()));
             s = oni_core::balance::carried(&to, &s);
             roll = (!st.stands_alone() && r.lights.is_some()).then_some(to);
         }
@@ -120,6 +175,7 @@ impl Core {
 mod tests {
     use super::*;
     use oni_settings::frame::Lights;
+    use std::path::Path;
 
     /// A single negative shot in its holder opens with its window on its picture; moved off its brightest part it reads less
     /// light there, one step, and a reset puts it back.
@@ -144,7 +200,7 @@ mod tests {
         core.ask_photo(0);
         let found = core.open_photo(0).expect("opened").window.expect("a window");
         let edges = [found.x * 600.0, found.y * 400.0, (1.0 - found.x - found.width) * 600.0, (1.0 - found.y - found.height) * 400.0];
-        assert!(edges.iter().all(|e| (26.0..42.0).contains(e)), "just inside the picture: {edges:?}");
+        assert!(edges.iter().all(|e| (25.5..34.0).contains(e)), "on the picture's edge: {edges:?}");
         core.pick_base(0.5, 0.05).expect("a pick on the bare film");
         let lights = || match core.lock().settings().roll_reference.as_ref().and_then(|r| r.lights) {
             Some(Lights::At(l)) => l,
@@ -185,8 +241,44 @@ mod tests {
         }
         core.open_roll(folder.to_string_lossy().into_owned()).expect("a roll");
         let held = core.found_window().expect("found");
-        assert!(held.x * 600.0 > 26.0 && held.width > 0.8, "{held:?}");
+        assert!(held.x * 600.0 > 25.5 && held.width > 0.8, "{held:?}");
         assert!(cropped.is_none_or(|w| w.x < held.x), "{cropped:?}");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A format told finds each window not laid yet on it, leaves one laid where it stands, and goes with its roll.
+    #[test]
+    fn a_format_told_holds_for_its_roll_alone() {
+        let Some((root, core)) = crate::roll::tests::roll("window-format", 0, None) else { return crate::skipped("SKIPPED the format: no device") };
+        let folder = |name: &str| root.join(name).to_string_lossy().into_owned();
+        // Two half frames that all but touch, read as one picture until their format is told.
+        let halves = |x: u32, y: u32| (40..410).contains(&y) && ((40..318).contains(&x) || (322..600).contains(&x));
+        for name in ["one", "other"] {
+            std::fs::create_dir_all(root.join(name)).unwrap();
+            image::RgbImage::from_fn(640, 450, |x, y| {
+                let grain = (x * 7919 + y * 104_729) % 90;
+                match x.min(y).min(639 - x).min(449 - y) {
+                    0..12 => image::Rgb([5; 3]),
+                    _ if halves(x, y) => image::Rgb([(60 + grain) as u8, (30 + grain) as u8, (20 + grain / 2) as u8]),
+                    _ => image::Rgb([219, 158, 120]),
+                }
+            })
+            .save(root.join(name).join("H.png"))
+            .unwrap();
+        }
+        core.open_roll(folder("one")).expect("a roll");
+        let whole = core.found_window().expect("found");
+        core.set_format(Some(FilmFormat::Half));
+        let half = core.found_window().expect("found on its format");
+        assert!(half.width < 0.6 && whole.width > 0.7, "{half:?} of {whole:?}");
+        let mut laid = PipelineSettings::default();
+        laid.geometry.measure_window = Some(Rect { x: 0.2, y: 0.2, width: 0.3, height: 0.3 });
+        assert_eq!(windowed(&folder("one/H.png"), &laid, &core.scanned()).geometry, laid.geometry, "a window laid stays");
+        core.open_roll(folder("one")).expect("the same roll again");
+        assert_eq!(core.found_window(), Some(half), "the roll opened again keeps its format");
+        // Twin: another roll starts with none.
+        core.open_roll(folder("other")).expect("another roll");
+        assert_eq!(core.found_window(), Some(whole));
         let _ = std::fs::remove_dir_all(&root);
     }
 }

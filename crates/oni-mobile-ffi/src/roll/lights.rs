@@ -2,12 +2,13 @@
 
 use super::*;
 use oni_measure::roll::Measured;
+use oni_settings::frame::Geometry;
 use std::sync::MutexGuard;
 use std::sync::atomic::Ordering;
 
-/// What the photo at `path` gives its roll on its settings `s`, read in its window, else in the one its picture is found in.
+/// What the photo at `path` gives its roll on its settings `s`, read in its window.
 pub(crate) fn of(path: &str, s: &PipelineSettings) -> Option<Measured> {
-    oni_engine::prepare::lights::of(path, s.geometry.measure_window, |window| start_in(s, window))
+    oni_engine::prepare::lights::of(path, &start(s))
 }
 
 /// A photo's high tails, each channel's (`oni_measure::key::high_tails`).
@@ -67,12 +68,15 @@ impl Core {
         drop(st);
         begun(photos.len());
         let (mut read, mut said) = (Vec::new(), Vec::new());
+        // Every picture of the roll is found before one is read: together they say where each one's window stands.
+        let scanned = self.scanned();
+        scanned.windows(&photos.iter().map(|p| (p.clone(), Geometry::default())).collect::<Vec<_>>());
         for path in photos {
             // A roll left reads no more of its photos.
             if self.lock().folder != folder {
                 return Err(left());
             }
-            let own = if path == open { s.clone() } else { kept(&path) };
+            let own = windowed(&path, &if path == open { s.clone() } else { kept(&path) }, &scanned);
             if let Some(r) = reference(&own).filter(|_| own.mode == s.mode)
                 && let Some(one) = of(&path, &own)
             {

@@ -142,12 +142,12 @@ pub fn outcome(r: &mut Reader, copy: Copy, path: &str, s: &PipelineSettings) -> 
     let (Some(grid), Some(_)) = (&s.sheet, &s.roll_reference) else {
         return balance_outcome(r, copy, path, s);
     };
-    // Each read is already the frame's window: read whole, never inset a second time.
+    // Each read is already what the frame's window reads: read whole, its margin never left out a second time.
     let mut frame = s.clone();
     frame.sheet = None;
     frame.geometry = Geometry::default();
     frame.corrections = Vec::new();
-    frame.geometry.measure_window = Some(frame.geometry.crop);
+    frame.geometry.measure_window = Some(oni_settings::geometry::read_as(frame.geometry.crop));
     let e = copy.source.extent();
     let extent = cg::Rect::new(0.0, 0.0, f64::from(e.w), f64::from(e.h));
     let mut found = Vec::new();

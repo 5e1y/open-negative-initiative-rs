@@ -1,20 +1,22 @@
 //! A roll on the phone: its photos, its Prepare, the film base, the open photo's render and the roll's export.
 
 use crate::exports::{ExportRecord, FrameMark, Record, fnv, kept_all};
+use crate::window::windowed;
 use crate::{Core, Done, Picture, State, failed};
 use oni_core::auto::Modes;
 use oni_core::store::Reach;
 use oni_engine::display::{Params, Screen};
 use oni_engine::masks::{self, MaskLine};
 use oni_engine::prepare::prepared_on;
+use oni_engine::prepare::window_found::Scanned;
 use oni_engine::render;
 use oni_i18n::tr;
 use oni_params::{Eyes, Opening};
 use oni_settings::cg::Point;
 use oni_settings::frame::{FlatField, Lights, RollReference};
-use oni_settings::geometry::proposal;
 use oni_settings::{ConversionMode, PipelineSettings};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 mod base;
 mod kinds;
@@ -27,7 +29,6 @@ pub(crate) use opening::is_photo;
 pub(crate) mod tests;
 
 pub(crate) use base::start;
-use base::start_in;
 pub use kinds::*;
 pub(crate) use pictures::tile_key;
 

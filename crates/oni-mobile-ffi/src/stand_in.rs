@@ -1,6 +1,7 @@
 //! What stands on the stage while a photo opens: its picture as it was last developed, sharp enough for a phone's stage,
 //! kept on disk beside its tile and drawn ahead of the hand.
 
+use oni_engine::prepare::window_found::Scanned;
 use crate::roll::{kept, tile_key};
 use crate::{Core, Picture};
 use oni_engine::display::Screen;
@@ -27,9 +28,9 @@ fn named(key: &str) -> String {
 
 impl StandIns {
     /// The stand-in of the prepared photo at `path` drawn, unless the one kept already shows it as it reads.
-    pub fn draw(&self, path: &str, key: &str) {
+    pub fn draw(&self, path: &str, key: &str, scanned: &Scanned) {
         // On its own reading, so it stands once that is written, not on the picture shown until then.
-        let (s, key) = (crate::roll::own::settled(path, kept(path)), named(key));
+        let (s, key) = (crate::roll::own::settled(path, kept(path), scanned), named(key));
         if !oni_engine::prepare::prepared(path) || thumbnails::stands((&self.support, &key), &s) {
             return;
         }
@@ -71,7 +72,7 @@ mod tests {
         core.lock().store.flush();
         let path = core.path_of(1).expect("a photo");
         let key = crate::roll::tile_key(&path, None);
-        core.stand_ins.draw(&path, &key);
+        core.stand_ins.draw(&path, &key, &core.scanned());
         let first = core.stand_in(1).expect("drawn ahead");
         assert!(first.width.max(first.height) <= super::SIDE as u32);
         let brighter = |s: &oni_settings::PipelineSettings| {
@@ -81,7 +82,7 @@ mod tests {
         };
         oni_settings::sidecar::update(std::path::Path::new(&path), false, brighter).expect("an edit");
         assert!(core.stand_in(1).is_none(), "one older than its photo's settings never stands");
-        core.stand_ins.draw(&path, &key);
+        core.stand_ins.draw(&path, &key, &core.scanned());
         // Twin: drawn again on the edit, it stands, another picture.
         assert_ne!(core.stand_in(1).expect("drawn again").rgba, first.rgba);
         let _ = std::fs::remove_dir_all(&root);

@@ -3,7 +3,9 @@
 
 use crate::roll::{Film, kept, lights, own};
 use crate::screen::Viewing;
+use crate::window::windowed;
 use crate::{Core, State};
+use oni_engine::prepare::window_found::Scanned;
 use oni_engine::{prepare, render};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -14,14 +16,16 @@ use std::time::{Duration, Instant};
 
 /// One photo's work, by its path.
 enum Task {
+    /// Its picture found on its scan, for its own window and its roll's.
+    Window { path: String, scanned: Scanned },
     /// Its copy made as a roll laid on the film reads it; with `opens`, its opening's decode kept too, which the copy reads.
     Copy { path: String, film: Film, opens: bool },
     /// Its tails and median read on its copy.
-    Lights(String),
+    Lights { path: String, scanned: Scanned },
     /// The open photo read over the bare film the hand aims at, on the roll it would lay, once the hand has stood there.
     Aimed(Aim),
     /// Read for itself where its whites wait on it, then written.
-    Own { path: String, roll: Roll },
+    Own { path: String, scanned: Scanned, roll: Roll },
 }
 
 /// The roll a photo read for itself is written in, and the hand its reading waits on.
@@ -35,6 +39,7 @@ pub(crate) struct Roll {
 /// A bare film aimed at: the photo at `path` on `settings`, the reference a pick would lay, and since when.
 pub(crate) struct Aim {
     pub path: String,
+    pub scanned: Scanned,
     pub settings: PipelineSettings,
     pub reference: RollReference,
     pub since: Instant,
@@ -119,23 +124,34 @@ impl Behind {
         self.0.1.notify_all();
     }
 
-    /// The photo at `path` read for its roll, ahead of the copies still to make: its own is made.
-    pub fn lights(&self, path: &str) {
+    /// The pictures of `scanned` found ahead of its copies, in place of those asked before.
+    pub fn windows(&self, scanned: &Scanned) {
         let mut q = self.queue();
-        if !q.waiting.iter().any(|t| matches!(t, Task::Lights(p) if p == path)) {
-            let at = q.waiting.iter().take_while(|t| matches!(t, Task::Aimed(_) | Task::Lights(_))).count();
-            q.waiting.insert(at, Task::Lights(path.into()));
+        q.waiting.retain(|t| !matches!(t, Task::Window { .. }));
+        let at = q.waiting.iter().take_while(|t| !matches!(t, Task::Copy { .. })).count();
+        for (i, path) in scanned.photos.iter().enumerate() {
+            q.waiting.insert(at + i, Task::Window { path: path.clone(), scanned: scanned.clone() });
+        }
+        self.0.1.notify_all();
+    }
+
+    /// The photo at `path` of `scanned` read for its roll, ahead of the copies still to make: its own is made.
+    pub fn lights(&self, path: &str, scanned: Scanned) {
+        let mut q = self.queue();
+        if !q.waiting.iter().any(|t| matches!(t, Task::Lights { path: p, .. } if p == path)) {
+            let at = q.waiting.iter().take_while(|t| matches!(t, Task::Aimed(_) | Task::Lights { .. })).count();
+            q.waiting.insert(at, Task::Lights { path: path.into(), scanned });
             self.0.1.notify_all();
         }
     }
 
-    /// `photos` of `roll` read for themselves in order, ahead of the copies, in place of those asked before.
-    pub fn own(&self, photos: Vec<String>, roll: &Roll) {
+    /// `photos` of `scanned`, the roll `roll` holds, read for themselves in order, ahead of the copies, in place of those asked before.
+    pub fn own(&self, photos: Vec<String>, scanned: &Scanned, roll: &Roll) {
         let mut q = self.queue();
         q.waiting.retain(|t| !matches!(t, Task::Own { .. }));
-        let at = q.waiting.iter().take_while(|t| matches!(t, Task::Aimed(_) | Task::Lights(_))).count();
+        let at = q.waiting.iter().take_while(|t| matches!(t, Task::Aimed(_) | Task::Lights { .. })).count();
         for (i, path) in photos.into_iter().enumerate() {
-            q.waiting.insert(at + i, Task::Own { path, roll: roll.clone() });
+            q.waiting.insert(at + i, Task::Own { path, scanned: scanned.clone(), roll: roll.clone() });
         }
         self.0.1.notify_all();
     }
@@ -155,6 +171,7 @@ impl Behind {
 impl Task {
     fn done(self) {
         match self {
+            Task::Window { path, scanned } => scanned.ahead(&path),
             Task::Copy { path, film, opens } => {
                 let reading = prepare::reading_on(&kept(&path), film.mode());
                 if opens {
@@ -162,11 +179,11 @@ impl Task {
                 }
                 let _ = render::copies::of(Path::new(&path), reading);
             }
-            Task::Lights(path) => {
-                lights::of(&path, &kept(&path));
+            Task::Lights { path, scanned } => {
+                lights::of(&path, &windowed(&path, &kept(&path), &scanned));
             }
-            Task::Aimed(Aim { path, settings, reference, .. }) => drop(own::read(&path, &settings, reference)),
-            Task::Own { path, roll } => own::written(&roll, &path),
+            Task::Aimed(Aim { path, scanned, settings, reference, .. }) => drop(own::read(&path, &settings, reference, &scanned)),
+            Task::Own { path, scanned, roll } => own::written(&roll, &path, &scanned),
         }
     }
 }
@@ -178,6 +195,7 @@ impl Core {
     pub fn prepare_ahead(&self, film: Film) {
         let photos = self.paths.lock().unwrap_or_else(PoisonError::into_inner).clone();
         self.behind.copies(photos, film);
+        self.behind.windows(&self.scanned());
     }
 }
 
@@ -227,19 +245,21 @@ mod tests {
             let named = |t: &Task| match t {
                 Task::Copy { path, opens, .. } => format!("copy {path} {opens}"),
                 Task::Aimed(aim) => format!("aimed {}", aim.path),
-                Task::Lights(p) => format!("lights {p}"),
+                Task::Lights { path, .. } => format!("lights {path}"),
+                Task::Window { path, .. } => format!("window {path}"),
                 Task::Own { path, .. } => format!("own {path}"),
             };
             b.queue().waiting.iter().map(named).collect()
         };
         waiting.copies(vec!["a".into(), "b".into()], Film::Colour);
-        waiting.lights("a");
-        waiting.lights("a");
-        waiting.lights("b");
-        assert_eq!(names(&waiting), ["lights a", "lights b", "copy a true", "copy b false"]);
+        let scanned = Scanned { photos: Arc::new(vec!["a".into(), "b".into()]), format: None };
+        waiting.windows(&scanned);
+        waiting.windows(&scanned);
+        ["a", "a", "b"].into_iter().for_each(|p| waiting.lights(p, scanned.clone()));
+        assert_eq!(names(&waiting), ["lights a", "lights b", "window a", "window b", "copy a true", "copy b false"]);
         // Twin: a roll asked again takes the place of its copies alone.
         waiting.copies(vec!["b".into()], Film::Monochrome);
-        assert_eq!(names(&waiting), ["lights a", "lights b", "copy b true"]);
+        assert_eq!(names(&waiting), ["lights a", "lights b", "window a", "window b", "copy b true"]);
         waiting.clear();
         assert!(names(&waiting).is_empty());
     }

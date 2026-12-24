@@ -155,7 +155,7 @@ impl Core {
         if !oni_engine::thumbnails::stands((&self.support, key), settings) {
             own::copied(path, settings);
         }
-        let settings = &own::settled(path, settings.clone());
+        let settings = &own::settled(path, settings.clone(), &self.scanned());
         let (jpeg, tile) = oni_engine::thumbnails::drawn_on(&self.apart, &self.previews, path, (settings, side), Screen::Srgb, 0, (&self.support, key))
             .map_err(|_| failed(tr("The photo cannot be read.")))?;
         let drawn = jpeg.is_some();
@@ -167,7 +167,7 @@ impl Core {
         self.screens.waits.took(crate::pace::Wait::Tile, began.elapsed());
         // A photo decoded is measured on the copy that decode left, behind its tile: its roll's measure then reads no photo.
         if drawn && reference(settings).is_some() {
-            self.behind.lights(path);
+            self.behind.lights(path, self.scanned());
         }
         Ok(Picture::of(tile))
     }

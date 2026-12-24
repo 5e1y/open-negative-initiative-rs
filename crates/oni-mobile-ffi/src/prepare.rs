@@ -185,7 +185,7 @@ impl Core {
             ));
         }
         // What was read ahead read the roll as it stood before.
-        self.screens.read_ahead(crate::screen::Ahead { open: None, others: self.named(st.photos.iter()) });
+        self.screens.read_ahead(crate::screen::Ahead { open: None, others: self.named(st.photos.iter()), scanned: self.scanned() });
         // Each frame's look as Prepare wrote it, which the strip's edited mark reads against.
         let mut record = Record::load(&self.support, &roll);
         record.prepared(written.iter().map(|(p, _, _)| (p.clone(), kept(p))));
