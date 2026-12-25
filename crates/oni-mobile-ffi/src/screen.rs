@@ -45,6 +45,7 @@ use rest::Rest;
 pub(crate) use ahead::{Ahead, Neighbour};
 pub(crate) use screens::Screens;
 pub(crate) use wholes::Wholes;
+pub(crate) use loupe::Square;
 use wholes::build_wholes;
 use surface::*;
 
@@ -91,10 +92,11 @@ struct Frames {
     painted: AtomicU64,
 }
 
-/// Compare's reference of `s`: control `without` alone at rest, else the photo before any edit.
+/// Compare's reference of `s`: control `without` alone at rest, or its dust still there, else the photo before any edit.
 fn reference(without: Option<&str>, s: &PipelineSettings) -> PipelineSettings {
-    match without.and_then(oni_params::get) {
-        Some(p) => p.rested(s).unwrap_or_else(|| s.clone()),
+    match without {
+        Some(crate::dust::KEY) => PipelineSettings { corrections: Vec::new(), ..s.clone() },
+        Some(id) => oni_params::get(id).and_then(|p| p.rested(s)).unwrap_or_else(|| s.clone()),
         None => oni_core::compare::reference(s),
     }
 }
@@ -308,11 +310,12 @@ impl Core {
         self.screens.again(false);
     }
 
-    /// Compare's reference made of the photo with control `id` alone at rest, none back to the photo before any edit;
-    /// false, and nothing laid, where that control already stands at rest. No step, no sidecar written.
+    /// Compare's reference made of the photo with control `id` alone at rest, or as scanned with its dust where `id` is
+    /// `dust`, none back to the photo before any edit; false, and nothing laid, where that control already stands at rest. No step, no sidecar written.
     pub fn compare_without(&self, id: Option<String>) -> bool {
         let rests = match id.as_deref() {
             None => true,
+            Some(crate::dust::KEY) => !self.lock().settings().corrections.is_empty(),
             Some(id) => {
                 let st = self.lock();
                 st.path().is_ok() && oni_params::get(id).and_then(|p| p.rested(st.settings())).is_some()

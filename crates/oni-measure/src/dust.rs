@@ -4,6 +4,7 @@
 use oni_settings::PipelineSettings;
 use oni_settings::axis::{density_axis, pipeline};
 use std::collections::HashMap;
+use std::ops::Range;
 
 /// The largest speck, a long hair; a highlight past the window fills more.
 pub(crate) const MAX_AREA: u32 = 8192;
@@ -28,10 +29,13 @@ pub(crate) const NEVER: u8 = 255;
 const NOTCHES: f32 = 254.0;
 
 mod alone;
+mod search;
 mod speck;
 mod stroke;
 mod touch;
 pub use alone::proposed;
+use alone::{AROUND, PROPOSED, PROPOSED_LEVELS, alone};
+pub use search::Search;
 pub use speck::speck;
 pub use stroke::{corrections, corrections_on, rings};
 pub use touch::touched;
@@ -150,19 +154,20 @@ pub struct Reading {
     candidates: Vec<Candidate>,
 }
 
-/// Every row's pixels past `limits` as runs, top first, read on all cores.
-fn runs_of(pixels: &[[f32; 4]], width: usize, limits: &Limits) -> Vec<Run> {
+/// Every row's pixels past `limits` in `columns` as runs, top first, read on all cores.
+fn runs_of(pixels: &[[f32; 4]], width: usize, columns: Range<usize>, limits: &Limits) -> Vec<Run> {
     let height = pixels.len() / width.max(1);
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
     let per = height.div_ceil(threads).max(1);
     let parts: Vec<Vec<Run>> = std::thread::scope(|scope| {
         let handles: Vec<_> = (0..height.div_ceil(per))
             .map(|part| {
+                let columns = columns.clone();
                 scope.spawn(move || {
                     let mut out = Vec::new();
                     for row in part * per..((part + 1) * per).min(height) {
                         let mut open: Option<u32> = None;
-                        for (x, p) in pixels[row * width..(row + 1) * width].iter().enumerate() {
+                        for (x, p) in columns.clone().zip(&pixels[row * width + columns.start..row * width + columns.end]) {
                             match (open, limits.past(p)) {
                                 (None, true) => open = Some(x as u32),
                                 (Some(start), false) => {
@@ -173,7 +178,7 @@ fn runs_of(pixels: &[[f32; 4]], width: usize, limits: &Limits) -> Vec<Run> {
                             }
                         }
                         if let Some(start) = open {
-                            out.push(Run { row: row as u32, start, end: width as u32 });
+                            out.push(Run { row: row as u32, start, end: columns.end as u32 });
                         }
                     }
                     out
@@ -240,8 +245,14 @@ fn shows_from(level: usize, jump: f32) -> f32 {
     (level as f32 / (LEVELS.len() - 1) as f32).max(((JUMPS.0 - jump) / (JUMPS.0 - JUMPS.1)).max(0.0))
 }
 
+/// The shapes of `pixels` past the inset of `level`, judged.
 fn candidates(pixels: &[[f32; 4]], width: usize, limits: &Limits, level: usize) -> Vec<Candidate> {
-    let shown: Vec<Speck> = gathered(&runs_of(pixels, width, &limits.closed_in(LEVELS[level]))).into_iter().filter(|s| s.area <= MAX_AREA).collect();
+    let shown: Vec<Speck> = gathered(&runs_of(pixels, width, 0..width, &limits.closed_in(LEVELS[level]))).into_iter().filter(|s| s.area <= MAX_AREA).collect();
+    judged(&shown, pixels, width, limits, level)
+}
+
+/// What the shapes `shown` at `level` are once judged whole, in their order.
+fn judged(shown: &[Speck], pixels: &[[f32; 4]], width: usize, limits: &Limits, level: usize) -> Vec<Candidate> {
     // Shapes crowd where a sky nears the window: small parts, read on all cores, keep their order.
     let per = shown.len().div_ceil(4 * std::thread::available_parallelism().map_or(1, |n| n.get())).max(1);
     std::thread::scope(|scope| {
@@ -311,33 +322,36 @@ fn past_notches(pixels: &[[f32; 4]], width: usize, limits: &Limits, side: usize)
 pub fn read(pixels: &[[f32; 4]], width: usize, limits: &Limits, side: usize) -> Reading {
     let height = pixels.len() / width.max(1);
     let (map, past) = past_notches(pixels, width, limits, side);
-    Reading { width, height, map, past, candidates: found(pixels, width, limits, LEVELS.len()) }
+    Reading { width, height, map, past, candidates: found(pixels, width, limits) }
 }
 
-/// What the first `levels` insets show, each shape with the sensitivity where one holding it takes over.
-fn found(pixels: &[[f32; 4]], width: usize, limits: &Limits, levels: usize) -> Vec<Candidate> {
-    let levels: Vec<Vec<Candidate>> = (0..levels).map(|level| candidates(pixels, width, limits, level)).collect();
-    let mut found: Vec<Candidate> = levels.concat();
-    let held: Vec<f32> = found
-        .iter()
-        .enumerate()
-        .map(|(i, c)| {
-            // The same pixels read at two insets: the deeper, later in the list, takes over.
-            let holds = |j: usize, o: &Candidate| (o.speck.area, j) > (c.speck.area, i) && lies_in(&c.speck, &o.speck);
-            found.iter().enumerate().filter(|(j, o)| holds(*j, o)).map(|(_, o)| o.from).fold(f32::INFINITY, f32::min)
-        })
-        .collect();
+/// What every inset shows, each shape with the sensitivity where one holding it takes over.
+fn found(pixels: &[[f32; 4]], width: usize, limits: &Limits) -> Vec<Candidate> {
+    let mut found: Vec<Candidate> = (0..LEVELS.len()).flat_map(|level| candidates(pixels, width, limits, level)).collect();
+    let held = holders(&found.iter().collect::<Vec<_>>());
     for (c, until) in found.iter_mut().zip(held) {
         c.until = until;
     }
     found
 }
 
+/// The sensitivity from which each of `found` is held whole by a larger one.
+fn holders(found: &[&Candidate]) -> Vec<f32> {
+    // The same pixels read at two insets: the deeper, later in the list, takes over.
+    let holds = |i: usize, c: &Candidate, j: usize, o: &Candidate| (o.speck.area, j) > (c.speck.area, i) && lies_in(&c.speck, &o.speck);
+    found.iter().enumerate().map(|(i, c)| found.iter().enumerate().filter(|(j, o)| holds(i, c, *j, o)).map(|(_, o)| o.from).fold(f32::INFINITY, f32::min)).collect()
+}
+
+/// Whether a shape showing `from` a sensitivity and held from another shows at notch `n`.
+fn shown_at(from: f32, until: f32, n: u32) -> bool {
+    u32::from(texel(from)) <= n && (until > 1.0 || u32::from(texel(until)) > n)
+}
+
 impl Reading {
     /// The dust at `sensitivity`, on the slider's own notches: everything found below it stays, a speck read at two insets counting once, whole.
     pub fn at(&self, sensitivity: f32) -> Vec<&Speck> {
         let n = notch(sensitivity);
-        self.candidates.iter().filter(|c| u32::from(texel(c.from)) <= n && (c.until > 1.0 || u32::from(texel(c.until)) > n)).map(|c| &c.speck).collect()
+        self.candidates.iter().filter(|c| shown_at(c.from, c.until, n)).map(|c| &c.speck).collect()
     }
 }
 

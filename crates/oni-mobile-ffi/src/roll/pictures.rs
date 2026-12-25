@@ -108,9 +108,12 @@ impl Core {
     /// The open photo developed with control `id` alone at rest, `side` on its long side: Compare's reference of that
     /// control; none where it already stands at rest.
     pub fn render_without(&self, side: u32, id: String) -> Done<Option<Picture>> {
-        let p = oni_params::get(&id).ok_or_else(|| failed(format!("No parameter {id}.")))?;
         let mut st = self.lock();
-        let Some(s) = p.rested(st.settings()) else { return Ok(None) };
+        let rested = match id.as_str() {
+            crate::dust::KEY => Some(PipelineSettings { corrections: Vec::new(), ..st.settings().clone() }).filter(|s| s != st.settings()),
+            id => oni_params::get(id).ok_or_else(|| failed(format!("No parameter {id}.")))?.rested(st.settings()),
+        };
+        let Some(s) = rested else { return Ok(None) };
         st.developed(&s, side).map(Some)
     }
 

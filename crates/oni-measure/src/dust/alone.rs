@@ -1,13 +1,13 @@
 //! The dust proposed for one tap to remove: what the reading finds, less what stands among edges like its own.
 
-use super::{JUMP_AT, Limits, Speck, found, texel, notch};
+use super::{JUMP_AT, Limits, Search, Speck};
 
 /// The sensitivity proposed at, the slider's middle on the desktop.
-const PROPOSED: f32 = 0.5;
+pub(super) const PROPOSED: f32 = 0.5;
 /// The insets that sensitivity reads.
-const PROPOSED_LEVELS: usize = 3;
+pub(super) const PROPOSED_LEVELS: usize = 3;
 /// How far around a speck its neighbours' edges are read, in pixels.
-const AROUND: usize = 40;
+pub(super) const AROUND: usize = 40;
 /// The pixels off a speck's bounds its own soft edge reaches.
 const OWN: usize = 5;
 /// The least a speck's steepest edge makes of the steep ones around it: on five frames read at half size, dust made 2.2 to
@@ -19,14 +19,13 @@ const STEEP: f32 = 0.98;
 /// The dust of a framed frame one tap may remove whole: a speck lies on the film with nothing like it around, where the
 /// image's own fine lights come in numbers.
 pub fn proposed(pixels: &[[f32; 4]], width: usize, limits: &Limits) -> Vec<Speck> {
-    let n = notch(PROPOSED);
-    let shown = found(pixels, width, limits, PROPOSED_LEVELS).into_iter();
-    let shown = shown.filter(|c| u32::from(texel(c.from)) <= n && (c.until > 1.0 || u32::from(texel(c.until)) > n));
-    shown.map(|c| c.speck).filter(|s| alone(s, pixels, width, limits)).collect()
+    let mut search = Search::new(width, pixels.len() / width.max(1), *limits);
+    search.band(width, pixels);
+    search.dust().into_iter().cloned().collect()
 }
 
 /// Whether the steepest edge of `s` stands out of the edges around it by `ALONE`.
-fn alone(s: &Speck, pixels: &[[f32; 4]], width: usize, limits: &Limits) -> bool {
+pub(super) fn alone(s: &Speck, pixels: &[[f32; 4]], width: usize, limits: &Limits) -> bool {
     let height = pixels.len() / width.max(1);
     let [x0, y0, x1, y1] = s.bounds.map(|b| b as usize);
     let (left, top) = (x0.saturating_sub(AROUND), y0.saturating_sub(AROUND));

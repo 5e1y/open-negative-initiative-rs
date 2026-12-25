@@ -23,7 +23,7 @@ fn frame(width: usize, height: usize, dark: &[(usize, usize)]) -> Vec<[f32; 4]> 
 }
 
 fn shapes(pixels: &[[f32; 4]], width: usize) -> Vec<Speck> {
-    let mut found = gathered(&runs_of(pixels, width, &limits()));
+    let mut found = gathered(&runs_of(pixels, width, 0..width, &limits()));
     found.sort_by_key(|s| s.bounds);
     found
 }
@@ -283,7 +283,7 @@ fn a_speck_once_found_stays_found_as_sensitivity_rises() {
     let alone = candidates(&pixels, 200, &limits(), 2);
     assert_eq!(alone.iter().map(|c| c.speck.area).collect::<Vec<_>>(), vec![16]);
     // Twin: what the veil shows there is one shape far too wide to be a speck.
-    assert_eq!(gathered(&runs_of(&pixels, 200, &limits().closed_in(0.4))).iter().map(|s| s.area).collect::<Vec<_>>(), vec![3200]);
+    assert_eq!(gathered(&runs_of(&pixels, 200, 0..200, &limits().closed_in(0.4))).iter().map(|s| s.area).collect::<Vec<_>>(), vec![3200]);
 }
 
 #[test]
