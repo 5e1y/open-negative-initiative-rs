@@ -126,6 +126,21 @@ pub(crate) fn filmed(s: &PipelineSettings) -> Option<&RollReference> {
     reference(s).filter(|r| r.film.is_some())
 }
 
+/// `negative` developed on `s`, `side` on its long side, as the sRGB screen shows it.
+pub(crate) fn developed(engine: &render::Shared, negative: &render::Negative, s: &PipelineSettings, side: u32) -> Done<Picture> {
+    let linear = engine.lock().map_err(|_| failed(tr("the render engine failed earlier")))?.render(negative, s, Some(side as usize)).map_err(failed)?;
+    let (w, h) = (linear.width, linear.height);
+    Ok(Picture::of((render::encoded(&linear, &Params::new(Screen::Srgb, w as u32, h as u32, 0), 1), w, h)))
+}
+
+/// The photo at `path` on `s`, on the balance it opens on, read only where one is laid: the one long read of a step.
+pub(crate) fn balanced(path: &str, s: PipelineSettings) -> PipelineSettings {
+    let default = Modes::current().balance;
+    let balances = oni_core::balance::opening_choice(&s, None, default).is_some_and(|a| a != oni_core::balance::Auto::Original);
+    let outcome = if balances { Reader.kept_balance(path, &s).or_else(|| Reader.balance(path, &s)) } else { None };
+    oni_core::balance::opened(&s, outcome.as_ref(), default).unwrap_or(s)
+}
+
 impl State {
     /// The settings memory alone may hold: the open photo's live, then the edits each write refused left here, for the
     /// file they were made over.
@@ -143,10 +158,7 @@ impl State {
     /// The open photo developed on `s`, `side` on its long side, as the sRGB screen shows it.
     pub(crate) fn developed(&mut self, s: &PipelineSettings, side: u32) -> Done<Picture> {
         let negative = self.negative()?;
-        let linear =
-            self.engine.lock().map_err(|_| failed(tr("the render engine failed earlier")))?.render(&negative, s, Some(side as usize)).map_err(failed)?;
-        let (w, h) = (linear.width, linear.height);
-        Ok(Picture::of((render::encoded(&linear, &Params::new(Screen::Srgb, w as u32, h as u32, 0), 1), w, h)))
+        developed(&self.engine, &negative, s, side)
     }
 
     pub(crate) fn photo(&self) -> Done<Photo> {
@@ -221,13 +233,9 @@ impl State {
         let based = dyed(based.clone());
         // Its lights lie elsewhere on the reference it moves to: an automatic White point is read there, in this step.
         let based = own::moved_under(&path, based);
-        let laid = based.clone();
-        let default = Modes::current().balance;
-        // Read only where a balance is laid: it is the one long read of a step on the roll.
-        let balances = oni_core::balance::opening_choice(&based, None, default).is_some_and(|a| a != oni_core::balance::Auto::Original);
-        let outcome = if balances { Reader.kept_balance(&path, &based).or_else(|| Reader.balance(&path, &based)) } else { None };
+        let laid = balanced(&path, based);
         Ok(move |p: &str, s: PipelineSettings| {
-            if p == path { oni_core::balance::opened(&laid, outcome.as_ref(), default).unwrap_or_else(|| laid.clone()) } else { oni_core::auto::waiting(dyed(s), Modes::current()) }
+            if p == path { laid.clone() } else { oni_core::auto::waiting(dyed(s), Modes::current()) }
         })
     }
 }

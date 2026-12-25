@@ -1,13 +1,15 @@
 //! Photos opened one at a time, from the gallery or the files: no roll of their own, their list and their sidecars kept
 //! in a folder of the app's, each read in place, its film read off its preview and laid with no frame read.
 
-use crate::roll::{Film, Photo, Roll, Whites, filmed};
+use crate::roll::base::PICTURE_YIELD;
+use crate::roll::{Film, Photo, Roll, Whites, balanced, base, developed, filmed, own, reference};
 use crate::{Core, Done, Picture, failed};
 use oni_core::auto::Modes;
 use oni_engine::prepare::{film_read, roll_measure};
+use oni_engine::render::Reading;
 use oni_i18n::tr;
 use oni_settings::cg::Rect;
-use oni_settings::{ConversionMode, VirtualStock};
+use oni_settings::{ConversionMode, PipelineSettings, VirtualStock};
 use std::path::{Path, PathBuf};
 
 #[cfg(test)]
@@ -91,7 +93,7 @@ impl Core {
             .collect();
         let (digital, negatives): (Vec<_>, Vec<_>) = read.into_iter().partition(|(_, film)| *film == ConversionMode::Digital);
         let digital: Vec<String> = digital.into_iter().map(|(p, _)| p).collect();
-        let written: Vec<_> = negatives.into_iter().flat_map(|(p, film)| generic(p, film)).collect();
+        let written: Vec<_> = negatives.into_iter().flat_map(|(p, film)| generic(p, film, None)).collect();
         if !written.is_empty() || !digital.is_empty() {
             let mut st = self.lock();
             st.store.land_roll(&written, None, None).map_err(|_| failed(tr("The photos could not be written.")))?;
@@ -125,16 +127,17 @@ impl Core {
     }
 }
 
-/// `path` laid on `film`'s generic reference, no frame read: a reference of its own, so a base picked on it lays on it alone.
-fn generic(path: String, film: ConversionMode) -> Vec<oni_core::store::roll::WrittenFrame> {
+/// `path` laid on `film`'s generic reference over `held`, else over what its sidecar holds, no frame read: a reference of
+/// its own, so a base picked on it lays on it alone.
+fn generic(path: String, film: ConversionMode, held: Option<&PipelineSettings>) -> Vec<oni_core::store::roll::WrittenFrame> {
     let asked = roll_measure::Asked {
+        open: held.map(|s| (path.clone(), s.clone())),
         frames: vec![path],
         film,
         window: Rect { x: 0.0, y: 0.0, width: 1.0, height: 1.0 },
         mask: None,
         stock: None,
         modes: Modes::current(),
-        open: None,
         whites: Whites::at_first(film),
     };
     roll_measure::generic(asked).written.unwrap_or_default()
@@ -157,7 +160,7 @@ impl Core {
         let at = path.clone();
         let laid = match film {
             Film::Digital => st.store.make_digital(&[path], VirtualStock::NEUTRAL).map(|_| ()),
-            _ => st.store.land_roll(&generic(path, film.mode()), None, None).map(|_| ()),
+            _ => st.store.land_roll(&generic(path, film.mode(), None), None, None).map(|_| ()),
         };
         laid.map_err(|_| failed(tr("The photos could not be written.")))?;
         // The other film's base lies elsewhere, its lamp told another way.
@@ -166,5 +169,58 @@ impl Core {
         let st = self.read_open(st, &at, &asked).map_err(|_| failed(tr("Another photo was asked.")))?;
         self.draw_as(&st, |s| s.clone());
         st.photo()
+    }
+
+    /// Photo `index`, a single one, as `set_film` would leave it on `film`, `side` on its long side, nothing laid; on its
+    /// own film, as it stands. None once another photo is open: what it reads of itself is read with the state free.
+    pub fn film_picture(&self, index: u32, film: Film, side: u32) -> Done<Option<Picture>> {
+        let on = |st: &crate::State| st.open == Some(index as usize);
+        let (path, s) = {
+            let st = self.lock();
+            if !on(&st) {
+                return Ok(None);
+            }
+            (st.path()?, st.settings().clone())
+        };
+        let asked = self.screens.asking.of(index);
+        let read = {
+            let _watched = crate::asked::Watched::by(&asked);
+            let shown = if Film::of_photo(&s) == Some(film) { Ok(s) } else { self.read_on(&path, &s, film) };
+            shown.and_then(|s| Ok((self.negatives.of(&self.engine, &path, Reading::of(&s)).map_err(failed)?, s)))
+        };
+        // Its decode is called off with the photo it was for: no fault of the file's.
+        if asked.abandoned() {
+            return Ok(None);
+        }
+        let (negative, shown) = read?;
+        self.screens.viewing.yielded(PICTURE_YIELD);
+        if !on(&self.lock()) {
+            return Ok(None);
+        }
+        developed(&self.engine, &negative, &shown, side).map(Some)
+    }
+}
+
+impl Core {
+    /// The single photo at `path` on `s` turned to `film`, with all its opening there reads of it.
+    fn read_on(&self, path: &str, s: &PipelineSettings, film: Film) -> Done<PipelineSettings> {
+        let laid = match film {
+            Film::Digital => Some(oni_core::store::roll::digital(s, VirtualStock::NEUTRAL)),
+            _ => generic(path.to_string(), film.mode(), Some(s)).pop().map(|(.., now)| now),
+        };
+        let mut s = laid.ok_or_else(|| failed(tr("The photo cannot be read.")))?;
+        // One decode, made first, gives the copy each read below asks.
+        self.negatives.of(&self.engine, path, Reading::of(&s)).map_err(failed)?;
+        let scanned = self.scanned();
+        if let Some(window) = crate::window::missing(path, &s, &scanned) {
+            s.geometry.measure_window = Some(window);
+        }
+        if reference(&s).is_some_and(|r| r.awaiting_base)
+            && let Ok(Some(found)) = base::found(&[(path.to_string(), s.clone())], |_| ())
+            && let Some(r) = found.laid
+        {
+            s = oni_core::auto::waiting(oni_core::balance::carried(&r, &s), Modes::current());
+        }
+        Ok(balanced(path, own::settled(path, s, &scanned)))
     }
 }

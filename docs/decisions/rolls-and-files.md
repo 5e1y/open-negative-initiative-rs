@@ -182,6 +182,9 @@ Read before touching Prepare the Roll, a roll's or a single photo's reference, t
   open overtaken by the next never silences it. `progress` stays the count of a Prepare or an export.
   An opening is `Waiting` until the disk lists the folder, then counts each photo once its sidecar and its header are read, which the
   screen's later `frame_sizes` finds kept. One photo read tells the `share` of its file come from the disk (`decode-and-balance.md`).
+- **On the phone a choice is seen on the open photo before it is laid** (owner's call, 2026-12-25): `Core::film_picture`, `mirror_picture` and
+  `choice_picture` draw it as the choice would leave it and lay nothing. A type is read the way `set_film` reads it, a digital one off its own
+  decode; a picture gives way to a photo asked after it, and never holds the roll while it decodes.
 - **Strips are found on the embedded preview** (`prepare::strips`), never on a decode, by the bare film between pictures, its scans' formats read together:
   of 168 borrowed scans of one picture, 167 stayed whole and the other does show two; of 28 strips, 19 were given the right count and 15 every
   edge within 5 %. So the hand always sees the parting before a file is written. Nothing is straightened: a leaning strip's pictures are drawn in to stay

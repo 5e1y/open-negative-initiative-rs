@@ -120,6 +120,21 @@ impl Core {
         st.developed(&on, side).map(Some)
     }
 
+    /// Photo `index` as `mirror` would leave it where it stands otherwise than `mirrored`, else as it stands, `side` on its
+    /// long side, nothing laid; none once another photo is open.
+    pub fn mirror_picture(&self, index: u32, mirrored: bool, side: u32) -> Done<Option<Picture>> {
+        self.screens.viewing.yielded(base::PICTURE_YIELD);
+        let mut st = self.lock();
+        if st.open != Some(index as usize) {
+            return Ok(None);
+        }
+        let mut on = st.settings().clone();
+        if on.geometry.mirrored != mirrored {
+            on.geometry.mirror();
+        }
+        st.developed(&on, side).map(Some)
+    }
+
     /// The open photo's size in full-resolution pixels, cut and turned as shown: a picture's zoom reaches 100 % at it.
     pub fn extent(&self) -> Done<Extent> {
         let mut st = self.lock();

@@ -1287,5 +1287,12 @@
     "files": [
       "crates/oni-mobile-ffi/src/lib.rs"
     ]
+  },
+  {
+    "id": 6494,
+    "type": "feature",
+    "title": "A photo's type and its mirror are pictured before they are laid",
+    "status": "done",
+    "detail": "The phone's Type, Paper, Vignette shape and Mirror show the open photo on each option (owner's choice, « Aperçus »). choice_picture already draws the paper and the shape; film_picture draws a single photo as set_film would leave it, its bare film found, its lights and balance read, its other decode made under the ask so another photo calls it off; mirror_picture draws it the other way. Neither lays anything."
   }
 ]
