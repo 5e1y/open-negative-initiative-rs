@@ -1304,5 +1304,12 @@
     "files": [
       "crates/oni-mobile-ffi/src/roll.rs"
     ]
+  },
+  {
+    "id": 6495,
+    "type": "feature",
+    "title": "The phone's dust: a search that tells how far it is, defects seen close, removal with the hand's agreement",
+    "status": "done",
+    "detail": "Search in eight bands from the left, equal to one whole reading on 14 RAWs; each defect keeps one id whether there or gone; patches of the dust found made ahead on the engine apart; remove_dust(ids), restore_dust(id), spot_picture, dust_search, leave_dust; a tap where nothing stands heals nothing; Compare's reference may leave out the dust alone."
   }
 ]

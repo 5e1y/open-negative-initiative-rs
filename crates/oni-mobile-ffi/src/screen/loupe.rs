@@ -16,13 +16,35 @@ impl Core {
         let negative = st.negative()?;
         let full = negative.shown(&settings);
         let scale = magnify * Framing { full, ..look.framing() }.scale(&look.viewport);
-        let viewport = Viewport { scale: Some(scale), offset: ((0.5 - x) * full.0 * scale, (0.5 - y) * full.1 * scale) };
-        let size = f64::from(side);
         let reading = Reading::of(&settings);
         let whole = self.screens.whole.lock().ok().and_then(|w| w.as_ref().filter(|(p, r, _)| *p == path && *r == reading).map(|(.., s)| s.clone()));
-        let view = render::View { viewport, size: (size, size), full: whole, coarse: false, edit: false };
-        let (source, placed) = st.engine.lock()?.magnified(&negative, &settings, &view)?;
+        let at = Square { x, y, scale, side };
+        let (source, placed) = st.engine.lock()?.magnified(&negative, &settings, &at.view(full, whole))?;
         drop(st);
+        self.square(&source, placed, side)
+    }
+}
+
+/// A square of `side` pixels centred on a photo's point `x`, `y`, in fractions, at `scale`, 1 a full-resolution pixel each.
+pub(crate) struct Square {
+    pub x: f64,
+    pub y: f64,
+    pub scale: f64,
+    pub side: u32,
+}
+
+impl Square {
+    /// The view of a photo of `full` pixels that shows it, read on `whole` where one is held.
+    pub fn view(&self, full: (f64, f64), whole: Option<Source>) -> render::View {
+        let viewport = Viewport { scale: Some(self.scale), offset: ((0.5 - self.x) * full.0 * self.scale, (0.5 - self.y) * full.1 * self.scale) };
+        let size = f64::from(self.side);
+        render::View { viewport, size: (size, size), full: whole, coarse: false, edit: false }
+    }
+}
+
+impl Core {
+    /// A square's render read back as the screen encodes it, `placed` in its `side` pixels.
+    pub(crate) fn square(&self, source: &Source, placed: Option<render::Placed>, side: u32) -> Done<Picture> {
         let e = source.extent();
         let picture = source.view().ok_or_else(|| failed(tr("A loupe's region is one texture.")))?;
         let s = &self.screens;
@@ -33,6 +55,7 @@ impl Core {
             kernel.run(&s.device, &s.queue, picture, &Params::new(Screen::Srgb, e.w, e.h, 0), &target);
         }
         let region = display::read_back(&s.device, &s.queue, &target, e.w, e.h).ok_or_else(|| failed(tr("The loupe could not be read back.")))?;
+        let size = f64::from(side);
         let laid = placed.map_or((0.0, 0.0, size, size), |p| (p.x, p.y, p.width, p.height));
         let side = side as usize;
         Ok(Picture::of((laid_on_ground(&region, (e.w as usize, e.h as usize), laid, side), side, side)))

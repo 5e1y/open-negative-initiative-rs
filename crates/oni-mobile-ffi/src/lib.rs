@@ -29,7 +29,7 @@ mod window;
 
 pub use canister::canister;
 pub use counter::{Act, Doing, Measured, Progress, Stage};
-pub use dust::{Dust, Touched};
+pub use dust::{Dust, DustSearch, Spot, SpotPicture, Touched};
 pub use exports::{ExportRecord, FrameMark, Mark};
 pub use panel::{Block, Control, Entry, Key};
 pub use export::{ExportFailure, Exported};
@@ -164,6 +164,7 @@ pub struct Core {
     prepare_failure: Mutex<Option<prepare::PrepareFailure>>,
     /// The dust last found, on the photo it was read on.
     found: Mutex<Option<dust::Found>>,
+    seeking: Mutex<dust::Seeking>,
 }
 
 /// A photo's whole decode on the GPU, as `reading` reads it.
@@ -247,6 +248,7 @@ impl Core {
             readied: Arc::default(),
             prepare_failure: Mutex::default(),
             found: Mutex::default(),
+            seeking: Mutex::default(),
         }))
     }
 
