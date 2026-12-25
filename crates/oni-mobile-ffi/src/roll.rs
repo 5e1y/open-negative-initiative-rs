@@ -5,7 +5,6 @@ use crate::window::windowed;
 use crate::{Core, Done, Picture, State, failed};
 use oni_core::auto::Modes;
 use oni_core::store::Reach;
-use oni_engine::display::{Params, Screen};
 use oni_engine::masks::{self, MaskLine};
 use oni_engine::prepare::prepared_on;
 use oni_engine::prepare::window_found::Scanned;
@@ -31,7 +30,7 @@ pub(crate) mod tests;
 
 pub(crate) use base::{Place, found, start};
 pub use kinds::*;
-pub(crate) use pictures::tile_key;
+pub(crate) use pictures::{developed, tile_key};
 
 /// A refusal in the system's own words, with the kind and the number the phone's log and a report carry.
 pub(crate) fn system(e: &std::io::Error) -> String {
@@ -124,13 +123,6 @@ pub(crate) fn reference(s: &PipelineSettings) -> Option<&RollReference> {
 /// The reference whose whites and film the hand chooses, one that names its film's spans.
 pub(crate) fn filmed(s: &PipelineSettings) -> Option<&RollReference> {
     reference(s).filter(|r| r.film.is_some())
-}
-
-/// `negative` developed on `s`, `side` on its long side, as the sRGB screen shows it.
-pub(crate) fn developed(engine: &render::Shared, negative: &render::Negative, s: &PipelineSettings, side: u32) -> Done<Picture> {
-    let linear = engine.lock().map_err(|_| failed(tr("the render engine failed earlier")))?.render(negative, s, Some(side as usize)).map_err(failed)?;
-    let (w, h) = (linear.width, linear.height);
-    Ok(Picture::of((render::encoded(&linear, &Params::new(Screen::Srgb, w as u32, h as u32, 0), 1), w, h)))
 }
 
 /// The photo at `path` on `s`, on the balance it opens on, read only where one is laid: the one long read of a step.
