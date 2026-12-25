@@ -2,7 +2,6 @@
 
 use super::ahead::{Ahead, Reader};
 use super::*;
-use oni_settings::frame::Correction;
 
 /// The screen: the window's canvas, the view the finger lays, and the render thread's slot.
 pub(crate) struct Screens {
@@ -326,19 +325,6 @@ impl Screens {
     /// Waits until every correction laid so far shows, or cannot.
     pub fn healed(&self) {
         self.healing.healed();
-    }
-
-    /// Whether each of `corrections`, laid on `settings`, shows or cannot.
-    pub fn settled(&self, settings: &PipelineSettings, corrections: &[Correction]) -> bool {
-        self.healing.settled(settings, corrections)
-    }
-
-    /// The patches of `corrections`, which a hand may lay on the photo at `path`, made ahead behind it; none ends it.
-    pub fn heal_ahead(&self, path: &str, corrections: Vec<Correction>) {
-        self.healing.ready(path, corrections);
-        if let Some(job) = self.last.lock().ok().and_then(|l| l.clone()).filter(|j| *j.path == *path) {
-            self.healing.ask(&job);
-        }
     }
 
     /// What tells the watcher that a roll's photos have all said their proportions, from any thread.

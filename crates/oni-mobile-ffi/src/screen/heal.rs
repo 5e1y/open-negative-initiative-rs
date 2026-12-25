@@ -186,3 +186,18 @@ impl Healer {
         }
     }
 }
+
+impl Screens {
+    /// Whether each of `corrections`, laid on `settings`, shows or cannot.
+    pub fn settled(&self, settings: &PipelineSettings, corrections: &[Correction]) -> bool {
+        self.healing.settled(settings, corrections)
+    }
+
+    /// The patches of `corrections`, which a hand may lay on the photo at `path`, made ahead behind it; none ends it.
+    pub fn heal_ahead(&self, path: &str, corrections: Vec<Correction>) {
+        self.healing.ready(path, corrections);
+        if let Some(job) = self.last.lock().ok().and_then(|l| l.clone()).filter(|j| *j.path == *path) {
+            self.healing.ask(&job);
+        }
+    }
+}
