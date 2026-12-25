@@ -3,7 +3,15 @@
 use super::*;
 use crate::paste::CopiedSettings;
 use crate::screen::Neighbour;
+use oni_engine::display::{Params, Screen};
 use oni_settings::settings::look_settings;
+
+/// `negative` developed on `s`, `side` on its long side, as the sRGB screen shows it.
+pub(crate) fn developed(engine: &render::Shared, negative: &render::Negative, s: &PipelineSettings, side: u32) -> Done<Picture> {
+    let linear = engine.lock().map_err(|_| failed(tr("the render engine failed earlier")))?.render(negative, s, Some(side as usize)).map_err(failed)?;
+    let (w, h) = (linear.width, linear.height);
+    Ok(Picture::of((render::encoded(&linear, &Params::new(Screen::Srgb, w as u32, h as u32, 0), 1), w, h)))
+}
 
 #[uniffi::export]
 impl Core {
