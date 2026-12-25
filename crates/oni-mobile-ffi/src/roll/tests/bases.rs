@@ -4,7 +4,7 @@ use super::*;
 use oni_settings::frame::RollReference;
 
 /// A colour negative with its rebate round the picture, or cut to the picture, saved at `file`.
-fn negative(file: &Path, scene: u32, rebate: bool) {
+pub(crate) fn negative(file: &Path, scene: u32, rebate: bool) {
     let (w, h, margin) = (600u32, 400u32, if rebate { 36 } else { 0 });
     let picture = |x: u32, y: u32| {
         let (u, v) = (x as f32 / 60.0 + scene as f32, y as f32 / 45.0 + 2.0 * scene as f32);

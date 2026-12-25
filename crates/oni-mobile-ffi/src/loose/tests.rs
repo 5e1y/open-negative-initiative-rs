@@ -1,6 +1,7 @@
 use crate::roll::tests::roll;
 
 mod bases;
+mod films;
 
 /// Loose photos open with no roll of their own: each laid on its film as its preview reads, colour or black and
 /// white, its sidecar in the app's folder and none beside it; a film named keeps the base picked.
