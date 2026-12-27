@@ -1,7 +1,8 @@
 //! A HEIF or HEIC still read by Heifer: its coded values at their own depth, turned, mirrored and cut
 //! by its `irot`, `imir` and `clap`, its profile the ICC it embeds, else the one its `nclx` names.
 
-use crate::plain::{Encoded, encoded};
+use crate::Frame;
+use crate::plain::Held;
 use heifer_isobmff::HeifFile;
 use heifer_isobmff::boxes::{ColorInfo, Property};
 use moxcms::{CicpColorPrimaries, CicpProfile, ColorProfile, MatrixCoefficients, TransferCharacteristics};
@@ -29,20 +30,26 @@ fn brands(head: &[u8]) -> Option<Vec<[u8; 4]>> {
     Some(std::iter::once(four(&head[8..12])).chain(compatible).collect())
 }
 
-/// The upright picture's code values on [0, 1], reduced to `longest_side` when given; `None` for a file
+/// The upright picture's code values on [0, 1], held at their own depth; `None` for a file
 /// Heifer refuses, a cut or damaged one included.
-pub fn read(path: &Path, longest_side: Option<f64>) -> Option<Encoded> {
+pub fn held(path: &Path) -> Option<Held> {
     let (bytes, _reading) = crate::share::whole(path).ok()?;
     let decoded = heifer::decode(&bytes).ok()?;
-    let max = f32::from(decoded.max_value());
-    let alpha = decoded.has_alpha;
-    let samples: Vec<f32> = decoded.data.chunks_exact(4).flat_map(|p| [p[0], p[1], p[2], if alpha { p[3] } else { decoded.max_value() }].map(|v| f32::from(v) / max)).collect();
-    let rgba = image::Rgba32FImage::from_raw(decoded.width, decoded.height, samples)?;
-    drop(decoded);
     let icc = heifer::read_metadata(&bytes).ok().and_then(|m| m.icc_profile).or_else(|| declared(&bytes));
-    let mut out = encoded(rgba, longest_side, icc, false);
-    out.gain_map = heifer::auxiliary_images(&bytes).is_ok_and(|a| a.iter().any(heifer::AuxiliaryImage::is_gain_map));
-    Some(out)
+    let gain_map = heifer::auxiliary_images(&bytes).is_ok_and(|a| a.iter().any(heifer::AuxiliaryImage::is_gain_map));
+    let (width, height) = (decoded.width as usize, decoded.height as usize);
+    if decoded.data.len() != width * height * 4 {
+        return None;
+    }
+    let (most, alpha) = (decoded.max_value(), decoded.has_alpha);
+    let codes = move |from: usize, out: &mut [[f32; 4]]| {
+        crate::frame::shared(width, out, |first, rows| {
+            for (out, p) in rows.iter_mut().zip(decoded.data[(from + first) * width * 4..].chunks_exact(4)) {
+                *out = [p[0], p[1], p[2], if alpha { p[3] } else { most }].map(|v| f32::from(v) / f32::from(most));
+            }
+        });
+    };
+    Some(Held { frame: Frame::new(width, height, codes), icc, grey: false, gain_map })
 }
 
 /// The upright size, after its transforms, from the container alone.

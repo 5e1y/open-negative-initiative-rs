@@ -18,10 +18,11 @@ use std::time::Duration;
 pub mod copies;
 mod decode;
 mod engine;
+mod held;
 mod view;
 mod previews;
 mod histogram;
-pub use {decode::*, engine::*, view::*, previews::*, histogram::*};
+pub use {decode::*, held::*, engine::*, view::*, previews::*, histogram::*};
 
 #[cfg(test)]
 mod tests;

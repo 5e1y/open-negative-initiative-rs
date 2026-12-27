@@ -51,6 +51,11 @@ impl Negatives {
         made
     }
 
+    /// The photo at `path` alone kept.
+    pub fn only(&self, path: Option<&str>) {
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).retain(|(p, ..)| Some(p.as_str()) == path);
+    }
+
     pub fn clear(&self) {
         self.0.lock().unwrap_or_else(|e| e.into_inner()).clear();
     }

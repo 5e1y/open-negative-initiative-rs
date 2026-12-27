@@ -221,3 +221,26 @@ fn a_photo_readied_for_export_is_let_go_as_another_opens() {
     assert!(!holds());
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// The export's screen open, the editor keeps the open photo alone; left, the photo it made ready whole goes too.
+#[test]
+fn an_export_chosen_takes_the_editor_s_room_and_left_gives_its_own_back() {
+    let Some((root, core)) = begun("left") else { return crate::skipped("SKIPPED the export left: no device") };
+    for i in [1, 0] {
+        open(&core, i);
+        core.lock().negative().expect("a decode");
+    }
+    let around = || core.negatives.0.lock().unwrap().iter().map(|(p, ..)| p.clone()).collect::<Vec<_>>();
+    // Twin: before it, the photo just left stands beside the open one.
+    assert!(around().len() > 1, "{:?}", around());
+    core.ready_export();
+    assert_eq!(around(), [core.path_of(0).unwrap()]);
+    let since = std::time::Instant::now();
+    while core.laid.lock().unwrap().is_none() {
+        assert!(since.elapsed().as_secs() < 60, "never readied");
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    core.leave_export();
+    assert!(core.laid.lock().unwrap().is_none());
+    let _ = std::fs::remove_dir_all(&root);
+}

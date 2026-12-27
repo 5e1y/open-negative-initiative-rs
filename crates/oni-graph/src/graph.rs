@@ -19,6 +19,7 @@ mod cache;
 mod device;
 pub use device::{Gpu, gpu, ran};
 mod readback;
+pub use readback::mapped;
 mod rendering;
 mod dispatch;
 mod kernels;
@@ -36,7 +37,7 @@ mod over;
 pub const TEXTURE_SIDE: u32 = 16_384;
 
 /// Largest upload written at once; a whole 16 384 px tile is 4 GiB, past what one staging buffer may hold.
-const UPLOAD_BAND_BYTES: u64 = 64 << 20;
+const UPLOAD_BAND_BYTES: u64 = 32 << 20;
 
 #[derive(Debug, Clone)]
 pub enum Error {

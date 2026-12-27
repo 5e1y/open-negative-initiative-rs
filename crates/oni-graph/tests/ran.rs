@@ -2,12 +2,16 @@
 
 use oni_graph::stages::BoxBlur3;
 use oni_graph::{Graph, Image};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
+/// The device is the process's own, and whichever test polls it delivers the other's callbacks: one at a time.
+static ALONE: Mutex<()> = Mutex::new(());
+
 #[test]
 fn ran_returns_once_the_gpu_has_run_the_graph_s_last_submission() {
+    let _alone = ALONE.lock().unwrap_or_else(PoisonError::into_inner);
     let Ok(mut g) = Graph::new() else { return println!("SKIPPED ran: no adapter") };
     assert!(g.last_submission().is_none(), "nothing was handed to the queue yet");
     let side = 2048u32;
@@ -66,6 +70,7 @@ fn lets_go(worst: Duration, waited: Duration) -> bool {
 
 #[test]
 fn a_readback_lets_the_snatch_lock_go_while_it_waits() {
+    let _alone = ALONE.lock().unwrap_or_else(PoisonError::into_inner);
     let Ok(mut g) = Graph::new() else { return println!("SKIPPED readback wait: no adapter") };
     let (device, _) = g.device();
     let side = 2048u32;

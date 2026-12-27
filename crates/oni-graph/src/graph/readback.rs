@@ -2,9 +2,9 @@
 
 use super::*;
 
-/// Waits for `slice`, copied by submission `index`, to map for reading: on that submission alone, in `ran`'s
-/// slices, so a window presents meanwhile; a failure comes back as an error, never a panic in the polling thread.
-pub(super) fn mapped(device: &wgpu::Device, index: &wgpu::SubmissionIndex, slice: &wgpu::BufferSlice<'_>) -> Result<(), Error> {
+/// Waits for `slice`, copied by submission `index`, to map for reading: on that submission alone, in `ran`'s slices, so a
+/// window presents meanwhile, then on the mapping itself, which another thread's poll may be the one to deliver.
+pub fn mapped(device: &wgpu::Device, index: &wgpu::SubmissionIndex, slice: &wgpu::BufferSlice<'_>) -> Result<(), Error> {
     let (tx, rx) = std::sync::mpsc::channel();
     slice.map_async(wgpu::MapMode::Read, move |r| {
         let _ = tx.send(r);

@@ -61,6 +61,12 @@ impl Shared {
         self.0.uploader.upload(l.width as u32, l.height as u32, &l.pixels).map_err(|e| e.to_string())
     }
 
+    /// `upload` of a decode held as its file gives it, turned into floats a band at a time as the GPU takes them.
+    pub fn upload_held(&self, frame: &oni_decode::Frame) -> Result<Source, String> {
+        let rows = |from: usize, out: &mut [[f32; 4]]| frame.read(from, out);
+        self.0.uploader.upload_rows(frame.width as u32, frame.height as u32, &rows).map_err(|e| e.to_string())
+    }
+
     /// `Engine::prepare` with the upload outside the engine.
     pub fn prepare(&self, decoded: Decoded) -> Result<Negative, String> {
         self.prepare_keeping(decoded).map(|(negative, _)| negative)

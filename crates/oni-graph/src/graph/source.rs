@@ -56,8 +56,8 @@ impl Graph {
     }
 
     fn laid_through(&mut self, extent: Rect, pixels: &[[f32; 4]], precision: Precision) -> Result<Source, Error> {
-        let (queue, pool) = (&self.queue, &mut self.pool);
-        laid(queue, self.max_side, extent, pixels, precision, |w, h, p| pool.create_owned(w, h, p))
+        let (gpu, pool) = ((&self.device, &self.queue), &mut self.pool);
+        laid(gpu, self.max_side, extent, &Pixels::Held(pixels), precision, |w, h, p| pool.create_owned(w, h, p))
     }
 
     /// What lays pixels beside the graph, from any thread.
@@ -79,8 +79,37 @@ pub struct Uploader {
 impl Uploader {
     /// As `Graph::upload_half`: a decode is held in half floats.
     pub fn upload(&self, width: u32, height: u32, pixels: &[[f32; 4]]) -> Result<Source, Error> {
+        self.uploaded(width, height, &Pixels::Held(pixels))
+    }
+
+    /// `upload` of a picture never held whole: `rows` writes those from one on into the run it is given.
+    pub fn upload_rows(&self, width: u32, height: u32, rows: &dyn Fn(usize, &mut [[f32; 4]])) -> Result<Source, Error> {
+        self.uploaded(width, height, &Pixels::Made(rows))
+    }
+
+    fn uploaded(&self, width: u32, height: u32, pixels: &Pixels) -> Result<Source, Error> {
         let make = |w, h, p| crate::texture::made(&self.device, &self.meter, w, h, false, p);
-        laid(&self.queue, self.max_side, Rect::new(0, 0, width, height), pixels, Precision::Half, make)
+        laid((&self.device, &self.queue), self.max_side, Rect::new(0, 0, width, height), pixels, Precision::Half, make)
+    }
+}
+
+/// The pixels of an upload, row-major: held whole, or made a band at a time.
+enum Pixels<'a> {
+    Held(&'a [[f32; 4]]),
+    Made(&'a dyn Fn(usize, &mut [[f32; 4]])),
+}
+
+impl Pixels<'_> {
+    /// `rows` rows `width` long from `from` on, made into `room`.
+    fn band<'b>(&'b self, width: usize, from: usize, rows: usize, room: &'b mut Vec<[f32; 4]>) -> &'b [[f32; 4]] {
+        match self {
+            Pixels::Held(all) => &all[from * width..(from + rows) * width],
+            Pixels::Made(make) => {
+                room.resize(rows * width, [0.0; 4]);
+                make(from, room);
+                room
+            }
+        }
     }
 }
 
@@ -102,48 +131,59 @@ fn halved(floats: &[f32], into: &mut Vec<::half::f16>) {
 /// `pixels` written over `extent` in tiles of at most `max_side`, each a texture `make` gives; in half
 /// floats when asked and one tile holds them, as only like formats copy across tiles.
 fn laid(
-    queue: &wgpu::Queue,
+    (device, queue): (&wgpu::Device, &wgpu::Queue),
     max_side: u32,
     extent: Rect,
-    pixels: &[[f32; 4]],
+    pixels: &Pixels,
     asked: Precision,
     mut make: impl FnMut(u32, u32, Precision) -> FloatTexture,
 ) -> Result<Source, Error> {
-    if pixels.len() as u64 != extent.area() {
-        return Err(Error::Size { expected: extent.area(), got: pixels.len() });
+    if let Pixels::Held(all) = pixels
+        && all.len() as u64 != extent.area()
+    {
+        return Err(Error::Size { expected: extent.area(), got: all.len() });
     }
     if extent.is_empty() {
         return Err(Error::RegionOutside { region: extent, extent });
     }
     let precision = if extent.w <= max_side && extent.h <= max_side { asked } else { Precision::Full };
-    let bytes: &[u8] = bytemuck::cast_slice(pixels);
     let row = extent.w as u64 * BYTES_PER_PIXEL;
-    let mut halves: Vec<::half::f16> = Vec::new();
+    let (mut halves, mut room): (Vec<::half::f16>, Vec<[f32; 4]>) = Default::default();
+    let mut under_way = std::collections::VecDeque::new();
     let mut tiles = Vec::new();
     for ty in (0..extent.h).step_by(max_side as usize) {
         for tx in (0..extent.w).step_by(max_side as usize) {
             let (w, h) = (max_side.min(extent.w - tx), max_side.min(extent.h - ty));
             let texture = make(w, h, precision);
-            let band = (UPLOAD_BAND_BYTES / (w as u64 * BYTES_PER_PIXEL)).max(1) as u32;
+            let band = (UPLOAD_BAND_BYTES / row).max(1) as u32;
             for by in (0..h).step_by(band as usize) {
                 let rows = band.min(h - by);
-                let start = (ty + by) as u64 * row + tx as u64 * BYTES_PER_PIXEL;
-                let end = start + (rows as u64 - 1) * row + w as u64 * BYTES_PER_PIXEL;
+                // Written ahead of the GPU, a photo's bands all stand in staging memory, its own weight again: two may.
+                if by > 0 || !tiles.is_empty() {
+                    under_way.push_back(queue.submit([]));
+                }
+                if under_way.len() > 1 && let Some(taken) = under_way.pop_front() {
+                    ran(device, &taken)?;
+                }
+                let bytes: &[u8] = bytemuck::cast_slice(pixels.band(extent.w as usize, (ty + by) as usize, rows as usize, &mut room));
                 let at = wgpu::TexelCopyTextureInfo { texture: texture.texture(), mip_level: 0, origin: wgpu::Origin3d { x: 0, y: by, z: 0 }, aspect: wgpu::TextureAspect::All };
                 let size = wgpu::Extent3d { width: w, height: rows, depth_or_array_layers: 1 };
                 if precision == Precision::Half {
                     // One tile: the band's rows are whole and contiguous.
-                    let floats: &[f32] = bytemuck::cast_slice(&bytes[start as usize..end as usize]);
-                    halved(floats, &mut halves);
+                    halved(bytemuck::cast_slice(bytes), &mut halves);
                     let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w * 8), rows_per_image: None };
                     queue.write_texture(at, bytemuck::cast_slice(halves.reinterpret_cast()), layout, size);
                     continue;
                 }
                 let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row as u32), rows_per_image: None };
-                queue.write_texture(at, &bytes[start as usize..end as usize], layout, size);
+                queue.write_texture(at, &bytes[(tx as u64 * BYTES_PER_PIXEL) as usize..], layout, size);
             }
             tiles.push((Rect::new(extent.x + tx as i32, extent.y + ty as i32, w, h), texture));
         }
+    }
+    // The last bands leave the staging memory now, not with the next render.
+    if !under_way.is_empty() {
+        queue.submit([]);
     }
     let id = SOURCE_IDS.fetch_add(1, Ordering::Relaxed);
     Ok(Source(Arc::new(SourceInner { id, recipe: None, extent, tiles })))

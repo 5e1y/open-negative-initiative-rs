@@ -224,13 +224,7 @@ pub fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, texture: &wgpu::Tex
     );
     let index = queue.submit([encoder.finish()]);
     let slice = buffer.slice(..);
-    let (tx, rx) = std::sync::mpsc::channel();
-    slice.map_async(wgpu::MapMode::Read, move |r| {
-        let _ = tx.send(r);
-    });
-    // On the copy's submission alone, in slices: a whole-queue wait holds the lock a window's present takes.
-    oni_graph::ran(device, &index).ok()?;
-    rx.recv().ok()?.ok()?;
+    oni_graph::mapped(device, &index, &slice).ok()?;
     let mapped = slice.get_mapped_range().ok()?;
     Some((0..h as usize).flat_map(|y| mapped[y * row as usize..y * row as usize + w as usize * 4].to_vec()).collect())
 }

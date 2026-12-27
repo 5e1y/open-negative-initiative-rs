@@ -15,6 +15,8 @@ mod source;
 mod neutral;
 mod m3;
 mod cut;
+mod frame;
+pub use frame::Frame;
 mod size;
 mod share;
 pub use share::share;
@@ -42,7 +44,9 @@ pub use mosaic::{Mosaic, is_nikon_he, mosaic, reads};
 
 use source::{Route, Source};
 use std::os::raw::{c_int, c_ushort};
+use linear::Turned;
 use std::path::Path;
+use std::sync::Arc;
 
 type M3 = [[f64; 3]; 3];
 
@@ -100,22 +104,23 @@ pub const HALF: usize = 1;
 /// `decode` for a copy no longer than `side`: a mosaic twice as long is read at half size, a sensor
 /// pixel per 2x2 block with no demosaic; the factor back to the full frame beside it.
 pub fn decode_for(path: &Path, exposure_gain: f32, side: usize) -> Result<(Linear, usize), DecodeError> {
-    decoded(path, exposure_gain, side, Neutral::Negative)
+    decode_on(path, exposure_gain, side, Neutral::Negative)
 }
 
 /// `decode_for` balanced on `neutral`.
 pub fn decode_on(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral) -> Result<(Linear, usize), DecodeError> {
-    decoded(path, exposure_gain, side, neutral)
+    decode_with(path, exposure_gain, side, neutral, true, &|| {})
 }
 
 /// `decode_on` in the camera's own channels balanced at `neutral` where `matrix` is off. `demosaicing` is told as a mosaic
 /// read is about to be demosaiced: never for a decode kept on disk, a half-size one or a file with no mosaic.
 pub fn decode_with(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, matrix: bool, demosaicing: &dyn Fn()) -> Result<(Linear, usize), DecodeError> {
-    decoded_by(path, exposure_gain, side, neutral, Route::WHOLE, matrix, demosaicing)
+    decode_held(path, exposure_gain, side, neutral, matrix, demosaicing).map(|(frame, factor)| (frame.whole(), factor))
 }
 
-fn decoded(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral) -> Result<(Linear, usize), DecodeError> {
-    decoded_by(path, exposure_gain, side, neutral, Route::WHOLE, true, &|| {})
+/// `decode_with`, its samples left as LibRaw gives them until their rows are read.
+pub fn decode_held(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, matrix: bool, demosaicing: &dyn Fn()) -> Result<(Frame, usize), DecodeError> {
+    decoded_by(path, exposure_gain, side, neutral, Route::WHOLE, matrix, demosaicing)
 }
 
 /// The camera's own channels in place of `matrix`'s conversion: each balanced as `matrix` balances its neutral, its row
@@ -187,7 +192,7 @@ impl Developed {
     }
 }
 
-fn decoded_by(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, route: Route, converted: bool, demosaicing: &dyn Fn()) -> Result<(Linear, usize), DecodeError> {
+fn decoded_by(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, route: Route, converted: bool, demosaicing: &dyn Fn()) -> Result<(Frame, usize), DecodeError> {
     // A picture cut from a scan reads its scan's decode, one for them all, and turns its own part of it into floats.
     let cut = share::cut_of(path);
     let side = cut.as_ref().map_or(side, |c| cut::sided(c, side));
@@ -207,24 +212,24 @@ fn decoded_by(path: &Path, exposure_gain: f32, side: usize, neutral: Neutral, ro
     }
     let kept = key.as_deref().and_then(cache::read).or_else(|| half.as_deref().and_then(cache::read).filter(|k| k.factor == 2 && k.width.max(k.height) >= side));
     if let Some(k) = kept {
-        let at = part((0, 0, k.width, k.height), k.flip);
-        let pixels = linear::converted(&k.raw, k.width, at, k.flip, &laid(k.matrix), topped(k.ceiling));
-        let (width, height) = linear::upright(k.flip, (at.2, at.3));
-        return Ok((Linear { width, height, pixels }, k.factor));
+        let window = part((0, 0, k.width, k.height), k.flip);
+        let turned = Turned { stride: k.width, window, flip: k.flip, matrix: laid(k.matrix), ceiling: topped(k.ceiling) };
+        let (width, height) = turned.sides();
+        return Ok((Frame::new(width, height, move |from, out| turned.read(&k.raw, from, out)), k.factor));
     }
-    let made = developed(path, exposure_gain, side, neutral, route, demosaicing)?;
-    let flip = made.session.0.flip;
-    let at = part(made.at, flip);
-    let pixels = linear::converted(made.samples(), made.stride, at, flip, &laid(made.matrix), topped(made.ceiling));
-    let ((width, height), factor) = (linear::upright(flip, (at.2, at.3)), made.factor);
+    let made = Arc::new(developed(path, exposure_gain, side, neutral, route, demosaicing)?);
+    let (flip, factor) = (made.session.0.flip, made.factor);
+    let turned = Turned { stride: made.stride, window: part(made.at, flip), flip, matrix: laid(made.matrix), ceiling: topped(made.ceiling) };
+    let (width, height) = turned.sides();
     // Written behind the caller, whose picture waits on no disk; its flight lasts until it is, so another asking reads it.
     if let Some(key) = key {
+        let made = made.clone();
         let _ = std::thread::Builder::new().name("decode-kept".into()).spawn(move || {
             let _flight = flight;
             made.kept(&key);
         });
     }
-    Ok((Linear { width, height, pixels }, factor))
+    Ok((Frame::new(width, height, move |from, out| turned.read(made.samples(), from, out)), factor))
 }
 
 /// `decode_with`'s decode kept on disk for its opening to read back, nothing turned into floats; one kept already is only

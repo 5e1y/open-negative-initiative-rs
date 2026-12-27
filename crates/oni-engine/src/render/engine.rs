@@ -346,6 +346,7 @@ impl Engine {
         self.read = [None, None];
         self.custom.clear();
         self.patches.clear();
+        self.pipeline.trim();
         self.graph.purge();
     }
 

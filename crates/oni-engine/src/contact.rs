@@ -120,14 +120,14 @@ pub fn write_contact_sheet(
     let count = sheet.targets.len();
     let mut left = 0..count;
     let mut height = 0;
-    let mut strips: Vec<Vec<u8>> = Vec::new();
+    let (mut width, mut strips) = (0, Vec::new());
     let mut whole = None;
     let paper = PaperCorrection::default();
     let painted = std::thread::scope(|scope| {
         let mut compressing = VecDeque::new();
-        let mut joined = |one: std::thread::ScopedJoinHandle<Result<Vec<u8>, Failure>>| one.join().unwrap_or(Err(Failure::Render)).map(|s| strips.push(s));
+        let mut joined = |one: std::thread::ScopedJoinHandle<Result<oni_export::Strip, Failure>>| one.join().unwrap_or(Err(Failure::Render)).map(|s| strips.push(s));
         let painted = print::painted(engine, &sheet.targets, sheet.sizes.clone(), &captions, export.space(), stop, told, &|w, h| streamed(w, h).unwrap_or(h), |band| {
-            height = band.height;
+            (width, height) = (band.picture.width, band.height);
             match streamed(band.picture.width, band.height) {
                 None => whole = Some(band.picture),
                 Some(rows) => {
@@ -152,7 +152,7 @@ pub fn write_contact_sheet(
     }
     let bytes = match whole {
         Some(picture) => oni_export::file_bytes(picture, &paper, export, &metadata)?,
-        None => oni_export::strips::joined(&strips, height).ok_or(Failure::Write(std::io::ErrorKind::InvalidData))?,
+        None => oni_export::streamed::joined(strips, (width, height), export, &metadata)?,
     };
     left.clone().for_each(|i| told.reached(i, Stage::Writing));
     oni_export::land(oni_export::Landing { path: &sheet.destination, ledger, replacing }, &bytes)?;

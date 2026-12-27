@@ -28,6 +28,7 @@ mod painter;
 mod rest;
 mod screens;
 mod surface;
+mod viewing;
 mod wholes;
 #[cfg(test)]
 mod tests;
@@ -38,7 +39,7 @@ use glide::*;
 use heal::{Healer, Healing};
 pub(crate) use look::Turn;
 pub use look::{View, Zoom};
-pub(crate) use screens::Viewing;
+pub(crate) use viewing::{Export, Viewing};
 use look::*;
 use painter::*;
 use rest::Rest;

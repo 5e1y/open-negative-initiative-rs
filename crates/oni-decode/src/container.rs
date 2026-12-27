@@ -7,7 +7,10 @@ use std::fs::File;
 use std::path::Path;
 use window::{WINDOW, Window};
 
+mod linear;
 mod window;
+
+pub use linear::{decode, held, linear};
 
 /// What the bytes say the file is, read from the header, never from the extension.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -268,102 +271,6 @@ pub fn bits_per_sample(path: &Path) -> Option<usize> {
 pub fn comb_offsets(step: usize) -> Vec<usize> {
     let taps = step.clamp(1, 4);
     (0..taps).map(|k| ((2 * k + 1) * step) / (2 * taps)).collect()
-}
-
-/// The file's own linear channels, normalised by its table, black and white; `longest_side`
-/// subsamples while reading, a comb mean per step so grain does not fold into colour noise.
-pub fn linear(path: &Path, longest_side: Option<f64>) -> Option<Linear> {
-    let cut = crate::share::cut_of(path);
-    let (bytes, _reading) = crate::share::whole(cut.as_ref().map_or(path, |c| &c.scan)).ok()?;
-    decode_part(&bytes, longest_side, cut.map(|c| c.frame))
-}
-
-/// `linear` on bytes already read.
-pub fn decode(bytes: &[u8], longest_side: Option<f64>) -> Option<Linear> {
-    decode_part(bytes, longest_side, None)
-}
-
-/// `decode` of the image's part `frame` alone, no sample read outside it.
-fn decode_part(bytes: &[u8], longest_side: Option<f64>, frame: Option<oni_settings::cut::Frame>) -> Option<Linear> {
-    let r = reader(Bytes::Slice(bytes))?;
-    if classify(&r)? != Kind::LinearRgb {
-        return None;
-    }
-    let d = main_directory(&r)?;
-    // Rounded up, so the result never exceeds the side asked for.
-    let (left, top, wide, high) = frame.map_or((0, 0, d.width, d.height), |f| f.pixels((d.width, d.height)));
-    let step = longest_side.map_or(1, |s| ((wide.max(high) as f64 / s).ceil() as usize).max(1));
-    let (out_w, out_h) = ((wide / step).max(1), (high / step).max(1));
-    let spp = d.samples_per_pixel;
-    let bps = d.bits_per_sample / 8;
-    let row_bytes = d.width.checked_mul(spp)?.checked_mul(bps)?;
-    let tile_bytes = d.tile_width.checked_mul(spp)?.checked_mul(bps)?;
-    out_w.checked_mul(out_h)?.checked_mul(16)?;
-    let full = ((1u64 << d.bits_per_sample) - 1) as f64;
-    let white: [f64; 3] = std::array::from_fn(|c| {
-        let w = if d.white_level.is_empty() { full } else { d.white_level[c.min(d.white_level.len() - 1)] };
-        if w > 0.0 { w } else { full }
-    });
-    let black: [f64; 3] = std::array::from_fn(|c| if d.black_level.is_empty() { 0.0 } else { d.black_level[c.min(d.black_level.len() - 1)] });
-    // The samples index a curve onto the white level: skipping it darkens everything about 250 times.
-    let table: Option<Vec<f64>> = (!d.linearization.is_empty()).then(|| d.linearization.iter().map(|&v| f64::from(v)).collect());
-    let row_offset = |y: usize| -> Option<usize> {
-        if !d.strip_offsets.is_empty() {
-            let rps = if d.rows_per_strip > 0 { d.rows_per_strip } else { d.height };
-            let strip = y / rps;
-            return Some(*d.strip_offsets.get(strip)? as usize + (y - strip * rps) * row_bytes);
-        }
-        // One column of tiles spanning the width only; a real tile grid would need reassembly. A
-        // tile's rows run its own width, padding past the image's included.
-        if d.tile_width < d.width || d.tile_length == 0 {
-            return None;
-        }
-        let tile = y / d.tile_length;
-        Some(*d.tile_offsets.get(tile)? as usize + (y - tile * d.tile_length) * tile_bytes)
-    };
-    let value = |i: usize, c: usize| -> Option<f64> {
-        let mut raw = match d.bits_per_sample {
-            8 => f64::from(r.u8(i)?),
-            16 => f64::from(r.u16(i)?),
-            _ => {
-                let v = r.u32(i)?;
-                if d.sample_format == 3 { f64::from(f32::from_bits(v)) } else { f64::from(v) }
-            }
-        };
-        // An index clamped both ends, never built from a float sample, which may carry NaN.
-        if let Some(t) = &table
-            && d.sample_format != 3
-        {
-            raw = t[(if raw.is_finite() { raw } else { 0.0 } as usize).min(t.len() - 1)];
-        }
-        Some(if d.sample_format == 3 && table.is_none() { raw } else { (raw - black[c]) / (white[c] - black[c]).max(1.0) })
-    };
-    let offsets = comb_offsets(step);
-    let cols: Vec<usize> = (0..out_w).flat_map(|ox| offsets.iter().map(move |&o| (left + (ox * step + o).min(wide - 1)) * spp * bps)).collect();
-    let mut pixels = vec![[0.0f32; 4]; out_w * out_h];
-    let mut wrote = false;
-    for oy in 0..out_h {
-        let rows: Vec<usize> = offsets.iter().filter_map(|&o| row_offset(top + (oy * step + o).min(high - 1))).collect();
-        for ox in 0..out_w {
-            let (mut s, mut taken) = ([0.0f64; 3], 0usize);
-            for &base in &rows {
-                for &col in &cols[ox * offsets.len()..(ox + 1) * offsets.len()] {
-                    let i = base + col;
-                    let (Some(a), Some(b), Some(c)) = (value(i, 0), value(i + bps, 1), value(i + 2 * bps, 2)) else { continue };
-                    s[0] += a;
-                    s[1] += b;
-                    s[2] += c;
-                    taken += 1;
-                }
-            }
-            if taken > 0 {
-                let n = taken as f64;
-                pixels[oy * out_w + ox] = [(s[0] / n) as f32, (s[1] / n) as f32, (s[2] / n) as f32, 1.0];
-                wrote = true;
-            }
-        }
-    }
-    wrote.then_some(Linear { width: out_w, height: out_h, pixels })
 }
 
 #[cfg(test)]

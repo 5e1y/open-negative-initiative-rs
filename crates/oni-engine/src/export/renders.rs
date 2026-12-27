@@ -1,13 +1,15 @@
 //! The export's renders: the frame decoded whole, rendered unproofed at full resolution and read back
 //! in bands, the estimate's sample, and one frame written.
 
-use super::{Target, BAND_ROWS};
-use crate::render::{Decoded, Engine, Negative, Shared};
-use oni_export::{Failure, Image};
+use super::{Target, band_rows};
+use crate::render::{Decoded, Engine, Held, Negative, Shared};
+use oni_export::{Failure, Image, Strip};
 use oni_graph::Image as Recipe;
 use oni_pipeline::Request;
 use oni_settings::PipelineSettings;
+use std::collections::VecDeque;
 use std::path::Path;
+use std::thread::ScopedJoinHandle;
 
 /// `RawDecode.linear(source)` at full resolution, the export's own decode.
 pub fn full_decode(path: &Path, reading: crate::render::Reading) -> Result<Decoded, Failure> {
@@ -28,15 +30,23 @@ pub(crate) fn render_full(engine: &mut Engine, decoded: Decoded, settings: &Pipe
 /// made first when not on disk, read back in bands of rows; the decode laid beside the engine, so
 /// another frame renders meanwhile.
 pub fn render_full_beside(engine: &Shared, decoded: Decoded, settings: &PipelineSettings) -> Result<Image, Failure> {
-    let (source, seed) = (engine.upload(&decoded.linear).map_err(|_| Failure::Render)?, decoded.seed);
-    drop(decoded);
+    render_held(engine, decoded.into(), settings)
+}
+
+/// `render_full_beside` of a decode held as its file gives it.
+pub(super) fn render_held(engine: &Shared, held: Held, settings: &PipelineSettings) -> Result<Image, Failure> {
+    let (source, seed) = (engine.upload_held(&held.frame).map_err(|_| Failure::Render)?, held.seed);
+    drop(held);
     heal(engine, &source, settings)?;
     let mut engine = engine.lock().map_err(|_| Failure::Render)?;
     rendered(&mut engine, (source, seed), settings)
 }
 
-/// The file's bytes from a decode laid on the GPU: a JPEG `oni_export::streamed_rows` admits is compressed band by
-/// band, each on a thread of its own while the next renders, then joined; `read()` once the GPU is done with it.
+/// Bands compressed at once: a render ahead of them waits, or every band of the photo stands in floats.
+const COMPRESSING: usize = 4;
+
+/// The file's bytes from a decode laid on the GPU: one `oni_export::streamed_rows` admits is compressed band by band,
+/// each on a thread of its own while the next renders, then joined; `read()` once the GPU is done with it.
 pub fn file_beside(
     engine: &Shared,
     scan: (oni_graph::Source, [u32; 2]),
@@ -54,7 +64,7 @@ pub fn file_beside(
         let e = image.extent();
         let (w, h) = (e.w as usize, e.h as usize);
         let (graph, _) = held.parts();
-        let Some(rows) = oni_export::streamed_rows(export, w, h, BAND_ROWS as usize) else {
+        let Some(rows) = oni_export::streamed_rows(export, w, h, band_rows(w)) else {
             let full = read_back(graph, &image);
             drop((image, source));
             graph.purge();
@@ -62,10 +72,19 @@ pub fn file_beside(
             read();
             return oni_export::file_bytes(full?, paper, export, metadata);
         };
+        // What idles is the recipe's own plates' and earlier renders', of other sizes than a band's.
+        graph.purge();
         let bands: Vec<oni_graph::Rect> = (0..h).step_by(rows).map(|top| oni_graph::Rect::new(e.x, e.y + top as i32, e.w, rows.min(h - top) as u32)).collect();
-        let mut strips = Vec::new();
+        let (mut strips, mut compressing, mut refused) = (Vec::new(), VecDeque::new(), None);
+        let mut kept = |one: ScopedJoinHandle<Result<Strip, Failure>>| match one.join().unwrap_or(Err(Failure::Render)) {
+            Ok(strip) => strips.push(strip),
+            Err(e) => refused = refused.or(Some(e)),
+        };
         let rendered = graph.render_bands(&image, &bands, |k, pixels| {
-            strips.push(scope.spawn(move || {
+            if compressing.len() == COMPRESSING {
+                compressing.pop_front().map(&mut kept);
+            }
+            compressing.push_back(scope.spawn(move || {
                 let band = Image { width: w, height: pixels.len() / (w * 4), pixels };
                 oni_export::strip_bytes(band, rows, k == 0, paper, export, metadata)
             }));
@@ -75,9 +94,10 @@ pub fn file_beside(
         graph.purge();
         drop(held);
         read();
-        let strips: Vec<Vec<u8>> = strips.into_iter().map(|s| s.join().unwrap_or(Err(Failure::Render))).collect::<Result<_, _>>()?;
+        compressing.into_iter().for_each(kept);
         rendered.map_err(|_| Failure::Render)?;
-        oni_export::strips::joined(&strips, h).ok_or(Failure::Write(std::io::ErrorKind::InvalidData))
+        refused.map_or(Ok(()), Err)?;
+        oni_export::streamed::joined(strips, (w, h), export, metadata)
     })
 }
 
@@ -116,9 +136,9 @@ pub(crate) fn heal_ahead(engine: &Shared, target: &Target) -> Result<(), Failure
     if crate::heal::pending(&caches, &target.settings, &Default::default()).is_empty() {
         return Ok(());
     }
-    let decoded = full_decode(&target.path, crate::render::Reading::of(&target.settings))?;
-    let full = engine.upload(&decoded.linear).map_err(|_| Failure::Render)?;
-    drop(decoded);
+    let held = crate::render::held_full(&target.path, crate::render::Reading::of(&target.settings), &|| {}).map_err(|_| Failure::Decode)?;
+    let full = engine.upload_held(&held.frame).map_err(|_| Failure::Render)?;
+    drop(held);
     heal(engine, &full, &target.settings)
 }
 
@@ -136,8 +156,9 @@ fn rendered(engine: &mut Engine, scan: (oni_graph::Source, [u32; 2]), settings: 
 fn read_back(graph: &mut oni_graph::Graph, image: &Recipe) -> Result<Image, Failure> {
     let e = image.extent();
     let mut pixels = Vec::with_capacity(e.area() as usize * 4);
-    for top in (0..e.h).step_by(BAND_ROWS as usize) {
-        let band = oni_graph::Rect::new(e.x, e.y + top as i32, e.w, BAND_ROWS.min(e.h - top));
+    let step = band_rows(e.w as usize) as u32;
+    for top in (0..e.h).step_by(step as usize) {
+        let band = oni_graph::Rect::new(e.x, e.y + top as i32, e.w, step.min(e.h - top));
         let rows = graph.render(image, band, None).map_err(|_| Failure::Render)?;
         pixels.extend(rows.into_iter().flatten());
     }
