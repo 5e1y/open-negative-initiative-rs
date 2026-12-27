@@ -1328,5 +1328,16 @@
     "title": "A digital photo in its film and on a home scan's white",
     "status": "done",
     "detail": "Asked by the owner on a scan of his own: film.edge lays the film's margin with its cut perforations, no writing, and the holder's white, apart or together, past the photo, which keeps every pixel. Format 109. The screen, the preview, the thumbnail, the dust and the export read one place."
+  },
+  {
+    "id": 6497,
+    "type": "feature",
+    "title": "The phone crops its photos, the film round a digital one left out",
+    "status": "done",
+    "detail": "Asked by the owner. Core::cropping opens the tool on the photo whole as the screen turns it, whole_picture draws it straight, uncropped and bare of its film.edge, crop lays quarters, angle, frame and format as one step named Crop. A turn now carries the crop, the measuring window and a locked ratio with the picture, mirrored or not, so it cuts nothing; a mirror takes the angle to its other side. The angle leaves the phone's panel. Sidecar format unchanged.",
+    "files": [
+      "crates/oni-mobile-ffi/src/crop.rs",
+      "crates/oni-settings/src/geometry.rs"
+    ]
   }
 ]

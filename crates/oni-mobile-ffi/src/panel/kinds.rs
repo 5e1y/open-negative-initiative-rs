@@ -228,9 +228,6 @@ pub struct Block {
     pub controls: Vec<Control>,
     #[uniffi(default = false)]
     pub roll: bool,
-    /// Its controls frame the photo (the Crop tab's angle): the phone lays them with its turn, not as effects.
-    #[uniffi(default = false)]
-    pub frame: bool,
     /// The laboratory: a choice of recipes, then the amount of the one laid; a tool on the photo, not effects.
     #[uniffi(default = false)]
     pub laboratory: bool,

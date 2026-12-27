@@ -25,23 +25,6 @@ fn each_channels_gain_is_the_photos_own_effect_and_the_flat_field_the_rolls() {
     assert!(of("flat.amount") && of("highlights.ceiling") && of("film.stock"));
 }
 
-#[test]
-fn a_straightened_frame_shrinks_to_the_photo_and_grows_back_without_ratcheting() {
-    use oni_settings::{cg::Rect, frame::Geometry};
-    let image = (6000.0, 4000.0);
-    let flat = Geometry::default();
-    let turned = straight(&flat, 20.0, image);
-    assert_eq!(turned.angle, 20.0);
-    assert!(turned.crop.width < 1.0 && turned.crop.height < 1.0, "{:?}", turned.crop);
-    // Turned on from 20°, the frame is the one turned from the whole photo: no shrink on a shrink.
-    assert_eq!(straight(&turned, 10.0, image).crop, straight(&flat, 10.0, image).crop);
-    assert_eq!(straight(&turned, 0.0, image).crop, Rect::UNIT);
-    // Twin: a frame cropped by hand is no fit of the phone's, kept and fitted where it stands.
-    let cropped = Geometry { crop: Rect { x: 0.3, y: 0.3, width: 0.4, height: 0.4 }, ..flat };
-    assert_eq!(straight(&cropped, 0.0, image).crop, cropped.crop);
-    assert_ne!(straight(&straight(&cropped, 5.0, image), 0.0, image).crop, Rect::UNIT);
-}
-
 /// Every slider the panel lays on a negative's and a digital photo's settings.
 fn sliders() -> Vec<(&'static oni_params::control::Slider, PipelineSettings)> {
     let negative = PipelineSettings { mode: oni_settings::ConversionMode::Negative, ..PipelineSettings::default() };
@@ -322,6 +305,9 @@ fn an_undo_that_moved_no_control_says_its_step() {
     assert_eq!(changes(Some(&s), Some(&mirrored), None)[0].label, tr("Mirror Horizontally"));
     let named = changes(Some(&turned), Some(&s), Some("Prepare".to_string()));
     assert_eq!(named[0].label, "Prepare", "a step's own name first");
+    let mut cropped = turned.clone();
+    cropped.geometry.crop = oni_settings::cg::Rect { x: 0.1, y: 0.1, width: 0.5, height: 0.5 };
+    assert_eq!(changes(Some(&s), Some(&cropped), None)[0].label, tr("Crop"), "a turn that came with a crop is the crop's");
     // Twin: a turn read as a mirror would name the other key.
     assert_ne!(changes(Some(&turned), Some(&s), None)[0].label, tr("Mirror Horizontally"));
 }

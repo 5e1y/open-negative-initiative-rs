@@ -46,32 +46,9 @@ fn prefs() -> Prefs {
     Prefs { base_radius: oni_measure::pipette::radius(oni_measure::roll::BASE_RADIUS), laboratory: true, ..Prefs::default() }
 }
 
-/// Whether the phone lays `p` on `s`: the Roll and Colour tabs, and the Crop tab's sliders (its angle) beside its turn.
+/// Whether the phone lays `p` on `s`: the Roll and Colour tabs. The Crop tab's angle is its crop tool's (`crop.rs`).
 fn reached(p: &Param, s: &PipelineSettings) -> bool {
-    let tab = matches!(p.tab, Tab::Roll | Tab::Colour) || p.tab == Tab::Crop && matches!(p.control, oni_params::Control::Slider(_));
-    tab && !LEFT.contains(&p.block) && !matches!(p.control, oni_params::Control::Drawn(_)) && (p.shown)(s, prefs())
-}
-
-/// `g` straightened to `angle` on an image of `image` pixels, its crop shrunk so no corner falls outside the photo. A
-/// frame the phone fitted for its own angle grows back from the whole photo, so neither a turn back nor a rest ratchets.
-fn straight(g: &oni_settings::frame::Geometry, angle: f32, image: (f64, f64)) -> oni_settings::frame::Geometry {
-    let whole = oni_settings::frame::Geometry { crop: oni_settings::cg::Rect::UNIT, ..*g };
-    let fitted = whole.straightened(g.angle, image).crop;
-    let near = |a: f64, b: f64| (a - b).abs() < 1e-6;
-    let own = near(g.crop.x, fitted.x) && near(g.crop.y, fitted.y) && near(g.crop.width, fitted.width) && near(g.crop.height, fitted.height);
-    if own { whole.straightened(angle, image) } else { g.straightened(angle, image) }
-}
-
-/// The command laying slider `k` at `value` on the open photo: the angle straightens its frame with it.
-fn setting(st: &mut crate::State, k: &oni_params::control::Slider, value: f32) -> Done<Command> {
-    if k.knob != oni_core::knob::Knob::Angle {
-        return Ok(Command::Set { knob: k.knob, value });
-    }
-    let image = st.negative()?.full();
-    let mut s = st.settings().clone();
-    let (lo, hi) = oni_settings::frame::Geometry::ANGLE_RANGE;
-    s.geometry = straight(&s.geometry, value.clamp(lo, hi), image);
-    Ok(Command::Write(Box::new(s)))
+    matches!(p.tab, Tab::Roll | Tab::Colour) && !LEFT.contains(&p.block) && !matches!(p.control, oni_params::Control::Drawn(_)) && (p.shown)(s, prefs())
 }
 
 /// Each key of `p` serving `s`, its latch read on `s` and on `fresh`, the frame as the roll lays it before any edit.
@@ -153,10 +130,10 @@ impl Core {
             let c = if field::holds(p.id) { (p.id == field::FIRST).then(|| field::control(s)).flatten() } else { control(p, s) };
             let Some(c) = c else { continue };
             let (tab, name, roll) = (tr(p.tab.label_on(s)).to_string(), worded(oni_i18n::current(), p.block).to_string(), roll_wide(p));
-            let (frame, laboratory) = (p.tab == Tab::Crop, p.stage == oni_params::Stage::Rescue);
+            let laboratory = p.stage == oni_params::Stage::Rescue;
             match blocks.last_mut() {
                 Some(b) if b.name == name && b.tab == tab && b.roll == roll => b.controls.push(c),
-                _ => blocks.push(Block { tab, caps: caps(&name), name, controls: vec![c], roll, frame, laboratory }),
+                _ => blocks.push(Block { tab, caps: caps(&name), name, controls: vec![c], roll, laboratory }),
             }
         }
         Ok(blocks)
@@ -189,7 +166,7 @@ impl Core {
         };
         let mut st = self.lock();
         let value = k.at(st.settings(), position);
-        let command = setting(&mut st, k, value)?;
+        let command = Command::Set { knob: k.knob, value };
         st.store.apply(command);
         let read = control(p, st.settings()).ok_or_else(|| failed(tr("The slider is out of reach.")));
         let refused = st.store.failure.take();
@@ -219,7 +196,7 @@ impl Core {
             Command::Write(Box::new(field::rested(&s)?))
         } else {
             match &param(&id)?.control {
-                oni_params::Control::Slider(k) => setting(&mut st, k, k.rest.of(k.knob, &s, oni_core::auto::Modes::current()))?,
+                oni_params::Control::Slider(k) => Command::Set { knob: k.knob, value: k.rest.of(k.knob, &s, oni_core::auto::Modes::current()) },
                 oni_params::Control::Choice(c) => c.taken((c.chosen)(&oni_core::compare::reference(&s))),
                 _ => return Err(failed(tr("This control has no rest."))),
             }
@@ -360,8 +337,22 @@ fn rests(s: &PipelineSettings) -> bool {
     *s == oni_core::parameters::reset_blank(s)
 }
 
+/// What moved between two framings, the measuring window aside: a mirror, a turn alone, or the crop with whatever came
+/// with it; none where they are one framing.
+fn reframed(b: &oni_settings::frame::Geometry, a: &oni_settings::frame::Geometry) -> Option<&'static str> {
+    let kept = |x: f64, y: f64| (x - y).abs() < 1e-6;
+    let area = kept(b.crop.width * b.crop.height, a.crop.width * a.crop.height);
+    if b.mirrored != a.mirrored {
+        Some(tr("Mirror Horizontally"))
+    } else if b.quarter_turns != a.quarter_turns && b.angle == a.angle && area {
+        Some(tr("Rotate"))
+    } else {
+        ((b.quarter_turns, b.angle, b.crop, b.ratio) != (a.quarter_turns, a.angle, a.crop, a.ratio)).then(|| tr("Crop"))
+    }
+}
+
 /// Every control of the panel on either settings whose value differs between them, in the panel's order; else one
-/// change named `named`, the turn or the mirror the step moved, or the edits.
+/// change named `named`, what the step moved of the framing, or the edits.
 fn changes(before: Option<&PipelineSettings>, after: Option<&PipelineSettings>, named: Option<String>) -> Vec<Change> {
     let moved = |p: &Param, b: &PipelineSettings, a: &PipelineSettings| match &p.control {
         oni_params::Control::Slider(k) => k.knob.get(b) != k.knob.get(a),
@@ -383,13 +374,10 @@ fn changes(before: Option<&PipelineSettings>, after: Option<&PipelineSettings>, 
     if !controls.is_empty() {
         return controls;
     }
-    let (gb, ga) = (&b.geometry, &a.geometry);
-    let label = match named {
-        Some(label) => label,
-        None if gb.quarter_turns != ga.quarter_turns => tr("Rotate").to_string(),
-        None if gb.mirrored != ga.mirrored => tr("Mirror Horizontally").to_string(),
+    let label = named.unwrap_or_else(|| match reframed(&b.geometry, &a.geometry) {
+        Some(moved) => moved.to_string(),
         None if b.corrections != a.corrections => tr("De-dust").to_string(),
         None => tr("Edits").to_string(),
-    };
+    });
     vec![Change { id: None, label }]
 }

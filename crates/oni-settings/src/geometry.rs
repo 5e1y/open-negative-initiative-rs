@@ -59,15 +59,18 @@ pub enum Driving {
 }
 
 impl Geometry {
-    /// The picture and the frame flipped together, so the crop keeps the content it was placed on.
+    /// The picture and the frame flipped together, so the crop keeps the content it was placed on; the angle, laid after the
+    /// mirrors, turns the other way.
     pub fn mirror(&mut self) {
         self.mirrored = !self.mirrored;
+        self.angle = 0.0 - self.angle;
         self.crop.x = 1.0 - max_x(self.crop);
         self.measure_window = self.measure_window.map(|w| Rect { x: 1.0 - max_x(w), ..w });
     }
 
     pub fn mirror_vertically(&mut self) {
         self.mirrored_vertically = !self.mirrored_vertically;
+        self.angle = 0.0 - self.angle;
         self.crop.y = 1.0 - max_y(self.crop);
         self.measure_window = self.measure_window.map(|w| Rect { y: 1.0 - max_y(w), ..w });
     }
@@ -77,11 +80,17 @@ impl Geometry {
         Geometry { crop: Rect::UNIT, crop_bypassed: true, ..*self }
     }
 
-    /// The image and the frame rotated together, a locked ratio applied again; `image` is raw.
+    /// Whether a quarter turn, laid before the mirrors, shows the other way round.
+    pub fn turns_back(&self) -> bool {
+        self.mirrored != self.mirrored_vertically
+    }
+
+    /// The image and the frame rotated together, a locked ratio stood the other way up with them; `image` is raw.
     pub fn rotate(&mut self, quarters: i64, image: Size) {
-        let steps = quarters.rem_euclid(4);
         self.quarter_turns = (self.quarter_turns + quarters).rem_euclid(4);
-        for _ in 0..steps {
+        let shown = if self.turns_back() { -quarters } else { quarters };
+        for _ in 0..shown.rem_euclid(4) {
+            self.portrait ^= self.ratio.is_some();
             self.crop = rotated_crop(self.crop);
             self.measure_window = self.measure_window.map(rotated_crop);
         }
@@ -261,105 +270,4 @@ pub fn pixel_label(size: Size) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    const RAW: Size = (6000.0, 4000.0);
-
-    fn close(a: Rect, b: Rect) -> bool {
-        (a.x - b.x).abs() < 1e-9 && (a.y - b.y).abs() < 1e-9 && (a.width - b.width).abs() < 1e-9 && (a.height - b.height).abs() < 1e-9
-    }
-
-    #[test]
-    fn a_mirror_keeps_the_crop_on_its_content() {
-        let mut g = Geometry { crop: Rect { x: 0.1, y: 0.2, width: 0.3, height: 0.4 }, measure_window: Some(Rect { x: 0.0, y: 0.0, width: 0.5, height: 0.5 }), ..Geometry::default() };
-        g.mirror();
-        assert!(g.mirrored && close(g.crop, Rect { x: 0.6, y: 0.2, width: 0.3, height: 0.4 }));
-        assert!(close(g.measure_window.unwrap(), Rect { x: 0.5, y: 0.0, width: 0.5, height: 0.5 }));
-        g.mirror_vertically();
-        assert!(close(g.crop, Rect { x: 0.6, y: 0.4, width: 0.3, height: 0.4 }));
-        // Twin: mirroring twice is the frame it started from.
-        g.mirror();
-        g.mirror_vertically();
-        assert!(!g.mirrored && close(g.crop, Rect { x: 0.1, y: 0.2, width: 0.3, height: 0.4 }));
-    }
-
-    #[test]
-    fn four_quarter_turns_return_the_frame_and_one_swaps_its_sides() {
-        let start = Rect { x: 0.1, y: 0.2, width: 0.3, height: 0.4 };
-        let mut g = Geometry { crop: start, ..Geometry::default() };
-        g.rotate(1, RAW);
-        assert_eq!(g.quarter_turns, 1);
-        assert!(close(g.crop, Rect { x: 0.4, y: 0.1, width: 0.4, height: 0.3 }));
-        assert_eq!(g.oriented_size(RAW), (4000.0, 6000.0));
-        g.rotate(3, RAW);
-        assert!(g.quarter_turns == 0 && close(g.crop, start));
-        // Twin: a negative turn goes the other way round.
-        let mut back = Geometry { crop: start, ..Geometry::default() };
-        back.rotate(-1, RAW);
-        assert_eq!(back.quarter_turns, 3);
-        assert!(!close(back.crop, Rect { x: 0.4, y: 0.1, width: 0.4, height: 0.3 }));
-    }
-
-    #[test]
-    fn a_ratio_cuts_the_frame_about_its_anchor_and_holds_the_floor() {
-        let mut g = Geometry { ratio: Some(AspectRatio::Square), ..Geometry::default() };
-        g.apply_ratio(RAW, None, Driving::Width);
-        // Square on a 3:2 frame: the width shrinks to two thirds about the centre.
-        assert!(close(g.crop, Rect { x: 1.0 / 6.0, y: 0.0, width: 2.0 / 3.0, height: 1.0 }), "{:?}", g.crop);
-        let px = g.cropped_pixel_size(RAW);
-        assert!((px.0 - px.1).abs() < 1e-6, "square in pixels: {px:?}");
-        // Portrait flips the ratio.
-        let mut p = Geometry { ratio: Some(AspectRatio::ThreeTwo), portrait: true, ..Geometry::default() };
-        p.apply_ratio(RAW, None, Driving::Width);
-        let px = p.cropped_pixel_size(RAW);
-        assert!((px.1 / px.0 - 1.5).abs() < 1e-6, "{px:?}");
-        // Anchored at the bottom-left corner, that corner stays.
-        let mut a = Geometry { crop: Rect { x: 0.2, y: 0.1, width: 0.6, height: 0.6 }, ratio: Some(AspectRatio::Square), ..Geometry::default() };
-        a.apply_ratio(RAW, Some((0.2, 0.1)), Driving::Width);
-        assert!((a.crop.x - 0.2).abs() < 1e-9 && (a.crop.y - 0.1).abs() < 1e-9);
-        // Twin: no ratio leaves the frame as it was.
-        let mut free = Geometry { crop: Rect { x: 0.2, y: 0.1, width: 0.6, height: 0.6 }, ..Geometry::default() };
-        free.apply_ratio(RAW, None, Driving::Width);
-        assert!(close(free.crop, Rect { x: 0.2, y: 0.1, width: 0.6, height: 0.6 }));
-    }
-
-    #[test]
-    fn straightening_refits_the_frame_inside_the_turned_photo() {
-        let g = Geometry::default();
-        let s = g.straightened(5.0, RAW);
-        // The full frame shrinks by the inscribed factor, about the centre.
-        let (c, s5) = (5f64.to_radians().cos(), 5f64.to_radians().sin());
-        let k = (RAW.0 / (RAW.0 * c + RAW.1 * s5)).min(RAW.1 / (RAW.0 * s5 + RAW.1 * c));
-        assert!((s.crop.width - k).abs() < 1e-6 && (s.crop.height - k).abs() < 1e-6, "{:?} for {k}", s.crop);
-        assert!((s.crop.x + s.crop.width / 2.0 - 0.5).abs() < 1e-9);
-        // Every corner of the kept frame lies inside the turned photo.
-        let t = 5f64.to_radians();
-        for (fx, fy) in [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)] {
-            let px = ((s.crop.x + fx * s.crop.width - 0.5) * RAW.0, (s.crop.y + fy * s.crop.height - 0.5) * RAW.1);
-            let (u, v) = (px.0 * t.cos() + px.1 * t.sin(), -px.0 * t.sin() + px.1 * t.cos());
-            assert!(u.abs() <= RAW.0 / 2.0 + 1e-6 && v.abs() <= RAW.1 / 2.0 + 1e-6, "corner ({fx}, {fy}) outside: {u} {v}");
-        }
-        // Twin: from the gesture's starting frame, going back to zero restores it; refitting live would ratchet.
-        assert!(close(s.straightened(0.0, RAW).crop, s.crop));
-        assert!(close(g.straightened(0.0, RAW).crop, Rect::UNIT));
-    }
-
-    #[test]
-    fn the_measuring_window_reads_inside_the_crop() {
-        let mut g = Geometry { crop: Rect { x: 0.2, y: 0.2, width: 0.6, height: 0.6 }, ..Geometry::default() };
-        let followed = g.read_in_crop().unwrap();
-        assert!(close(followed, Rect { x: 0.08, y: 0.08, width: 0.84, height: 0.84 }), "{followed:?}");
-        g.propose_measure_window();
-        assert_eq!(g.measure_window, Some(g.crop), "laid on the crop it followed");
-        assert!(close(g.read_in_crop().unwrap(), followed), "and reads what it read");
-        assert!(close(read_as(absolute(followed, g.crop)), g.crop), "a reading and its window are each other's inverse");
-        // Twin: read to its edge, the window would hold what stands round the picture.
-        assert!(!close(g.crop, clear_of_margin(g.crop)));
-        // Twin: a placed window is never replaced by a new proposal.
-        g.measure_window = Some(Rect { x: 0.3, y: 0.3, width: 0.1, height: 0.1 });
-        g.propose_measure_window();
-        assert!(close(g.measure_window.unwrap(), Rect { x: 0.3, y: 0.3, width: 0.1, height: 0.1 }));
-        assert_eq!(pixel_label((4000.4, 2666.6)), "4000 × 2667 px");
-    }
-}
+mod tests;
