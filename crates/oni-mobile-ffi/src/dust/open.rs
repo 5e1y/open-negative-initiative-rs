@@ -29,7 +29,9 @@ pub(super) struct Open {
     pub settings: PipelineSettings,
     /// The scan's own size, whose pixels a correction's radius counts.
     pub full: (f64, f64),
+    /// The picture shown, its film's edge included, and where the photo lies on it, in fractions.
     pub shown: (f64, f64),
+    photo: [f64; 4],
     pub placing: Placing,
 }
 
@@ -43,14 +45,23 @@ impl Open {
     pub fn on(path: String, settings: PipelineSettings, negative: &Negative) -> Open {
         let (full, shown) = (negative.full(), negative.shown(&settings));
         let placing = settings.placing(full);
-        Open { path, settings, full, shown, placing }
+        let photo = oni_engine::render::photo_in(full, &settings);
+        Open { path, settings, full, shown, photo, placing }
+    }
+
+    /// The point `x`, `y` of the picture shown on the photo itself, as is `reach`, in fractions of their widths.
+    pub fn on_photo(&self, (x, y): (f64, f64), reach: f64) -> ((f64, f64), f64) {
+        let [px, py, w, h] = self.photo;
+        (((x - px) / w, (y - py) / h), reach / w)
     }
 
     /// Where `parts`, one speck's or one stroke's, lie on the picture shown.
     pub fn bounds(&self, parts: &[Correction]) -> Window {
+        let [x, y, w, h] = self.photo;
+        let on_shown = |p: Point| Point { x: x + p.x * w, y: y + p.y * h };
         let edges = parts.iter().flat_map(|c| {
             let by = (c.radius / self.shown.0, c.radius / self.shown.1);
-            c.stroke.iter().map(move |p| (self.placing.on_frame(*p), by))
+            c.stroke.iter().map(move |p| (on_shown(self.placing.on_frame(*p)), by))
         });
         let b = edges.fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |b, (p, by)| [b[0].min(p.x - by.0), b[1].min(p.y - by.1), b[2].max(p.x + by.0), b[3].max(p.y + by.1)]);
         Window { x: b[0], y: b[1], width: b[2] - b[0], height: b[3] - b[1] }
@@ -108,7 +119,11 @@ impl Open {
 
     /// A stroke through `points` of the picture, as corrections on the scan.
     pub fn stroke(&self, points: &[(f64, f64)], brush: f64) -> Vec<Correction> {
-        let mut stroke: Vec<Point> = points.iter().map(|&(x, y)| self.placing.on_scan(Point { x, y })).collect();
+        let on_scan = |&at: &(f64, f64)| {
+            let ((x, y), _) = self.on_photo(at, 0.0);
+            self.placing.on_scan(Point { x, y })
+        };
+        let mut stroke: Vec<Point> = points.iter().map(on_scan).collect();
         // A stroke holds two points at least: a press alone is a dot.
         if let [p] = stroke[..] {
             stroke.push(Point { x: p.x + 1e-4, ..p });

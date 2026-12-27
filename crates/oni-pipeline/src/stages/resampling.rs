@@ -12,9 +12,40 @@ shader!(GRAIN, [wgsl::GRAIN, wgsl::GRAIN_LAID], "fn pixel(p: vec2<i32>) -> vec4<
 shader!(GRAIN_FIELD, [wgsl::GRAIN], "fn pixel(p: vec2<i32>) -> vec4<f32> { return grain_field_px(p); }");
 shader!(HALATION_LAID, [wgsl::HALATION_LAID], "fn pixel(p: vec2<i32>) -> vec4<f32> { return halation_laid_px(p); }");
 shader!(RESCUE, [wgsl::RESCUE], "fn pixel(p: vec2<i32>) -> vec4<f32> { return rescue_px(p); }");
+shader!(FILM_EDGE, [wgsl::FILM_EDGE], "fn pixel(p: vec2<i32>) -> vec4<f32> { return film_edge_px(load(p), p); }");
 shader!(AFFINE, [wgsl::AFFINE], "fn pixel(p: vec2<i32>) -> vec4<f32> { return affine_px(p); }");
 shader!(ORIENT, [wgsl::ORIENT], "fn pixel(p: vec2<i32>) -> vec4<f32> { return orient_px(p); }");
 shader!(WARP, [wgsl::WARP], "fn pixel(p: vec2<i32>) -> vec4<f32> { return warp_px(p); }");
+
+/// A print in its film and its holder, over `extent`, each pixel reading the print's own or its nearest.
+pub struct Edged {
+    pub k: FilmEdge,
+    pub extent: Rect,
+}
+
+impl Stage for Edged {
+    fn name(&self) -> &'static str {
+        "film-edge"
+    }
+
+    fn shader(&self) -> &'static str {
+        FILM_EDGE.as_str()
+    }
+
+    fn params(&self) -> Vec<u8> {
+        uniform(self.k.head(), &self.k.rows())
+    }
+
+    fn extent(&self, _: Rect) -> Rect {
+        self.extent
+    }
+
+    fn input_region(&self, output: Rect) -> Rect {
+        let [x, y, w, h] = self.k.photo;
+        let (x0, y0) = (output.x.clamp(x, x + w - 1), output.y.clamp(y, y + h - 1));
+        Rect::from_corners(x0, y0, output.right().clamp(x0 + 1, x + w), output.bottom().clamp(y0 + 1, y + h))
+    }
+}
 
 /// One axis of `CIGaussianBlur` on the input's own extent.
 pub struct Blur(pub Gaussian);

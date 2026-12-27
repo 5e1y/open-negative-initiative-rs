@@ -126,7 +126,7 @@ fn inverse(m: [[f32; 3]; 2]) -> [[f32; 3]; 2] {
 }
 
 /// PCG-4D on a lattice cell, its field and the photo's seed: four words, exact on every device.
-fn hash(v: [u32; 4]) -> [u32; 4] {
+pub(super) fn hash(v: [u32; 4]) -> [u32; 4] {
     let mut v = v.map(|x| x.wrapping_mul(1_664_525).wrapping_add(1_013_904_223));
     let mix = |v: &mut [u32; 4]| {
         v[0] = v[0].wrapping_add(v[1].wrapping_mul(v[3]));

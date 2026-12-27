@@ -393,7 +393,7 @@ msgstr "Digital"
 msgid "Open Negative Initiative"
 msgstr "Open Negative Initiative"
 
-#: crates/oni-engine/src/thumbnails/drawing.rs crates/oni-mobile-ffi/src/roll.rs
+#: crates/oni-engine/src/thumbnails/drawing.rs crates/oni-mobile-ffi/src/roll/pictures.rs
 msgid "the render engine failed earlier"
 msgstr "el motor de renderizado falló antes"
 
@@ -1121,6 +1121,10 @@ msgstr "Halación"
 msgid "Bloom"
 msgstr "Difusión"
 
+#: crates/oni-core/src/preset_parameters.rs crates/oni-params/src/registry/colour.rs
+msgid "Edges"
+msgstr "Bordes"
+
 #: crates/oni-core/src/preset_parameters.rs
 msgid "Not carried keeps each photo's own balance. Copied WB pastes this photo's gains and per-channel levels; Automatic WB measures each photo again."
 msgstr "No incluido conserva el balance propio de cada foto. Balance de blancos copiado pega las ganancias y los niveles por canal de esta foto; Balance de blancos automático vuelve a medir cada foto."
@@ -1768,6 +1772,22 @@ msgstr "Corrección del perfil ICC"
 #: crates/oni-params/src/registry/colour.rs
 msgid "Effects"
 msgstr "Efectos"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "No edge"
+msgstr "Sin borde"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Film edge"
+msgstr "Película"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "White edge"
+msgstr "Borde blanco"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Film and white edge"
+msgstr "Película y borde blanco"
 
 #: crates/oni-params/src/registry/colour.rs
 msgid "Shooting exposure"
@@ -6075,7 +6095,7 @@ msgstr "Publica las tarjetas en tu historia y etiqueta a {} con {}. Un clic en u
 msgid "Save card {number}"
 msgstr "Guardar la tarjeta {number}"
 
-#: crates/oni-mobile-ffi/src/dust.rs crates/oni-mobile-ffi/src/roll/base.rs crates/oni-mobile-ffi/src/roll/opening.rs
+#: crates/oni-mobile-ffi/src/dust.rs crates/oni-mobile-ffi/src/loose.rs crates/oni-mobile-ffi/src/roll/opening.rs
 msgid "Another photo was asked."
 msgstr "Se pidió otra foto."
 

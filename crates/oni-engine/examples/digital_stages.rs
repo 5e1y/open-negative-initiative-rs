@@ -184,11 +184,11 @@ fn main() {
 
     // The finishing's chroma denoise alone, the sharpening it shares one pass with held at zero, then the whole chain.
     let soft = PipelineSettings { sharpen: oni_settings::blocks::Sharpen { amount: 0.0, ..s.sharpen }, ..s.clone() };
-    let denoised = p.on_scan(g, &frozen, &soft, &request).unwrap();
+    let denoised = p.on_scan(g, &frozen, &soft, &request, [0, 0]).unwrap();
     let denoised_px = read(g, &denoised);
     b.stage("denoised", size(&denoised), &denoised_px, json!({"space": "linear", "chroma": [s.chroma.radius, s.chroma.force], "against_inversion": apart(&denoised_px, &inverted)}));
     // The rest of the chain on the GPU, as the canvas renders it: the finishing and the output clip.
-    let full = p.on_scan(g, &frozen, &s, &request).unwrap();
+    let full = p.on_scan(g, &frozen, &s, &request, [0, 0]).unwrap();
     let full_px = read(g, &full);
     let finishing = apart(&full_px, &inverted);
     println!("the app's render against the inversion: {finishing:.2e}");

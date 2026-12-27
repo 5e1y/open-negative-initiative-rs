@@ -12,6 +12,7 @@ pub use crate::kernel::gaussian::gaussian;
 pub use crate::kernel::grain::{grain, grain_field};
 pub use crate::kernel::halation::{halation, halation_laid, halation_tail};
 pub use crate::kernel::grid::Grid;
+pub use crate::kernel::film_edge::film_edge;
 pub use crate::kernel::finish::finish;
 pub use crate::kernel::inversion::inversion;
 pub use crate::kernel::lamp::lamp;

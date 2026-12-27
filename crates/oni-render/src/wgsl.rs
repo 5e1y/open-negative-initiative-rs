@@ -18,6 +18,8 @@ pub const INVERSION: &str = include_str!("wgsl/inversion.wgsl");
 pub const SHOULDER: &str = include_str!("wgsl/shoulder.wgsl");
 /// `finish_px(s)`, on the print's light past the paper or the pure inversion.
 pub const FINISH: &str = include_str!("wgsl/finish.wgsl");
+/// `film_edge_px(s, p)`, on the whole print.
+pub const FILM_EDGE: &str = include_str!("wgsl/film_edge.wgsl");
 /// `stage47_px(s)`.
 pub const STAGE47: &str = include_str!("wgsl/stage47.wgsl");
 /// `output_clip_px(s)`.

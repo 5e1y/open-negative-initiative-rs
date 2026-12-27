@@ -206,6 +206,8 @@ pub const WINDOW_ON_EDGE_VERSION: i64 = 106;
 pub const STRAIGHTENED_VERSION: i64 = 107;
 /// The version the vignette took a reach and a circle: a build before it would drop them and draw its own ellipse.
 pub const SHAPED_VIGNETTE_VERSION: i64 = 108;
+/// The version a digital photo came to be shown in its film and its holder's white: a build before it would drop them.
+pub const FILM_EDGE_VERSION: i64 = 109;
 
 /// `document` aged to this format's names and units; `mosaic` is `None` for a document of no file.
 pub(super) fn aged(document: Object, version: i64, mosaic: Option<bool>) -> Object {

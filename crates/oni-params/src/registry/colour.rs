@@ -3,7 +3,7 @@
 use super::*;
 use crate::control::{Fill, Hue};
 use oni_core::knob::{Channel, SAUCE_RANGE};
-use oni_settings::blocks::{Bloom, Grain, Halation, PaperCorrection, Vignette};
+use oni_settings::blocks::{Bloom, FilmEdge, Grain, Halation, PaperCorrection, Vignette};
 use oni_settings::tone::{Print, color_density};
 use oni_settings::{PaperStock, VirtualFilm, VirtualStock};
 
@@ -21,6 +21,14 @@ const EFFECTS: (Tab, &str) = (Tab::Colour, oni_i18n::marked("Effects"));
 /// The vignette's two shapes, as the choice keys them.
 const OVAL: &str = "oval";
 const CIRCLE: &str = "circle";
+
+/// What a digital photo is shown in, as the choice keys it.
+const EDGES: [(&str, &str, FilmEdge); 4] = [
+    ("none", oni_i18n::marked("No edge"), FilmEdge::NONE),
+    ("film", oni_i18n::marked("Film edge"), FilmEdge { film: true, white: false }),
+    ("white", oni_i18n::marked("White edge"), FilmEdge { film: false, white: true }),
+    ("film-white", oni_i18n::marked("Film and white edge"), FilmEdge { film: true, white: true }),
+];
 
 fn negative(equation: &'static str) -> Formula {
     Formula::Kernel { kernel: "negative", equation }
@@ -71,6 +79,15 @@ fn film() -> Vec<Param> {
             _ => s.clone(),
         },
     };
+    let edges = Choice {
+        options: |_, _| EDGES.iter().map(|&(key, name, _)| Entry { key: Some(key), name, group: "" }).collect(),
+        chosen: |s| EDGES.iter().find(|e| e.2 == s.film_edge).map(|e| e.0),
+        choose: |s, key| {
+            let laid = EDGES.iter().find(|e| Some(e.0) == key).map_or(s.film_edge, |e| e.2);
+            PipelineSettings { film_edge: laid, ..s.clone() }
+        },
+    };
+    let edge = Formula::Kernel { kernel: "film_edge", equation: "distances in millimetres of a 135 frame: the camera's gate, the perforations, the holder" };
     let films = Formula::Textures { kernel: "virtual_negative", textures: "its file: sensitivities, curves, couplers, D-min and effects' rests" };
     vec![
         choice("film.stock", oni_i18n::marked("Film"), FILM, Stage::Film, films, stock).shown(digital),
@@ -103,6 +120,7 @@ fn film() -> Vec<Param> {
             .notched(|s| s.film().map(|_| oni_settings::effect_levels::HALATION_SIZE.to_vec()), names::halation_size),
         effects("film.bloom", "Bloom", "gaussian", "the film's MTF as a blur on its exposure, in micrometres", Knob::Bloom, Bloom::RANGE, Readout::FineMicrons)
             .notched(|s| s.film().map(|f| oni_settings::effect_levels::bloom(f.stock).to_vec()), names::bloom),
+        choice("film.edge", oni_i18n::marked("Edges"), FILM, Stage::Edge, edge, edges).shown(digital),
     ]
 }
 

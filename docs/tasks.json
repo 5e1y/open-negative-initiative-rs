@@ -1321,5 +1321,12 @@
     "files": [
       "crates/oni-mobile-ffi/src/dust.rs"
     ]
+  },
+  {
+    "id": 6496,
+    "type": "feature",
+    "title": "A digital photo in its film and on a home scan's white",
+    "status": "done",
+    "detail": "Asked by the owner on a scan of his own: film.edge lays the film's margin with its cut perforations, no writing, and the holder's white, apart or together, past the photo, which keeps every pixel. Format 109. The screen, the preview, the thumbnail, the dust and the export read one place."
   }
 ]

@@ -61,12 +61,11 @@ impl Core {
         glimpse.or_else(|| oni_engine::thumbnails::kept_scan(&self.support, &tile_key(&path, None), &kept(&path), screen)).map(Picture::of)
     }
 
-    /// Photo `index` as its file holds it, framed as the photo is and no longer than `side`: a RAW's own JPEG turned
-    /// upright, any other file read small; what the editor shows until its render lands. None for a file carrying none.
+    /// Photo `index` as its file holds it, no longer than `side`, clear where its film's edge will lie: what the editor
+    /// shows until its render lands. None for a file carrying no picture.
     pub fn photo_preview(&self, index: u32, side: u32) -> Option<Picture> {
         let path = self.path_of(index)?;
-        let preview = oni_engine::preview::preview(Path::new(&path), side.max(1) as usize, Screen::Srgb, &kept(&path).geometry);
-        preview.map(Picture::of)
+        oni_engine::preview::shown(Path::new(&path), side.max(1) as usize, Screen::Srgb, &kept(&path)).map(Picture::of)
     }
 
     /// The photo at `path`, whatever roll is open, no longer than `side`: its tile while that still depicts it, else as its
@@ -76,7 +75,7 @@ impl Core {
         if let Some(tile) = oni_engine::thumbnails::kept_tile(&self.support, &tile_key(&path, None), &s, Screen::Srgb) {
             return Some(Picture::of(tile));
         }
-        let (rgba, w, h) = oni_engine::preview::preview(Path::new(&path), side, Screen::Srgb, &s.geometry)?;
+        let (rgba, w, h) = oni_engine::preview::shown(Path::new(&path), side, Screen::Srgb, &s)?;
         let (sw, sh) = within(w, h, side);
         Some(Picture::of(if (sw, sh) == (w, h) { (rgba, w, h) } else { (reduced(&rgba, w, h, sw, sh), sw, sh) }))
     }

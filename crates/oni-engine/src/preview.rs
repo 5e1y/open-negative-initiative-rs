@@ -5,6 +5,7 @@ use crate::display::{Params, Screen};
 use crate::render;
 use crate::thumbnails::ToScreen;
 use oni_decode::embedded;
+use oni_settings::PipelineSettings;
 use oni_settings::frame::Geometry;
 use std::path::Path;
 
@@ -22,6 +23,22 @@ pub fn preview(path: &Path, side: usize, screen: Screen, geometry: &Geometry) ->
         Some(Framing::new(geometry, embedded::upright(flip, (w, h)), oni_decode::full_size(path)?.0 as f64, side))
     };
     Some(laid(&rgb, (w, h), flip, framing.as_ref(), &ToScreen::new(screen)))
+}
+
+/// `preview` with the room `settings` lay past the photo left clear, so it stands where the render lands.
+pub fn shown(path: &Path, side: usize, screen: Screen, settings: &PipelineSettings) -> Option<(Vec<u8>, usize, usize)> {
+    let (rgba, w, h) = preview(path, side, screen, &settings.geometry)?;
+    let around = oni_pipeline::film_edge::around(settings, oni_graph::Rect::new(0, 0, w as u32, h as u32));
+    let (aw, ah) = (around.w as usize, around.h as usize);
+    if (aw, ah) == (w, h) {
+        return Some((rgba, w, h));
+    }
+    let mut out = vec![0; aw * ah * 4];
+    for (y, row) in rgba.chunks_exact(w * 4).enumerate() {
+        let at = ((y as i32 - around.y) * around.w as i32 - around.x) as usize * 4;
+        out[at..at + w * 4].copy_from_slice(row);
+    }
+    Some((out, aw, ah))
 }
 
 /// `path`'s preview unframed, as RGBA in sRGB, its colours those the file shows rather than its bare channels: what a

@@ -29,6 +29,8 @@ pub enum Stage {
     Effects,
     /// The output clip and the lifts past it.
     Ends,
+    /// The film and the white laid round a digital photo's print.
+    Edge,
     /// The screen's encode, dithered to 8 bits.
     Display,
 }

@@ -153,3 +153,29 @@ fn a_plain_file_s_white_lands_on_the_neutral_film_s_white_as_a_raw_s() {
     assert!((raw - plain).abs() < 0.5 && raw > 254.0, "a plain file's white lands at {plain:.2}, a RAW's at {raw:.2}");
     assert!(under < raw - 5.0, "the twin passes at {under:.2}");
 }
+
+/// A photo's film is laid round it in its export as on the screen: the file grows, the photo keeps every code.
+#[test]
+fn an_export_grows_by_the_film_and_keeps_every_code_of_the_photo() {
+    let Some(mut engine) = adapter() else {
+        eprintln!("no adapter: the film round an export is not exercised");
+        return;
+    };
+    let (dir, file) = lab_tiff("edge");
+    let bare = opened(&file, VirtualStock::of("digital"));
+    let edged = PipelineSettings { film_edge: oni_settings::blocks::FilmEdge { film: true, white: true }, ..bare.clone() };
+    let mut written = |s: &PipelineSettings| exported(&mut engine, crate::render::decode_full(&file, Reading::of(s)).unwrap(), s);
+    let (alone, whole) = (written(&bare), written(&edged));
+    let (w, h) = cropped_size((W as f64, H as f64), &edged);
+    assert_eq!((w, h), crate::render::shown((W as f64, H as f64), &edged), "the screen's own size");
+    let (w, h) = (w as usize, h as usize);
+    assert_eq!(whole.len(), w * h * 4);
+    assert!(w > W && h > H && whole[..3].iter().all(|c| *c > 65_500), "white to the corner: {:?}", &whole[..3]);
+    let (left, top) = ((w - W) / 2, (h - H) / 2);
+    let of = |x: usize, y: usize| whole[((top + y) * w + left + x) * 4..][..3].to_vec();
+    let inside = || (0..W * H).map(|i| (i % W, i / W)).filter(|&(x, y)| (8..W - 8).contains(&x) && (8..H - 8).contains(&y));
+    assert!(inside().all(|(x, y)| of(x, y) == alone[(y * W + x) * 4..][..3]));
+    // Twin: read a pixel aside, the photo is another.
+    assert!(!inside().all(|(x, y)| of(x + 1, y) == alone[(y * W + x) * 4..][..3]));
+    let _ = std::fs::remove_dir_all(&dir);
+}
