@@ -174,6 +174,7 @@ pub fn all() -> &'static [Row] {
                 carry: carry!(halation),
             },
             Row { id: "bloom", covers: &["bloom"], sliders: vec![slider("bloom.size", carry!(bloom.size))], carry: carry!(bloom) },
+            Row { id: "filmEdge", covers: &["filmEdge"], sliders: vec![], carry: carry!(film_edge) },
             Row {
                 id: "lensCorrection",
                 covers: &["lensCorrection"],

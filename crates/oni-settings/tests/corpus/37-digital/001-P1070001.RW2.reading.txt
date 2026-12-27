@@ -334,6 +334,10 @@ settings: PipelineSettings {
     bloom: Bloom {
         size: 3.4,
     },
+    film_edge: FilmEdge {
+        film: false,
+        white: false,
+    },
     lens_correction: LensCorrection {
         distortion: 0.0,
         red: 0.0,

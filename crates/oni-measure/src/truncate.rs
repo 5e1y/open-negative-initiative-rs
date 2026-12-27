@@ -2,7 +2,7 @@
 //! recipe every reading is taken through.
 
 use oni_settings::axis::graduation;
-use oni_settings::blocks::{Bloom, ChromaDenoise, Grain, Halation, Texture, Vignette};
+use oni_settings::blocks::{Bloom, ChromaDenoise, FilmEdge, Grain, Halation, Texture, Vignette};
 use oni_settings::curves::{CurveSet, SaturationCurve};
 use oni_settings::levels::LevelsSet;
 use oni_settings::spectrogram::Spectrogram;
@@ -28,6 +28,7 @@ pub fn truncated(s: &PipelineSettings, before: Stage) -> PipelineSettings {
     out.grain = Grain::default();
     out.halation = Halation::default();
     out.bloom = Bloom::default();
+    out.film_edge = FilmEdge::NONE;
     out.saturation = SaturationCurve::default();
     out.secret_sauce = 0.0;
     out.texture = Texture::default();

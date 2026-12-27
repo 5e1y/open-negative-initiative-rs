@@ -34,9 +34,9 @@ pub mod label {
 
 }
 
-/// The frame's size with its quarter turns and crop applied, rounded.
+/// The frame's size with its quarter turns, its crop and its film's edge applied, rounded.
 pub fn cropped_size(full: (f64, f64), settings: &PipelineSettings) -> (f64, f64) {
-    settings.geometry.kept_pixels(full)
+    oni_pipeline::film_edge::grown(settings, settings.geometry.kept_pixels(full))
 }
 
 /// The summary's bit depth, a row of its own.

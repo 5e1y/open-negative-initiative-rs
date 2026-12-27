@@ -7,6 +7,7 @@ mod filmed;
 pub mod conversion;
 pub mod corrections;
 pub mod film;
+pub mod film_edge;
 pub mod finishing;
 pub mod flat_field;
 pub mod geometry;

@@ -2,7 +2,7 @@
 //! before it, each with a twin that fails when the migration reaches too far or not at all.
 
 use oni_settings::axis::{density_axis, pipeline};
-use oni_settings::blocks::{ChromaDenoise, Gains, Sharpen, Vignette};
+use oni_settings::blocks::{ChromaDenoise, FilmEdge, Gains, Sharpen, Vignette};
 use oni_settings::cg::{Point, Rect};
 use oni_settings::document::{self, VERSION};
 use oni_settings::fields::Field;
@@ -77,6 +77,7 @@ fn full() -> PipelineSettings {
     s.print.blue.exposure = -0.2;
     s.saturation = SaturationCurve::converted(0.4, -0.2);
     s.vignette = Vignette { stops: -0.75, reach: 0.4, circular: true };
+    s.film_edge = FilmEdge { film: true, white: false };
     s.sharpen = Sharpen { radius: 3.1373, amount: 1.5, ..Sharpen::default() };
     let mut film = Film::new("Portra 400");
     film.id = Id::parse("6F9619FF-8B86-D011-B42D-00CF4FC964FF").unwrap();

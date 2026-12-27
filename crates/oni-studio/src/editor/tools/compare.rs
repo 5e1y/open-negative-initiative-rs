@@ -41,7 +41,7 @@ impl Studio {
         }
         let before = oni_core::compare::reference(live);
         let white = oni_engine::measuring::white::kept(path, &before);
-        Some(oni_core::auto::rest_white(before, white))
+        Some(oni_core::compare::beside(oni_core::auto::rest_white(before, white), live))
     }
 
     /// Whether a press at `at` takes the split.

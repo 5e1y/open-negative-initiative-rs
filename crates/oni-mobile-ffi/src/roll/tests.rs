@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 pub(crate) mod bases;
 mod conversions;
+mod edges;
 mod exposures;
 mod files;
 mod history;

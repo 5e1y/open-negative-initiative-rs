@@ -12,6 +12,7 @@ pub use kernel::curves::{LUT_SIZE, Curves};
 pub use kernel::detail::{Detail, BLUR_FLOOR};
 pub use kernel::exposure_adjust::ExposureAdjust;
 pub use kernel::reciprocal::Reciprocal;
+pub use kernel::film_edge::{FilmEdge, HELD};
 pub use kernel::finish::Finish;
 pub use kernel::output_clip::Ends;
 pub use kernel::flat_field::FlatField;

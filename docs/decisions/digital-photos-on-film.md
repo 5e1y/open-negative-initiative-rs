@@ -117,3 +117,14 @@ Read before touching how a digital photo is converted: virtual films, their grai
   `scripts/datasheet-profiles.py`; Fomapan 400's sheet does not name its lamp and takes its maker's). On HP5 reds, oranges and skin go
   darker, blue skies lighter; greys do not move. The whole lamp goes, though Ortho Plus's filter factors would fit a third of it: the
   owner chose the whole over a half.
+- **A digital photo may be shown in its film and on a home scan's white** (asked by the owner, 2026-12-27, on a scan of his own): two things
+  laid apart or together (`filmEdge`, format 109), the choice `film.edge` at the foot of the film's settings, none at rest. Measured on
+  that scan: the holder leaves 0.74 mm of film above and below the photo and 0.86 mm beside it, cuts the perforations it lets through 0.24 mm in,
+  and each perforation's bright rim goes on as a hair over the white. The film carries no writing, no number and no maker's name.
+  - **The photo loses nothing**: film and white are laid past it, the picture shown and exported grows (`film_edge::around`), and what
+    lies on the photo (dust, the measure) is read off the photo alone (`render::photo_in`).
+  - **Every length is in millimetres of a 24 mm frame**, its short side the unit, so an export, a thumbnail and a zoom show one film; the
+    perforations run along the photo's long sides, whichever way it is turned.
+  - **It is printed as the photo is**: the bare film is the paper's own black, bluish as the scan's, neutral on a silver film. The holder's
+    wave, its tilt and the perforations' place come from the photo's own seed, so no two photos share an edge and one never changes.
+  - **Compare's before wears the same edge** (`compare::beside`): both sides hold the same region, and the edge is no correction to judge.

@@ -3,7 +3,7 @@
 
 use crate::axis::density_axis;
 use crate::blocks::{
-    Bloom, ChromaDenoise, Gains, Grain, Halation, PaperCorrection, Sharpen, Texture, Vignette, chroma_decompression,
+    Bloom, ChromaDenoise, FilmEdge, Gains, Grain, Halation, PaperCorrection, Sharpen, Texture, Vignette, chroma_decompression,
     filter_balance,
 };
 use crate::curves::{CurveSet, SaturationCurve};
@@ -114,6 +114,9 @@ pub struct PipelineSettings {
     pub grain: Grain,
     pub halation: Halation,
     pub bloom: Bloom,
+    /// The film and the white a digital photo is shown in; a scan keeps it unrendered.
+    #[serde(rename = "filmEdge")]
+    pub film_edge: FilmEdge,
     /// A digital photo's lens, corrected by hand; a film mode keeps it unrendered.
     #[serde(rename = "lensCorrection")]
     pub lens_correction: LensCorrection,
@@ -166,6 +169,7 @@ impl Default for PipelineSettings {
             grain: Grain::default(),
             halation: Halation::default(),
             bloom: Bloom::default(),
+            film_edge: FilmEdge::NONE,
             lens_correction: LensCorrection::default(),
         }
     }

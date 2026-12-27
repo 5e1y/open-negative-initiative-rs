@@ -297,7 +297,8 @@ impl Core {
     }
 
     /// The speck a tap at `x`, `y` means within `reach` of it, as the corrections that take it away.
-    fn speck_at(&self, open: &Open, (x, y): (f64, f64), reach: f64) -> Done<Option<Vec<Correction>>> {
+    fn speck_at(&self, open: &Open, at: (f64, f64), reach: f64) -> Done<Option<Vec<Correction>>> {
+        let ((x, y), reach) = open.on_photo(at, reach);
         let (scan, at) = self.scan(open)?;
         let limits = Limits::of(&open.settings);
         let framed = self.apart.lock()?.framed_region((&scan, at), &open.settings, |e| {

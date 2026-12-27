@@ -136,6 +136,23 @@ impl Halation {
     }
 }
 
+/// What a digital photo is shown in past its frame: the film round it, its perforations cut by the holder, and the white
+/// the holder leaves on a scan made at home.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct FilmEdge {
+    pub film: bool,
+    pub white: bool,
+}
+
+impl FilmEdge {
+    pub const NONE: FilmEdge = FilmEdge { film: false, white: false };
+
+    pub fn is_none(self) -> bool {
+        self == FilmEdge::NONE
+    }
+}
+
 /// A film's own blur, the light its emulsion spreads before its development: its deviation on the film, in micrometres
 /// of a 135 frame, none at rest.
 #[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]

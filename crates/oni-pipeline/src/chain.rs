@@ -33,7 +33,7 @@ impl Pipeline {
         let input = input(source, request, s.mode.is_digital());
         if s.mode.is_digital() {
             let scanned = self.shot(graph, &input, source, s, inputs)?;
-            return self.read_scan(graph, scanned, s, &input);
+            return self.read_scan(graph, scanned, s, &input, inputs.seed);
         }
         let framed = self.framed(graph, input.image.clone(), s, input.scale, inputs)?;
         let printed = stages::converted(framed, &conversion::stage47(s));
@@ -48,11 +48,11 @@ impl Pipeline {
     }
 
     /// A digital photo's frame read off its scan, `scanned`, a source on the scan's grid at the full frame's width
-    /// `request.full_width`, as a scanned negative's frame is: framed, then read and printed.
-    pub fn on_scan(&mut self, graph: &mut Graph, scanned: &Source, s: &PipelineSettings, request: &Request) -> Result<Image> {
+    /// `request.full_width`, as a scanned negative's frame is: framed, then read and printed; `seed` is its photo's.
+    pub fn on_scan(&mut self, graph: &mut Graph, scanned: &Source, s: &PipelineSettings, request: &Request, seed: [u32; 2]) -> Result<Image> {
         let input = input(scanned, request, false);
         let image = input.image.clone();
-        self.read_scan(graph, image, s, &input)
+        self.read_scan(graph, image, s, &input, seed)
     }
 
     /// The scene healed, seen by its film in its decode's light, shot on that film with its effects and grained: a scan.
@@ -101,13 +101,15 @@ impl Pipeline {
         Ok(grained(self.filmed_on(graph, lit, s, effects, &plate, inputs.keyed)?))
     }
 
-    /// A digital photo's scan framed and read as any scan is: a negative's, or a slide's, shown as it is.
-    fn read_scan(&mut self, graph: &mut Graph, scanned: Image, s: &PipelineSettings, input: &Input) -> Result<Image> {
+    /// A digital photo's scan framed and read as any scan is, a negative's, or a slide's, shown as it is; its print then
+    /// in the film and the white its photo is shown in, which a measure never reads.
+    fn read_scan(&mut self, graph: &mut Graph, scanned: Image, s: &PipelineSettings, input: &Input, seed: [u32; 2]) -> Result<Image> {
         let e = scanned.extent();
         let lens = s.lens((f64::from(e.w) / input.scale, f64::from(e.h) / input.scale));
         let framed = geometry::apply(scanned, &s.geometry, lens.as_ref(), input.scale);
         let printed = stages::converted(framed, &conversion::stage47(s));
-        self.printed(graph, printed, s, input)
+        let print = self.printed(graph, printed, s, input)?;
+        Ok(if input.measuring { print } else { film_edge::laid(print, s, seed) })
     }
 
     /// A frame printed, then finished.

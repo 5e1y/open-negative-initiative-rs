@@ -90,6 +90,7 @@ fields! {
     Grain => "grain", grain, Look;
     Halation => "halation", halation, Look;
     Bloom => "bloom", bloom, Look;
+    FilmEdge => "filmEdge", film_edge, Look;
     LensCorrection => "lensCorrection", lens_correction, Look;
 }
 

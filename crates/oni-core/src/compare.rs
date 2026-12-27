@@ -9,5 +9,10 @@ pub fn reference(live: &PipelineSettings) -> PipelineSettings {
 
 /// A version compared: laid on the photo as it stands, on the framing shown, so both sides hold the same region.
 pub fn against(kept: &PipelineSettings, live: &PipelineSettings) -> PipelineSettings {
-    PipelineSettings { geometry: live.geometry, ..version_on(kept, live) }
+    beside(version_on(kept, live), live)
+}
+
+/// `before` framed as `live` is, its edge included, so both sides hold the same region.
+pub fn beside(before: PipelineSettings, live: &PipelineSettings) -> PipelineSettings {
+    PipelineSettings { geometry: live.geometry, film_edge: live.film_edge, ..before }
 }

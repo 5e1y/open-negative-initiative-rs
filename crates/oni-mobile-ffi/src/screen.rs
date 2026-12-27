@@ -92,13 +92,15 @@ struct Frames {
     painted: AtomicU64,
 }
 
-/// Compare's reference of `s`: control `without` alone at rest, or its dust still there, else the photo before any edit.
+/// Compare's reference of `s`: control `without` alone at rest, or its dust still there, else the photo before any edit;
+/// in the film and the white the photo is shown in, as both lie on one place.
 fn reference(without: Option<&str>, s: &PipelineSettings) -> PipelineSettings {
-    match without {
+    let before = match without {
         Some(crate::dust::KEY) => PipelineSettings { corrections: Vec::new(), ..s.clone() },
         Some(id) => oni_params::get(id).and_then(|p| p.rested(s)).unwrap_or_else(|| s.clone()),
         None => oni_core::compare::reference(s),
-    }
+    };
+    oni_core::compare::beside(before, s)
 }
 
 /// Told when a photo's first frame lands, so the screen lifts what stood in for it, and where each frame lays the photo.
