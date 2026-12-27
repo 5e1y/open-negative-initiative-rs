@@ -191,6 +191,11 @@ Read before touching Prepare the Roll, a roll's or a single photo's reference, t
   on the picture. A flat-field shot for the whole scan does not fit a cut, and a tight one leaves little bare film to pick the base on.
 - **The sidecar format is ONI's to change** (`oni-frame`, plain `serde_json` of `oni_settings::document`): every older file migrates on its
   own (`oni_settings::migrate`, the launch's sweep or its first read), never lost; an older build opens it read-only.
+- **A crop, an angle and a turn stay on what they were laid on** (2026-12-27): a turn carries the crop and the measuring window the way the
+  screen shows it, mirrored or not, and stands a locked ratio the other way up, so it cuts nothing; a mirror takes the angle to its other side.
+- **The phone crops the photo whole as the screen turns it** (`oni-mobile-ffi`'s `crop.rs`): `Core::whole_picture` draws it straight, uncropped and
+  bare of the film a digital photo has round it (owner's call), `Core::crop` lays quarters, angle, frame and format in one step. 16:9 and the photo's own shape
+  are no ratio the sidecar locks: the frame's shape tells them when the tool opens again, so the format stays as it was.
 - **A dust stroke is kept on the scan, not on the frame** (sidecar format 21): the corrections are laid before the crop,
   turns and angle, so no framing moves them.
 - **A dust patch lies on the decoded scan**, before the capture's exposure and the flat-field, and its file names the

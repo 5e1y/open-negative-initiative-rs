@@ -7,6 +7,7 @@ mod asked;
 mod behind;
 mod canister;
 mod counter;
+mod crop;
 mod dust;
 mod export;
 mod exports;
@@ -29,6 +30,7 @@ mod window;
 
 pub use canister::canister;
 pub use counter::{Act, Doing, Measured, Progress, Stage};
+pub use crop::{CropFormat, Cropping, Framed};
 pub use dust::{Dust, DustSearch, Spot, SpotPicture, Touched};
 pub use exports::{ExportRecord, FrameMark, Mark};
 pub use panel::{Block, Control, Entry, Key};

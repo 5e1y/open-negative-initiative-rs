@@ -59,15 +59,18 @@ pub enum Driving {
 }
 
 impl Geometry {
-    /// The picture and the frame flipped together, so the crop keeps the content it was placed on.
+    /// The picture and the frame flipped together, so the crop keeps the content it was placed on; the angle, laid after the
+    /// mirrors, turns the other way.
     pub fn mirror(&mut self) {
         self.mirrored = !self.mirrored;
+        self.angle = 0.0 - self.angle;
         self.crop.x = 1.0 - max_x(self.crop);
         self.measure_window = self.measure_window.map(|w| Rect { x: 1.0 - max_x(w), ..w });
     }
 
     pub fn mirror_vertically(&mut self) {
         self.mirrored_vertically = !self.mirrored_vertically;
+        self.angle = 0.0 - self.angle;
         self.crop.y = 1.0 - max_y(self.crop);
         self.measure_window = self.measure_window.map(|w| Rect { y: 1.0 - max_y(w), ..w });
     }
@@ -77,11 +80,17 @@ impl Geometry {
         Geometry { crop: Rect::UNIT, crop_bypassed: true, ..*self }
     }
 
-    /// The image and the frame rotated together, a locked ratio applied again; `image` is raw.
+    /// Whether a quarter turn, laid before the mirrors, shows the other way round.
+    pub fn turns_back(&self) -> bool {
+        self.mirrored != self.mirrored_vertically
+    }
+
+    /// The image and the frame rotated together, a locked ratio stood the other way up with them; `image` is raw.
     pub fn rotate(&mut self, quarters: i64, image: Size) {
-        let steps = quarters.rem_euclid(4);
         self.quarter_turns = (self.quarter_turns + quarters).rem_euclid(4);
-        for _ in 0..steps {
+        let shown = if self.turns_back() { -quarters } else { quarters };
+        for _ in 0..shown.rem_euclid(4) {
+            self.portrait ^= self.ratio.is_some();
             self.crop = rotated_crop(self.crop);
             self.measure_window = self.measure_window.map(rotated_crop);
         }
@@ -282,6 +291,44 @@ mod tests {
         g.mirror();
         g.mirror_vertically();
         assert!(!g.mirrored && close(g.crop, Rect { x: 0.1, y: 0.2, width: 0.3, height: 0.4 }));
+    }
+
+    /// Where a point of the raw scan, in fractions of it from its centre, y down, falls in the crop `g` keeps.
+    fn in_crop(g: &Geometry, p: (f64, f64)) -> (f64, f64) {
+        let at = g.placing(RAW).on_frame(crate::cg::Point::new(p.0, p.1));
+        (at.x, at.y)
+    }
+
+    #[test]
+    fn a_turn_and_a_mirror_keep_the_crop_and_the_angle_on_their_content() {
+        let start = Geometry { crop: Rect { x: 0.3, y: 0.35, width: 0.2, height: 0.3 }, angle: 4.0, ..Geometry::default() };
+        let points = [(0.35, 0.4), (0.45, 0.6), (0.4, 0.5)];
+        let mut flipped = start;
+        flipped.mirror();
+        let mut turned = flipped;
+        turned.rotate(1, RAW);
+        for p in points {
+            let (a, b, c) = (in_crop(&start, p), in_crop(&flipped, p), in_crop(&turned, p));
+            assert!((b.0 - (1.0 - a.0)).abs() < 1e-3 && (b.1 - a.1).abs() < 1e-3, "flipped: {a:?} at {b:?}");
+            // Mirrored, a turn counter-clockwise shows clockwise: the left edge rises to the top.
+            assert!((c.0 - (1.0 - b.1)).abs() < 1e-3 && (c.1 - b.0).abs() < 1e-3, "turned: {b:?} at {c:?}");
+            // Twin: the angle left as it was, the picture leans the other way in its frame.
+            let leaning = in_crop(&Geometry { angle: 4.0, ..flipped }, p);
+            assert!((leaning.0 - b.0).abs() + (leaning.1 - b.1).abs() > 1e-3 || p == (0.5, 0.5));
+        }
+    }
+
+    #[test]
+    fn a_turn_stands_a_locked_ratio_the_other_way_up_and_cuts_nothing() {
+        let mut g = Geometry { ratio: Some(AspectRatio::ThreeTwo), ..Geometry::default() };
+        g.apply_ratio(RAW, None, Driving::Width);
+        assert_eq!(g.crop, Rect::UNIT);
+        g.rotate(1, RAW);
+        assert!(g.portrait && close(g.crop, Rect::UNIT), "{:?}", g.crop);
+        // Twin: the ratio left lying cuts the upright photo.
+        let mut lying = Geometry { portrait: false, ..g };
+        lying.apply_ratio(RAW, None, Driving::Width);
+        assert!(lying.crop.height < 0.5);
     }
 
     #[test]

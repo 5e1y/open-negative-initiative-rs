@@ -68,7 +68,7 @@ impl FilmFormat {
 }
 
 /// The engine's rectangle, its origin at the lower left, as the screen lays it, and back.
-fn of(r: Rect) -> Window {
+pub(crate) fn of(r: Rect) -> Window {
     Window { x: r.x, y: 1.0 - r.y - r.height, width: r.width, height: r.height }
 }
 
