@@ -68,6 +68,26 @@ Read before touching what is decoded when, what the canvas shows while it waits,
   thread alone: on a phone that refusal left the surface unconfigured and its next frame panicked (`ONI:` comments in `resource.rs`).
   The copy goes once wgpu ships both.
 
+## The memory an export takes
+
+A phone ends an app past its share of memory: a 47 MP digital photo's export took 2.5 GB (2.9 as a TIFF), its opening from a
+JPEG 1.6 GB. Measured with `cargo run --profile app -p oni-mobile-ffi --example export_peak`, the software GPU's textures counted
+as a phone's are: 1.45 GB (1.6 as a TIFF), and 0.65 GB to open the JPEG; 0.45 GB held after it, 1.3 before. No pixel moved.
+
+- **A photo is never held whole in floats on its way to the GPU**: `oni_decode::Frame` keeps the file's own samples, a quarter
+  of the weight, and makes each band's floats as `Uploader::upload_rows` asks it. A band waits for the GPU to have taken the one
+  before the last: written ahead of it, wgpu keeps every band in staging memory, the photo's weight again.
+  The device being the process's own, that wait may deliver another thread's callbacks: whoever reads a buffer waits on its
+  mapping (`oni_graph::mapped`), never on the submission alone.
+- **A reduction reads its source by rows** (`oni_decode::plain::shrink`), the `image` crate's own result bit for bit.
+- **A band is counted in pixels, not in rows** (`BAND_PIXELS`): each stage's texture holds it at 16 bytes a pixel, and the 28 s of
+  the export here did not move. At a quarter of the size it took a third longer.
+- **A TIFF is written by bands as a JPEG is** (`oni_export::streamed`), at most four compressed at once; a resize, a printer
+  profile and the gain map still take the frame whole.
+- **The phone's export asks the editor's room back** (`Core::lightened`): the photos around the open one, the zoom's whole
+  one, the renders kept. Nothing is read ahead while an export is chosen or written, and one photo decodes at a time.
+- **Vulkan's memory is asked as it is used** (`HINTS`): wgpu's own blocks keep 0.2 GB more ahead of any need.
+
 ## Performance targets
 
 - **While a parameter slides**, the image follows each render's landing (one in flight, the latest

@@ -21,6 +21,7 @@ mod stand_in;
 mod panel;
 mod paste;
 mod prepare;
+mod readied;
 mod roll;
 mod screen;
 mod sheet;
@@ -323,8 +324,7 @@ impl Core {
         let working = self.counter.running.load(Ordering::Relaxed);
         for engine in [Some(&self.engine), (!working).then_some(&self.apart)].into_iter().flatten() {
             if let Ok(mut e) = engine.lock() {
-                // A Prepare or an export under way keeps what its next frame reads; only idle textures go.
-                if deep && !working { e.trim() } else { e.purge() }
+                if deep { e.trim() } else { e.purge() }
             }
         }
     }

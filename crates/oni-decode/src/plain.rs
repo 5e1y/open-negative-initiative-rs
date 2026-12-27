@@ -1,10 +1,13 @@
 //! A file neither LibRaw nor the linear container reads, as ImageIO hands it to Core Image: its
 //! encoded values on [0, 1], upright, its embedded profile, and whether it holds one grey channel.
 
-use crate::heif;
-use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader, Limits, Rgba32FImage, codecs::tiff::TiffDecoder, imageops::FilterType};
+use crate::{Frame, Linear, heif};
+use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader, Limits, codecs::tiff::TiffDecoder};
 use image::imageops::thumbnail;
+use shrink::shrunk;
 use std::path::Path;
+
+mod shrink;
 
 pub struct Encoded {
     pub width: usize,
@@ -20,6 +23,60 @@ pub struct Encoded {
     pub gain_map: bool,
 }
 
+/// A file whole, its codes turned into floats a run of rows at a time.
+pub struct Held {
+    pub frame: Frame,
+    pub icc: Option<Vec<u8>>,
+    pub grey: bool,
+    pub gain_map: bool,
+}
+
+/// The rows each core turns into floats at a time.
+const ROWS: usize = 64;
+
+impl Held {
+    /// `image`'s own codes.
+    fn of((image, icc, grey): (DynamicImage, Option<Vec<u8>>, bool)) -> Held {
+        let (w, h) = (image.width() as usize, image.height() as usize);
+        let codes = move |from: usize, out: &mut [[f32; 4]]| {
+            crate::frame::shared(w, out, |first, rows| {
+                for (k, rows) in rows.chunks_mut(ROWS * w).enumerate() {
+                    let run = image.crop_imm(0, (from + first + k * ROWS) as u32, w as u32, (rows.len() / w) as u32).to_rgba32f();
+                    run.pixels().zip(rows).for_each(|(p, out)| *out = p.0);
+                }
+            });
+        };
+        Held { frame: Frame::new(w, h, codes), icc, grey, gain_map: false }
+    }
+
+    /// The picture reduced to `longest_side` when given, never past its own size.
+    pub(crate) fn encoded(self, longest_side: Option<f64>) -> Encoded {
+        let Held { frame, icc, grey, gain_map } = self;
+        let full = (frame.width, frame.height);
+        let scale = longest_side.map_or(1.0, |side| side / full.0.max(full.1) as f64);
+        let Linear { width, height, pixels } = if scale < 1.0 && full.0 * full.1 > 0 {
+            // In floats before any resampling: an 8-bit reduction would quantise what Core Image reads in floats.
+            let [width, height] = [full.0, full.1].map(|n| ((n as f64 * scale).round() as usize).max(1));
+            Linear { width, height, pixels: shrunk(&frame, width, height) }
+        } else {
+            frame.whole()
+        };
+        Encoded { width, height, full, pixels, icc, grey, gain_map }
+    }
+}
+
+/// `read` of the whole file, its samples held as it gives them; a HEIF's cut from a scan in floats.
+pub fn held(path: &Path) -> Option<Held> {
+    if heif::claims(path) {
+        return heif::held(path);
+    }
+    if let Some(part) = heif_part(path, None) {
+        let Encoded { width, height, pixels, icc, grey, gain_map, .. } = part?;
+        return Some(Held { frame: Linear { width, height, pixels }.into(), icc, grey, gain_map });
+    }
+    decoded(path, ALLOWED).map(Held::of)
+}
+
 /// `plainLinearReduced`'s thumbnail when `longest_side` is given: never past the file's own size,
 /// sampled on its code values as ImageIO reduces before Core Image linearises; Catmull-Rom is the
 /// filter nearest ImageIO's, 0.002 to 0.005 off on three scans, where a triangle is 0.002 to 0.006.
@@ -32,10 +89,10 @@ pub fn read(path: &Path, longest_side: Option<f64>) -> Option<Encoded> {
 
 /// A HEIF read no longer than `longest_side`, a picture cut from one taken out of its scan; none for another file.
 fn heif_part(path: &Path, longest_side: Option<f64>) -> Option<Option<Encoded>> {
-    let Some(cut) = oni_settings::cut::of(path) else { return heif::claims(path).then(|| heif::read(path, longest_side)) };
+    let Some(cut) = oni_settings::cut::of(path) else { return heif::claims(path).then(|| heif::held(path).map(|h| h.encoded(longest_side))) };
     heif::claims(&cut.scan).then(|| {
         let whole = heif::size(&cut.scan)?;
-        let mut e = heif::read(&cut.scan, longest_side.map(|s| crate::cut::side(&cut, whole, s)))?;
+        let mut e = heif::held(&cut.scan)?.encoded(longest_side.map(|s| crate::cut::side(&cut, whole, s)));
         let window = cut.frame.pixels((e.width, e.height));
         e.pixels = crate::cut::part(&e.pixels, e.width, window);
         (e.width, e.height, e.full) = (window.2, window.3, crate::cut::size(&cut, whole));
@@ -48,9 +105,7 @@ fn heif_part(path: &Path, longest_side: Option<f64>) -> Option<Option<Encoded>> 
 const ALLOWED: u64 = 4 << 30;
 
 fn read_within(path: &Path, longest_side: Option<f64>, allowed: u64) -> Option<Encoded> {
-    let (image, icc, grey) = decoded(path, allowed)?;
-    // In floats before any resampling: an 8-bit reduction would quantise what Core Image reads in floats.
-    Some(encoded(image.to_rgba32f(), longest_side, icc, grey))
+    decoded(path, allowed).map(|d| Held::of(d).encoded(longest_side))
 }
 
 /// The file read no longer than `longest_side` for a glance, boxed on its own samples before any float, as a picture
@@ -73,7 +128,7 @@ pub fn read_small(path: &Path, longest_side: f64) -> Option<Encoded> {
         DynamicImage::ImageLuma16(b) => DynamicImage::ImageLuma16(thumbnail(&b, w, h)),
         other => DynamicImage::ImageRgba16(thumbnail(&other.to_rgba16(), w, h)),
     };
-    Some(Encoded { full, ..encoded(small.to_rgba32f(), None, icc, grey) })
+    Some(Encoded { full, ..Held::of((small, icc, grey)).encoded(None) })
 }
 
 /// The file decoded upright, its profile and whether it holds one grey channel, allocating at most `allowed` bytes.
@@ -115,24 +170,6 @@ fn decoded(path: &Path, allowed: u64) -> Option<(DynamicImage, Option<Vec<u8>>, 
         image = image.crop_imm(x as u32, y as u32, w as u32, h as u32);
     }
     Some((image, icc, grey))
-}
-
-/// The upright picture reduced to `longest_side` when given, never past its own size.
-pub(crate) fn encoded(rgba: Rgba32FImage, longest_side: Option<f64>, icc: Option<Vec<u8>>, grey: bool) -> Encoded {
-    let full = (rgba.width() as usize, rgba.height() as usize);
-    let mut image = DynamicImage::ImageRgba32F(rgba);
-    if let Some(side) = longest_side {
-        let (w, h) = (image.width() as f64, image.height() as f64);
-        let scale = side / w.max(h);
-        if scale < 1.0 {
-            let (nw, nh) = (((w * scale).round() as u32).max(1), ((h * scale).round() as u32).max(1));
-            image = image.resize_exact(nw, nh, FilterType::CatmullRom);
-        }
-    }
-    let rgba = image.into_rgba32f();
-    let (width, height) = (rgba.width() as usize, rgba.height() as usize);
-    let pixels = rgba.pixels().map(|p| [p[0], p[1], p[2], p[3]]).collect();
-    Encoded { width, height, full, pixels, icc, grey, gain_map: false }
 }
 
 /// The upright file's own size from its header, no sample read.
@@ -180,10 +217,18 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("oni-plain-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("ramp.png");
-        let image = image::RgbImage::from_fn(40, 20, |x, _| image::Rgb([(x * 6) as u8, 128, 255 - (x * 6) as u8]));
+        let image = image::RgbImage::from_fn(40, 20, |x, y| image::Rgb([(x * 6) as u8, 128, 255 - (x * 6 + y) as u8]));
         image.save(&path).unwrap();
         let full = read(&path, None).unwrap();
         assert_eq!((full.width, full.height), (40, 20));
+        // Held, its rows read apart are the whole's; twin, each a row late.
+        let held = held(&path).unwrap();
+        let rows = |late: usize| {
+            let mut out = vec![[0.0f32; 4]; 40 * 20];
+            out.chunks_mut(40 * 7).enumerate().for_each(|(k, run)| held.frame.read((k * 7 + late).min(20 - run.len() / 40), run));
+            out
+        };
+        assert!(rows(0) == full.pixels && rows(1) != full.pixels);
         assert!((full.pixels[0][1] - 128.0 / 255.0).abs() < 1e-6 && full.pixels[0][2] == 1.0, "{:?}", full.pixels[0]);
         assert!(!full.grey && full.icc.is_none());
         let small = read(&path, Some(10.0)).unwrap();

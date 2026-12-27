@@ -30,7 +30,7 @@ pub struct Decoded {
 }
 
 /// The grain seed of the photo at `path`; `[0, 0]`, the lattice as it is, for a file whose print is unread.
-fn seed(path: &Path) -> [u32; 2] {
+pub(super) fn seed(path: &Path) -> [u32; 2] {
     oni_settings::sidecar::identity::seed(path).unwrap_or_default()
 }
 
@@ -55,10 +55,10 @@ pub fn decode(path: &Path, reading: Reading) -> Result<Decoded, String> {
 /// at LibRaw's half size, or whole when the Settings ask it, so the full resolution costs no second decode.
 pub fn alone(path: &Path, reading: Reading) -> Result<Decoded, String> {
     match oni_decode::route(path) {
-        oni_decode::Branch::Mosaic => mosaic(path, opening_side(), &reading, &|| {}),
+        oni_decode::Branch::Mosaic => mosaic(path, opening_side(), &reading, &|| {}).map(Held::whole),
         oni_decode::Branch::LinearRgb => {
             let (full, _) = oni_decode::container::pixel_size(path).ok_or(tr("its container is unreadable"))?;
-            linear_scan(path, Some(PREVIEW_SIDE as f64), reading, full)
+            linear_scan(path, Some(PREVIEW_SIDE as f64), reading, full).map(Held::whole)
         }
         oni_decode::Branch::Plain => plain(path, Some(PREVIEW_SIDE as f64), reading),
     }
@@ -95,7 +95,7 @@ pub fn is_kept(path: &Path, reading: &Reading) -> bool {
 /// long, which skips the demosaic; the measuring copies and the roll's previews never need more.
 pub fn decode_for(path: &Path, reading: Reading, side: usize) -> Result<Decoded, String> {
     let one = |p: &Path, r: Reading| match oni_decode::route(p) {
-        oni_decode::Branch::Mosaic => mosaic(p, side, &r, &|| {}),
+        oni_decode::Branch::Mosaic => mosaic(p, side, &r, &|| {}).map(Held::whole),
         _ => alone(p, r),
     };
     match reading.passes.clone() {
@@ -111,19 +111,11 @@ pub fn decode_full(path: &Path, reading: Reading) -> Result<Decoded, String> {
 
 /// `decode_full`, telling `demosaicing` as a mosaic, read, starts being demosaiced: once for each pass of a frame of three.
 pub fn decode_full_heard(path: &Path, reading: Reading, demosaicing: &dyn Fn()) -> Result<Decoded, String> {
-    let one = |p: &Path, r: Reading| match oni_decode::route(p) {
-        oni_decode::Branch::LinearRgb => linear_scan(p, None, r, 0),
-        oni_decode::Branch::Plain => plain(p, None, r),
-        oni_decode::Branch::Mosaic => mosaic(p, 0, &r, demosaicing),
-    };
-    match reading.passes.clone() {
-        Some(passes) => composed(path, &passes, |p| one(p, reading.clone())),
-        None => one(path, reading),
-    }
+    held_full(path, reading, demosaicing).map(Held::whole)
 }
 
 /// A place among the decodes; a thread whose work was superseded meanwhile gets an empty error, said nowhere.
-fn place() -> Result<crate::decode_gate::Slot<'static>, String> {
+pub(super) fn place() -> Result<crate::decode_gate::Slot<'static>, String> {
     crate::decode_gate::slot().ok_or_else(String::new)
 }
 
@@ -134,13 +126,13 @@ pub fn cut_short() -> String {
 
 /// A RAW through LibRaw, at half size when `side` (0: whole) fits in half the sensor, in its camera's own channels where
 /// `reading` asks it.
-fn mosaic(path: &Path, side: usize, reading: &Reading, demosaicing: &dyn Fn()) -> Result<Decoded, String> {
+pub(super) fn mosaic(path: &Path, side: usize, reading: &Reading, demosaicing: &dyn Fn()) -> Result<Held, String> {
     let kept = side <= oni_decode::HALF;
     let read_back = oni_decode::is_kept(path, 1.0, side.min(oni_decode::HALF), neutral(reading));
     let wanted = Wanted { path: path.to_path_buf(), kept, read_back };
-    let read = || oni_decode::decode_with(path, 1.0, side, neutral(reading), !reading.camera_channels, demosaicing);
+    let read = || oni_decode::decode_held(path, 1.0, side, neutral(reading), !reading.camera_channels, demosaicing);
     // Superseded while it waited for its place: said nowhere.
-    let (d, factor) = placed(&wanted, read).ok_or_else(String::new)?.map_err(|e| match e {
+    let (frame, factor) = placed(&wanted, read).ok_or_else(String::new)?.map_err(|e| match e {
         e if e.is_cut_short() => cut_short(),
         // Called off as its frame was left: said nowhere, as a decode superseded in its queue is.
         e if e.is_abandoned() => String::new(),
@@ -148,8 +140,8 @@ fn mosaic(path: &Path, side: usize, reading: &Reading, demosaicing: &dyn Fn()) -
         e if e.is_jpeg_xl() => tr("it is a DNG packed as JPEG XL, which ONI does not read: set the phone’s RAW to JPEG lossless, its most compatible format").into(),
         e => tr!("LibRaw cannot decode it (code {code})", code = e.0),
     })?;
-    let full_width = (d.width * factor) as f64;
-    Ok(Decoded { linear: Linear { width: d.width, height: d.height, pixels: d.pixels }, full_width, undeclared: None, seed: seed(path) })
+    let full_width = (frame.width * factor) as f64;
+    Ok(Held { frame, full_width, undeclared: None, seed: seed(path) })
 }
 
 /// The light a RAW is balanced on: a slide's own, else a negative's.
@@ -161,10 +153,10 @@ fn neutral(reading: &Reading) -> oni_decode::Neutral {
 pub(crate) fn decode_alone(path: &Path, side: Option<f64>) -> Result<Decoded, String> {
     let reading = Reading::default();
     let mut d = match oni_decode::route(path) {
-        oni_decode::Branch::Mosaic => mosaic(path, side.map_or(0, |s| s.ceil() as usize), &reading, &|| {})?,
+        oni_decode::Branch::Mosaic => mosaic(path, side.map_or(0, |s| s.ceil() as usize), &reading, &|| {})?.whole(),
         oni_decode::Branch::LinearRgb => {
             let (full, _) = oni_decode::container::pixel_size(path).ok_or(tr("its container is unreadable"))?;
-            linear_scan(path, side, reading, full)?
+            linear_scan(path, side, reading, full)?.whole()
         }
         oni_decode::Branch::Plain => plain(path, side, reading)?,
     };
@@ -282,25 +274,27 @@ pub fn laid(pass: &Linear, fit: &oni_settings::frame::Fit, w: usize, h: usize, c
 
 /// The container's own channels, or converted from its ColorMatrix1 when the windows were measured
 /// so; a file naming no matrix is in the working space already. `full` 0 reads the decode's width.
-pub(crate) fn linear_scan(path: &Path, side: Option<f64>, reading: Reading, full: usize) -> Result<Decoded, String> {
+pub(crate) fn linear_scan(path: &Path, side: Option<f64>, reading: Reading, full: usize) -> Result<Held, String> {
     let _slot = place()?;
     scanned(path, side, reading, full)
 }
 
 /// `linear_scan` outside the decodes' places.
-fn scanned(path: &Path, side: Option<f64>, reading: Reading, full: usize) -> Result<Decoded, String> {
-    let mut d = oni_decode::container::linear(path, side).ok_or(tr("its samples are unreadable"))?;
+fn scanned(path: &Path, side: Option<f64>, reading: Reading, full: usize) -> Result<Held, String> {
+    let mut frame = oni_decode::container::held(path, side).ok_or(tr("its samples are unreadable"))?;
     if reading.primaries_converted {
         let (matrix, illuminant) = oni_decode::container::calibration(path).ok_or(tr("its container is unreadable"))?;
         if let Some(m) = oni_colour::source::calibrated_to_working(&matrix, illuminant) {
-            for p in &mut d.pixels {
-                let v = oni_colour::pcs::mul_f32(&m, [p[0], p[1], p[2]]);
-                p[..3].copy_from_slice(&v);
-            }
+            frame = frame.then(move |rows| {
+                for p in rows {
+                    let v = oni_colour::pcs::mul_f32(&m, [p[0], p[1], p[2]]);
+                    p[..3].copy_from_slice(&v);
+                }
+            });
         }
     }
-    let full_width = if full > 0 { full } else { d.width } as f64;
-    Ok(Decoded { linear: Linear { width: d.width, height: d.height, pixels: d.pixels }, full_width, undeclared: None, seed: seed(path) })
+    let full_width = if full > 0 { full } else { frame.width } as f64;
+    Ok(Held { frame, full_width, undeclared: None, seed: seed(path) })
 }
 
 /// `plainLinear`: the file's curve undone in its profile, else the chosen encoding, else sRGB.
@@ -316,15 +310,20 @@ pub(crate) fn glance(path: &Path, side: f64, converted: bool) -> Option<Decoded>
     let reading = Reading { primaries_converted: converted, ..Reading::default() };
     match oni_decode::route(path) {
         oni_decode::Branch::Mosaic => None,
-        oni_decode::Branch::LinearRgb => scanned(path, Some(side), reading, oni_decode::container::pixel_size(path)?.0).ok(),
+        oni_decode::Branch::LinearRgb => scanned(path, Some(side), reading, oni_decode::container::pixel_size(path)?.0).ok().map(Held::whole),
         oni_decode::Branch::Plain => Some(linearised(path, oni_decode::plain::read_small(path, side)?, &reading)),
     }
+}
+
+/// A file's HDR gain map, said to be left aside.
+pub(super) fn gain_map_left(path: &Path) {
+    crate::timing::line(&format!("{}: its HDR gain map left aside, its SDR picture read", crate::anonymity::token(&path.to_string_lossy())));
 }
 
 /// A plain file's codes undone in its profile, else the encoding `reading` chooses, else sRGB.
 fn linearised(path: &Path, mut e: oni_decode::plain::Encoded, reading: &Reading) -> Decoded {
     if e.gain_map {
-        crate::timing::line(&format!("{}: its HDR gain map left aside, its SDR picture read", crate::anonymity::token(&path.to_string_lossy())));
+        gain_map_left(path);
     }
     oni_colour::source::Source::of(e.icc.as_deref(), reading.source_encoding, e.grey).linearise(&mut e.pixels, !reading.primaries_converted);
     let undeclared = e.icc.is_none().then_some(e.grey);

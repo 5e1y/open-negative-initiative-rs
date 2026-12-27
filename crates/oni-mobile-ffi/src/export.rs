@@ -1,9 +1,10 @@
 //! An export: the photos chosen rendered to the roll's `exports` folder, while the screen goes on.
 
 use crate::exports::{Record, Source, now_ms};
-use crate::roll::{current, kept, name_of, refusal, system};
+use crate::roll::{current, name_of, refusal, system};
 use crate::{Core, Done, failed};
 use oni_engine::export::batch::{End, Job, Stage};
+use crate::screen::Export;
 use oni_engine::render;
 use oni_export::Failure;
 use oni_export::file::{Ledger, Standing, standing};
@@ -40,54 +41,14 @@ pub struct ExportFailure {
 
 #[uniffi::export]
 impl Core {
-    /// The open photo decoded whole and laid on the GPU while the export is chosen: its file then starts rendering at
-    /// once. The slot is held throughout, so an export of it waits for this one rather than decode it again.
-    pub fn ready_export(&self) {
-        let Some(path) = ({
-            let st = self.lock();
-            st.open.and_then(|i| st.photos.get(i).cloned())
-        }) else {
-            return;
-        };
-        let (slot, apart, readied) = (self.laid.clone(), self.apart.clone(), self.readied.clone());
-        *readied.lock().unwrap_or_else(|e| e.into_inner()) = Some(PathBuf::from(&path));
-        let _ = std::thread::Builder::new()
-            .name("export-ahead".into())
-            .spawn(move || {
-                let mut held = slot.lock().unwrap_or_else(|e| e.into_inner());
-                let reading = render::Reading::of(&kept(&path));
-                let path = PathBuf::from(path);
-                if held
-                    .as_ref()
-                    .is_some_and(|l| l.path == path && l.reading == reading)
-                {
-                    return;
-                }
-                // The last photo's texture goes before this one's is made.
-                *held = None;
-                let laid = render::decode_full(&path, reading.clone())
-                    .and_then(|d| Ok((apart.upload(&d.linear)?, d.seed)));
-                // Held until the slot is let go, so a photo let go meanwhile finds it either empty or free to empty.
-                let wanted = readied.lock().unwrap_or_else(|e| e.into_inner());
-                match laid {
-                    Ok((source, seed)) => {
-                        if wanted.as_ref() == Some(&path) {
-                            *held = Some(crate::Laid { path, reading, source, seed });
-                        }
-                    }
-                    Err(e) => oni_engine::timing::line(&format!("export ahead: {e}")),
-                }
-                drop(held);
-                drop(wanted);
-            });
-    }
-
     /// The photos at `indices` written as JPEG or 16-bit TIFF on the sRGB screen to folder `to`, made if missing, else
     /// to the roll's `exports`; each photo's settings read once before its first file, the roll free meanwhile.
     pub fn export(&self, indices: Vec<u32>, jpeg: bool, to: Option<String>) -> Done<Exported> {
         let _exporting = self.exporting()?;
         self.lay_shared();
         let (folder, photos, held) = self.asked(&indices)?;
+        // Here, as it reads the open photo: past the count's start the roll is the hand's, whatever holds it.
+        self.lightened();
         let to = to.map_or_else(|| folder.join("exports"), PathBuf::from);
         let began = std::time::Instant::now();
         let ended = |files, landed, stopped, failure, seconds, total| Exported {
@@ -132,11 +93,11 @@ impl Core {
             .begin_on(jobs.len(), photos.iter().map(|(i, _)| *i).collect());
         let counter = &self.counter;
         let (mut written, mut landed) = (Vec::new(), Vec::new());
+        // The photo readied stands on the GPU while its file is the first written; taken, it goes with it.
+        self.let_go(jobs.first().and_then(|j| j.target.path.to_str()));
         let laid = |t: &oni_engine::export::Target| {
-            let held = self.laid.lock().unwrap_or_else(|e| e.into_inner());
-            held.as_ref()
-                .filter(|l| l.path == t.path && l.reading == render::Reading::of(&t.settings))
-                .map(|l| (l.source.clone(), l.seed))
+            let mut held = self.laid.lock().unwrap_or_else(|e| e.into_inner());
+            held.take_if(|l| l.path == t.path && l.reading == render::Reading::of(&t.settings)).map(|l| (l.source, l.seed))
         };
         let (end, _) = oni_engine::export::batch::write_batch_streamed(
             &self.apart,
@@ -204,19 +165,6 @@ impl Core {
 }
 
 impl Core {
-    /// The whole decode readied for an export given back, 8 bytes a pixel, unless it is `kept`'s.
-    pub(crate) fn let_go(&self, kept: Option<&str>) {
-        let mut readied = self.readied.lock().unwrap_or_else(|e| e.into_inner());
-        if readied.is_none() || readied.as_deref() == kept.map(Path::new) {
-            return;
-        }
-        *readied = None;
-        // A slot held is a decode under way, which reads `readied` before it keeps its own.
-        if let Ok(mut held) = self.laid.try_lock() {
-            *held = None;
-        }
-    }
-
     /// The open roll's folder, its photos at `indices`, every edit on its way to them written first, and the settings
     /// memory holds, a refused write's among them.
     pub(crate) fn asked(&self, indices: &[u32]) -> Done<Asked> {
@@ -289,16 +237,18 @@ impl Core {
         if self.counter.exporting.swap(true, Ordering::AcqRel) {
             return Err(failed(tr("An export is running.")));
         }
-        Ok(Exporting(&self.counter))
+        self.screens.viewing.exports(Export::Written, true);
+        Ok(Exporting(self))
     }
 }
 
 /// An export running, which a Prepare refuses to share the counter with, marked until it drops.
-pub(crate) struct Exporting<'a>(&'a crate::Counter);
+pub(crate) struct Exporting<'a>(&'a Core);
 
 impl Drop for Exporting<'_> {
     fn drop(&mut self) {
-        self.0.exporting.store(false, Ordering::Release);
+        self.0.counter.exporting.store(false, Ordering::Release);
+        self.0.screens.viewing.exports(Export::Written, false);
     }
 }
 

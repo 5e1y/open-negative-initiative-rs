@@ -1,8 +1,9 @@
 //! A batch written as a pipeline: two frames decoding, one on the GPU, one encoded and written, each
 //! handed on in order, so a 24 Mpx batch runs at the decode's pace and holds two frames past its `DECODERS`.
 
-use super::{Target, file_beside, render_full_beside};
-use crate::render::{Decoded, Reading, Shared, decode_full_heard};
+use super::renders::render_held;
+use super::{Target, file_beside};
+use crate::render::{Held as Whole, Reading, Shared, held_full};
 use oni_export::file::Ledger;
 use oni_export::{ExifMetadata, Failure, Landing, Settings};
 use std::collections::BTreeMap;
@@ -208,8 +209,8 @@ impl<T> Sender<T> {
 }
 
 /// Frame `i` decoded whole, its demosaic told to `reached`.
-fn decoded(i: usize, target: &Target, reached: &(dyn Fn(usize, Stage) + Sync)) -> Result<Decoded, Failure> {
-    decode_full_heard(&target.path, Reading::of(&target.settings), &|| reached(i, Stage::Demosaicing)).map_err(|_| Failure::Decode)
+fn decoded(i: usize, target: &Target, reached: &(dyn Fn(usize, Stage) + Sync)) -> Result<Whole, Failure> {
+    held_full(&target.path, Reading::of(&target.settings), &|| reached(i, Stage::Demosaicing)).map_err(|_| Failure::Decode)
 }
 
 /// `writeExport`'s files: each frame decoded whole, rendered unproofed, written and its line kept in
@@ -250,7 +251,7 @@ pub fn write_batch_heard(
     };
     let render = |i: usize, decoded| {
         reached(i, Stage::Rendering);
-        render_full_beside(engine, decoded, &jobs[i].target.settings)
+        render_held(engine, decoded, &jobs[i].target.settings)
     };
     let write = |i: usize, full| {
         let job = &jobs[i];
@@ -268,12 +269,12 @@ pub fn write_batch_heard(
 
 /// A frame on its way to the GPU: decoded, or already laid there by whoever read it ahead.
 pub enum Scan {
-    Decoded(Decoded),
+    Decoded(Whole),
     Laid(oni_graph::Source, [u32; 2]),
 }
 
 /// `write_batch_heard` through `file_beside`, a JPEG compressed as its bands come back; a frame `laid` returns
-/// already on the GPU skips its decode and its upload.
+/// already on the GPU skips its decode and its upload. One frame decodes at a time: a phone's memory holds no second.
 #[allow(clippy::too_many_arguments)]
 pub fn write_batch_streamed(
     engine: &Shared,
@@ -302,7 +303,7 @@ pub fn write_batch_streamed(
         reached(i, Stage::Rendering);
         let scan = match scan {
             Scan::Laid(source, seed) => (source, seed),
-            Scan::Decoded(d) => (engine.upload(&d.linear).map_err(|_| Failure::Render)?, d.seed),
+            Scan::Decoded(d) => (engine.upload_held(&d.frame).map_err(|_| Failure::Render)?, d.seed),
         };
         let job = &jobs[i];
         file_beside(engine, scan, &job.target.settings, export, &job.metadata, || reached(i, Stage::Encoding))
@@ -316,5 +317,5 @@ pub fn write_batch_streamed(
         super::keep_line(&job.target.path, &job.typed);
         Ok(())
     };
-    staged(jobs.len(), DECODERS, stop, decode, render, write, landed, Hand::Bounded)
+    staged(jobs.len(), 1, stop, decode, render, write, landed, Hand::Bounded)
 }

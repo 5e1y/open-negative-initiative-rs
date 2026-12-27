@@ -36,6 +36,10 @@ const OWN: wgpu::Backends = if cfg!(target_os = "macos") {
     wgpu::Backends::VULKAN
 };
 
+/// Vulkan's memory taken from the system as it is needed: a phone counts the rooms wgpu would keep ahead, 0.2 GB of them,
+/// as the app's own.
+const HINTS: wgpu::MemoryHints = if cfg!(any(target_os = "macos", windows)) { wgpu::MemoryHints::Performance } else { wgpu::MemoryHints::MemoryUsage };
+
 /// The backend the app runs on; `ONI_WGPU_BACKEND` alone names another, for a try. A person's `WGPU_BACKEND`, set
 /// for another project, put the app on Vulkan.
 fn backends(named: Option<wgpu::Backends>, own: wgpu::Backends) -> wgpu::Backends {
@@ -56,7 +60,7 @@ async fn open_gpu() -> Result<Gpu, Error> {
     // The adapter's own limits, as the defaults stop textures at 8 192 px; clearing a texture in place lets a sheet laid
     // every notch reuse the last one's, and a BGRA storage texture is a canvas written in place in an IOSurface.
     let required_features = adapter.features() & (wgpu::Features::CLEAR_TEXTURE | wgpu::Features::BGRA8UNORM_STORAGE | wgpu::Features::PIPELINE_CACHE);
-    let descriptor = wgpu::DeviceDescriptor { required_limits: adapter.limits(), required_features, ..Default::default() };
+    let descriptor = wgpu::DeviceDescriptor { required_limits: adapter.limits(), required_features, memory_hints: HINTS, ..Default::default() };
     let (device, queue) = adapter.request_device(&descriptor).await.map_err(|e| Error::NoDevice(e.to_string()))?;
     kernels::open(&device, &adapter);
     Ok(Gpu { instance, adapter, device, queue })

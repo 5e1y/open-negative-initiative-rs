@@ -62,7 +62,7 @@ pub fn encoded(
 }
 
 /// The bytes from one offset to another of a frame laid out row after row.
-type Bytes<'a> = (usize, &'a (dyn Fn(usize, usize) -> Cow<'a, [u8]> + Sync));
+type Bytes<'f, 'a> = (usize, &'f (dyn Fn(usize, usize) -> Cow<'a, [u8]> + Sync + 'f));
 
 /// A TIFF of half-float RGBA samples, rows top first, as Core Image writes `RGBAh`; no metadata.
 pub fn encoded_half(width: usize, height: usize, pixels: &[[f32; 4]], icc: &[u8]) -> Option<Vec<u8>> {
@@ -79,20 +79,64 @@ fn laid_out(
     width: usize,
     height: usize,
     (bits, format): (u16, u16),
-    (length, bytes): Bytes<'_>,
+    (length, bytes): Bytes<'_, '_>,
     compress: bool,
     icc: &[u8],
     primary: &Directory,
     exif: &Directory,
 ) -> Option<Vec<u8>> {
-    let row_bytes = width * 4 * bits as usize / 8;
-    if width == 0 || height == 0 || length != row_bytes * height {
+    if width == 0 || height == 0 || length != width * 4 * bits as usize / 8 * height {
         return None;
     }
-    let rows_per_strip = (STRIP_BYTES / row_bytes).clamp(1, height);
-    let strips: Vec<(usize, usize)> = (0..length).step_by(rows_per_strip * row_bytes).map(|a| (a, (a + rows_per_strip * row_bytes).min(length))).collect();
-    let laid: Vec<Cow<[u8]>> = if compress { deflated(&strips, bytes).into_iter().map(Cow::Owned).collect() } else { strips.iter().map(|&(a, b)| bytes(a, b)).collect() };
+    let laid = cut(width, bits, (length, bytes), compress);
+    assembled(width, height, (bits, format), laid, compress, icc, primary, exif)
+}
 
+/// Rows a strip holds of a frame `width` wide in `bits` a sample.
+fn strip_rows(width: usize, bits: u16) -> usize {
+    (STRIP_BYTES / (width * 4 * bits as usize / 8).max(1)).max(1)
+}
+
+/// Rows of a band made of whole strips, `wanted` at most unless one strip holds more.
+pub(crate) fn rows(width: usize, bits: u16, wanted: usize) -> usize {
+    let strip = strip_rows(width, bits);
+    (wanted / strip).max(1) * strip
+}
+
+/// Whole rows `width` wide in the file's strips, compressed on every core when asked.
+fn cut<'a>(width: usize, bits: u16, (length, bytes): Bytes<'_, 'a>, compress: bool) -> Vec<Cow<'a, [u8]>> {
+    let strip = strip_rows(width, bits) * width * 4 * bits as usize / 8;
+    let strips: Vec<(usize, usize)> = (0..length).step_by(strip.max(1)).map(|a| (a, (a + strip).min(length))).collect();
+    if compress { deflated(&strips, bytes).into_iter().map(Cow::Owned).collect() } else { strips.iter().map(|&(a, b)| bytes(a, b)).collect() }
+}
+
+/// A band of `rows` rows as the strips `encoded` cuts the whole frame into.
+pub(crate) fn strips(width: usize, band: &Quantised, compress: bool) -> Vec<Vec<u8>> {
+    let laid = match band {
+        Quantised::Eight(v) => cut(width, 8, (v.len(), &|a, b| Cow::Borrowed(&v[a..b])), compress),
+        Quantised::Sixteen(v) => cut(width, 16, (v.len() * 2, &|a, b| Cow::Owned(v[a / 2..b / 2].iter().flat_map(|s| s.to_be_bytes()).collect())), compress),
+    };
+    laid.into_iter().map(Cow::into_owned).collect()
+}
+
+/// The 16-bit file `encoded` writes, from its strips in order.
+pub(crate) fn joined(width: usize, height: usize, strips: Vec<Vec<u8>>, compress: bool, icc: &[u8], primary: &Directory, exif: &Directory) -> Option<Vec<u8>> {
+    let whole = height.div_ceil(strip_rows(width, 16)) == strips.len();
+    whole.then(|| assembled(width, height, (16, UNSIGNED), strips.into_iter().map(Cow::Owned).collect(), compress, icc, primary, exif)).flatten()
+}
+
+/// The strips behind the file's header, its directories after them.
+#[allow(clippy::too_many_arguments)]
+fn assembled(
+    width: usize,
+    height: usize,
+    (bits, format): (u16, u16),
+    laid: Vec<Cow<'_, [u8]>>,
+    compress: bool,
+    icc: &[u8],
+    primary: &Directory,
+    exif: &Directory,
+) -> Option<Vec<u8>> {
     let mut offsets = Vec::with_capacity(laid.len());
     let mut at = 8usize;
     for strip in &laid {
@@ -109,7 +153,7 @@ fn laid_out(
     ifd.set(tags::PHOTOMETRIC, Value::Short(vec![2]));
     ifd.set(tags::STRIP_OFFSETS, Value::Long(offsets));
     ifd.set(tags::SAMPLES_PER_PIXEL, Value::Short(vec![4]));
-    ifd.set(tags::ROWS_PER_STRIP, Value::Long(vec![rows_per_strip as u32]));
+    ifd.set(tags::ROWS_PER_STRIP, Value::Long(vec![strip_rows(width, bits).min(height) as u32]));
     ifd.set(tags::STRIP_BYTE_COUNTS, Value::Long(laid.iter().map(|s| s.len() as u32).collect()));
     ifd.set(tags::PLANAR_CONFIGURATION, Value::Short(vec![1]));
     // What ImageIO states of every TIFF it writes: bits high first, upright, inches.
@@ -139,8 +183,9 @@ fn laid_out(
     let mut out = Vec::with_capacity(at + ifd_bytes.len() + exif.len());
     out.extend(b"MM\0*");
     out.extend(ifd_at.to_be_bytes());
-    for strip in &laid {
-        out.extend_from_slice(strip);
+    // Each let go as it is laid, so the file is not held twice.
+    for strip in laid {
+        out.extend_from_slice(&strip);
     }
     out.resize(at, 0);
     out.extend(&ifd_bytes);

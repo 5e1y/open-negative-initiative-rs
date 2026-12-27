@@ -190,7 +190,8 @@ mod tests {
             .enumerate()
             .map(|(k, band)| {
                 let band = crate::Image { width: w, height: band.len() / (w * 4), pixels: band.to_vec() };
-                crate::strip_bytes(band, rows, k == 0, &paper, &export, &line).unwrap()
+                let crate::Strip::Jpeg(one) = crate::strip_bytes(band, rows, k == 0, &paper, &export, &line).unwrap() else { panic!("a JPEG's strip") };
+                one
             })
             .collect();
         assert!(parts.len() > 2);
@@ -200,8 +201,5 @@ mod tests {
         let mut shifted = parts.clone();
         shifted.swap(1, 2);
         assert_ne!(decoded(&joined_with(&shifted, h, true).unwrap()), decoded(&whole));
-        // A TIFF, or a JPEG resized, is never written by bands.
-        export.set_format(crate::Format::Tiff16);
-        assert_eq!(crate::streamed_rows(&export, w, h, 40), None);
     }
 }

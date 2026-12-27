@@ -1,6 +1,6 @@
 //! The roll read ahead of the hand, so a photo opens, a key answers and a picture stands in at once.
 
-use super::screens::Viewing;
+use super::viewing::Viewing;
 use oni_engine::prepare::window_found::Scanned;
 use super::*;
 
@@ -33,7 +33,7 @@ pub(super) struct Reader {
 
 impl Reader {
     /// The photos of each list made ready in order, each whole before the next, so the nearest answers first. Every step
-    /// waits for the hand to rest, and a newer list replaces one under way.
+    /// waits for the hand to rest and for an export's end, and a newer list replaces one under way.
     pub fn read_ahead(&self, ahead: &Arc<Latest<Ahead>>) {
         oni_engine::decode_gate::in_background();
         let newer = ahead.clone();
@@ -41,7 +41,7 @@ impl Reader {
         while let Taken::Value(Ahead { open, others, scanned }) = ahead.take(None) {
             // A step of a list a newer one replaced is skipped; a photo that panics leaves those after it to be read.
             let step = |run: &dyn Fn()| {
-                self.viewing.rested();
+                self.viewing.alone();
                 if !ahead.waiting() {
                     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(run));
                 }
@@ -218,6 +218,22 @@ mod tests {
         viewing.moved(|| ());
         viewing.painted(|| false);
         assert!(took(&viewing) >= Duration::from_millis(250), "a frame just painted is a hand still moving");
+    }
+
+    #[test]
+    fn a_step_ahead_waits_for_the_export_chosen_and_written() {
+        let viewing = Viewing::default();
+        viewing.exports(Export::Chosen, true);
+        viewing.exports(Export::Written, true);
+        std::thread::scope(|s| {
+            let step = s.spawn(|| viewing.alone());
+            viewing.exports(Export::Chosen, false);
+            std::thread::sleep(Duration::from_millis(100));
+            assert!(!step.is_finished(), "one still written holds it");
+            // Twin: a hand at rest alone would have let it go on.
+            viewing.rested();
+            viewing.exports(Export::Written, false);
+        });
     }
 
     /// A tile waits for the frame under the hand, never for the photo a roll opens under its grid; an export waits for both.

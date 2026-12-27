@@ -40,6 +40,7 @@ impl Core {
         let _exporting = self.exporting()?;
         self.lay_shared();
         let (folder, photos, held) = self.asked(&indices)?;
+        self.lightened();
         let to = to.map_or_else(|| folder.join("exports"), PathBuf::from);
         let began = std::time::Instant::now();
         let ended = |file: Option<PathBuf>, stopped, failure| Exported {
@@ -57,9 +58,7 @@ impl Core {
             return Ok(ended(None, false, Some(failure)));
         }
         // The open photo's whole decode, readied for its own export, serves no sheet: its memory is given back.
-        if let Ok(mut held) = self.laid.try_lock() {
-            *held = None;
-        }
+        self.let_go(None);
         let settings = export_settings(true);
         let mut ledger = Ledger::in_support(&self.support);
         let name = format!("{} - {}", name_of(&folder.to_string_lossy()), tr("Contact Sheet"));

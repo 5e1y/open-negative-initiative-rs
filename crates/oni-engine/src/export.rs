@@ -18,8 +18,14 @@ pub use dated::shown_date;
 pub use line::*;
 pub use renders::*;
 
-/// Rows the full-resolution render reads back at a time, so a frame never needs every stage at once.
-const BAND_ROWS: u32 = 1024;
+/// Pixels the full-resolution render reads back at a time: every stage of a band stands on the GPU at 16 bytes each, a
+/// 47 MP photo's thousand rows at over 1 GB.
+const BAND_PIXELS: usize = 4 << 20;
+
+/// A band's rows in a frame `width` wide.
+fn band_rows(width: usize) -> usize {
+    (BAND_PIXELS / width.max(1)).max(64)
+}
 
 /// A photo and the settings it is written with.
 #[derive(Clone, Debug, PartialEq)]

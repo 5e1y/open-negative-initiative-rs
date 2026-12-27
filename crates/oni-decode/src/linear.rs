@@ -27,51 +27,68 @@ fn unclipped(cam: [f32; 3], top: [f32; 3]) -> [f32; 3] {
     raised.map(|v| v + whole * (light - v))
 }
 
-/// `window` (x0, y0, width, height) of `raw`, `stride` pixels a row of three channels, through `m` and turned by `flip`, a
-/// light the sensor cut rebuilt where `ceiling` tells each channel's; on every core, 24 MP in one loop taking 0.3 s.
-pub(crate) fn converted(raw: &[c_ushort], stride: usize, window: (usize, usize, usize, usize), flip: i32, m: &[[f32; 3]; 3], ceiling: Option<[f32; 3]>) -> Vec<[f32; 4]> {
-    let (x0, y0, w, h) = window;
-    let (ow, oh) = upright(flip, (w, h));
-    let linear = |p: &[c_ushort]| {
-        let cam = [p[0] as f32 / 65535.0, p[1] as f32 / 65535.0, p[2] as f32 / 65535.0];
-        let cam = ceiling.map_or(cam, |top| unclipped(cam, top));
-        let t = |r: usize| m[r][0] * cam[0] + m[r][1] * cam[1] + m[r][2] * cam[2];
-        [t(0), t(1), t(2), 1.0]
-    };
-    let source = |row: usize, col: usize| {
-        let (mut sr, mut sc) = if flip & 4 != 0 { (col, row) } else { (row, col) };
-        if flip & 2 != 0 {
-            sr = h - 1 - sr;
-        }
-        if flip & 1 != 0 {
-            sc = w - 1 - sc;
-        }
-        ((y0 + sr) * stride + x0 + sc) * 3
-    };
-    let mut pixels = vec![[0.0f32; 4]; ow * oh];
-    let threads = std::thread::available_parallelism().map_or(1, |n| n.get()).min(oh.max(1));
-    let band = oh.div_ceil(threads).max(1);
-    std::thread::scope(|scope| {
-        for (i, rows) in pixels.chunks_mut(band * ow.max(1)).enumerate() {
-            let (linear, source) = (&linear, &source);
-            scope.spawn(move || {
-                for (r, row) in rows.chunks_mut(ow.max(1)).enumerate() {
-                    let y = i * band + r;
-                    if flip == 0 {
-                        let at = source(y, 0);
-                        for (out, p) in row.iter_mut().zip(raw[at..at + 3 * ow].chunks_exact(3)) {
-                            *out = linear(p);
-                        }
-                    } else {
-                        for (x, out) in row.iter_mut().enumerate() {
-                            let at = source(y, x);
-                            *out = linear(&raw[at..at + 3]);
-                        }
+/// How a 16-bit image is read upright: `window` (x0, y0, width, height) of it, `stride` pixels a row of three channels, through
+/// `matrix` and turned by `flip`, a light the sensor cut rebuilt where `ceiling` tells each channel's.
+pub(crate) struct Turned {
+    pub stride: usize,
+    pub window: (usize, usize, usize, usize),
+    pub flip: i32,
+    pub matrix: [[f32; 3]; 3],
+    pub ceiling: Option<[f32; 3]>,
+}
+
+impl Turned {
+    /// The upright picture's sides.
+    pub fn sides(&self) -> (usize, usize) {
+        upright(self.flip, (self.window.2, self.window.3))
+    }
+
+    /// The upright rows from `from` on of `raw` into `out`, on every core: 24 MP in one loop take 0.3 s.
+    pub fn read(&self, raw: &[c_ushort], from: usize, out: &mut [[f32; 4]]) {
+        let Turned { stride, window: (x0, y0, w, h), flip, matrix: m, ceiling } = *self;
+        let (ow, _) = self.sides();
+        let linear = |p: &[c_ushort]| {
+            let cam = [p[0] as f32 / 65535.0, p[1] as f32 / 65535.0, p[2] as f32 / 65535.0];
+            let cam = ceiling.map_or(cam, |top| unclipped(cam, top));
+            let t = |r: usize| m[r][0] * cam[0] + m[r][1] * cam[1] + m[r][2] * cam[2];
+            [t(0), t(1), t(2), 1.0]
+        };
+        let source = |row: usize, col: usize| {
+            let (mut sr, mut sc) = if flip & 4 != 0 { (col, row) } else { (row, col) };
+            if flip & 2 != 0 {
+                sr = h - 1 - sr;
+            }
+            if flip & 1 != 0 {
+                sc = w - 1 - sc;
+            }
+            ((y0 + sr) * stride + x0 + sc) * 3
+        };
+        crate::frame::shared(ow, out, |first, rows| {
+            for (r, row) in rows.chunks_mut(ow.max(1)).enumerate() {
+                let y = from + first + r;
+                if flip == 0 {
+                    let at = source(y, 0);
+                    for (out, p) in row.iter_mut().zip(raw[at..at + 3 * ow].chunks_exact(3)) {
+                        *out = linear(p);
+                    }
+                } else {
+                    for (x, out) in row.iter_mut().enumerate() {
+                        let at = source(y, x);
+                        *out = linear(&raw[at..at + 3]);
                     }
                 }
-            });
-        }
-    });
+            }
+        });
+    }
+}
+
+/// Every row of `Turned::read` at once.
+#[cfg(test)]
+pub(crate) fn converted(raw: &[c_ushort], stride: usize, window: (usize, usize, usize, usize), flip: i32, m: &[[f32; 3]; 3], ceiling: Option<[f32; 3]>) -> Vec<[f32; 4]> {
+    let turned = Turned { stride, window, flip, matrix: *m, ceiling };
+    let (w, h) = turned.sides();
+    let mut pixels = vec![[0.0f32; 4]; w * h];
+    turned.read(raw, 0, &mut pixels);
     pixels
 }
 
@@ -119,6 +136,18 @@ mod tests {
         assert_eq!(turned(3), (3, vec![11, 10, 9, 7, 6, 5]), "a half turn");
         assert_eq!(turned(6), (2, vec![9, 5, 10, 6, 11, 7]), "a quarter turn right: the bottom row becomes the left column");
         assert_eq!(turned(5), (2, vec![7, 11, 6, 10, 5, 9]), "a quarter turn left");
+        // Read a row at a time, the rows are the whole's; twin, each a row late.
+        for flip in [0, 3, 5, 6] {
+            let raw: Vec<u16> = (0..4 * 3 * 3).map(|i| i as u16 * 900).collect();
+            let turned = Turned { stride: 4, window: (1, 1, 3, 2), flip, matrix: IDENTITY, ceiling: None };
+            let ((w, h), whole) = (turned.sides(), converted(&raw, 4, (1, 1, 3, 2), flip, &IDENTITY, None));
+            let by_rows = |late: usize| {
+                let mut out = vec![[0.0f32; 4]; w * h];
+                out.chunks_mut(w).enumerate().for_each(|(y, row)| turned.read(&raw, (y + late) % h, row));
+                out
+            };
+            assert!(by_rows(0) == whole && by_rows(1) != whole, "flip {flip}");
+        }
         // Twin: the two quarter turns are not the same picture.
         assert_ne!(turned(5), turned(6));
     }
