@@ -19,10 +19,11 @@ impl Gpu {
     }
 }
 
+static GPU: OnceLock<Result<Gpu, Error>> = OnceLock::new();
+
 /// The one device every graph and window of a process records on, opened at the first call: devices
 /// opened side by side crashed Windows' software adapter (WARP) in 5 checks' runs of 30, one at a time in none.
 pub fn gpu() -> Result<Gpu, Error> {
-    static GPU: OnceLock<Result<Gpu, Error>> = OnceLock::new();
     GPU.get_or_init(|| pollster::block_on(open_gpu())).clone()
 }
 
@@ -64,6 +65,11 @@ async fn open_gpu() -> Result<Gpu, Error> {
     let (device, queue) = adapter.request_device(&descriptor).await.map_err(|e| Error::NoDevice(e.to_string()))?;
     kernels::open(&device, &adapter);
     Ok(Gpu { instance, adapter, device, queue })
+}
+
+/// The GPU memory the process holds, in bytes, its rooms counted whole; none before the GPU opens or where it is not told.
+pub fn reserved() -> Option<u64> {
+    GPU.get()?.as_ref().ok()?.device.generate_allocator_report().map(|r| r.total_reserved_bytes)
 }
 
 /// One wait's slice: wgpu holds the device's snatch lock through a poll's wait, which a window's present

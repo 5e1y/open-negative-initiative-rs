@@ -45,6 +45,9 @@ pub fn lays(s: &PipelineSettings) -> bool {
 /// The long side of the film's plate a glow is drawn on, the preview's.
 pub(crate) const PLATE_SIDE: f64 = 2000.0;
 
+/// The pixels drawn at a time of a plate reduced off a full frame: a quarter of it.
+pub(crate) const PLATE_BAND: u64 = 700_000;
+
 /// The glow of `s`'s halation on `exposed`, the film's plate of its layers' exposures or of the scene a film of no
 /// layer reads: their whole light spread as `exp(-r / λ)`, λ the glow's width there, by `HALATION_TAIL`'s Gaussians.
 pub fn glow(exposed: Image, s: &PipelineSettings) -> Image {

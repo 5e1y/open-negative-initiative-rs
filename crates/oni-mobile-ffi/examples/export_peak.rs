@@ -1,9 +1,9 @@
-//! `export_peak <folder> [raw|-] [jpeg|tiff] [photos] [edge]`: the memory each step of a digital photo's export holds, the GPU's
+//! `export_peak <folder> [raw|-] [jpeg|tiff] [photos] [edge|-] [stock]`: the memory each step of a digital photo's export holds, the GPU's
 //! included where it is the software one, whose textures lie in the process as a phone's do; `-` makes a 47 MP mosaic.
 
 use oni_mobile_ffi::*;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 /// The process's memory now and the most it held since `reset`, in MB.
@@ -15,6 +15,22 @@ fn memory() -> (u64, u64) {
 
 fn reset() {
     let _ = std::fs::write("/proc/self/clear_refs", "5");
+}
+
+/// The most the GPU's allocator reserved and lent since the last call, in MB: a phone counts a room whole, touched or not.
+static RESERVED: [AtomicU64; 2] = [AtomicU64::new(0), AtomicU64::new(0)];
+
+fn watch_reserved() {
+    std::thread::spawn(|| {
+        let Ok(gpu) = oni_graph::gpu() else { return };
+        loop {
+            if let Some(r) = gpu.device.generate_allocator_report() {
+                RESERVED[0].fetch_max(r.total_reserved_bytes >> 20, Ordering::Relaxed);
+                RESERVED[1].fetch_max(r.total_allocated_bytes >> 20, Ordering::Relaxed);
+            }
+            std::thread::sleep(Duration::from_millis(15));
+        }
+    });
 }
 
 fn main() {
@@ -33,7 +49,8 @@ fn main() {
         }
         None => {
             let to = folder.join("one.dng");
-            oni_fixtures::dng::mosaic_dng_of(&to, 8368, 5584);
+            let side = |name: &str, usual: usize| std::env::var(name).ok().and_then(|v| v.parse().ok()).unwrap_or(usual);
+            oni_fixtures::dng::mosaic_dng_of(&to, side("ONI_WIDE", 8368), side("ONI_TALL", 5584));
             to
         }
     };
@@ -47,9 +64,11 @@ fn main() {
         .collect();
     let core = Core::new(text(&folder.join("support")), text(&folder.join("caches")), "en".into()).expect("an engine");
     core.warmed();
+    watch_reserved();
     let told = |name: &str, began: Instant| {
         let (now, most) = memory();
-        println!("{name:<44} {:>7.1} s   {now:>6} MB now {most:>6} MB at most", began.elapsed().as_secs_f64());
+        let [reserved, lent] = [0, 1].map(|i| RESERVED[i].swap(0, Ordering::Relaxed));
+        println!("{name:<44} {:>7.1} s   {now:>6} MB now {most:>6} MB at most, GPU {reserved} reserved, {lent} lent", began.elapsed().as_secs_f64());
         reset();
     };
     let began = Instant::now();
@@ -59,27 +78,37 @@ fn main() {
     core.ask_photo(0);
     core.open_photo(0).expect("a photo");
     core.set_film(Film::Digital).expect("a digital photo");
-    core.set_stock("kodak-portra-400".into()).expect("its film");
-    if let Some(edge) = arg(4) {
+    core.set_stock(arg(5).unwrap_or("kodak-portra-400").into()).expect("its film");
+    if let Some(edge) = arg(4).filter(|e| *e != "-") {
         core.choose("film.edge".into(), Some(edge.into())).expect("its edge");
+    }
+    if let Some(at) = std::env::var("ONI_HALO").ok().and_then(|v| v.parse().ok()) {
+        core.begin_gesture();
+        core.set_slider("film.halation".into(), at).expect("its halation");
+        core.end_gesture();
     }
     core.render(1200, false).expect("its picture");
     core.flush();
     told("the photo open on its film", began);
     std::thread::sleep(Duration::from_secs(3));
     told("the hand at rest", began);
-    core.ready_export();
     core.weigh((0..photos as u32).collect()).expect("its weight");
+    core.ready_export();
     // The slot is taken by the thread that readies the photo: a hand reads the screen before it presses.
     std::thread::sleep(Duration::from_secs(5));
     told("the export's screen open", began);
+    if std::env::var_os("ONI_TRACE").is_some() {
+        println!("  {}", core.held().map(|(name, bytes)| format!("{name} {} MB", bytes >> 20)).join(", "));
+    }
     let done = AtomicBool::new(false);
     let pressed = Instant::now();
     std::thread::scope(|scope| {
         if std::env::var_os("ONI_TRACE").is_some() {
             scope.spawn(|| {
                 while !done.load(Ordering::Relaxed) {
-                    println!("  {:>6.2} s {:>6} MB  {:?}", pressed.elapsed().as_secs_f64(), memory().0, core.progress().stage);
+                    let gpu = oni_graph::gpu().ok().and_then(|g| g.device.generate_allocator_report());
+                    let (reserved, lent) = gpu.map_or((0, 0), |r| (r.total_reserved_bytes >> 20, r.total_allocated_bytes >> 20));
+                    println!("  {:>6.2} s {:>6} MB, GPU {reserved} reserved {lent} lent  {:?}", pressed.elapsed().as_secs_f64(), memory().0, core.progress().stage);
                     std::thread::sleep(Duration::from_millis(100));
                 }
             });

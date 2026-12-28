@@ -75,6 +75,11 @@ impl Image {
         })
     }
 
+    /// Whether it holds fewer pixels than the source it is drawn from.
+    pub fn reduces(&self) -> bool {
+        self.extent().area() < self.source.extent().area()
+    }
+
     /// The stages of the chain itself, auxiliary images apart.
     pub fn stages(&self) -> usize {
         self.stages.len()

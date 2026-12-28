@@ -44,7 +44,7 @@ impl Pipeline {
         if effects.is_none() || !halation::lays(s) {
             return Ok(None);
         }
-        let image = halation::glow(exposed, s);
+        let image = halation::glow(exposed.clone(), s);
         if keyed {
             return Ok(Some(halation::Glow { plate: image, map }));
         }
@@ -52,7 +52,14 @@ impl Pipeline {
         let plate = match &self.glow {
             Some((k, plate)) if *k == key => plate.clone(),
             _ => {
-                let plate = graph.materialise(&image)?;
+                // Drawn whole beside the full frame an export holds, the plate and its blurs take 0.2 GB more, for which a
+                // phone ends the app; off the editor's preview at once, as bands cost a hand's notch a third more.
+                let plate = if exposed.reduces() {
+                    let exposed = graph.materialise_banded(&exposed, halation::PLATE_BAND)?;
+                    graph.materialise_banded(&halation::glow(Image::new(&exposed), s), halation::PLATE_BAND)?
+                } else {
+                    graph.materialise(&image)?
+                };
                 self.glow = Some((key, plate.clone()));
                 plate
             }

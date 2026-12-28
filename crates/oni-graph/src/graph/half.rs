@@ -81,8 +81,7 @@ impl Graph {
     /// them one by one.
     pub fn half_build(&mut self, image: &Image, most: u64) -> HalfBuild {
         let region = image.extent();
-        let rows = ((most.min(BAND_PIXELS) / u64::from(region.w.max(1))) as u32).clamp(1, region.h.max(1));
-        let bands = (0..region.h.div_ceil(rows)).map(|i| Rect::new(region.x, region.y + (i * rows) as i32, region.w, rows.min(region.h - i * rows))).collect();
+        let bands = banded::bands(region, most.min(BAND_PIXELS));
         HalfBuild { image: image.readable(), region, bands, next: 0, half: None }
     }
 

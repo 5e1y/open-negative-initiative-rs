@@ -22,9 +22,14 @@ pub use renders::*;
 /// 47 MP photo's thousand rows at over 1 GB.
 const BAND_PIXELS: usize = 4 << 20;
 
-/// A band's rows in a frame `width` wide.
-fn band_rows(width: usize) -> usize {
-    (BAND_PIXELS / width.max(1)).max(64)
+/// The pixels of a band compressed as it comes back, and of the pieces it is evaluated in: near squares, whose stages
+/// weigh an eighth of `BAND_PIXELS`' and draw their neighbours' pixels again no more than its bands do.
+const STREAMED_PIXELS: usize = 2 << 20;
+const PIECE_PIXELS: u64 = 1 << 19;
+
+/// The rows of a band of `pixels` in a frame `width` wide.
+fn band_rows(width: usize, pixels: usize) -> usize {
+    (pixels / width.max(1)).max(64)
 }
 
 /// A photo and the settings it is written with.

@@ -80,8 +80,16 @@ as a phone's are: 1.45 GB (1.6 as a TIFF), and 0.65 GB to open the JPEG; 0.45 GB
   The device being the process's own, that wait may deliver another thread's callbacks: whoever reads a buffer waits on its
   mapping (`oni_graph::mapped`), never on the submission alone.
 - **A reduction reads its source by rows** (`oni_decode::plain::shrink`), the `image` crate's own result bit for bit.
-- **A band is counted in pixels, not in rows** (`BAND_PIXELS`): each stage's texture holds it at 16 bytes a pixel, and the 28 s of
-  the export here did not move. At a quarter of the size it took a third longer.
+- **A band is counted in pixels, not in rows**: each stage's texture holds it at 16 bytes a pixel. The phone's is drawn in
+  near-square pieces of half a million pixels (`PIECE_PIXELS`), whose stages draw their neighbours' pixels again less
+  than thin rows of that weight do. The whole export takes a tenth to a fifth longer on the software GPU.
+- **The halation's plate is drawn by bands off a full frame** (`Graph::materialise_banded`): whole, with its three blurs, it
+  took 0.24 GB more than an export with no halation, which passed on the owner's phone where CineStill 800T's did not
+  (2026-12-28). With the pieces, the GPU's most went from 1 183 to 690 MB, the app's from 1 440 to 940. The editor draws it at once
+  off its preview: bands cost a notch of Halation a third more.
+- **The photo is weighed, then made ready** (`RollModel.readyExport`): the two at once took 0.18 GB more than either.
+- **The log says the memory at each step of an export, the GPU's apart** (`readied::taken`): a real GPU's never counts in the
+  app's own figure, and the software one, which counts only what is written, hides what is reserved: `export_peak` prints both.
 - **A TIFF is written by bands as a JPEG is** (`oni_export::streamed`), at most four compressed at once; a resize, a printer
   profile and the gain map still take the frame whole.
 - **The phone's export asks the editor's room back** (`Core::lightened`): the photos around the open one, the zoom's whole
