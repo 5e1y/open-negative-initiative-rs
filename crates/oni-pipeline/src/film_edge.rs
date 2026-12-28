@@ -6,7 +6,7 @@ use oni_render::{FilmEdge, HELD};
 use oni_settings::PipelineSettings;
 
 /// The white past the holder, in millimetres of the film.
-const WHITE: f64 = 1.0;
+const WHITE: f64 = 0.5;
 /// What the film shown without its holder leaves out along it, which its holder would soften, and adds across it.
 const ALONE: [f64; 2] = [-0.05, 0.02];
 
