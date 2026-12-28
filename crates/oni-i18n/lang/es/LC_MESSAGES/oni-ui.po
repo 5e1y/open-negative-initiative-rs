@@ -289,7 +289,7 @@ msgstr "es un DNG comprimido en JPEG XL, que ONI no lee: ajuste el RAW del telé
 msgid "its samples are unreadable"
 msgstr "sus muestras son ilegibles"
 
-#: crates/oni-engine/src/render/decode.rs
+#: crates/oni-engine/src/render/decode.rs crates/oni-engine/src/render/held.rs
 msgid "no image reader takes it"
 msgstr "ningún lector de imágenes lo admite"
 
@@ -1685,7 +1685,7 @@ msgstr "Blanco"
 msgid "Roll"
 msgstr "Rollo"
 
-#: crates/oni-params/src/lib.rs
+#: crates/oni-mobile-ffi/src/panel.rs crates/oni-mobile-ffi/src/panel/tests.rs crates/oni-params/src/lib.rs
 msgid "Crop"
 msgstr "Recorte"
 
@@ -1820,6 +1820,14 @@ msgstr "M"
 #: crates/oni-params/src/registry/colour.rs
 msgid "Y"
 msgstr "Y"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Colour sauce"
+msgstr "Salsa de colores"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Hue bands"
+msgstr "Tonos agrupados"
 
 #: crates/oni-params/src/registry/colour.rs
 msgid "Red white point"
@@ -4678,8 +4686,8 @@ msgid "Press PICK FILM BASE, then click bare film: the border or a gap between f
 msgstr "Pulsa ELEGIR LA BASE DE LA PELÍCULA y haz clic sobre película sin imagen: el borde o un hueco entre fotogramas. Un clic sobre la imagen falsea los negros y los colores de todo el rollo. ¿No hay película sin imagen en tus escaneos? Pulsa Omitir."
 
 #: crates/oni-studio/src/help/notes.rs
-msgid "Auto White Balance turns the photo's light toward grey: Neutral all the way, Soft halfway, Warm and Cold to grey then a little warmer or cooler. C, M and Y each move one band of light, in stops: C cyan to red, M magenta to green, Y yellow to blue. Saturation makes every colour stronger or greyer."
-msgstr "El balance de blancos automático lleva la luz de la foto hacia el gris: Neutra del todo, Suave a medias, Cálido y Frío hasta el gris y luego un poco más cálido o más frío. C, M e Y mueven cada uno una banda de luz, en pasos: C del cian al rojo, M del magenta al verde, Y del amarillo al azul. La saturación hace cada color más intenso o más gris."
+msgid "Auto White Balance turns the photo's light toward grey: Neutral all the way, Soft halfway, Warm and Cold to grey then a little warmer or cooler. C, M and Y each move one band of light, in stops: C cyan to red, M magenta to green, Y yellow to blue. Saturation makes every colour stronger or greyer. Colour sauce lays the vivid colours flat on one level; Hue bands draws neighbouring hues together."
+msgstr "El balance de blancos automático lleva la luz de la foto hacia el gris: Neutra del todo, Suave a medias, Cálido y Frío hasta el gris y luego un poco más cálido o más frío. C, M e Y mueven cada uno una banda de luz, en pasos: C del cian al rojo, M del magenta al verde, Y del amarillo al azul. La saturación hace cada color más intenso o más gris. La salsa de colores deja los colores vivos planos en un mismo nivel; los tonos agrupados acercan los tonos vecinos."
 
 #: crates/oni-studio/src/help/notes.rs
 msgid "One channel's own white point, black point, mids and contrast, over Lighting's: they tint its highlights or its shadows. A dot marks a channel moved."

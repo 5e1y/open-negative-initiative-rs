@@ -9,6 +9,7 @@ use bytemuck::{Pod, Zeroable};
 
 pub(crate) mod affine;
 pub(crate) mod color_matrix;
+pub(crate) mod colour_sauce;
 pub(crate) mod compositing;
 pub(crate) mod curves;
 pub(crate) mod detail;

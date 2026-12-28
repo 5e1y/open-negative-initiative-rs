@@ -2,7 +2,7 @@
 
 use super::*;
 use oni_graph::Image;
-use oni_render::{Ends, Finish, Negative, NeutralNegative, Paper, Shoulder, Shown};
+use oni_render::{ColourSauce, Ends, Finish, Negative, NeutralNegative, Paper, Shoulder, Shown};
 
 /// A kernel's composed shader; for one reading only its input, its source and its call on `v`, the
 /// input at `p`, so `laid` may run several in one pass.
@@ -44,6 +44,7 @@ kernel!(NEGATIVE, wgsl::NEGATIVE, call "negative_px(v, vec2<f32>(p) + 0.5)");
 kernel!(NEGATIVE_COLOURED, wgsl::NEGATIVE_COLOURED, call "negative_px(v, vec2<f32>(p) + 0.5)");
 kernel!(PAPER, wgsl::PAPER, call "paper_px(v)");
 kernel!(INVERSION, wgsl::INVERSION, call "inversion_px(v)");
+kernel!(COLOUR_SAUCE, wgsl::COLOUR_SAUCE, call "colour_sauce_px(v)");
 kernel!(SHOULDER, wgsl::SHOULDER, call "shoulder_px(v)");
 kernel!(FINISH, wgsl::FINISH, call "finish_px(v)");
 kernel!(EXPOSURE, wgsl::EXPOSURE_ADJUST, call "exposure_adjust_px(v)");
@@ -81,18 +82,23 @@ pub fn inversion() -> PerPixel {
     PerPixel { name: "inversion", kernel: &INVERSION, params: uniform(HEAD, &[]) }
 }
 
+/// Colour sauce on the window's shares, in the pass past stage 4-7's window.
+pub fn colour_sauce(k: &ColourSauce) -> PerPixel {
+    PerPixel { name: "colour-sauce", kernel: &COLOUR_SAUCE, params: uniform(HEAD, &k.rows()) }
+}
+
 /// Secret Sauce on the window's shares, in the pass past stage 4-7's window.
 pub fn shoulder(k: &Shoulder) -> PerPixel {
     PerPixel { name: "shoulder", kernel: &SHOULDER, params: uniform(HEAD, &k.rows()) }
 }
 
-/// The print's finish: its saturated colours compressed.
+/// The print's finish: its saturated colours compressed, its hues drawn together.
 pub fn finish(k: &Finish) -> PerPixel {
     PerPixel { name: "finish", kernel: &FINISH, params: uniform(HEAD, &k.rows()) }
 }
 
-/// Stages 4 to 7 on `image` as `cpu::stage47` runs them, in one pass: Lighting on the negative, the windows, Secret
-/// Sauce, then the pure inversion or the paper; a measure's shares in the windows' own kernel.
+/// Stages 4 to 7 on `image` as `cpu::stage47` runs them, in one pass: Lighting on the negative, the windows, both
+/// sauces, then the pure inversion or the paper; a measure's shares in the windows' own kernel.
 pub fn converted(image: Image, k: &Stage47) -> Image {
     let e = image.extent();
     let lit = k.negative.map(|n| negative(&n.on_extent([e.x as f32, e.y as f32], [e.w as f32, e.h as f32])));
@@ -101,10 +107,11 @@ pub fn converted(image: Image, k: &Stage47) -> Image {
         Shown::Paper(p) => Some(paper(p)),
         Shown::Shares => None,
     };
-    // At rest Secret Sauce takes no pass, so every bit stays.
+    // At none a sauce takes no pass, so every bit stays.
+    let sauced = (k.colour_sauce != ColourSauce::NONE && shown.is_some()).then(|| colour_sauce(&k.colour_sauce));
     let shouldered = (k.shoulder != Shoulder::NONE && shown.is_some()).then(|| shoulder(&k.shoulder));
     let finished = (k.finish != Finish::NONE).then(|| finish(&k.finish));
-    laid(image, lit.into_iter().chain([stage47(k)]).chain(shouldered).chain(shown).chain(finished).collect())
+    laid(image, lit.into_iter().chain([stage47(k)]).chain(sauced).chain(shouldered).chain(shown).chain(finished).collect())
 }
 
 /// `CIExposureAdjust` by `ev` stops.

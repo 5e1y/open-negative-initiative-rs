@@ -181,6 +181,7 @@ impl PipelineSettings {
         let mut block = PipelineSettings { mode, decoded_from_mosaic: mosaic, print_paper: None, ..PipelineSettings::default() };
         // A slide rests on ONI Flat, its light shown as it is (owner's call).
         block.print_paper = (!mode.is_slide()).then_some(PaperStock::ONI_DEFAULT);
+        block.print = Print::rest(mode);
         block.density_ceiling = density_axis::rest(mosaic, mode);
         block.levels = LevelsSet::neutral(mode, block.density_ceiling);
         block.camera_channels = PipelineSettings::rests_in_channels(mode, mosaic);
@@ -239,7 +240,6 @@ impl PipelineSettings {
         self.paper().is_none()
     }
 
-
     /// These settings shot on `stock`, its exposure kept: its negative's gains, windows and dyes placed from
     /// the stock's reference, as Prepare the Roll places a roll's.
     pub fn on_stock(&self, stock: VirtualStock) -> PipelineSettings {
@@ -273,6 +273,7 @@ impl PipelineSettings {
         moved.inverted_source &= next == ConversionMode::Negative;
         moved.density_ceiling = density_axis::carried(self.density_ceiling, self.decoded_from_mosaic, self.mode, next);
         if self.mode != next {
+            moved.print = self.print.carried(self.mode, next);
             let (from, to) = (PipelineSettings::rest(self.mode, self.decoded_from_mosaic), PipelineSettings::rest(next, self.decoded_from_mosaic));
             let (black, to_black) = (Levels::resting_black(self.mode, self.density_ceiling), Levels::resting_black(next, moved.density_ceiling));
             let windows = [&mut moved.levels.red, &mut moved.levels.green, &mut moved.levels.blue];

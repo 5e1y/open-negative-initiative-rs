@@ -208,6 +208,9 @@ pub const STRAIGHTENED_VERSION: i64 = 107;
 pub const SHAPED_VIGNETTE_VERSION: i64 = 108;
 /// The version a digital photo came to be shown in its film and its holder's white: a build before it would drop them.
 pub const FILM_EDGE_VERSION: i64 = 109;
+/// The version the print took Colour sauce and Hue bands, whole on a colour negative, an older photo's included: a build before it
+/// would drop them.
+pub const COLOUR_SAUCE_VERSION: i64 = 110;
 
 /// `document` aged to this format's names and units; `mosaic` is `None` for a document of no file.
 pub(super) fn aged(document: Object, version: i64, mosaic: Option<bool>) -> Object {

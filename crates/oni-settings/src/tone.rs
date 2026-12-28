@@ -2,6 +2,7 @@
 //! and the scalar replicas the migrations fit and fold through.
 
 use crate::levels::LevelsChannel;
+use crate::modes::ConversionMode;
 use serde::Serialize;
 
 type V3 = [f32; 3];
@@ -141,6 +142,13 @@ pub struct Print {
     /// Each channel's own contrast, turned about Lighting's pivot after its curve.
     #[serde(rename = "channelContrast", skip_serializing_if = "at_rest")]
     pub channel_contrast: V3,
+    /// Colour sauce: the vivid colours' shares raised then laid flat on one plateau, 0 none to 1; a photo storing none
+    /// takes none.
+    #[serde(rename = "colourSauce", skip_serializing_if = "at_zero")]
+    pub colour_sauce: f32,
+    /// Hue bands: the print's neighbouring hues drawn together in five families, 0 none to 1.
+    #[serde(rename = "hueBands", skip_serializing_if = "at_zero")]
+    pub hue_bands: f32,
     /// Secret Sauce: the window's shares bent by two tone curves before a paper prints them, the slider's own value, 0
     /// none; right of it the white lies down into a shoulder.
     #[serde(skip_serializing_if = "at_zero")]
@@ -176,6 +184,8 @@ impl Default for Print {
             channel_black: [0.0; 3],
             channel_mid: [0.0; 3],
             channel_contrast: [0.0; 3],
+            colour_sauce: 0.0,
+            hue_bands: 0.0,
             shoulder: 0.0,
             colour_compression: None,
             black_lift: 0.0,
@@ -196,6 +206,8 @@ fn at_zero(v: &f32) -> bool {
 impl Print {
     pub const EXPOSURE_RANGE: (f32, f32) = (-4.0, 4.0);
     pub const SHOULDER_RANGE: (f32, f32) = (-50.0, 50.0);
+    pub const COLOUR_SAUCE_RANGE: (f32, f32) = (0.0, 1.0);
+    pub const HUE_BANDS_RANGE: (f32, f32) = (0.0, 1.0);
     /// Colour compression's rail, Black lift's and White lift's, the same with or without a paper, each paper's file
     /// baking its rests on them.
     pub const COMPRESSION_RANGE: (f32, f32) = (0.0, 2.5);
@@ -223,6 +235,23 @@ impl Print {
     pub const CHANNEL_BLACK_RANGE: (f32, f32) = (-0.2, 0.2);
     pub const MINIMUM_SPAN: f32 = 0.02;
     pub const RESTING_BLACK_POINT: f32 = 0.0;
+
+    /// The print a photo of `mode` rests on: a scanned colour negative takes Colour sauce and Hue bands whole.
+    pub fn rest(mode: ConversionMode) -> Print {
+        let whole = if mode == ConversionMode::Negative { 1.0 } else { 0.0 };
+        Print { colour_sauce: whole, hue_bands: whole, ..Print::default() }
+    }
+
+    /// This print carried from mode `from` to `to`: a colour on its former mode's rest takes the next one's.
+    pub fn carried(&self, from: ConversionMode, to: ConversionMode) -> Print {
+        let (left, taken) = (Print::rest(from), Print::rest(to));
+        let on = |now: f32, was: f32, next: f32| if now == was { next } else { now };
+        Print {
+            colour_sauce: on(self.colour_sauce, left.colour_sauce, taken.colour_sauce),
+            hue_bands: on(self.hue_bands, left.hue_bands, taken.hue_bands),
+            ..*self
+        }
+    }
 
     pub fn filters(&self) -> V3 {
         [self.red.exposure, self.green.exposure, self.blue.exposure]

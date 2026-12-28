@@ -34,6 +34,8 @@ pub struct Stage47 {
     /// Lighting on the negative, in the pass the print reads; none while Lighting rests.
     pub negative: Option<super::negative::Negative>,
     pub shown: Shown,
+    /// Colour sauce on the window's shares, before Secret Sauce; none for a measure.
+    pub colour_sauce: super::colour_sauce::ColourSauce,
     /// Secret Sauce on the window's shares, before the paper or the pure inversion shows them; none for a measure.
     pub shoulder: super::shoulder::Shoulder,
     /// The print's finish past what shows the shares: its colours compressed, its black and white.
@@ -60,6 +62,7 @@ impl Stage47 {
             film_share: 0.0,
             negative: None,
             shown: Shown::Shares,
+            colour_sauce: super::colour_sauce::ColourSauce::NONE,
             shoulder: super::shoulder::Shoulder::NONE,
             finish: super::finish::Finish::NONE,
         }
@@ -155,7 +158,7 @@ pub(super) fn midded(p: f32, mids: f32) -> f32 {
     p + mids * 16.0 * p * p * (1.0 - p) * (1.0 - p)
 }
 
-/// Stages 4 to 7 on one pixel: Lighting on the negative, each channel's window, Secret Sauce, then the pure inversion or
+/// Stages 4 to 7 on one pixel: Lighting on the negative, each channel's window, both sauces, then the pure inversion or
 /// the paper, and the print's finish; a measure reads the shares through the chroma decompression.
 pub fn stage47(s: [f32; 4], k: &Stage47) -> [f32; 4] {
     let s = match &k.negative {
@@ -165,9 +168,10 @@ pub fn stage47(s: [f32; 4], k: &Stage47) -> [f32; 4] {
     let k = k.after_negative();
     let film = density(s, &k);
     let shares = window(film, &k);
+    let sauced = || super::shoulder::shoulder(super::colour_sauce::colour_sauce(with_alpha(shares, s[3]), &k.colour_sauce), &k.shoulder);
     let shown = match &k.shown {
-        Shown::Inversion => super::inversion::inversion(super::shoulder::shoulder(with_alpha(shares, s[3]), &k.shoulder)),
-        Shown::Paper(p) => super::paper::paper(super::shoulder::shoulder(with_alpha(shares, s[3]), &k.shoulder), p),
+        Shown::Inversion => super::inversion::inversion(sauced()),
+        Shown::Paper(p) => super::paper::paper(sauced(), p),
         Shown::Shares => with_alpha(decompressed(film, shares, &k), s[3]),
     };
     if k.finish == super::finish::Finish::NONE { shown } else { super::finish::finish(shown, &k.finish) }

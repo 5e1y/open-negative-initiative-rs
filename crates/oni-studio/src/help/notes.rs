@@ -70,7 +70,7 @@ pub fn note_in(title: &str, shown: Shown) -> Option<&'static str> {
         "Colour" => tr(
             "Auto White Balance turns the photo's light toward grey: Neutral all the way, Soft halfway, Warm and Cold to grey then a little warmer \
                 or cooler. C, M and Y each move one band of light, in stops: C cyan to red, M magenta to green, Y yellow to blue. Saturation makes \
-                every colour stronger or greyer.",
+                every colour stronger or greyer. Colour sauce lays the vivid colours flat on one level; Hue bands draws neighbouring hues together.",
         ),
         "More Colour Settings" => tr(
             "One channel's own white point, black point, mids and contrast, over Lighting's: they tint its highlights or its shadows. A dot marks a \

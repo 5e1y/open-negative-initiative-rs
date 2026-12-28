@@ -26,7 +26,8 @@ fn the_per_channel_windows_move_onto_the_density_axis_before_the_defaults() {
     for c in LevelsChannel::PER_CHANNEL {
         assert_eq!(read.levels.get(c).mid, placed.levels.get(c).mid);
     }
-    assert_eq!((read.gains, &read.manual_curves, read.print), (placed.gains, &placed.manual_curves, migrate::departure::read_back(1, placed.clone()).print));
+    let print = migrate::colour_sauce::caught_up(1, migrate::departure::read_back(1, placed.clone())).print;
+    assert_eq!((read.gains, &read.manual_curves, read.print), (placed.gains, &placed.manual_curves, print));
 
     let missing = aged(&placed, before_1_0::DENSITY_AXIS_VERSION - 1, |s| {
         s["levels"].as_object_mut().unwrap().remove("red");

@@ -131,7 +131,8 @@ fn a_line_written_at_this_format_keeps_what_equals_the_scan() {
 fn a_settings_document_of_format_22_reads_its_settings_as_they_stand() {
     let d = edited();
     let read = migrate::document(&stored_at(&d, chain::NAMED_VERSION)).unwrap();
-    assert_eq!(read.document.settings, migrate::sixteen::on_pro(migrate::departure::read_back(chain::NAMED_VERSION, d.settings.clone())));
+    let former = migrate::sixteen::on_pro(migrate::departure::read_back(chain::NAMED_VERSION, d.settings.clone()));
+    assert_eq!(read.document.settings, migrate::colour_sauce::caught_up(chain::NAMED_VERSION, former));
     // Twin: a keypad of format 22 reads its steps, the same keypad read as format 21 takes them for whole units.
     let gains = |bytes: &[u8], keys: serde_json::Value| {
         let mut v: serde_json::Value = serde_json::from_slice(bytes).unwrap();

@@ -22,6 +22,7 @@ pub use crate::kernel::output_clip::{output_clip, output_ended};
 pub use crate::kernel::paper::paper;
 pub use crate::kernel::rescue::rescue;
 pub use crate::kernel::saturation_curve::saturation_curve;
+pub use crate::kernel::colour_sauce::colour_sauce;
 pub use crate::kernel::shoulder::shoulder;
 pub use crate::kernel::stage47::{stage47, windowed};
 pub use crate::kernel::stroke_mask::stroke_mask;
