@@ -71,6 +71,8 @@ impl Quantity {
             Knob::DensityCeiling
             | Knob::Level(..)
             | Knob::Stretch(_)
+            | Knob::ColourSauce
+            | Knob::HueBands
             | Knob::Shoulder
             | Knob::ColourCompression
             | Knob::BlackLift

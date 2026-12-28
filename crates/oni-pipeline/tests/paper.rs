@@ -145,7 +145,7 @@ fn the_print_is_the_papers_own_its_colour_density_included() {
         let paper_alone = |q: V4| {
             let read = k.negative.as_ref().map_or(q, |n| cpu::negative(q, n));
             let shares = cpu::windowed(read, &k.after_negative());
-            cpu::finish(cpu::paper([shares[0], shares[1], shares[2], read[3]], &p), &k.finish)
+            cpu::finish(cpu::paper(cpu::colour_sauce([shares[0], shares[1], shares[2], read[3]], &k.colour_sauce), &p), &k.finish)
         };
         let worst = |k: &Stage47| pixels.iter().map(|q| {
             let (a, b) = (cpu::stage47(*q, k), paper_alone(*q));

@@ -50,6 +50,9 @@ pub enum Knob {
     DensityCeiling,
     Level(Channel, Handle),
     Exposure,
+    /// Colour sauce: the vivid colours laid flat on one plateau; Hue bands: the neighbouring hues drawn together.
+    ColourSauce,
+    HueBands,
     /// Secret Sauce: the window's shares bent by a tone curve before a paper prints them.
     Shoulder,
     /// The print's saturated colours eased toward a ceiling, 0 none; its black risen and its white lowered.
@@ -115,6 +118,8 @@ impl Knob {
             Knob::DensityCeiling => Field::DensityCeiling,
             Knob::Level(..) | Knob::Stretch(_) => Field::Levels,
             Knob::Exposure
+            | Knob::ColourSauce
+            | Knob::HueBands
             | Knob::Shoulder
             | Knob::ColourCompression
             | Knob::BlackLift
@@ -163,6 +168,8 @@ impl Knob {
             Knob::Level(..) => return None,
             Knob::Stretch(_) => STRETCH_RANGE,
             Knob::Exposure => Print::EXPOSURE_RANGE,
+            Knob::ColourSauce => Print::COLOUR_SAUCE_RANGE,
+            Knob::HueBands => Print::HUE_BANDS_RANGE,
             Knob::Shoulder => Print::SHOULDER_RANGE,
             Knob::ColourCompression => Print::COMPRESSION_RANGE,
             Knob::BlackLift => Print::BLACK_LIFT_RANGE,
@@ -212,6 +219,8 @@ impl Knob {
             Knob::Level(c, h) => handle(levels(s, c), h),
             Knob::Stretch(c) => stretch(s, c),
             Knob::Exposure => p.exposure,
+            Knob::ColourSauce => p.colour_sauce,
+            Knob::HueBands => p.hue_bands,
             Knob::Shoulder => p.shoulder,
             Knob::ColourCompression => s.colour_compression(),
             Knob::BlackLift => s.lifts().0,
@@ -278,6 +287,8 @@ impl Knob {
                 }
             }
             Knob::Exposure => out.print.exposure = v,
+            Knob::ColourSauce => out.print.colour_sauce = v,
+            Knob::HueBands => out.print.hue_bands = v,
             Knob::Shoulder => out.print.shoulder = v,
             Knob::ColourCompression => out.print.colour_compression = Some(v),
             Knob::BlackLift => out.print.black_lift = v,

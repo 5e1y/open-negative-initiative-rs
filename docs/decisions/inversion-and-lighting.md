@@ -54,6 +54,15 @@ Read before touching what turns a scan into a picture: the inversion, Lighting, 
   light is laid a quarter lower at +50 past the output clip as White lift lays it (`Shoulder::lowering`), so at +50 it prints as the owner's
   reference did with White lift at 25 %, on any paper; left of it the mids darken and the top steepens onto the white held. A measure
   takes none.
+- **Colour sauce is Secret Sauce's dome on the vivid colours, not the lights** (owner's call, 2026-12-28): `print.colourSauce`, 0 to 1,
+  acts on the window's shares before Secret Sauce (`kernel::colour_sauce`): a pixel's strongest share rises then lies flat on a plateau,
+  0.45 for a pure red, green or blue to 0.77 for a yellow, cyan or magenta, its three shares moved by one gain so the hue holds. It comes in
+  between the saturations 0.3 and 0.7: greys, skins and grain stay. A law that darkened the vivid colours was refused by the owner on the
+  trial page; a dome on the saturation turned skins orange, or reds pink as the compression does. On nine real scans the mean lightness
+  moves by 0 to +0.02 of Oklab. **Hue bands** (`print.hueBands`, 0 to 1, in `kernel::finish`) draws each Oklab hue toward the centre of
+  its family, five of them, edges and centres held, lightness and chroma kept; its centres are set by eye. Both rest whole on a new scanned
+  colour negative, on none elsewhere (a digital photo's films are judged by the owner first), and a black and white picture takes none.
+  Format 110 holds them: a photo converted before keeps its colours. Colour compression shows only where a paper or a photo holds one.
 - **A slide is read on a negative's chain, never projected** (owner's call, 2026-12-01): a scanned slide is read without inversion, each
   channel between its black, the densest its scan still resolves, and its white on the backlight at rest gains (no white is picked); the
   window's share is the sRGB code of its light, then the negatives' Lighting, read from the densest with its ends held, Tone, the finish and

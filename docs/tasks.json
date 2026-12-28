@@ -1360,5 +1360,12 @@
     "title": "An export with halation takes no more of a phone's memory than one without",
     "status": "done",
     "detail": "The halation's plate and its three blurs were drawn whole off the full photo, 0.24 GB beside it, and each stage held a band of 4 million pixels: an Android phone ended the app on CineStill 800T and passed with no halation. The plate is drawn by bands, a band in pieces of half a million pixels, and the photo is weighed before it is made ready, not beside it. On a 47 MP photo the GPU's most goes from 1 183 to 690 MB and the app's from 1 440 to 940, no pixel moved, the export up to a fifth longer on the software GPU. The log says the memory at each step, the GPU's apart."
+  },
+  {
+    "id": 6501,
+    "type": "feature",
+    "title": "Colour sauce and Hue bands, whole on a new colour negative",
+    "status": "done",
+    "detail": "Colour sauce lays Secret Sauce's dome on the vivid colours' shares: they rise a little then lie flat on one plateau, the greys, the skins and the picture's lightness held. Hue bands draws neighbouring hues together in five families. Both rest at 100 % on a scanned colour negative (owner's word, 2026-12-28), on none elsewhere; a photo converted before keeps its colours. Colour compression shows only where a paper or a photo holds one. Format 110."
   }
 ]

@@ -46,7 +46,8 @@ pub mod measured_dyes;
 pub mod one_face;
 pub mod own_film;
 pub mod papers_redone;
-pub mod cube_films;
+pub mod colour_sauce;
+mod cube_films;
 pub mod strokes;
 pub mod unmixed;
 pub mod silver_share;
@@ -271,7 +272,7 @@ fn caught_up(version: i64, settings: PipelineSettings, raw: Option<&Value>, fact
             grain_size::unfiled(version, settings, raw)
         }
     };
-    let settings = typed_steps(version, settings, raw, raw, scanner);
+    let settings = colour_sauce::caught_up(version, typed_steps(version, settings, raw, raw, scanner));
     match own_channels::caught_up(version, settings.clone(), facts.decode) {
         Ok(s) => (s, held),
         Err(why) => (settings, held.or(Some(why))),

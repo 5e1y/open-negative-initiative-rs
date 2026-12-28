@@ -135,6 +135,8 @@ fn colour() -> Vec<Param> {
     let laid = negative("the filters FFCC's reading lays: Neutral whole, Soft half, Warm and Cold 0.5 EV of Temperature either way");
     let warmth = negative("red's odds against blue's, × 2^±EV/2 along the Planckian axis");
     let density = negative("each channel's odds spread from their mean by the colour density");
+    let sauce = Formula::Kernel { kernel: "colour_sauce", equation: "a vivid colour's strongest share on Secret Sauce's dome, flat at 0.45 to 0.77 by hue, the three shares moved together" };
+    let bands = Formula::Kernel { kernel: "finish", equation: "each Oklab hue's distance to its family's centre, a share of the way to its edge, to the power 2.5; five families" };
     vec![
         keys("colour.auto-balance", "Auto White Balance", COLOUR, Stage::Negative, laid, balances()).shown(coloured),
         slider("colour.temperature", oni_i18n::marked("Temperature"), COLOUR, Stage::Negative, warmth, Slider::on(Knob::Temperature, Print::TEMPERATURE_RANGE, Readout::SignedDecimal))
@@ -157,6 +159,8 @@ fn colour() -> Vec<Param> {
         filter("colour.magenta", oni_i18n::marked("M"), Channel::Green),
         filter("colour.yellow", oni_i18n::marked("Y"), Channel::Blue),
         slider("colour.saturation", "Saturation", COLOUR, Stage::Negative, density, Slider::on(Knob::Density, color_density::RANGE, Readout::SignedPercent)).shown(coloured),
+        slider("colour.sauce", oni_i18n::marked("Colour sauce"), COLOUR, Stage::Shoulder, sauce, Slider::on(Knob::ColourSauce, Print::COLOUR_SAUCE_RANGE, Readout::Percent)).shown(coloured),
+        slider("colour.bands", oni_i18n::marked("Hue bands"), COLOUR, Stage::Finish, bands, Slider::on(Knob::HueBands, Print::HUE_BANDS_RANGE, Readout::Percent)).shown(coloured),
     ]
 }
 
@@ -217,6 +221,11 @@ fn lighting() -> Vec<Param> {
     ]
 }
 
+/// Whether the photo holds a colour compression, its paper's or one laid on it: Colour sauce took its place elsewhere.
+fn compressed(s: &PipelineSettings, _: Prefs) -> bool {
+    s.print.colour_compression.is_some() || s.colour_compression() > 0.0
+}
+
 fn tone() -> Vec<Param> {
     let papers = Choice {
         options: |_, _| {
@@ -250,7 +259,7 @@ fn tone() -> Vec<Param> {
     let chrome = Formula::Kernel { kernel: "saturation_curve", equation: "the saturation curve's sauce, neutral at 0 up to the double curve" };
     vec![
         choice("tone.paper", oni_i18n::marked("Paper"), TONE, Stage::Paper, paper, papers),
-        slider("tone.compression", oni_i18n::marked("Colour compression"), TONE, Stage::Finish, compression, Slider::on(Knob::ColourCompression, Print::COMPRESSION_RANGE, Readout::Decimal)).rest(Rest::Paper),
+        slider("tone.compression", oni_i18n::marked("Colour compression"), TONE, Stage::Finish, compression, Slider::on(Knob::ColourCompression, Print::COMPRESSION_RANGE, Readout::Decimal)).rest(Rest::Paper).shown(compressed),
         slider("tone.black-lift", oni_i18n::marked("Black lift"), TONE, Stage::Ends, ends, Slider::on(Knob::BlackLift, Print::BLACK_LIFT_RANGE, Readout::FinePercent)),
         slider("tone.white-lift", oni_i18n::marked("White lift"), TONE, Stage::Ends, ends, Slider::on(Knob::WhiteLift, Print::WHITE_LIFT_RANGE, Readout::Percent)),
         slider("proof.red", oni_i18n::marked("Red"), PROOF, Stage::Paper, proof, gain(Channel::Red)).shown(proofing),
