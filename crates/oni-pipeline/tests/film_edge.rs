@@ -9,7 +9,7 @@ use oni_pipeline::{Inputs, Pipeline, Request, film_edge};
 use oni_render::cpu::{self, Grid};
 use oni_settings::blocks::FilmEdge;
 use oni_settings::frame::Geometry;
-use oni_settings::{ConversionMode, PipelineSettings};
+use oni_settings::{ConversionMode, PaperStock, PipelineSettings, VirtualStock};
 
 const FILM: FilmEdge = FilmEdge { film: true, white: false };
 const WHITE: FilmEdge = FilmEdge { film: false, white: true };
@@ -87,4 +87,64 @@ fn a_scan_and_a_measure_take_no_edge_and_a_turned_photo_turns_its_film() {
     let measure = Request { measuring: true, ..Request::default() };
     let read = Pipeline::new().image(&mut g, &source, &digital(BOTH), &measure, &Inputs::default()).unwrap();
     assert_eq!(read.extent(), Rect::new(0, 0, 60, 40), "a measure reads the photo alone");
+}
+
+/// Moves of every setting a digital photo's blacks take, by name.
+fn darks() -> Vec<(&'static str, PipelineSettings)> {
+    let on = |key: &str| digital(FILM).picking(VirtualStock::all().into_iter().find(|v| v.key() == key).expect("a film of that key"));
+    let with = |f: &dyn Fn(&mut PipelineSettings)| {
+        let mut s = on("kodak-portra-400");
+        f(&mut s);
+        s
+    };
+    let pearl = PaperStock::all().into_iter().find(|p| p.rests().is_some_and(|r| r.black[0] > 0.0)).expect("a paper of its own black");
+    vec![
+        ("the neutral film", digital(FILM)),
+        ("a colour film", on("kodak-portra-400")),
+        ("a tungsten film", on("cinestill-800t")),
+        ("a silver film", on("ilford-hp5-plus")),
+        ("Black lift", with(&|s| s.print.black_lift = 0.03)),
+        ("Black lift in a paper's tint", { let mut s = on("kodak-portra-400").on_paper(Some(pearl)); s.print.black_lift = 0.03; s }),
+        ("the vignette darker", with(&|s| s.vignette.stops = -4.0)),
+        ("the vignette lighter", with(&|s| s.vignette.stops = 4.0)),
+        ("the black point lowered", with(&|s| s.print.black_point = -0.2)),
+        ("the black point lowered, the vignette darker", with(&|s| (s.print.black_point, s.vignette.stops) = (-0.2, -4.0))),
+        ("a channel's black lowered", with(&|s| s.print.channel_black = [-0.2, 0.0, -0.1])),
+        ("exposed three stops more", with(&|s| s.print.exposure = 3.0)),
+        ("a window opened under its film", with(&|s| s.levels.green.black -= 0.2)),
+        ("a curve lifting black", with(&|s| s.manual_curves.linked.points[0].y = 0.1)),
+    ]
+}
+
+#[test]
+fn the_film_round_a_photo_is_the_darkest_its_print_holds_whatever_moves_its_blacks() {
+    let Some(mut g) = graph("the_film_round_a_photo_is_the_darkest_its_print_holds_whatever_moves_its_blacks") else { return };
+    let (w, h) = (300, 200);
+    // No light at all on the left half, then the first stops a sensor reads.
+    let scene: Vec<[f32; 4]> = (0..w * h).map(|i| [((i % w) as f32 / w as f32 - 0.5).max(0.0).powi(3) * 0.2; 4]).map(|v| [v[0], v[0], v[0], 1.0]).collect();
+    let source = g.upload(w, h, &scene).unwrap();
+    let mut old = 0;
+    for (name, mut s) in darks() {
+        (s.grain.amount, s.halation.amount) = (0.0, 0.0);
+        let inputs = Inputs { seed: SEED, ..Inputs::default() };
+        let (at, laid) = Pipeline::new().render(&mut g, &source, &s, &Request::default(), &inputs, None).unwrap();
+        let read = |x: i32, y: i32| laid[((y - at.y) as usize) * at.w as usize + (x - at.x) as usize];
+        // Between the photo and its perforations, past the gate's soft edge.
+        let film = read(150, -3);
+        let bare = film_edge::unexposed(&s);
+        assert!((0..3).all(|c| (film[c] - bare[c]).abs() < 2e-4), "{name}: the film reads {film:?}, {bare:?} unexposed");
+        for y in 8..h as i32 - 8 {
+            for x in 8..w as i32 - 8 {
+                let v = read(x, y);
+                assert!((0..3).all(|c| v[c] > film[c] - 2e-4), "{name}: {v:?} at {x}, {y} darker than the film's {film:?}");
+            }
+        }
+        // The photo's own unlit middle is that film, but under a vignette that leaves the middle alone.
+        let dark = read(100, 100);
+        assert!(s.vignette.stops < 0.0 || (0..3).all(|c| (dark[c] - film[c]).abs() < 2e-4), "{name}: unlit {dark:?}, film {film:?}");
+        // Twin: a home scan's own blue on the paper's black, laid whatever the photo.
+        let black = oni_pipeline::paper::ends(&s).black;
+        old += usize::from((dark[2] - (black[2] + 0.0065)).abs() > 2e-4);
+    }
+    assert_eq!(old, darks().len(), "a fixed tint is no photo's black");
 }
