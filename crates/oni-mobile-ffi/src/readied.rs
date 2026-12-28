@@ -1,7 +1,7 @@
 //! The memory an export takes: the open photo made ready whole while its export is chosen, the editor's own given back.
 
 use crate::roll::kept;
-use crate::screen::Export;
+use crate::screen::Hold;
 use crate::{Core, Laid};
 use oni_engine::render;
 use std::path::{Path, PathBuf};
@@ -22,7 +22,7 @@ impl Core {
         }) else {
             return;
         };
-        self.screens.viewing.exports(Export::Chosen, true);
+        self.screens.viewing.holds(Hold::Chosen, true);
         self.lightened();
         let (slot, apart, readied) = (self.laid.clone(), self.apart.clone(), self.readied.clone());
         *readied.lock().unwrap_or_else(|e| e.into_inner()) = Some(PathBuf::from(&path));
@@ -72,7 +72,7 @@ impl Core {
             return;
         }
         *readied = None;
-        self.screens.viewing.exports(Export::Chosen, false);
+        self.screens.viewing.holds(Hold::Chosen, false);
         // A slot held is a decode under way, which reads `readied` before it keeps its own.
         if let Ok(mut held) = self.laid.try_lock() {
             *held = None;
@@ -94,5 +94,16 @@ impl Core {
                 e.trim();
             }
         }
+        if let Some(m) = oni_engine::measuring::measurer() {
+            m.trim();
+        }
     }
+}
+
+/// The memory the app holds now, what the system swapped out of it, and the most it held since its launch, in the log's
+/// words: a phone that ends the app says no more than its size then.
+pub(crate) fn taken() -> String {
+    let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
+    let of = |name: &str| status.lines().find_map(|l| l.strip_prefix(name)?.split_whitespace().next()?.parse::<u64>().ok()).unwrap_or(0) / 1024;
+    format!("{} MB held, {} swapped, {} at most", of("VmRSS:"), of("VmSwap:"), of("VmHWM:"))
 }

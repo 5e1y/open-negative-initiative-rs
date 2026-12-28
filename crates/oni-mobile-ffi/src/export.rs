@@ -4,7 +4,7 @@ use crate::exports::{Record, Source, now_ms};
 use crate::roll::{current, name_of, refusal, system};
 use crate::{Core, Done, failed};
 use oni_engine::export::batch::{End, Job, Stage};
-use crate::screen::Export;
+use crate::screen::Hold;
 use oni_engine::render;
 use oni_export::Failure;
 use oni_export::file::{Ledger, Standing, standing};
@@ -149,9 +149,10 @@ impl Core {
             format!(", ended on photo {:?}, writing {}", f.photo, f.writing)
         });
         oni_engine::timing::line(&format!(
-            "export: {} of {} frames in {total:.1} s, stages {seconds:.1?}{fault}",
+            "export: {} of {} frames in {total:.1} s, stages {seconds:.1?}, {}{fault}",
             written.len(),
-            jobs.len()
+            jobs.len(),
+            crate::readied::taken()
         ));
         Ok(ended(
             written,
@@ -237,7 +238,8 @@ impl Core {
         if self.counter.exporting.swap(true, Ordering::AcqRel) {
             return Err(failed(tr("An export is running.")));
         }
-        self.screens.viewing.exports(Export::Written, true);
+        self.screens.viewing.holds(Hold::Written, true);
+        oni_engine::timing::line(&format!("export: it begins, {}", crate::readied::taken()));
         Ok(Exporting(self))
     }
 }
@@ -248,7 +250,7 @@ pub(crate) struct Exporting<'a>(&'a Core);
 impl Drop for Exporting<'_> {
     fn drop(&mut self) {
         self.0.counter.exporting.store(false, Ordering::Release);
-        self.0.screens.viewing.exports(Export::Written, false);
+        self.0.screens.viewing.holds(Hold::Written, false);
     }
 }
 

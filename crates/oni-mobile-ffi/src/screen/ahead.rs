@@ -223,16 +223,20 @@ mod tests {
     #[test]
     fn a_step_ahead_waits_for_the_export_chosen_and_written() {
         let viewing = Viewing::default();
-        viewing.exports(Export::Chosen, true);
-        viewing.exports(Export::Written, true);
+        viewing.holds(Hold::Chosen, true);
+        viewing.holds(Hold::Written, true);
         std::thread::scope(|s| {
             let step = s.spawn(|| viewing.alone());
-            viewing.exports(Export::Chosen, false);
+            viewing.holds(Hold::Chosen, false);
             std::thread::sleep(Duration::from_millis(100));
             assert!(!step.is_finished(), "one still written holds it");
             // Twin: a hand at rest alone would have let it go on.
             viewing.rested();
-            viewing.exports(Export::Written, false);
+            viewing.holds(Hold::Away, true);
+            viewing.holds(Hold::Written, false);
+            std::thread::sleep(Duration::from_millis(100));
+            assert!(!step.is_finished(), "away from the screen, nothing is read ahead");
+            viewing.holds(Hold::Away, false);
         });
     }
 

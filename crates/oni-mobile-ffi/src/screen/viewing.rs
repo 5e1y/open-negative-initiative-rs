@@ -17,8 +17,8 @@ struct Busy {
     frame: bool,
     /// When the last frame was asked.
     asked: Option<Instant>,
-    /// Whether an export is chosen, and whether one is written.
-    exports: [bool; 2],
+    /// What keeps the photos from being read ahead, by `Hold`.
+    held: [bool; 3],
 }
 
 impl Busy {
@@ -80,29 +80,31 @@ impl Viewing {
     }
 }
 
-/// What makes an export hold the phone's memory: its screen open on a photo, or its files being written.
+/// What keeps the photos from being read ahead: an export's screen open on a photo held whole, its files being written, or
+/// the app away from the screen, whose memory given back a photo read ahead would take again.
 #[derive(Clone, Copy)]
-pub(crate) enum Export {
+pub(crate) enum Hold {
     Chosen,
     Written,
+    Away,
 }
 
 impl Viewing {
-    /// An export chosen or written, or no longer: nothing is read ahead beside a photo held whole.
-    pub fn exports(&self, what: Export, now: bool) {
-        self.busy.lock().unwrap_or_else(PoisonError::into_inner).exports[what as usize] = now;
+    /// Nothing read ahead for `what`, or no longer.
+    pub fn holds(&self, what: Hold, now: bool) {
+        self.busy.lock().unwrap_or_else(PoisonError::into_inner).held[what as usize] = now;
         self.idle.notify_all();
     }
 
-    /// `rested`, once no export is chosen or written.
+    /// `rested`, once nothing holds the reading ahead.
     pub fn alone(&self) {
         loop {
             self.rested();
             let busy = self.busy.lock().unwrap_or_else(PoisonError::into_inner);
-            if busy.exports == [false; 2] {
+            if busy.held == [false; 3] {
                 return;
             }
-            drop(self.idle.wait_while(busy, |b| b.exports != [false; 2]));
+            drop(self.idle.wait_while(busy, |b| b.held != [false; 3]));
         }
     }
 }

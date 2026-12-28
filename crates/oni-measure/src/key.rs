@@ -240,6 +240,21 @@ impl Measurer {
         })
     }
 
+    /// The copies kept, the frame a pick reads and what its readings laid let go: each is made again at its next reading.
+    pub fn trim(&self) {
+        *self.picked.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+        let e = &mut *self.engine();
+        e.kept.clear();
+        e.resident = std::mem::take(&mut e.resident).emptied();
+        e.pipeline.trim();
+        e.graph.purge();
+    }
+
+    /// What its graph has done and holds.
+    pub fn stats(&self) -> oni_graph::Stats {
+        self.engine().graph.stats()
+    }
+
     /// The preview, then the measuring copy, each edge rebuilt.
     fn copy(graph: &mut Graph, pipeline: &mut Pipeline, d: &Decoded) -> Option<Source> {
         let source = graph.upload(d.width, d.height, &d.pixels).ok()?;

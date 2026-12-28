@@ -244,3 +244,19 @@ fn an_export_chosen_takes_the_editor_s_room_and_left_gives_its_own_back() {
     assert!(core.laid.lock().unwrap().is_none());
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// Memory asked back leaves nothing on the GPU a render makes again.
+#[test]
+fn memory_given_back_leaves_no_engine_holding_a_photo() {
+    let Some((root, core)) = begun("given-back") else { return crate::skipped("SKIPPED the memory given back: no device") };
+    open(&core, 0);
+    core.in_view(false);
+    core.lock().negative().expect("a decode");
+    let held = || core.held().map(|(_, bytes)| bytes);
+    let [editor, ..] = held();
+    core.trim(true);
+    let [left, apart, _] = held();
+    // Twin: the photo open lay there before.
+    assert!(left < editor / 2 && apart == 0, "{editor} then {left} and {apart}");
+    let _ = std::fs::remove_dir_all(&root);
+}

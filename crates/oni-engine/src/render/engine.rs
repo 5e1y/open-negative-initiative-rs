@@ -123,7 +123,7 @@ pub struct Engine {
     pub hand_share: f64,
 }
 
-/// The bytes a reader's graph keeps idle: its reads are not on the hand's path.
+/// The bytes a graph beside the canvas's keeps idle, a reader's or a long job's: its renders are not on the hand's path.
 const READER_IDLE: u64 = 64 << 20;
 
 /// A graph of its own on the process's one GPU, so a reader keeps its textures apart from the canvas's.

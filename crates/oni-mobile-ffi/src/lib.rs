@@ -320,6 +320,9 @@ impl Core {
             }
             self.negatives.clear();
             self.previews.lock().unwrap_or_else(|e| e.into_inner()).clear();
+            if let Some(m) = oni_engine::measuring::measurer() {
+                m.trim();
+            }
         }
         let working = self.counter.running.load(Ordering::Relaxed);
         for engine in [Some(&self.engine), (!working).then_some(&self.apart)].into_iter().flatten() {
@@ -337,6 +340,12 @@ impl From<String> for OniError {
 }
 
 impl Core {
+    /// The GPU memory each engine holds now, in bytes, by its use: a measure's, never the screen's.
+    pub fn held(&self) -> [(&'static str, i64); 3] {
+        let of = |engine: &Shared| engine.lock().map_or(0, |e| e.stats().live_bytes);
+        [("editor", of(&self.engine)), ("apart", of(&self.apart)), ("measures", oni_engine::measuring::measurer().map_or(0, |m| m.stats().live_bytes))]
+    }
+
     /// Waits for every kernel to be compiled: a measure's, never the screen's.
     pub fn warmed(&self) {
         let warming = self.warming.lock().unwrap_or_else(|e| e.into_inner()).take();

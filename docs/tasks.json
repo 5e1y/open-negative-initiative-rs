@@ -1346,5 +1346,12 @@
     "title": "An export of a digital photo no longer takes 2.5 GB",
     "status": "done",
     "detail": "A 47 MP photo's export held it whole in floats, again in staging memory and beside everything the editor keeps: Android ended the app. It is read, uploaded, developed and written by bands, TIFF included, a JPEG reduced by rows as it opens; the phone's export takes the editor's memory back, reads nothing ahead, decodes one photo at a time, and lets its photo go as its screen is left (leave_export). 2.5 to 1.45 GB measured with the export_peak example, the exported pixels identical."
+  },
+  {
+    "id": 6499,
+    "type": "fix",
+    "title": "Memory the app keeps is given back where nobody looks",
+    "status": "done",
+    "detail": "A long session leaks nothing, but the engine beside the canvas kept 512 MB of idle textures, the measures' copies were never let go, the canvas's idle textures stayed at Home, and the photos went on being read ahead after the memory was given back. Home 1 050 to 740 MB, a cached app 480 to 335 MB, measured with the session example; the exported pixels and the export's time unmoved. Each export writes the memory it takes in the log."
   }
 ]
