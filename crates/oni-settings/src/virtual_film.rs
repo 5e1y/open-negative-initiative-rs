@@ -201,6 +201,13 @@ impl VirtualStock {
         if self.is_known() { self.entry().name } else { self.key() }
     }
 
+    /// A film whose picture no colour law touches at rest: a slide's, as a scanned one's, or a neutral film's of no effect,
+    /// Digital, which shows a photo as its file holds it.
+    pub fn is_finished(self) -> bool {
+        let VirtualEntry { neutral, reversal, effects: e, .. } = self.entry();
+        reversal || (neutral && (e.halation.amount, e.bloom.size, e.grain.amount) == (0.0, 0.0, 0.0))
+    }
+
     /// A black and white film, its negative silver alone.
     pub fn is_silver(self) -> bool {
         self.entry().silver

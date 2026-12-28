@@ -27,13 +27,14 @@ const LIGHT_CHROMA: f32 = 9.0;
 const SLIDE_CHROMA: f32 = 27.0;
 const SLIDE_LIGHT_CHROMA: f32 = 12.0;
 
-/// A digital photo on `stock` at rest, its halation and neighbourhood stages off, on Endura Premier's own black where its enlarger
-/// rests.
+/// A digital photo on `stock` at rest, its halation, colour laws and neighbourhood stages off, on Endura Premier's own black
+/// where its enlarger rests.
 fn on(stock: VirtualStock) -> PipelineSettings {
     let mut s = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(stock).per_pixel_only();
     s.halation.amount = 0.0;
     s.print_paper = Some(PaperStock::of("kodak-endura-premier"));
     (s.print.black_lift, s.print.white_lift) = s.paper().and_then(|p| p.rests()).map_or((0.0, 0.0), |r| r.lifts());
+    (s.print.colour_sauce, s.print.hue_bands) = (Some(0.0), Some(0.0));
     s
 }
 

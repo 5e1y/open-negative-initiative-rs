@@ -23,10 +23,11 @@ fn inverted(share: f32) -> f32 {
     cpu::inversion([share; 4])[0]
 }
 
-/// A new digital photo, its grain, its halation and its neighbourhood stages off, so each pixel renders alone.
+/// A new digital photo, its grain, its halation, its two colour laws and its neighbourhood stages off, so each pixel renders alone.
 fn plain() -> PipelineSettings {
     let mut s = PipelineSettings { print_paper: None, ..PipelineSettings::rest(ConversionMode::Digital, true) }.per_pixel_only();
     (s.grain.amount, s.halation.amount) = (0.0, 0.0);
+    (s.print.colour_sauce, s.print.hue_bands) = (Some(0.0), Some(0.0));
     s
 }
 

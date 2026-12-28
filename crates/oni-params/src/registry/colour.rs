@@ -163,9 +163,9 @@ fn colour() -> Vec<Param> {
         filter("colour.yellow", oni_i18n::marked("Y"), Channel::Blue),
         slider("colour.saturation", "Saturation", COLOUR, Stage::Negative, density, Slider::on(Knob::Density, color_density::RANGE, Readout::SignedPercent)).shown(coloured),
         slider("colour.sauce", oni_i18n::marked("Colour sauce"), COLOUR, Stage::Shoulder, sauce, Slider::on(Knob::ColourSauce, Print::COLOUR_SAUCE_RANGE, Readout::Percent))
-            .rest(Rest::Paper)
+            .rest(Rest::Print)
             .shown(coloured),
-        slider("colour.bands", oni_i18n::marked("Hue bands"), COLOUR, Stage::Shoulder, bands, Slider::on(Knob::HueBands, Print::HUE_BANDS_RANGE, Readout::Percent)).shown(coloured),
+        slider("colour.bands", oni_i18n::marked("Hue bands"), COLOUR, Stage::Shoulder, bands, Slider::on(Knob::HueBands, Print::HUE_BANDS_RANGE, Readout::Percent)).rest(Rest::Print).shown(coloured),
     ]
 }
 
@@ -264,7 +264,7 @@ fn tone() -> Vec<Param> {
     let chrome = Formula::Kernel { kernel: "saturation_curve", equation: "the saturation curve's sauce, neutral at 0 up to the double curve" };
     vec![
         choice("tone.paper", oni_i18n::marked("Paper"), TONE, Stage::Paper, paper, papers),
-        slider("tone.compression", oni_i18n::marked("Colour compression"), TONE, Stage::Finish, compression, Slider::on(Knob::ColourCompression, Print::COMPRESSION_RANGE, Readout::Decimal)).rest(Rest::Paper).shown(compressed),
+        slider("tone.compression", oni_i18n::marked("Colour compression"), TONE, Stage::Finish, compression, Slider::on(Knob::ColourCompression, Print::COMPRESSION_RANGE, Readout::Decimal)).rest(Rest::Print).shown(compressed),
         slider("tone.black-lift", oni_i18n::marked("Black lift"), TONE, Stage::Ends, ends, Slider::on(Knob::BlackLift, Print::BLACK_LIFT_RANGE, Readout::FinePercent)),
         slider("tone.white-lift", oni_i18n::marked("White lift"), TONE, Stage::Ends, ends, Slider::on(Knob::WhiteLift, Print::WHITE_LIFT_RANGE, Readout::Percent)),
         slider("proof.red", oni_i18n::marked("Red"), PROOF, Stage::Paper, proof, gain(Channel::Red)).shown(proofing),

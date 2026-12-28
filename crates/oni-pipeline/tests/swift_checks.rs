@@ -52,13 +52,14 @@ fn luma(v: V3) -> f32 {
 
 // MARK: - DensityAxis.selfCheck
 
-/// On the bare axis, decompression whole, the RGB black at zero, Lighting at rest.
+/// On the bare axis, decompression whole, the RGB black at zero, Lighting at rest, no colour law laid.
 fn on_axis(rgb: V3, mode: ConversionMode, ceiling: f32) -> V3 {
     let mut s = PipelineSettings { mode, ..PipelineSettings::default() };
     s.chroma_decompression = 1.0;
     s.levels = LevelsSet { red: Levels::on_axis(), green: Levels::on_axis(), blue: Levels::on_axis() };
     s.density_ceiling = ceiling;
     s.print.black_point = 0.0;
+    (s.print.colour_sauce, s.print.hue_bands) = (Some(0.0), Some(0.0));
     stage47(rgb, &s)
 }
 
