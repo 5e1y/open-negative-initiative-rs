@@ -181,7 +181,6 @@ impl PipelineSettings {
         let mut block = PipelineSettings { mode, decoded_from_mosaic: mosaic, print_paper: None, ..PipelineSettings::default() };
         // A slide rests on ONI Flat, its light shown as it is (owner's call).
         block.print_paper = (!mode.is_slide()).then_some(PaperStock::ONI_DEFAULT);
-        block.print = Print::rest(mode);
         block.density_ceiling = density_axis::rest(mosaic, mode);
         block.levels = LevelsSet::neutral(mode, block.density_ceiling);
         block.camera_channels = PipelineSettings::rests_in_channels(mode, mosaic);
@@ -219,19 +218,31 @@ impl PipelineSettings {
         self.print.colour_compression.unwrap_or_else(|| self.paper().and_then(|p| p.rests()).map_or(0.0, |r| r.compression))
     }
 
+    /// Colour sauce as the print takes it: the stored one, or on a scanned colour negative its paper's rest, whole with no
+    /// paper; none in every other mode.
+    pub fn colour_sauce(&self) -> f32 {
+        let own = || if self.mode == ConversionMode::Negative { self.paper().and_then(|p| p.rests()).map_or(1.0, |r| r.sauce) } else { 0.0 };
+        self.print.colour_sauce.unwrap_or_else(own)
+    }
+
+    /// Hue bands as the print takes them: the stored ones, or whole on a scanned colour negative, none in every other mode.
+    pub fn hue_bands(&self) -> f32 {
+        self.print.hue_bands.unwrap_or(if self.mode == ConversionMode::Negative { 1.0 } else { 0.0 })
+    }
+
     /// Black lift and White lift as the print lays them.
     pub fn lifts(&self) -> (f32, f32) {
         (self.print.black_lift, self.print.white_lift)
     }
 
-    /// These settings as a hand picks `paper`: printed on it at its own compression, as a film picked lays its own
-    /// effects, its lifts kept; the paper already in use writes nothing.
+    /// These settings as a hand picks `paper`: printed on it at its own compression and Colour sauce, as a film picked lays
+    /// its own effects, its lifts kept; the paper already in use writes nothing.
     pub fn on_paper(&self, paper: Option<PaperStock>) -> PipelineSettings {
         if paper == self.print_paper {
             return self.clone();
         }
         let mut out = PipelineSettings { print_paper: paper, ..self.clone() };
-        out.print.colour_compression = None;
+        (out.print.colour_compression, out.print.colour_sauce) = (None, None);
         out
     }
 
@@ -273,7 +284,6 @@ impl PipelineSettings {
         moved.inverted_source &= next == ConversionMode::Negative;
         moved.density_ceiling = density_axis::carried(self.density_ceiling, self.decoded_from_mosaic, self.mode, next);
         if self.mode != next {
-            moved.print = self.print.carried(self.mode, next);
             let (from, to) = (PipelineSettings::rest(self.mode, self.decoded_from_mosaic), PipelineSettings::rest(next, self.decoded_from_mosaic));
             let (black, to_black) = (Levels::resting_black(self.mode, self.density_ceiling), Levels::resting_black(next, moved.density_ceiling));
             let windows = [&mut moved.levels.red, &mut moved.levels.green, &mut moved.levels.blue];

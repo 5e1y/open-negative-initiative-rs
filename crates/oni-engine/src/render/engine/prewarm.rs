@@ -48,7 +48,7 @@ fn variants() -> Vec<PipelineSettings> {
     variants.push(plain);
     variants.push(PipelineSettings::rest(ConversionMode::Negative, true));
     // A negative whose Colour sauce and Hue bands a hand brought to none.
-    variants.push(PipelineSettings { print: Default::default(), ..PipelineSettings::rest(ConversionMode::Negative, true) });
+    variants.push(PipelineSettings { print: oni_settings::tone::Print { colour_sauce: Some(0.0), hue_bands: Some(0.0), ..Default::default() }, ..PipelineSettings::rest(ConversionMode::Negative, true) });
     // Lighting alone on the negative, a first Exposure notch's pass.
     let mut lit = PipelineSettings::rest(ConversionMode::Negative, true);
     lit.print.exposure = 0.5;

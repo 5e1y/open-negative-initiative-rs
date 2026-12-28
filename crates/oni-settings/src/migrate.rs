@@ -46,7 +46,6 @@ pub mod measured_dyes;
 pub mod one_face;
 pub mod own_film;
 pub mod papers_redone;
-pub mod colour_sauce;
 mod cube_films;
 pub mod strokes;
 pub mod unmixed;
@@ -325,7 +324,7 @@ fn typed_steps(
     let s = slide_on_chain::caught_up(version, sixteen::caught_up(version, s, scanner, raw));
     let s = whites::caught_up(version, reversal_unshipped::caught_up(version, s), raw);
     let s = own_reading::caught_up(version, exposed_corners::caught_up(version, one_film::caught_up(version, s)));
-    colour_sauce::caught_up(version, window_on_edge::caught_up(version, s))
+    window_on_edge::caught_up(version, s)
 }
 
 fn stored(bytes: &[u8]) -> Result<Object, Refusal> {
