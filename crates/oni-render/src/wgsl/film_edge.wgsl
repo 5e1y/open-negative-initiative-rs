@@ -93,7 +93,7 @@ fn film_edge_px(s: vec4<f32>, p: vec2<i32>) -> vec4<f32> {
         let lit = select(0.0, exp(-max(hole, 0.0) / 0.04) * (0.7 + 0.5 * edge_wander(m.x * 1.7 + m.y * 2.3, 4u)), hole > 0.0);
         let warm = chroma * edge_wander(m.x * 0.8 - m.y, 5u);
         let g = select(vec3<f32>(grain.x), grain * vec3<f32>(1.05, 0.95, 0.75), coloured);
-        let held = (P.bare.rgb * exp(g - 0.35 * 0.014 / cell) + P.glow.rgb * lit * exp(0.9 * g)) * (1.0 - open);
+        let held = P.bare.rgb + P.glow.rgb * lit * exp(0.9 * g) * (1.0 - open);
         let film = held + P.rim.rgb * line * vec3<f32>(1.0 + 0.12 * warm, 1.0, 1.0 - 0.2 * warm);
         out = mix(film, out, gate);
     }

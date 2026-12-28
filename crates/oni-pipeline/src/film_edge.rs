@@ -1,8 +1,8 @@
 //! The film and the white a digital photo is shown in, laid past its print: the photo keeps every pixel, the frame grows.
 
-use crate::{geometry, paper, stages};
+use crate::{conversion, film, finishing, geometry, paper, stages};
 use oni_graph::{Image, Rect};
-use oni_render::{FilmEdge, HELD};
+use oni_render::{FilmEdge, HELD, LUMA, cpu};
 use oni_settings::PipelineSettings;
 
 /// The white past the holder, in millimetres of the film.
@@ -55,6 +55,28 @@ pub fn photo_in(s: &PipelineSettings, input: Rect, scale: f64) -> [f64; 4] {
     [f64::from(photo.x - all.x) / w, f64::from(photo.y - all.y) / h, f64::from(photo.w) / w, f64::from(photo.h) / h]
 }
 
+/// The print of `s`'s film where no light reached it, through every setting the photo's own tones take, so whatever the
+/// camera, nothing in the photo prints darker than the film round it.
+pub fn unexposed(s: &PipelineSettings) -> [f32; 3] {
+    let Some(f) = s.film() else { return paper::ends(s).black };
+    // A vignette that darkens is exposure, whole at the corners the film lies against.
+    let mut at = s.clone();
+    at.print.exposure += at.vignette.stops.min(0.0);
+    at.vignette.stops = 0.0;
+    let mut v = cpu::stage47(film::shot(f.stock, [0.0, 0.0, 0.0, 1.0], film::exposure(s, f)), &conversion::stage47(&at));
+    if let Some(k) = finishing::curves(&s.manual_curves) {
+        v = cpu::curves(v, &k);
+    }
+    if let Some(k) = finishing::saturation(&finishing::sauce(s.secret_sauce.min(finishing::SAUCE_TOP))) {
+        v = cpu::saturation_curve(v, &k);
+    }
+    if s.is_monochrome() {
+        v = [(0..3).map(|c| LUMA[c] * v[c]).sum(); 4];
+    }
+    let [r, g, b, _] = cpu::output_ended(v, &paper::ends(s));
+    [r, g, b]
+}
+
 /// `print` in the film and the white `s` lays round it, arranged by the photo's `seed`.
 pub fn laid(print: Image, s: &PipelineSettings, seed: [u32; 2]) -> Image {
     if !lays(s) || print.extent().is_empty() {
@@ -66,7 +88,7 @@ pub fn laid(print: Image, s: &PipelineSettings, seed: [u32; 2]) -> Image {
         film: s.film_edge.film,
         white: s.film_edge.white,
         silver: s.is_monochrome(),
-        black: paper::ends(s).black,
+        black: unexposed(s),
         seed,
     };
     print.then(stages::Edged { k, extent: around(s, photo) })

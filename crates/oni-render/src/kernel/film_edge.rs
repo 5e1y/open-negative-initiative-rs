@@ -23,7 +23,7 @@ pub struct FilmEdge {
     pub white: bool,
     /// A silver film's edge holds no colour.
     pub silver: bool,
-    /// The print's own black, which its bare film never lies under.
+    /// The print of the film no light reached: the photo holds nothing darker.
     pub black: V3,
     /// The photo's own arrangement: where its perforations fall, how its holder lies, its grain.
     pub seed: [u32; 2],
@@ -60,17 +60,17 @@ impl FilmEdge {
         let b = hash([self.seed[0], self.seed[1], 1, 91]).map(even);
         let moved = a[0] * (room - (count - 1.0) * PITCH) / 2.0;
         let phase = if count % 2.0 == 0.0 { 0.5 } else { 0.0 };
-        // Rec. 2020 light: the bare film of a colour negative scanned at home, a deep blue, its holes' green glow and warm rim.
-        let (bare, glow, rim) = match self.silver {
-            true => ([0.0027; 3], [0.02; 3], [0.88; 3]),
-            false => ([0.0019, 0.0020, 0.0065], [0.0208, 0.0465, 0.0152], [0.863, 0.912, 0.650]),
+        // Rec. 2020 light: the holes of a colour negative scanned at home, their green glow and warm rim.
+        let (glow, rim) = match self.silver {
+            true => ([0.02; 3], [0.88; 3]),
+            false => ([0.0208, 0.0465, 0.0152], [0.863, 0.912, 0.650]),
         };
         vec![
             [x + w / 2.0, y + h / 2.0, k, f32::from(u8::from(upright))],
             [half[0], half[1], moved, phase],
             // Each side of the holder lies a little off the film's line.
             [a[1] * 0.05, a[2] * 0.05, a[3] * 0.05, b[0] * 0.05],
-            v3(map(bare, |c, v| v + self.black[c]), 0.0),
+            v3(self.black, 0.0),
             v3(glow, 0.0),
             v3(rim, 0.0),
         ]
@@ -147,7 +147,7 @@ fn pixel(s: V4, p: [i32; 2], k: &Laid) -> V4 {
         let tint = [1.0 + 0.12 * warm, 1.0, 1.0 - 0.2 * warm];
         let film = map(rgb(bare), |c, v| {
             let g = if k.chroma > 0.5 { grain[c] * deviation[c] } else { grain[0] };
-            let held = (v * (g - 0.35 * 0.014 / cell).exp() + glow[c] * lit * (0.9 * g).exp()) * (1.0 - open);
+            let held = v + glow[c] * lit * (0.9 * g).exp() * (1.0 - open);
             held + rim[c] * line * tint[c]
         });
         out = map(film, |c, v| mix(v, out[c], gate));

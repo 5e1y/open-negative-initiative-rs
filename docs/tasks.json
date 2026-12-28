@@ -1395,5 +1395,12 @@
     "title": "Colour sauce and Hue bands on a digital photo",
     "status": "done",
     "detail": "Both sliders rest on for a digital photo too, one edited before included: Colour sauce as its paper's (whole on ONI's tones, none on a data sheet's and the Frontiers), Hue bands at 50 %, as whole they burn a skin under a lamp red and turn a pink flower red. None on the film Digital, which shows a file as it is, nor on a slide film. Owner's ask, 2026-12-28."
+  },
+  {
+    "id": 6505,
+    "type": "fix",
+    "title": "The film round a digital photo as dark as its darkest tone",
+    "status": "done",
+    "detail": "Seen by the owner on a night photo: a fixed blue and a grain of its own laid the edge lighter than the photo's shadows. The edge is now the photo's film printed where no light reached it, through every setting; FILMED goes to 5."
   }
 ]

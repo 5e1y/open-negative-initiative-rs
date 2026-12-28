@@ -1,5 +1,5 @@
-//! A digital photo in each of its edges, developed as the phone shows it: `film_edge <photo> <out folder> <side> [film] [turn]`,
-//! a `side` of 0 being the whole photo, as an export writes it.
+//! A digital photo in each of its edges, developed as the phone shows it: `film_edge <photo> <out folder> <side> [film] [turn] [lift]
+//! [vignette]`, a `side` of 0 being the whole photo, as an export writes it, Black lift in light and the vignette in stops.
 
 use oni_engine::display::{Params, Screen};
 use oni_engine::export;
@@ -10,13 +10,15 @@ use std::path::Path;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let [photo, out, side, ..] = &args[..] else { return eprintln!("film_edge <photo> <out folder> <side> [film] [turn]") };
+    let [photo, out, side, ..] = &args[..] else { return eprintln!("film_edge <photo> <out folder> <side> [film] [turn] [lift] [vignette]") };
     let path = Path::new(photo);
     let mut s = PipelineSettings::rest(ConversionMode::Digital, oni_decode::decodes_via_mosaic(path));
     if let Some(key) = args.get(3) {
         s = s.picking(VirtualStock::all().into_iter().find(|v| v.key() == key).expect("a film of that key"));
     }
     s.geometry.quarter_turns = args.get(4).and_then(|v| v.parse().ok()).unwrap_or(0);
+    let number = |i: usize| args.get(i).map_or(0.0, |v: &String| v.parse().expect("a number"));
+    (s.print.black_lift, s.vignette.stops) = (number(5), number(6));
     let decoded = render::decode_full(path, Reading::of(&s)).expect("the photo decodes");
     let device = Device::open().expect("a GPU");
     let shared = Engine::shared(&device);

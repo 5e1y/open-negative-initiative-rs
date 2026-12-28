@@ -127,6 +127,9 @@ Read before touching how a digital photo is converted: virtual films, their grai
     lies on the photo (dust, the measure) is read off the photo alone (`render::photo_in`).
   - **Every length is in millimetres of a 24 mm frame**, its short side the unit, so an export, a thumbnail and a zoom show one film; the
     perforations run along the photo's long sides, whichever way it is turned.
-  - **It is printed as the photo is**: the bare film is the paper's own black, bluish as the scan's, neutral on a silver film. The holder's
-    wave, its tilt and the perforations' place come from the photo's own seed, so no two photos share an edge and one never changes.
+  - **The film is the photo's own, unexposed** (`film_edge::unexposed`; the owner's night photo, 2026-12-28, whose shadows lay darker than its
+    edge): the print of no light through every setting the photo's tones take, so nothing in the photo is darker, whatever the camera, and no
+    camera's black is measured. A home scan's blue added to the paper's black (0.0065 of light) stood 45 times over what Portra 400 prints of no
+    light. A vignette that darkens counts whole, as at the corners.
+  - **The holder's wave, its tilt and the perforations' place come from the photo's own seed**, so no two photos share an edge and one never changes.
   - **Compare's before wears the same edge** (`compare::beside`): both sides hold the same region, and the edge is no correction to judge.
