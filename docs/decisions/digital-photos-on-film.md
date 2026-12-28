@@ -121,6 +121,7 @@ Read before touching how a digital photo is converted: virtual films, their grai
   laid apart or together (`filmEdge`, format 109), the choice `film.edge` at the foot of the film's settings, none at rest. Measured on
   that scan: the holder leaves 0.74 mm of film above and below the photo and 0.86 mm beside it, cuts the perforations it lets through 0.24 mm in,
   and each perforation's bright rim goes on as a hair over the white. The film carries no writing, no number and no maker's name.
+  - **The white is 0.5 mm wide** (owner's call, 2026-12-28: half the 1 mm it first had), alone as past the film, on every side.
   - **The photo loses nothing**: film and white are laid past it, the picture shown and exported grows (`film_edge::around`), and what
     lies on the photo (dust, the measure) is read off the photo alone (`render::photo_in`).
   - **Every length is in millimetres of a 24 mm frame**, its short side the unit, so an export, a thumbnail and a zoom show one film; the

@@ -1381,5 +1381,12 @@
     "title": "A negative's tile and exported files are told apart when its colour laws change",
     "status": "done",
     "detail": "A photo storing neither Colour sauce nor Hue bands keeps the same settings when their rest moves, so its tile drawn before and its exported files read as up to date in the former colours. thumbnails::COLOURED names the generation of a scanned colour negative's pixels, as FILMED does a digital photo's."
+  },
+  {
+    "id": 6503,
+    "type": "improvement",
+    "title": "The white round a digital photo half as wide",
+    "status": "done",
+    "detail": "Asked by the owner: film.edge's white goes from 1 mm to 0.5 mm of a 24 mm frame, alone and past the film, on screen, thumbnails and exports; FILMED goes to 4 so tiles drawn before are drawn again."
   }
 ]
