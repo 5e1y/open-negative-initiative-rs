@@ -24,11 +24,17 @@ pub(super) fn padded_row(width: u32) -> u64 {
 impl Graph {
     /// The pixels of `whole` from its pieces once each has landed, then the pool's end of a render.
     pub(super) fn collected(&mut self, whole: Rect, pieces: Vec<Submitted>) -> Result<Vec<f32>, Error> {
+        let out = self.landed(whole, pieces)?;
+        self.ended();
+        Ok(out)
+    }
+
+    /// The pixels of `whole` from its pieces once each has landed, the render they belong to still under way.
+    pub(super) fn landed(&mut self, whole: Rect, pieces: Vec<Submitted>) -> Result<Vec<f32>, Error> {
         let mut out = vec![0.0f32; whole.area() as usize * 4];
         for piece in pieces {
             self.copied(piece, whole, bytemuck::cast_slice_mut(&mut out))?;
         }
-        self.ended();
         Ok(out)
     }
 

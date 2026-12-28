@@ -39,7 +39,7 @@ use glide::*;
 use heal::{Healer, Healing};
 pub(crate) use look::Turn;
 pub use look::{View, Zoom};
-pub(crate) use viewing::{Export, Viewing};
+pub(crate) use viewing::{Hold, Viewing};
 use look::*;
 use painter::*;
 use rest::Rest;
@@ -201,11 +201,19 @@ impl Core {
         format!("{} frames · {info}", self.screens.shown.load(Ordering::Relaxed))
     }
 
-    /// The window let go, before its surface is destroyed.
+    /// The window let go, before its surface is destroyed; no frame is laid from then on, and the textures the last ones
+    /// left idle go, off the interface thread as a render may hold the engine.
     pub fn detach(&self) {
         // The swapchain goes before Android destroys its window, whatever a frame left in the lock.
         *self.screens.canvas.lock().unwrap_or_else(PoisonError::into_inner) = None;
         self.screens.canvas.clear_poison();
+        let engine = self.engine.clone();
+        let _ = std::thread::Builder::new().name("idle".into()).spawn(move || engine.lock().map(|mut e| e.purge()));
+    }
+
+    /// Whether the app is on the screen: away from it no photo is read ahead, as each takes the memory just given back.
+    pub fn in_view(&self, on: bool) {
+        self.screens.viewing.holds(Hold::Away, !on);
     }
 
     /// Told each time a photo's first frame lands, a surface's first frame is laid, a frame moves the photo or the screen

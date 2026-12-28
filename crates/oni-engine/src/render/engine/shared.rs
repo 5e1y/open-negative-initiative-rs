@@ -97,6 +97,7 @@ impl Shared {
         let mut engine = Engine::with(graph);
         engine.support = support;
         engine.caches = caches;
+        engine.graph.idle_budget(READER_IDLE);
         Ok(Engine::gated(engine))
     }
 }

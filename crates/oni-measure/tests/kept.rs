@@ -68,3 +68,17 @@ fn a_base_is_read_beside_the_first_while_another_reading_holds_the_engine() {
     m.base("b", &s, one, 1.0);
     assert_eq!(decodes.load(Ordering::SeqCst), 3);
 }
+
+#[test]
+fn memory_given_back_leaves_no_copy_kept() {
+    let decodes = Arc::new(AtomicUsize::new(0));
+    let Some(m) = measurer(decodes.clone()) else { return };
+    let s = PipelineSettings::default();
+    m.prepare("a", &s);
+    // Twin: the copy lies on the GPU until it is asked back.
+    assert!(m.stats().live_bytes > 0);
+    m.trim();
+    assert_eq!(m.stats().live_bytes, 0);
+    assert!(m.with("a", &s, |_, copy| Some(copy.source.extent())).is_some());
+    assert_eq!(decodes.load(Ordering::SeqCst), 2, "made again at its next reading");
+}

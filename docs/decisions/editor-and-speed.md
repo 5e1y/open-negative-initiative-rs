@@ -86,6 +86,14 @@ as a phone's are: 1.45 GB (1.6 as a TIFF), and 0.65 GB to open the JPEG; 0.45 GB
   profile and the gain map still take the frame whole.
 - **The phone's export asks the editor's room back** (`Core::lightened`): the photos around the open one, the zoom's whole
   one, the renders kept. Nothing is read ahead while an export is chosen or written, and one photo decodes at a time.
+- **A long session holds what its first round held** (`--example session`, the same photos opened, edited and drawn round after
+  round: 1 071, 1 077, 1 077 MB): no cache grows without end. What it holds goes where nobody looks: the canvas's idle textures as
+  its window goes (Home, 1 050 to 740 MB), the measures' own copies with the rest as the system asks memory back (480 to 335 MB, an
+  empty engine being 200).
+- **Away from the screen nothing is read ahead** (`Core::in_view`): the reading went on after the memory was given back and took it
+  again, where Android allows an app half as much.
+- **A graph beside the canvas's keeps 64 MB idle** (`READER_IDLE`), and the bands of one photo are one render: they pass each other
+  their textures, or an export takes 5 % longer.
 - **Vulkan's memory is asked as it is used** (`HINTS`): wgpu's own blocks keep 0.2 GB more ahead of any need.
 
 ## Performance targets

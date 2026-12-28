@@ -134,8 +134,11 @@ impl Graph {
             let mut pieces = Vec::new();
             self.submit_piece(image, *band, &mut pieces)?;
             if let Some((j, whole, pieces)) = previous.replace((k, *band, pieces)) {
-                let pixels = self.collected(whole, pieces)?;
+                let pixels = self.landed(whole, pieces)?;
+                // One render however many bands: each takes the textures of the one before, which only its end lets go.
+                let _ = self.device.poll(wgpu::PollType::Poll);
                 if !each(j, pixels) {
+                    self.ended();
                     return Ok(());
                 }
             }
