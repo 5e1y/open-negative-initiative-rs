@@ -198,8 +198,7 @@ fn the_crop_display_flag_stays_out_of_the_sidecar() {
 #[test]
 fn empty_reads_neutral_garbage_fails_and_the_future_is_flagged() {
     let empty = migrate::document(b"{}").unwrap();
-    let neutral = migrate::departure::caught_up(0, migrate::exposure::caught_up(0, PipelineSettings::default()));
-    assert_eq!((empty.document.settings, empty.from), (migrate::colour_sauce::caught_up(0, neutral), 0));
+    assert_eq!((empty.document.settings, empty.from), (migrate::departure::caught_up(0, migrate::exposure::caught_up(0, PipelineSettings::default())), 0));
     assert!(migrate::document(b"this is not JSON").is_err());
     assert!(migrate::document(b"[1, 2]").is_err());
     let future = migrate::document(&aged(&full(), VERSION + 1, |_| {}));

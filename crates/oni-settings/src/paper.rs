@@ -38,7 +38,7 @@ impl PaperStock {
         self.entry().map_or("", |e| e.brand)
     }
 
-    /// The finish its file's look rests on: its compression, its black and its white.
+    /// The finish its file's look rests on: its compression, its Colour sauce, its black and its white.
     pub fn rests(self) -> Option<Rests> {
         self.entry()?.rests
     }
@@ -50,12 +50,19 @@ impl PaperStock {
 }
 
 /// The finish a paper rests on as its look bakes it (`scripts/paper-looks.py`): the colour compression its print through
-/// its dyes' spectra or on its measured table lays over its look, and the light it lays on the window's black and white.
+/// its dyes' spectra or measured table lays over its look, a negative's Colour sauce, and the light it lays on the window's ends.
 #[derive(Debug, Clone, Copy, PartialEq, serde::Deserialize)]
 pub struct Rests {
     pub compression: f32,
+    /// None where the paper's own dyes already lay the vivid colours flat, else whole.
+    #[serde(default = "whole")]
+    pub sauce: f32,
     pub black: [f32; 3],
     pub white: [f32; 3],
+}
+
+fn whole() -> f32 {
+    1.0
 }
 
 impl Rests {

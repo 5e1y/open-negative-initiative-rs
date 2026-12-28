@@ -34,7 +34,7 @@ pub struct Stage47 {
     /// Lighting on the negative, in the pass the print reads; none while Lighting rests.
     pub negative: Option<super::negative::Negative>,
     pub shown: Shown,
-    /// Colour sauce on the window's shares, before Secret Sauce; none for a measure.
+    /// Hue bands then Colour sauce on the window's shares, before Secret Sauce; none for a measure.
     pub colour_sauce: super::colour_sauce::ColourSauce,
     /// Secret Sauce on the window's shares, before the paper or the pure inversion shows them; none for a measure.
     pub shoulder: super::shoulder::Shoulder,

@@ -82,7 +82,7 @@ pub fn inversion() -> PerPixel {
     PerPixel { name: "inversion", kernel: &INVERSION, params: uniform(HEAD, &[]) }
 }
 
-/// Colour sauce on the window's shares, in the pass past stage 4-7's window.
+/// Hue bands then Colour sauce on the window's shares, in the pass past stage 4-7's window.
 pub fn colour_sauce(k: &ColourSauce) -> PerPixel {
     PerPixel { name: "colour-sauce", kernel: &COLOUR_SAUCE, params: uniform(HEAD, &k.rows()) }
 }
@@ -92,7 +92,7 @@ pub fn shoulder(k: &Shoulder) -> PerPixel {
     PerPixel { name: "shoulder", kernel: &SHOULDER, params: uniform(HEAD, &k.rows()) }
 }
 
-/// The print's finish: its saturated colours compressed, its hues drawn together.
+/// The print's finish: its saturated colours compressed.
 pub fn finish(k: &Finish) -> PerPixel {
     PerPixel { name: "finish", kernel: &FINISH, params: uniform(HEAD, &k.rows()) }
 }

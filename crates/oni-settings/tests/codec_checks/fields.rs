@@ -21,9 +21,8 @@ fn a_former_document_is_fitted_onto_lighting_and_a_current_one_is_not() {
     assert_eq!(fitted.print.black_point, 0.0);
     assert!(FORMER_REST + GEAR * fitted.print.exposure > 0.0, "a brighter former exposure reads brighter");
     // Twin: the same keys beside a Lighting block, or written since, are left to the decoder.
-    let kept = migrate::colour_sauce::caught_up(1, migrate::departure::read_back(1, PipelineSettings::default()));
-    let bare = migrate::departure::caught_up(1, migrate::exposure::caught_up(1, PipelineSettings::default()));
-    let bare = migrate::colour_sauce::caught_up(1, bare);
+    let (kept, bare) = (migrate::departure::read_back(1, PipelineSettings::default()), PipelineSettings::default());
+    let bare = migrate::departure::caught_up(1, migrate::exposure::caught_up(1, bare));
     assert_eq!((decode(&former(before_1_0::LIGHTING_VERSION - 1, true)).print, decode(&former(before_1_0::LIGHTING_VERSION, false)).print), (kept.print, bare.print));
 }
 

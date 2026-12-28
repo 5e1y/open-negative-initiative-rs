@@ -54,15 +54,23 @@ Read before touching what turns a scan into a picture: the inversion, Lighting, 
   light is laid a quarter lower at +50 past the output clip as White lift lays it (`Shoulder::lowering`), so at +50 it prints as the owner's
   reference did with White lift at 25 %, on any paper; left of it the mids darken and the top steepens onto the white held. A measure
   takes none.
-- **Colour sauce is Secret Sauce's dome on the vivid colours, not the lights** (owner's call, 2026-12-28): `print.colourSauce`, 0 to 1,
-  acts on the window's shares before Secret Sauce (`kernel::colour_sauce`): a pixel's strongest share rises then lies flat on a plateau,
-  0.45 for a pure red, green or blue to 0.77 for a yellow, cyan or magenta, its three shares moved by one gain so the hue holds. It comes in
-  between the saturations 0.3 and 0.7: greys, skins and grain stay. A law that darkened the vivid colours was refused by the owner on the
-  trial page; a dome on the saturation turned skins orange, or reds pink as the compression does. On nine real scans the mean lightness
-  moves by 0 to +0.02 of Oklab. **Hue bands** (`print.hueBands`, 0 to 1, in `kernel::finish`) draws each Oklab hue toward the centre of
-  its family, five of them, edges and centres held, lightness and chroma kept; its centres are set by eye. Both rest whole on a scanned
-  colour negative, on none elsewhere (a digital photo's films are judged by the owner first), and a black and white picture takes none.
-  Format 110 holds them, and a photo converted before takes both whole too (owner's call, 2026-12-28). Colour compression shows only where a paper or a photo holds one.
+- **The colours lie as a paper's dyes lay them, before the paper** (owner's call, 2026-12-28, on a trial page): a full dye holds its own
+  light back, so a real paper's vivid colours stop on a plateau, and both laws act on the window's three shares, before Secret Sauce
+  (`kernel::colour_sauce`). **Hue bands** (`print.hueBands`, 0 to 1) comes first: the strongest and the weakest share stay and the third
+  slides between them toward the centre of its hue's family, five of them, edges and centres held, whole past a saturation of 0.6. Laid
+  after the paper in Oklab at a lightness held, as it was first, it turned an orange to a pink, not a red: a pale rim between red and
+  yellow. One set of families serves every paper, each printing it its own way. **Colour sauce** (`print.colourSauce`, 0 to 1) is Secret
+  Sauce's dome on the vivid colours, not the lights: a pixel's strongest share rises then lies flat on its hue's plateau, its three
+  shares moved by one gain. The plateaus are the mean of the seven data sheets' papers, read as a share of ONI Default's window with the
+  weak layers at 0.1: red 0.47, yellow 0.73, green 0.40, cyan 0.62, blue 0.51, magenta 0.52. It comes in between the saturations 0.3 and
+  0.7: greys, skins and grain keep their light. A law that darkened the vivid colours was refused by the owner; a dome on the saturation
+  turned skins orange, or reds pink as the compression does; the dyes simulated whole tinted skins and hair.
+- **Colour sauce rests on none where the paper already lays them flat** (2026-12-28): its file's `rests.sauce` is 0 on a data sheet's paper
+  and on the Frontier, whose dyes hold their own plateau and would darken a red twice, 1 on ONI's tones; ONI Flat takes it whole. As the
+  compression, a paper picked lays its own. Both rest so on a scanned colour negative alone, on none elsewhere (a digital photo's films are
+  judged by the owner first), and a black and white picture takes none. A photo storing neither rests on them, so one converted before
+  takes them too (owner's call, 2026-12-28); format 110 holds a hand's. As its settings do
+  not move, `thumbnails::COLOURED` goes up with any change of these laws or rests, or its tile and its exported files would read as up to date. Colour compression shows only where a paper or a photo holds one.
 - **A slide is read on a negative's chain, never projected** (owner's call, 2026-12-01): a scanned slide is read without inversion, each
   channel between its black, the densest its scan still resolves, and its white on the backlight at rest gains (no white is picked); the
   window's share is the sRGB code of its light, then the negatives' Lighting, read from the densest with its ends held, Tone, the finish and

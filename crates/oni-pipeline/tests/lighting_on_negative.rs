@@ -108,7 +108,8 @@ fn scene() -> Vec<V4> {
 fn shot_on(stock: VirtualStock) -> PipelineSettings {
     let s = film::on_reference(stock, &stock.reference());
     // Its colours read under Lighting alone, neither Colour sauce nor Hue bands on them.
-    PipelineSettings { mode: ConversionMode::Negative, print: Default::default(), ..s }
+    let print = oni_settings::tone::Print { colour_sauce: Some(0.0), hue_bands: Some(0.0), ..Default::default() };
+    PipelineSettings { mode: ConversionMode::Negative, print, ..s }
 }
 
 /// `scene` exposed `stops` over on `stock` and scanned.

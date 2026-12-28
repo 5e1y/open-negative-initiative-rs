@@ -181,7 +181,6 @@ impl PipelineSettings {
         let mut block = PipelineSettings { mode, decoded_from_mosaic: mosaic, print_paper: None, ..PipelineSettings::default() };
         // A slide rests on ONI Flat, its light shown as it is (owner's call).
         block.print_paper = (!mode.is_slide()).then_some(PaperStock::ONI_DEFAULT);
-        block.print = Print::rest(mode);
         block.density_ceiling = density_axis::rest(mosaic, mode);
         block.levels = LevelsSet::neutral(mode, block.density_ceiling);
         block.camera_channels = PipelineSettings::rests_in_channels(mode, mosaic);
@@ -206,38 +205,6 @@ impl PipelineSettings {
     /// The kernel's `invertFlag`: 0 where the frame reads as a positive, its density turned over on the axis' top.
     pub fn invert_flag(&self) -> f32 {
         if self.reads_positive() { 0.0 } else { 1.0 }
-    }
-
-    /// The paper the render prints on: the one the frame names, where a file defines it (owner's call: a paper is a
-    /// choice laid over the inversion, never a default).
-    pub fn paper(&self) -> Option<PaperStock> {
-        self.print_paper.filter(|p| p.is_known())
-    }
-
-    /// The colour compression the print takes: the stored one, or its paper's rest, none without a paper.
-    pub fn colour_compression(&self) -> f32 {
-        self.print.colour_compression.unwrap_or_else(|| self.paper().and_then(|p| p.rests()).map_or(0.0, |r| r.compression))
-    }
-
-    /// Black lift and White lift as the print lays them.
-    pub fn lifts(&self) -> (f32, f32) {
-        (self.print.black_lift, self.print.white_lift)
-    }
-
-    /// These settings as a hand picks `paper`: printed on it at its own compression, as a film picked lays its own
-    /// effects, its lifts kept; the paper already in use writes nothing.
-    pub fn on_paper(&self, paper: Option<PaperStock>) -> PipelineSettings {
-        if paper == self.print_paper {
-            return self.clone();
-        }
-        let mut out = PipelineSettings { print_paper: paper, ..self.clone() };
-        out.print.colour_compression = None;
-        out
-    }
-
-    /// Whether the frame shows its pure inversion, the window's shares as they are: one that prints on no paper.
-    pub fn shows_inversion(&self) -> bool {
-        self.paper().is_none()
     }
 
     /// These settings shot on `stock`, its exposure kept: its negative's gains, windows and dyes placed from
@@ -273,7 +240,6 @@ impl PipelineSettings {
         moved.inverted_source &= next == ConversionMode::Negative;
         moved.density_ceiling = density_axis::carried(self.density_ceiling, self.decoded_from_mosaic, self.mode, next);
         if self.mode != next {
-            moved.print = self.print.carried(self.mode, next);
             let (from, to) = (PipelineSettings::rest(self.mode, self.decoded_from_mosaic), PipelineSettings::rest(next, self.decoded_from_mosaic));
             let (black, to_black) = (Levels::resting_black(self.mode, self.density_ceiling), Levels::resting_black(next, moved.density_ceiling));
             let windows = [&mut moved.levels.red, &mut moved.levels.green, &mut moved.levels.blue];
@@ -395,4 +361,5 @@ pub mod look_settings {
 }
 
 /// What a roll shares: the Roll Settings pane's fields, one value on every frame of the roll.
+mod printed;
 pub mod roll_settings;

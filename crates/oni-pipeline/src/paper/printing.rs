@@ -150,9 +150,9 @@ pub fn printing(s: &PipelineSettings, k: &Stage47) -> Option<Printing> {
     Some(super::lighting::lit(&at_rest, white, s, k, sheet.filtration))
 }
 
-/// The print's finish: its colour compression and its hue bands, none on a black and white picture.
+/// The print's finish: its colour compression.
 pub fn finish(s: &PipelineSettings) -> Finish {
-    Finish { compression: s.colour_compression(), bands: if s.is_monochrome() { 0.0 } else { s.print.hue_bands } }
+    Finish { compression: s.colour_compression() }
 }
 
 /// The print's ends past the output clip, Black lift, White lift and Secret Sauce's lowering in its paper's own tints (a

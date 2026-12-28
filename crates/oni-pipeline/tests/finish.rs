@@ -59,9 +59,9 @@ fn the_gpu_lays_the_finish_as_its_reference_does() {
     let mut pixels: Vec<V4> = noise(w, h, 5, -0.05, 1.3);
     pixels[..3].copy_from_slice(&[[0.0, 0.0, 0.0, 1.0], [1.0, 1.0, 1.0, 1.0], [0.9, 0.02, 0.05, 0.5]]);
     let source = g.upload(w, h, &pixels).unwrap();
-    for f in [Finish { compression: 0.27, bands: 0.0 }, Finish { compression: 2.5, bands: 0.0 }, Finish { compression: 0.0, bands: 1.0 }, Finish { compression: 0.6, bands: 0.5 }] {
+    for f in [Finish { compression: 0.27 }, Finish { compression: 2.5 }] {
         let out = whole(&mut g, &Image::new(&source).then(stages::finish(&f)));
-        let twin = Finish { compression: f.compression + 0.2, ..f };
+        let twin = Finish { compression: f.compression + 0.2 };
         judge(&format!("finish {f:?}"), &out, &mapped(&pixels, |p| cpu::finish(p, &f)), &mapped(&pixels, |p| cpu::finish(p, &twin)));
     }
     let e = Ends { black: [0.004, 0.005, 0.005], white: [0.71, 0.72, 0.76] };

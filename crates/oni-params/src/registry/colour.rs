@@ -135,8 +135,11 @@ fn colour() -> Vec<Param> {
     let laid = negative("the filters FFCC's reading lays: Neutral whole, Soft half, Warm and Cold 0.5 EV of Temperature either way");
     let warmth = negative("red's odds against blue's, × 2^±EV/2 along the Planckian axis");
     let density = negative("each channel's odds spread from their mean by the colour density");
-    let sauce = Formula::Kernel { kernel: "colour_sauce", equation: "a vivid colour's strongest share on Secret Sauce's dome, flat at 0.45 to 0.77 by hue, the three shares moved together" };
-    let bands = Formula::Kernel { kernel: "finish", equation: "each Oklab hue's distance to its family's centre, a share of the way to its edge, to the power 2.5; five families" };
+    let sauce = Formula::Kernel { kernel: "colour_sauce", equation: "a vivid colour's strongest share on Secret Sauce's dome, flat at 0.40 to 0.73 by hue, the three shares moved together" };
+    let bands = Formula::Kernel {
+        kernel: "colour_sauce",
+        equation: "the middle share slid between the two others, t − sin(πt)/π of the way from its hue family's centre to its edge; five families",
+    };
     vec![
         keys("colour.auto-balance", "Auto White Balance", COLOUR, Stage::Negative, laid, balances()).shown(coloured),
         slider("colour.temperature", oni_i18n::marked("Temperature"), COLOUR, Stage::Negative, warmth, Slider::on(Knob::Temperature, Print::TEMPERATURE_RANGE, Readout::SignedDecimal))
@@ -159,8 +162,10 @@ fn colour() -> Vec<Param> {
         filter("colour.magenta", oni_i18n::marked("M"), Channel::Green),
         filter("colour.yellow", oni_i18n::marked("Y"), Channel::Blue),
         slider("colour.saturation", "Saturation", COLOUR, Stage::Negative, density, Slider::on(Knob::Density, color_density::RANGE, Readout::SignedPercent)).shown(coloured),
-        slider("colour.sauce", oni_i18n::marked("Colour sauce"), COLOUR, Stage::Shoulder, sauce, Slider::on(Knob::ColourSauce, Print::COLOUR_SAUCE_RANGE, Readout::Percent)).shown(coloured),
-        slider("colour.bands", oni_i18n::marked("Hue bands"), COLOUR, Stage::Finish, bands, Slider::on(Knob::HueBands, Print::HUE_BANDS_RANGE, Readout::Percent)).shown(coloured),
+        slider("colour.sauce", oni_i18n::marked("Colour sauce"), COLOUR, Stage::Shoulder, sauce, Slider::on(Knob::ColourSauce, Print::COLOUR_SAUCE_RANGE, Readout::Percent))
+            .rest(Rest::Paper)
+            .shown(coloured),
+        slider("colour.bands", oni_i18n::marked("Hue bands"), COLOUR, Stage::Shoulder, bands, Slider::on(Knob::HueBands, Print::HUE_BANDS_RANGE, Readout::Percent)).shown(coloured),
     ]
 }
 

@@ -1,7 +1,7 @@
 //! What a thumbnail's file depicts, written in its own JPEG: a photo whose file already depicts it as it now reads is
 //! never drawn again, so a gesture that leaves its picture alone (a medal, a digital roll prepared) costs no render.
 
-use oni_settings::PipelineSettings;
+use oni_settings::{ConversionMode, PipelineSettings};
 use std::io::Read;
 use std::path::Path;
 use std::sync::atomic::AtomicUsize;
@@ -18,6 +18,18 @@ const HEAD: u64 = 512;
 /// drawn before is told apart.
 pub const FILMED: u32 = 3;
 
+/// Bumped whenever a scanned colour negative of the same settings prints into other pixels, its rests and its colour laws
+/// moving with the app, so a picture drawn before is told apart.
+pub const COLOURED: u32 = 2;
+
+/// The generation of the pixels `mode` develops the same settings into; none where no build ever moved them.
+pub fn generation(mode: ConversionMode) -> Option<u32> {
+    match mode {
+        ConversionMode::Negative => Some(COLOURED),
+        _ => mode.is_digital().then_some(FILMED),
+    }
+}
+
 /// The scan as its file holds it, an unconverted photo's tile whatever its settings, under the app's version so an
 /// update draws a tile again at its next gesture.
 pub(crate) fn of_scan() -> String {
@@ -27,7 +39,7 @@ pub(crate) fn of_scan() -> String {
 /// The look `settings` develop on the per-pixel pipeline, every field a tile's render reads.
 pub(crate) fn of_look(settings: &PipelineSettings) -> String {
     let bytes = serde_json::to_vec(&settings.per_pixel_only()).unwrap_or_default();
-    let filmed = if settings.mode.is_digital() { format!(" film {FILMED}") } else { String::new() };
+    let filmed = generation(settings.mode).map_or_else(String::new, |g| format!(" film {g}"));
     let hash = bytes.iter().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3));
     format!("{}{filmed} look {hash:016x}", env!("CARGO_PKG_VERSION"))
 }
@@ -91,7 +103,6 @@ fn after_jfif(jpeg: &[u8]) -> Option<usize> {
 mod tests {
     use super::*;
     use crate::display::Screen;
-    use oni_settings::ConversionMode;
 
     fn picture() -> Vec<u8> {
         let rgba: Vec<u8> = (0..24 * 16).flat_map(|i| [(i % 251) as u8, 90, 200, 255]).collect();
@@ -126,6 +137,8 @@ mod tests {
         sharper.sharpen.amount += 0.5;
         assert!(current(&of_look(&rest), &sharper), "a tile's render reads no sharpening");
         assert!(!current(&of_look(&rest).replace(&format!(" film {FILMED}"), ""), &rest), "a tile its films drew before they changed");
+        let negative = PipelineSettings::rest(ConversionMode::Negative, true);
+        assert!(!current(&of_look(&negative).replace(&format!(" film {COLOURED}"), ""), &negative), "a negative's tile drawn before its colour laws");
         let unconverted = oni_core::parameters::unconverted(&rest);
         assert!(current(&of_scan(), &unconverted), "an unconverted photo's tile is its scan, whatever its mode");
         assert!(crate::scans::is_converted(&moved) && !current(&of_scan(), &moved), "twin: a converted photo is drawn on its look");

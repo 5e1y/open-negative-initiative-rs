@@ -19,11 +19,11 @@ pub enum Stage {
     Window,
     /// Lighting, the vignette and colour moving the negative's odds.
     Negative,
-    /// Colour sauce, then Secret Sauce's dome, on the window's shares.
+    /// Hue bands, Colour sauce, then Secret Sauce's dome, on the window's shares.
     Shoulder,
     /// The paper's curves, or the pure inversion.
     Paper,
-    /// The print finished: its saturated colours eased, its hues drawn together.
+    /// The print finished: its saturated colours eased.
     Finish,
     /// Curves, denoise, sharpening, texture and Chrome.
     Effects,
