@@ -4,12 +4,14 @@
 use oni_pipeline::conversion;
 use oni_settings::{ConversionMode, PipelineSettings, VirtualStock};
 
+/// A digital photo on Portra 800, moved by hand, its colour laws off, which a scan's rest lays otherwise.
 fn digital() -> PipelineSettings {
     let mut s = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(VirtualStock::of("kodak-portra-800"));
     s.print.exposure = 1.9;
     s.print.set_filters([0.1, 0.0, -0.15]);
     s.levels.green.mid = 0.4;
     s.gains.stops[0] += 0.2;
+    (s.print.colour_sauce, s.print.hue_bands) = (Some(0.0), Some(0.0));
     s
 }
 

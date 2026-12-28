@@ -98,12 +98,13 @@ fn a_lab_tiff_on_the_digital_film_exports_as_its_file_holds_it() {
     println!("the file against its export: {digital:.3} levels on Digital, {portra:.1} on Portra 800");
     assert!(digital < 0.5, "the Digital film moves the file by {digital:.3} levels");
     assert!(portra > 8.0, "the twin passes at {portra:.1} levels");
-    // The neutral film, its grain, halation and bloom at none, is Digital to the bit: no curve of its own, a paper's alone
+    // The neutral film, its effects and its colour laws at none, is Digital to the bit: no curve of its own, a paper's alone
     // laid over it; twin, its halation at its rest is seen.
     let mut written = |s: &PipelineSettings| exported(&mut engine, full_decode(&file, Reading::of(s)).unwrap(), s);
-    let mut bare = opened(&file, VirtualStock::NEUTRAL);
+    let mut neutral = opened(&file, VirtualStock::NEUTRAL);
+    (neutral.print.colour_sauce, neutral.print.hue_bands) = (Some(0.0), Some(0.0));
+    let mut bare = neutral.clone();
     (bare.grain.amount, bare.halation.amount, bare.bloom.size) = (0.0, 0.0, 0.0);
-    let neutral = opened(&file, VirtualStock::NEUTRAL);
     let (on_neutral, on_digital, glowing) = (written(&bare), written(&opened(&file, VirtualStock::of("digital"))), written(&neutral));
     let _ = std::fs::remove_dir_all(&dir);
     assert!(on_neutral == on_digital, "the neutral film's export is Digital's");

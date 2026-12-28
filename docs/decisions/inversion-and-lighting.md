@@ -67,8 +67,12 @@ Read before touching what turns a scan into a picture: the inversion, Lighting, 
   turned skins orange, or reds pink as the compression does; the dyes simulated whole tinted skins and hair.
 - **Colour sauce rests on none where the paper already lays them flat** (2026-12-28): its file's `rests.sauce` is 0 on a data sheet's paper
   and on the Frontier, whose dyes hold their own plateau and would darken a red twice, 1 on ONI's tones; ONI Flat takes it whole. As the
-  compression, a paper picked lays its own. Both rest so on a scanned colour negative alone, on none elsewhere (a digital photo's films are
-  judged by the owner first), and a black and white picture takes none. A photo storing neither rests on them, so one converted before
+  compression, a paper picked lays its own. Both rest so on a scanned colour negative. **A digital photo takes them too** (owner's call,
+  2026-12-28, "active les deux nouveaux sliders de couleur pour le mode digital aussi"), one edited before included: Colour sauce as its
+  paper's, no film laying a plateau of its own (on ONI Default Portra 400 and Ektar's vivid reds lie at 0.47 to 0.57 of Oklab lightness, which it moves by 0
+  to +0.04), Hue bands at 50 %: a camera reads its colours purer than a scan's, and whole they burnt a skin under a lamp red, speckled, and turned
+  a bougainvillea from pink to red. None on Digital, whose promise is the file as it is, nor on a slide, scanned or a digital photo's film;
+  a black and white picture takes none. A photo storing neither rests on them, so one converted before
   takes them too (owner's call, 2026-12-28); format 110 holds a hand's. As its settings do
   not move, `thumbnails::COLOURED` goes up with any change of these laws or rests, or its tile and its exported files would read as up to date. Colour compression shows only where a paper or a photo holds one.
 - **A slide is read on a negative's chain, never projected** (owner's call, 2026-12-01): a scanned slide is read without inversion, each

@@ -10,7 +10,7 @@ use frames::*;
 use oni_graph::Image;
 use oni_pipeline::{conversion, stages};
 use oni_render::{ColourSauce, Shoulder, Shown, cpu};
-use oni_settings::{ConversionMode, PaperStock, PipelineSettings};
+use oni_settings::{ConversionMode, PaperStock, PipelineSettings, VirtualStock};
 
 /// `s` with both colour laws at `amount`.
 fn coloured(s: PipelineSettings, amount: f32) -> PipelineSettings {
@@ -20,12 +20,25 @@ fn coloured(s: PipelineSettings, amount: f32) -> PipelineSettings {
 }
 
 #[test]
-fn a_colour_negative_takes_both_whole_and_every_other_rest_none() {
+fn a_colour_negative_takes_both_a_digital_photo_half_the_bands_and_every_other_rest_none() {
     for mode in ConversionMode::ALL {
         let k = conversion::stage47(&PipelineSettings::rest(mode, true));
-        let whole = if mode == ConversionMode::Negative { 1.0 } else { 0.0 };
-        assert_eq!(k.colour_sauce, ColourSauce { amount: whole, bands: whole }, "{mode:?}");
+        let (amount, bands) = match mode {
+            ConversionMode::Negative => (1.0, 1.0),
+            ConversionMode::Digital => (1.0, 0.5),
+            _ => (0.0, 0.0),
+        };
+        assert_eq!(k.colour_sauce, ColourSauce { amount, bands }, "{mode:?}");
     }
+    // A digital photo's sauce follows its paper as a scan's does, and Digital, a film of no effect, lays neither.
+    let laid = |film: &str, paper: PaperStock| {
+        let film = VirtualStock::of(film.to_string().leak());
+        conversion::stage47(&PipelineSettings::rest(ConversionMode::Digital, true).picking(film).on_paper(Some(paper))).colour_sauce
+    };
+    assert_eq!(laid("kodak-portra-400", ENDURA), ColourSauce { amount: 0.0, bands: 0.5 });
+    assert_eq!(laid("digital", PaperStock::ONI_DEFAULT), ColourSauce::NONE);
+    // Twin: the neutral film, its glow alone apart, takes both.
+    assert_eq!(laid("neutral", PaperStock::ONI_DEFAULT), ColourSauce { amount: 1.0, bands: 0.5 });
     // A black and white picture takes none whatever it stores, nor does a measure upstream.
     let silver = conversion::stage47(&coloured(mono(), 1.0));
     assert_eq!(silver.colour_sauce, ColourSauce::NONE);
