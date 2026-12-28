@@ -50,7 +50,7 @@ impl PaperStock {
 }
 
 /// The finish a paper rests on as its look bakes it (`scripts/paper-looks.py`): the colour compression its print through
-/// its dyes' spectra or on its measured table lays over its look, the Colour sauce a negative takes on it, and the light it lays on the window's black and white.
+/// its dyes' spectra or measured table lays over its look, a negative's Colour sauce, and the light it lays on the window's ends.
 #[derive(Debug, Clone, Copy, PartialEq, serde::Deserialize)]
 pub struct Rests {
     pub compression: f32,
