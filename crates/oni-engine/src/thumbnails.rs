@@ -126,7 +126,7 @@ mod sweep;
 pub(crate) use sweep::{SWEPT, sweep};
 #[cfg(test)]
 pub(crate) use sweep::FRESH;
-pub use depiction::{DRAWN, FILMED, current, stamped};
+pub use depiction::{COLOURED, DRAWN, FILMED, current, generation, stamped};
 pub(crate) use depiction::{depicted, of_look, of_scan};
 
 #[cfg(test)]

@@ -69,7 +69,8 @@ Read before touching what turns a scan into a picture: the inversion, Lighting, 
   and on the Frontier, whose dyes hold their own plateau and would darken a red twice, 1 on ONI's tones; ONI Flat takes it whole. As the
   compression, a paper picked lays its own. Both rest so on a scanned colour negative alone, on none elsewhere (a digital photo's films are
   judged by the owner first), and a black and white picture takes none. A photo storing neither rests on them, so one converted before
-  takes them too (owner's call, 2026-12-28); format 110 holds a hand's. Colour compression shows only where a paper or a photo holds one.
+  takes them too (owner's call, 2026-12-28); format 110 holds a hand's. As its settings do
+  not move, `thumbnails::COLOURED` goes up with any change of these laws or rests, or its tile and its exported files would read as up to date. Colour compression shows only where a paper or a photo holds one.
 - **A slide is read on a negative's chain, never projected** (owner's call, 2026-12-01): a scanned slide is read without inversion, each
   channel between its black, the densest its scan still resolves, and its white on the backlight at rest gains (no white is picked); the
   window's share is the sRGB code of its light, then the negatives' Lighting, read from the densest with its ends held, Tone, the finish and

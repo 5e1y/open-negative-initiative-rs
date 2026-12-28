@@ -106,7 +106,7 @@ pub(crate) fn fingerprint(s: &PipelineSettings, jpeg: Option<bool>) -> u64 {
         None => "",
     };
     // The look alone says what a hand moved, which no render's change touches.
-    let generation = if jpeg.is_some() && s.mode.is_digital() { oni_engine::thumbnails::FILMED } else { RENDER_GENERATION };
+    let generation = jpeg.and_then(|_| oni_engine::thumbnails::generation(s.mode)).unwrap_or(RENDER_GENERATION);
     let tail = format!("|{format}|srgb|{generation}");
     fnv(json.bytes().chain(tail.bytes()))
 }
