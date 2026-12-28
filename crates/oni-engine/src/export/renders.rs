@@ -1,7 +1,7 @@
 //! The export's renders: the frame decoded whole, rendered unproofed at full resolution and read back
 //! in bands, the estimate's sample, and one frame written.
 
-use super::{Target, band_rows};
+use super::{BAND_PIXELS, PIECE_PIXELS, STREAMED_PIXELS, Target, band_rows};
 use crate::render::{Decoded, Engine, Held, Negative, Shared};
 use oni_export::{Failure, Image, Strip};
 use oni_graph::Image as Recipe;
@@ -64,7 +64,7 @@ pub fn file_beside(
         let e = image.extent();
         let (w, h) = (e.w as usize, e.h as usize);
         let (graph, _) = held.parts();
-        let Some(rows) = oni_export::streamed_rows(export, w, h, band_rows(w)) else {
+        let Some(rows) = oni_export::streamed_rows(export, w, h, band_rows(w, STREAMED_PIXELS)) else {
             let full = read_back(graph, &image);
             drop((image, source));
             graph.purge();
@@ -80,7 +80,7 @@ pub fn file_beside(
             Ok(strip) => strips.push(strip),
             Err(e) => refused = refused.or(Some(e)),
         };
-        let rendered = graph.render_bands(&image, &bands, |k, pixels| {
+        let rendered = graph.render_bands(&image, &bands, PIECE_PIXELS, |k, pixels| {
             if compressing.len() == COMPRESSING {
                 compressing.pop_front().map(&mut kept);
             }
@@ -156,7 +156,7 @@ fn rendered(engine: &mut Engine, scan: (oni_graph::Source, [u32; 2]), settings: 
 fn read_back(graph: &mut oni_graph::Graph, image: &Recipe) -> Result<Image, Failure> {
     let e = image.extent();
     let mut pixels = Vec::with_capacity(e.area() as usize * 4);
-    let step = band_rows(e.w as usize) as u32;
+    let step = band_rows(e.w as usize, BAND_PIXELS) as u32;
     for top in (0..e.h).step_by(step as usize) {
         let band = oni_graph::Rect::new(e.x, e.y + top as i32, e.w, step.min(e.h - top));
         let rows = graph.render(image, band, None).map_err(|_| Failure::Render)?;
@@ -174,12 +174,15 @@ pub(crate) fn read_laid(engine: &mut Engine, sheet: oni_graph::Source) -> Result
     out
 }
 
-/// The sample the estimate weighs: `Pipeline.apply` unproofed on the editor's reduced decode at `scale`
-/// of the full frame, the scale the file is written at, never past what that decode holds.
+/// The sample the estimate weighs: `Pipeline.apply` unproofed on the editor's reduced decode at `scale` of the full frame,
+/// the file's, never past what that decode holds; no texture idles beside it, nor beside the photo laid whole after it.
 pub fn sample(engine: &Shared, negative: &Negative, settings: &PipelineSettings, scale: f64) -> Option<Image> {
     let (w, _) = negative.size();
     let request = Request { scale: (scale * negative.full_width / f64::from(w.max(1))).min(1.0), full_width: Some(negative.full_width), ..Request::default() };
     let mut engine = engine.lock().ok()?;
+    engine.purge();
     let image = engine.unproofed(&negative.preview, negative.seed, settings, &request).ok()?;
-    read_back(engine.parts().0, &image).ok()
+    let out = read_back(engine.parts().0, &image).ok();
+    engine.purge();
+    out
 }

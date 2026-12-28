@@ -100,10 +100,11 @@ impl Core {
     }
 }
 
-/// The memory the app holds now, what the system swapped out of it, and the most it held since its launch, in the log's
-/// words: a phone that ends the app says no more than its size then.
+/// The memory the app holds now, what the system swapped out of it, the most it held since its launch and the GPU's own, in
+/// the log's words: a phone that ends the app says no more than its size then, and counts the GPU's apart.
 pub(crate) fn taken() -> String {
     let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
     let of = |name: &str| status.lines().find_map(|l| l.strip_prefix(name)?.split_whitespace().next()?.parse::<u64>().ok()).unwrap_or(0) / 1024;
-    format!("{} MB held, {} swapped, {} at most", of("VmRSS:"), of("VmSwap:"), of("VmHWM:"))
+    let gpu = oni_graph::reserved().unwrap_or(0) >> 20;
+    format!("{} MB held, {} swapped, {} at most, {gpu} of the GPU's", of("VmRSS:"), of("VmSwap:"), of("VmHWM:"))
 }

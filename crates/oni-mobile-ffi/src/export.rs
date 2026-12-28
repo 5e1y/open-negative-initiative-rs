@@ -108,6 +108,8 @@ impl Core {
             &counter.stop,
             &|i, stage| {
                 counter.reached(i, stage.into());
+                // An app ended meanwhile leaves these lines alone to say at which step, and with how much.
+                oni_engine::timing::line(&format!("export: {} {stage:?}, {}", i + 1, crate::readied::taken()));
                 // The photo the hand looks at renders first: each stage waits on the viewer, never past its bound, but a
                 // demosaic, which holds one of the places the viewer's own decode needs.
                 if stage != Stage::Demosaicing {

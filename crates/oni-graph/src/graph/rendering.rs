@@ -1,6 +1,6 @@
 //! A render: the plan evaluated piece by piece, each node dispatched once over what it must cover.
 
-use super::readback::{Submitted, padded_row};
+use super::readback::padded_row;
 use super::*;
 
 impl Graph {
@@ -119,61 +119,6 @@ impl Graph {
         let index = self.submit(encoder);
         self.pool.release(texture);
         self.copied((piece, readback, index), whole, bytemuck::cast_slice_mut(out))
-    }
-
-    /// Evaluates each of `bands` of `image` and hands its pixels, flat RGBA rows, to `each` with its index, while
-    /// the GPU evaluates the next: a band's copy out never leaves the GPU idle. `each` returning false stops it.
-    pub fn render_bands(&mut self, image: &Image, bands: &[Rect], mut each: impl FnMut(usize, Vec<f32>) -> bool) -> Result<(), Error> {
-        let image = &image.readable();
-        let extent = image.extent();
-        let mut previous: Option<(usize, Rect, Vec<Submitted>)> = None;
-        for (k, band) in bands.iter().enumerate() {
-            if band.is_empty() || !extent.contains(band) {
-                return Err(Error::RegionOutside { region: *band, extent });
-            }
-            let mut pieces = Vec::new();
-            self.submit_piece(image, *band, &mut pieces)?;
-            if let Some((j, whole, pieces)) = previous.replace((k, *band, pieces)) {
-                let pixels = self.landed(whole, pieces)?;
-                // One render however many bands: each takes the textures of the one before, which only its end lets go.
-                let _ = self.device.poll(wgpu::PollType::Poll);
-                if !each(j, pixels) {
-                    self.ended();
-                    return Ok(());
-                }
-            }
-        }
-        if let Some((j, whole, pieces)) = previous {
-            let pixels = self.collected(whole, pieces)?;
-            each(j, pixels);
-        }
-        Ok(())
-    }
-
-    /// `piece` evaluated and its copy out submitted, halved until every node fits one texture.
-    fn submit_piece(&mut self, image: &Image, piece: Rect, into: &mut Vec<Submitted>) -> Result<(), Error> {
-        let plan = Plan::new(image, piece, None)?;
-        if !self.fits(&plan) {
-            drop(plan);
-            let (a, b) = if piece.w >= piece.h && piece.w > 1 {
-                let half = piece.w / 2;
-                (Rect::new(piece.x, piece.y, half, piece.h), Rect::new(piece.x + half as i32, piece.y, piece.w - half, piece.h))
-            } else if piece.h > 1 {
-                let half = piece.h / 2;
-                (Rect::new(piece.x, piece.y, piece.w, half), Rect::new(piece.x, piece.y + half as i32, piece.w, piece.h - half))
-            } else {
-                return Err(Error::TooLarge);
-            };
-            self.submit_piece(image, a, into)?;
-            return self.submit_piece(image, b, into);
-        }
-        let mut encoder = self.device.create_command_encoder(&Default::default());
-        let (texture, rect) = self.evaluate(&mut encoder, plan, None, false);
-        let readback = self.read_into(&mut encoder, &texture, rect, piece);
-        let index = self.submit(encoder);
-        self.pool.release(texture);
-        into.push((piece, readback, index));
-        Ok(())
     }
 
     /// Records every node the cache cannot skip, producers first, each texture handed back to the pool

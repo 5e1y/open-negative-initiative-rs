@@ -1353,5 +1353,12 @@
     "title": "Memory the app keeps is given back where nobody looks",
     "status": "done",
     "detail": "A long session leaks nothing, but the engine beside the canvas kept 512 MB of idle textures, the measures' copies were never let go, the canvas's idle textures stayed at Home, and the photos went on being read ahead after the memory was given back. Home 1 050 to 740 MB, a cached app 480 to 335 MB, measured with the session example; the exported pixels and the export's time unmoved. Each export writes the memory it takes in the log."
+  },
+  {
+    "id": 6500,
+    "type": "fix",
+    "title": "An export with halation takes no more of a phone's memory than one without",
+    "status": "done",
+    "detail": "The halation's plate and its three blurs were drawn whole off the full photo, 0.24 GB beside it, and each stage held a band of 4 million pixels: an Android phone ended the app on CineStill 800T and passed with no halation. The plate is drawn by bands, a band in pieces of half a million pixels, and the photo is weighed before it is made ready, not beside it. On a 47 MP photo the GPU's most goes from 1 183 to 690 MB and the app's from 1 440 to 940, no pixel moved, the export up to a fifth longer on the software GPU. The log says the memory at each step, the GPU's apart."
   }
 ]
