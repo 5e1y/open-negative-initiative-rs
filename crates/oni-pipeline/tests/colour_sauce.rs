@@ -1,4 +1,4 @@
-//! Colour sauce on the window's shares and Hue bands on the print: whole on a new colour negative, none on another mode's
+//! Colour sauce on the window's shares and Hue bands on the print: whole on a colour negative, none on another mode's
 //! rest, on a black and white picture or in a measure; the GPU its reference. Each verdict has a twin.
 
 mod common;

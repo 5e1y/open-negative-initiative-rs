@@ -272,7 +272,7 @@ fn caught_up(version: i64, settings: PipelineSettings, raw: Option<&Value>, fact
             grain_size::unfiled(version, settings, raw)
         }
     };
-    let settings = colour_sauce::caught_up(version, typed_steps(version, settings, raw, raw, scanner));
+    let settings = typed_steps(version, settings, raw, raw, scanner);
     match own_channels::caught_up(version, settings.clone(), facts.decode) {
         Ok(s) => (s, held),
         Err(why) => (settings, held.or(Some(why))),
@@ -325,7 +325,7 @@ fn typed_steps(
     let s = slide_on_chain::caught_up(version, sixteen::caught_up(version, s, scanner, raw));
     let s = whites::caught_up(version, reversal_unshipped::caught_up(version, s), raw);
     let s = own_reading::caught_up(version, exposed_corners::caught_up(version, one_film::caught_up(version, s)));
-    window_on_edge::caught_up(version, s)
+    colour_sauce::caught_up(version, window_on_edge::caught_up(version, s))
 }
 
 fn stored(bytes: &[u8]) -> Result<Object, Refusal> {

@@ -1,22 +1,17 @@
-//! Format 110 rests a scanned colour negative on Colour sauce and Hue bands: a photo converted before it keeps its colours,
-//! one not converted yet has none to keep and takes them, or it would read as one a hand moved off its rest.
+//! Format 110 rests a scanned colour negative on Colour sauce and Hue bands: every older document takes both whole,
+//! converted or not, as no earlier format held an amount a hand could have laid.
 
 use super::chain::COLOUR_SAUCE_VERSION;
 use crate::PipelineSettings;
 use crate::tone::Print;
 
-/// `settings` of `version`, on their mode's print where nothing converted them yet.
-pub(super) fn caught_up(version: i64, mut settings: PipelineSettings) -> PipelineSettings {
-    if version < COLOUR_SAUCE_VERSION && unconverted(&settings) {
-        settings.print = Print::rest(settings.mode);
+/// `settings` of `version` on their mode's two amounts, their own print kept.
+pub fn caught_up(version: i64, mut settings: PipelineSettings) -> PipelineSettings {
+    if version < COLOUR_SAUCE_VERSION {
+        let Print { colour_sauce, hue_bands, .. } = Print::rest(settings.mode);
+        settings.print = Print { colour_sauce, hue_bands, ..settings.print };
     }
     settings
-}
-
-/// Whether no roll measured the photo and no hand lit it.
-fn unconverted(s: &PipelineSettings) -> bool {
-    let rest = PipelineSettings::rest(s.mode, s.decoded_from_mosaic);
-    s.roll_reference.is_none() && s.print == Print::default() && s.levels == rest.levels && s.gains == rest.gains
 }
 
 #[cfg(test)]
@@ -25,15 +20,14 @@ mod tests {
     use crate::ConversionMode;
 
     #[test]
-    fn a_photo_converted_before_keeps_its_colours_and_an_untouched_one_rests() {
+    fn a_photo_converted_before_takes_both_and_keeps_its_own_light() {
         let rest = PipelineSettings::rest(ConversionMode::Negative, true);
-        let older = PipelineSettings { print: Print::default(), ..rest.clone() };
-        assert_eq!(caught_up(COLOUR_SAUCE_VERSION - 1, older.clone()), rest);
-        let mut lit = older.clone();
+        let mut lit = PipelineSettings { print: Print::default(), ..rest.clone() };
         lit.print.exposure = 0.5;
-        assert_eq!(caught_up(COLOUR_SAUCE_VERSION - 1, lit.clone()), lit);
-        // Twin: a photo of this format laid at none stays there, and a digital one rests on none.
-        assert_eq!(caught_up(COLOUR_SAUCE_VERSION, older.clone()), older);
+        let print = Print { exposure: 0.5, ..rest.print };
+        assert_eq!(caught_up(COLOUR_SAUCE_VERSION - 1, lit.clone()), PipelineSettings { print, ..lit.clone() });
+        // Twin: a photo of this format laid at none by hand stays there, and a digital one rests on none.
+        assert_eq!(caught_up(COLOUR_SAUCE_VERSION, lit.clone()), lit);
         let digital = PipelineSettings::rest(ConversionMode::Digital, true);
         assert_eq!(caught_up(COLOUR_SAUCE_VERSION - 1, digital.clone()), digital);
     }

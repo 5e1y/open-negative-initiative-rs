@@ -60,9 +60,9 @@ Read before touching what turns a scan into a picture: the inversion, Lighting, 
   between the saturations 0.3 and 0.7: greys, skins and grain stay. A law that darkened the vivid colours was refused by the owner on the
   trial page; a dome on the saturation turned skins orange, or reds pink as the compression does. On nine real scans the mean lightness
   moves by 0 to +0.02 of Oklab. **Hue bands** (`print.hueBands`, 0 to 1, in `kernel::finish`) draws each Oklab hue toward the centre of
-  its family, five of them, edges and centres held, lightness and chroma kept; its centres are set by eye. Both rest whole on a new scanned
+  its family, five of them, edges and centres held, lightness and chroma kept; its centres are set by eye. Both rest whole on a scanned
   colour negative, on none elsewhere (a digital photo's films are judged by the owner first), and a black and white picture takes none.
-  Format 110 holds them: a photo converted before keeps its colours. Colour compression shows only where a paper or a photo holds one.
+  Format 110 holds them, and a photo converted before takes both whole too (owner's call, 2026-12-28). Colour compression shows only where a paper or a photo holds one.
 - **A slide is read on a negative's chain, never projected** (owner's call, 2026-12-01): a scanned slide is read without inversion, each
   channel between its black, the densest its scan still resolves, and its white on the backlight at rest gains (no white is picked); the
   window's share is the sRGB code of its light, then the negatives' Lighting, read from the densest with its ends held, Tone, the finish and
