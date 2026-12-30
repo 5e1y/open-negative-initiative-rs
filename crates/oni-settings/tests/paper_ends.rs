@@ -6,6 +6,7 @@
 use oni_settings::document::VERSION;
 use oni_settings::migrate::{self, chain};
 use oni_settings::settings::look_settings;
+use oni_settings::tone::Print;
 use oni_settings::{ConversionMode, Document, PaperStock, PipelineSettings};
 use serde_json::{Value, json};
 
@@ -38,13 +39,17 @@ fn the_lifts_are_written_only_when_moved_and_read_back() {
 }
 
 #[test]
-fn a_new_photo_prints_on_oni_default_and_its_lifts_rest_on_none() {
+fn a_new_photo_prints_on_oni_default_its_blacks_lifted_on_a_digital_one_alone() {
     let digital = PipelineSettings::rest(ConversionMode::Digital, true);
-    assert!(digital.paper() == Some(PaperStock::ONI_DEFAULT) && digital.lifts() == (0.0, 0.0), "a new photo on ONI Default, pure ends");
+    assert!(digital.paper() == Some(PaperStock::ONI_DEFAULT) && digital.lifts() == (Print::DIGITAL_BLACK_LIFT, 0.0), "a new digital photo on ONI Default, its blacks lifted");
+    assert_eq!(PipelineSettings::rest(ConversionMode::Negative, true).lifts(), (0.0, 0.0), "a scan's ends are pure");
+    // Pure black laid by a hand is kept, stored as none.
+    let pure = PipelineSettings { print: Print { black_lift: 0.0, ..digital.print }, ..digital.clone() };
+    assert_eq!(read(&stored(&pure)).lifts(), (0.0, 0.0));
     // Twin: a photo stored on no paper, ONI Flat, reads so.
     assert_eq!(read(&stored(&PipelineSettings { print_paper: None, ..digital.clone() })).print_paper, None);
     // Twin: a lift, once moved, is what a sidecar keeps.
-    let on = PipelineSettings { print: oni_settings::tone::Print { black_lift: 0.01, ..digital.print }, ..digital.clone() };
+    let on = PipelineSettings { print: Print { black_lift: 0.01, ..digital.print }, ..digital.clone() };
     assert_eq!(read(&stored(&on)).print.black_lift, 0.01);
 }
 
@@ -56,12 +61,12 @@ fn an_older_document_opens_its_retired_switches_dropped_and_its_paper_kept_only_
         (older["settings"]["print"]["trueBlacks"], older["settings"]["print"]["paperBlacks"]) = (json!(true), json!(true));
         older["settings"]["print"]["brightness"] = json!(-0.5);
         let s = read(&older);
-        assert!(s.lifts() == (0.0, 0.0) && s.print_paper.is_none(), "format {version}: a default paper then");
+        assert!(s.lifts() == (Print::DIGITAL_BLACK_LIFT, 0.0) && s.print_paper.is_none(), "format {version}: a default paper then");
     }
     // Twin: from format 73 a paper is a choice, and it stays, its ends pure as Print lift off laid them.
     let mut chosen = stored(&lit());
     chosen["version"] = json!(chain::OPTIONAL_PAPER_VERSION);
-    let held = oni_settings::tone::Print { black_lift: 0.0, white_lift: 0.0, ..lit().print };
+    let held = Print { black_lift: 0.0, white_lift: 0.0, ..lit().print };
     assert_eq!(read(&chosen), PipelineSettings { print: held, ..lit() });
 }
 

@@ -31,11 +31,11 @@ pub fn unpapered(s: PipelineSettings) -> PipelineSettings {
     PipelineSettings { print_paper: None, ..s }
 }
 
-/// A digital photo without Colour sauce nor Hue bands, which its rest lays past what these checks read.
+/// A digital photo without Colour sauce, Hue bands nor lifted blacks, which its rest lays past what these checks read.
 pub fn digital() -> PipelineSettings {
     let mut s = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(VirtualStock::of("kodak-portra-800"));
     s.print_paper = Some(SHEET_PAPER);
-    (s.print.colour_sauce, s.print.hue_bands) = (Some(0.0), Some(0.0));
+    (s.print.colour_sauce, s.print.hue_bands, s.print.black_lift) = (Some(0.0), Some(0.0), 0.0);
     s
 }
 

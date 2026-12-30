@@ -101,6 +101,8 @@ impl Default for Vignette {
 
 impl Vignette {
     pub const REACH_REST: f32 = 0.7;
+    /// A digital photo's rest: none laid, one laid being a circle that comes in further (owner's call).
+    pub const DIGITAL: Vignette = Vignette { stops: 0.0, reach: 0.85, circular: true };
     /// Never to the corner itself, where the fall would have no width left.
     pub const REACH_RANGE: (f32, f32) = (0.1, 1.0);
     /// Twice Exposure's reach either way, so a corner Exposure lifts whole is still taken down.

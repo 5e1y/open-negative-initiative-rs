@@ -186,6 +186,8 @@ impl PipelineSettings {
         block.camera_channels = PipelineSettings::rests_in_channels(mode, mosaic);
         if mode.is_digital() {
             block = block.picking(VirtualStock::NEUTRAL);
+            block.vignette = Vignette::DIGITAL;
+            block.print.black_lift = Print::DIGITAL_BLACK_LIFT;
         }
         block
     }
@@ -265,6 +267,15 @@ impl PipelineSettings {
             }
             if self.halation == from.halation {
                 moved.halation = to.halation;
+            }
+            if self.vignette.reach == from.vignette.reach {
+                moved.vignette.reach = to.vignette.reach;
+            }
+            if self.vignette.circular == from.vignette.circular {
+                moved.vignette.circular = to.vignette.circular;
+            }
+            if self.print.black_lift == from.print.black_lift {
+                moved.print.black_lift = to.print.black_lift;
             }
             if self.print_paper == from.print_paper {
                 moved.print_paper = to.print_paper;

@@ -175,7 +175,7 @@ settings: PipelineSettings {
         hue_bands: None,
         shoulder: 0.0,
         colour_compression: None,
-        black_lift: 0.0,
+        black_lift: 0.003,
         white_lift: 0.0,
         bypassed: false,
     },
@@ -306,8 +306,8 @@ settings: PipelineSettings {
     },
     vignette: Vignette {
         stops: -0.3,
-        reach: 0.7,
-        circular: false,
+        reach: 0.85,
+        circular: true,
     },
     secret_sauce: 0.4,
     paper_correction: PaperCorrection {

@@ -16,7 +16,7 @@ pub enum Rest {
     Centred,
     /// The gains its roll's window rests on, a slide's measure's, a digital photo's film's reference.
     Gains,
-    /// Its paper's and its film's own, the import state's elsewhere.
+    /// Its paper's own, the import state's elsewhere.
     Print,
     /// Where its own film lays it, on a digital photo.
     Film,
@@ -34,7 +34,7 @@ impl Rest {
                 rest = s.clone();
                 rest.gains.stops = stops;
             }
-            Rest::Print => (rest.print_paper, rest.virtual_film) = (s.print_paper, s.virtual_film),
+            Rest::Print => rest.print_paper = s.print_paper,
             Rest::Film => {
                 if let Some(film) = s.film() {
                     rest = rest.picking(film.stock);

@@ -1402,5 +1402,12 @@
     "title": "The film round a digital photo as dark as its darkest tone",
     "status": "done",
     "detail": "Seen by the owner on a night photo: a fixed blue and a grain of its own laid the edge lighter than the photo's shadows. The edge is now the photo's film printed where no light reached it, through every setting; FILMED goes to 5."
+  },
+  {
+    "id": 6506,
+    "type": "improvement",
+    "title": "A digital photo's rests: both colour laws whole, lifted blacks, a round vignette",
+    "status": "done",
+    "detail": "Owner's ask, 2026-12-30: on a digital photo Colour sauce and Hue bands rest at 100 % whatever the paper and the film, Black lift at 0.3 %, and a vignette once laid is a circle reaching 85 % instead of an oval at 70 %. Scans keep theirs. Format 111 lays them on photos stored before, a value a hand moved kept; FILMED goes to 6."
   }
 ]

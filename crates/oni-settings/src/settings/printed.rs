@@ -3,10 +3,6 @@
 use super::PipelineSettings;
 use crate::{ConversionMode, PaperStock};
 
-/// Hue bands' rest on a digital photo, whose camera reads its colours purer than a scan's: whole, a skin under a lamp burns
-/// red and a pink flower turns red.
-const DIGITAL_BANDS: f32 = 0.5;
-
 impl PipelineSettings {
     /// The paper the render prints on: the one the frame names, where a file defines it (owner's call: a paper is a
     /// choice laid over the inversion, never a default).
@@ -19,26 +15,20 @@ impl PipelineSettings {
         self.print.colour_compression.unwrap_or_else(|| self.paper().and_then(|p| p.rests()).map_or(0.0, |r| r.compression))
     }
 
-    /// Colour sauce as the print takes it: the stored one, or on a colour negative, scanned or a digital photo's, its paper's
-    /// rest, whole with no paper; none elsewhere.
+    /// Colour sauce as the print takes it: the stored one, or whole on a digital photo, on a scanned colour negative its
+    /// paper's rest, whole with no paper; none elsewhere.
     pub fn colour_sauce(&self) -> f32 {
-        let own = || self.paper().and_then(|p| p.rests()).map_or(1.0, |r| r.sauce);
-        self.print.colour_sauce.unwrap_or_else(|| if self.resting_bands() > 0.0 { own() } else { 0.0 })
-    }
-
-    /// Hue bands as the print takes them: the stored ones, or their rest.
-    pub fn hue_bands(&self) -> f32 {
-        self.print.hue_bands.unwrap_or_else(|| self.resting_bands())
-    }
-
-    /// Hue bands' rest: whole on a scanned colour negative, `DIGITAL_BANDS` on a digital photo, none on one its film
-    /// finishes nor in any other mode.
-    fn resting_bands(&self) -> f32 {
-        match self.mode {
-            ConversionMode::Negative => 1.0,
-            ConversionMode::Digital if !self.film().is_some_and(|f| f.stock.is_finished()) => DIGITAL_BANDS,
+        self.print.colour_sauce.unwrap_or_else(|| match self.mode {
+            ConversionMode::Digital => 1.0,
+            ConversionMode::Negative => self.paper().and_then(|p| p.rests()).map_or(1.0, |r| r.sauce),
             _ => 0.0,
-        }
+        })
+    }
+
+    /// Hue bands as the print takes them: the stored ones, or whole on a digital photo and a scanned colour negative, none
+    /// elsewhere.
+    pub fn hue_bands(&self) -> f32 {
+        self.print.hue_bands.unwrap_or(if matches!(self.mode, ConversionMode::Digital | ConversionMode::Negative) { 1.0 } else { 0.0 })
     }
 
     /// Black lift and White lift as the print lays them.

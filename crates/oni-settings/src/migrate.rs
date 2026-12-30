@@ -57,6 +57,7 @@ pub mod whites;
 pub mod one_film;
 mod own_channels;
 mod exposed_corners;
+mod digital_rests;
 mod own_reading;
 pub(crate) mod window_on_edge;
 
@@ -324,7 +325,7 @@ fn typed_steps(
     let s = slide_on_chain::caught_up(version, sixteen::caught_up(version, s, scanner, raw));
     let s = whites::caught_up(version, reversal_unshipped::caught_up(version, s), raw);
     let s = own_reading::caught_up(version, exposed_corners::caught_up(version, one_film::caught_up(version, s)));
-    window_on_edge::caught_up(version, s)
+    digital_rests::caught_up(version, window_on_edge::caught_up(version, s))
 }
 
 fn stored(bytes: &[u8]) -> Result<Object, Refusal> {
