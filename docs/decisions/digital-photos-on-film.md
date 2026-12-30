@@ -68,11 +68,11 @@ Read before touching how a digital photo is converted: virtual films, their grai
   curve alone lies over it. Each layer's density above its clear bare film is its `range` times the sRGB code of its own working-space
   channel's light over the saturation (`neutral_negative`): no spectrum, no coupler, pure dyes, the scene's own light (`balance: scene`), no
   light exactly on the bare film; its scan is written less the pedestal its reading adds (0.2 % of light at mid-tone otherwise), so the
-  window's share is that code and the pure inversion gives the light back, Colour sauce and Hue bands off (they rest on, since 2026-12-28:
-  `inversion-and-lighting.md`; Digital alone still gives a file back as it is). Its range, 1.0, is a real colour negative's window (Portra 800's
+  window's share is that code and the pure inversion gives the light back, Colour sauce, Hue bands and Black lift at none (a digital
+  photo rests on all three, since 2026-12-30: `inversion-and-lighting.md`). Its range, 1.0, is a real colour negative's window (Portra 800's
   green spans 0.99), so the gains and filters, laid in density, move it as they move a scan. It rests on halation 0.10 on 200 µm, the low
   notch (0.31 while a lamp fed its cut light alone, which showed almost nothing), a new photo taking all its rests. Digital (`stocks/generic-digital.json`), listed right after it, is the same film with no effect
-  at rest: a lab's TIFF or JPEG on it, on no paper, exports as its file holds it (0.28 of a level at worst). Portra 800 stays what a photo
+  at rest: a lab's TIFF or JPEG on it, on no paper and those three at none, exports as its file holds it (0.28 of a level at worst). Portra 800 stays what a photo
   storing no film, or a key no file defines, reads.
 - **A digital photo is read on the working primaries, and a file the RAW engine does not read lays its white on a RAW's** (owner's call,
   2026-11-29): `Reading::of` converts a digital photo's primaries whatever `primaries_converted` holds, which stays a scan's;

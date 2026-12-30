@@ -48,6 +48,9 @@ Read before touching what turns a scan into a picture: the inversion, Lighting, 
   corner to the centre the fall takes, 10 to 100 %, resting at 70 %, where every vignette lay before; `vignette.circular` reads it on a true
   circle in pixels, whole at the corners too, in place of the frame's ellipse. Both wait, idle with their reason, until a vignette is laid.
   Format 108 holds them; an older file rests on what it drew.
+- **A digital photo rests on lifted blacks and a round vignette** (owner's call, 2026-12-30): Black lift at 0.3 % (`Print::DIGITAL_BLACK_LIFT`),
+  and a vignette once laid is a circle reaching 85 % (`Vignette::DIGITAL`), its stops still at none. A scan keeps pure black, 70 % and the
+  oval. One stored before format 111 takes each value it left on the former rest there (`migrate::digital_rests`); a hand's other value stays.
 - **Secret Sauce bends the shares into a dome and lays the print lower** (owner's calls, 2026-11-29): Lighting's slider from −50 to +50
   (`print.shoulder`), each window share moved |g|/50 of the way to a bend x + x³((1 − x) S(x) + W − 1), between the windows and the paper or
   the pure inversion (`kernel::shoulder`): right of rest the lights rise in a dome to a white laid down to 0.77, flat there, and the print's
@@ -67,12 +70,10 @@ Read before touching what turns a scan into a picture: the inversion, Lighting, 
   turned skins orange, or reds pink as the compression does; the dyes simulated whole tinted skins and hair.
 - **Colour sauce rests on none where the paper already lays them flat** (2026-12-28): its file's `rests.sauce` is 0 on a data sheet's paper
   and on the Frontier, whose dyes hold their own plateau and would darken a red twice, 1 on ONI's tones; ONI Flat takes it whole. As the
-  compression, a paper picked lays its own. Both rest so on a scanned colour negative. **A digital photo takes them too** (owner's call,
-  2026-12-28, "active les deux nouveaux sliders de couleur pour le mode digital aussi"), one edited before included: Colour sauce as its
-  paper's, no film laying a plateau of its own (on ONI Default Portra 400 and Ektar's vivid reds lie at 0.47 to 0.57 of Oklab lightness, which it moves by 0
-  to +0.04), Hue bands at 50 %: a camera reads its colours purer than a scan's, and whole they burnt a skin under a lamp red, speckled, and turned
-  a bougainvillea from pink to red. None on Digital, whose promise is the file as it is, nor on a slide, scanned or a digital photo's film;
-  a black and white picture takes none. A photo storing neither rests on them, so one converted before
+  compression, a paper picked lays its own. Both rest so on a scanned colour negative. **On a digital photo both rest whole, always**
+  (owner's call, 2026-12-30, "les deux effets de couleurs en bandes réduites au max en permanence"), whatever its paper and its film, one
+  edited before included. Hue bands lay at 50 % there first: whole, they burnt a skin under a lamp red, speckled, and turned a bougainvillea
+  from pink to red; a lamp's halo in the night reads a hue of 12° beside it instead of 7°, still red. A scanned slide and a black and white picture take none. A photo storing neither rests on them, so one converted before
   takes them too (owner's call, 2026-12-28); format 110 holds a hand's. As its settings do
   not move, `thumbnails::COLOURED` goes up with any change of these laws or rests, or its tile and its exported files would read as up to date. Colour compression shows only where a paper or a photo holds one.
 - **A slide is read on a negative's chain, never projected** (owner's call, 2026-12-01): a scanned slide is read without inversion, each

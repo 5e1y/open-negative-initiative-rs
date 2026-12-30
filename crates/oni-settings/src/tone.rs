@@ -158,7 +158,7 @@ pub struct Print {
     #[serde(rename = "colourCompression", skip_serializing_if = "Option::is_none")]
     pub colour_compression: Option<f32>,
     /// Black lift and White lift: the luminance the print's black rises to and its white falls by, in its paper's tint;
-    /// at rest none, pure black and pure white on every paper, its paper's own a mark on their tracks.
+    /// at rest none on a scan, pure black and pure white on every paper, its paper's own a mark on their tracks.
     #[serde(rename = "blackLift", skip_serializing_if = "at_zero")]
     pub black_lift: f32,
     #[serde(rename = "whiteLift", skip_serializing_if = "at_zero")]
@@ -212,6 +212,8 @@ impl Print {
     /// baking its rests on them.
     pub const COMPRESSION_RANGE: (f32, f32) = (0.0, 2.5);
     pub const BLACK_LIFT_RANGE: (f32, f32) = (0.0, 0.05);
+    /// Black lift's rest on a digital photo (owner's call); every scan rests on none.
+    pub const DIGITAL_BLACK_LIFT: f32 = 0.003;
     pub const WHITE_LIFT_RANGE: (f32, f32) = (0.0, 0.5);
     pub const FILTER_RANGE: (f32, f32) = (-4.0, 4.0);
     pub const TEMPERATURE_AXIS: V3 = [0.5, 0.0, -0.5];

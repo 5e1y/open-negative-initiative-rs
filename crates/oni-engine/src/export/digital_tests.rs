@@ -45,7 +45,10 @@ fn lab_tiff(name: &str) -> (std::path::PathBuf, std::path::PathBuf) {
 /// The photo as it opens on `stock` on ONI Flat, the pure inversion, nothing else set.
 fn opened(file: &Path, stock: VirtualStock) -> PipelineSettings {
     let rest = PipelineSettings::rest(ConversionMode::Digital, oni_decode::decodes_via_mosaic(file));
-    PipelineSettings { print_paper: None, ..rest }.picking(stock)
+    let mut s = PipelineSettings { print_paper: None, ..rest }.picking(stock);
+    // Colour sauce, Hue bands and the lifted blacks, which a digital photo rests on, are a look over what the file holds.
+    (s.print.colour_sauce, s.print.hue_bands, s.print.black_lift) = (Some(0.0), Some(0.0), 0.0);
+    s
 }
 
 /// `decoded` rendered on `settings` and exported in 16-bit sRGB: its codes.
@@ -101,8 +104,7 @@ fn a_lab_tiff_on_the_digital_film_exports_as_its_file_holds_it() {
     // The neutral film, its effects and its colour laws at none, is Digital to the bit: no curve of its own, a paper's alone
     // laid over it; twin, its halation at its rest is seen.
     let mut written = |s: &PipelineSettings| exported(&mut engine, full_decode(&file, Reading::of(s)).unwrap(), s);
-    let mut neutral = opened(&file, VirtualStock::NEUTRAL);
-    (neutral.print.colour_sauce, neutral.print.hue_bands) = (Some(0.0), Some(0.0));
+    let neutral = opened(&file, VirtualStock::NEUTRAL);
     let mut bare = neutral.clone();
     (bare.grain.amount, bare.halation.amount, bare.bloom.size) = (0.0, 0.0, 0.0);
     let (on_neutral, on_digital, glowing) = (written(&bare), written(&opened(&file, VirtualStock::of("digital"))), written(&neutral));
