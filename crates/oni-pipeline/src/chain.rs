@@ -27,16 +27,30 @@ fn input(source: &Source, request: &Request, scene: bool) -> Input {
     Input { image, scale, reference: f64::from(e.w.max(e.h)), measuring: request.measuring }
 }
 
+/// `source`, a full frame `full_width` wide, reduced to `at` of it for Hyper-Tone's map, which reads no effect; `scene` as
+/// `input` takes it.
+fn reduced(source: &Source, full_width: f64, at: f64, scene: bool) -> Input {
+    let scale = (at * full_width / f64::from(source.extent().w.max(1))).min(1.0);
+    input(source, &Request { scale, full_width: Some(full_width), measuring: true, ..Request::default() }, scene)
+}
+
 impl Pipeline {
     /// `apply` as a recipe on `source`: evaluate any region of it, materialise it, or read it whole.
     pub fn image(&mut self, graph: &mut Graph, source: &Source, s: &PipelineSettings, request: &Request, inputs: &Inputs) -> Result<Image> {
         let input = input(source, request, s.mode.is_digital());
+        let (whole, full_width) = (inputs.plate.unwrap_or(source), f64::from(input.image.extent().w) / input.scale);
         if s.mode.is_digital() {
             let scanned = self.shot(graph, &input, source, s, inputs)?;
-            return self.read_scan(graph, scanned, s, &input, inputs.seed);
+            return self.read_scan(graph, scanned, s, &input, inputs.seed, |p, graph, at| {
+                let small = reduced(whole, full_width, at, true);
+                Ok((p.shot(graph, &small, whole, s, inputs)?, small.scale))
+            });
         }
         let framed = self.framed(graph, input.image.clone(), s, input.scale, inputs)?;
-        let printed = stages::converted(framed, &conversion::stage47(s));
+        let printed = self.shown(graph, framed, s, (input.scale, input.measuring), |p, graph, at| {
+            let small = reduced(whole, full_width, at, false);
+            p.framed(graph, small.image, s, small.scale, &inputs.on(whole))
+        })?;
         self.printed(graph, printed, s, &input)
     }
 
@@ -48,11 +62,15 @@ impl Pipeline {
     }
 
     /// A digital photo's frame read off its scan, `scanned`, a source on the scan's grid at the full frame's width
-    /// `request.full_width`, as a scanned negative's frame is: framed, then read and printed; `seed` is its photo's.
-    pub fn on_scan(&mut self, graph: &mut Graph, scanned: &Source, s: &PipelineSettings, request: &Request, seed: [u32; 2]) -> Result<Image> {
+    /// `request.full_width`, as a scanned negative's is; of `inputs`, its photo's seed and its plate, that scan's preview.
+    pub fn on_scan(&mut self, graph: &mut Graph, scanned: &Source, s: &PipelineSettings, request: &Request, inputs: &Inputs) -> Result<Image> {
         let input = input(scanned, request, false);
+        let (whole, full_width) = (inputs.plate.unwrap_or(scanned), f64::from(input.image.extent().w) / input.scale);
         let image = input.image.clone();
-        self.read_scan(graph, image, s, &input, seed)
+        self.read_scan(graph, image, s, &input, inputs.seed, |_, _, at| {
+            let small = reduced(whole, full_width, at, false);
+            Ok((small.image, small.scale))
+        })
     }
 
     /// The scene healed, seen by its film in its decode's light, shot on that film with its effects and grained: a scan.
@@ -102,12 +120,25 @@ impl Pipeline {
     }
 
     /// A digital photo's scan framed and read as any scan is, a negative's, or a slide's, shown as it is; its print then
-    /// in the film and the white its photo is shown in, which a measure never reads.
-    fn read_scan(&mut self, graph: &mut Graph, scanned: Image, s: &PipelineSettings, input: &Input, seed: [u32; 2]) -> Result<Image> {
-        let e = scanned.extent();
-        let lens = s.lens((f64::from(e.w) / input.scale, f64::from(e.h) / input.scale));
-        let framed = geometry::apply(scanned, &s.geometry, lens.as_ref(), input.scale);
-        let printed = stages::converted(framed, &conversion::stage47(s));
+    /// in the film and the white its photo is shown in, which a measure never reads. `reduced` is that scan at a scale.
+    fn read_scan(
+        &mut self,
+        graph: &mut Graph,
+        scanned: Image,
+        s: &PipelineSettings,
+        input: &Input,
+        seed: [u32; 2],
+        reduced: impl FnOnce(&mut Self, &mut Graph, f64) -> Result<(Image, f64)>,
+    ) -> Result<Image> {
+        let framed = |scan: Image, scale: f64| {
+            let e = scan.extent();
+            let lens = s.lens((f64::from(e.w) / scale, f64::from(e.h) / scale));
+            geometry::apply(scan, &s.geometry, lens.as_ref(), scale)
+        };
+        let printed = self.shown(graph, framed(scanned, input.scale), s, (input.scale, input.measuring), |p, graph, at| {
+            let (small, scale) = reduced(p, graph, at)?;
+            Ok(framed(small, scale))
+        })?;
         let print = self.printed(graph, printed, s, input)?;
         Ok(if input.measuring { print } else { film_edge::laid(print, s, seed) })
     }

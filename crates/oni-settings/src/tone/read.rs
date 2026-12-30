@@ -52,6 +52,7 @@ impl<'de> Deserialize<'de> for Print {
             channel_contrast: channels("channelContrast", Print::CHANNEL_CONTRAST_RANGE)?,
             colour_sauce: on_rail(&map, "colourSauce", Print::COLOUR_SAUCE_RANGE)?,
             hue_bands: on_rail(&map, "hueBands", Print::HUE_BANDS_RANGE)?,
+            hyper_tone: on_rail(&map, "hyperTone", Print::HYPER_TONE_RANGE)?,
             shoulder: on_rail(&map, "shoulder", Print::SHOULDER_RANGE)?.unwrap_or(0.0),
             colour_compression: on_rail(&map, "colourCompression", Print::COMPRESSION_RANGE)?,
             black_lift: on_rail(&map, "blackLift", Print::BLACK_LIFT_RANGE)?.unwrap_or(0.0),

@@ -32,6 +32,8 @@ pub fn truncated(s: &PipelineSettings, before: Stage) -> PipelineSettings {
     out.saturation = SaturationCurve::default();
     out.secret_sauce = 0.0;
     out.texture = Texture::default();
+    // A measure lays no Hyper-Tone, so a notch on it reads nothing again.
+    out.print.hyper_tone = None;
     // The amount alone: the sharpening's rest carries a real dose.
     out.sharpen.amount = 0.0;
     match before {

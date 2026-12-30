@@ -1898,6 +1898,10 @@ msgid "Black point"
 msgstr "Punto negro"
 
 #: crates/oni-params/src/registry/colour.rs
+msgid "Hyper-Tone"
+msgstr "Hyper-Tone"
+
+#: crates/oni-params/src/registry/colour.rs
 msgid "Secret Sauce"
 msgstr "Salsa secreta"
 
@@ -4694,8 +4698,8 @@ msgid "One channel's own white point, black point, mids and contrast, over Light
 msgstr "El punto blanco, el punto negro, los medios tonos y el contraste propios de un canal, sobre los de Luz: tiñen sus luces o sus sombras. Un punto marca un canal modificado."
 
 #: crates/oni-studio/src/help/notes.rs
-msgid "Exposure, Highlights and Shadows brighten to the right; Contrast steepens the print about its middle grey. White point and Black point set the photo's own ends, which the others hold. Secret Sauce: right, the lights rise in a dome and the print lies lower; left, the mids darken."
-msgstr "Exposición, Luces y Sombras aclaran hacia la derecha; Contraste endurece la copia alrededor de su gris medio. Punto blanco y Punto negro fijan los extremos de la foto, que los demás respetan. Salsa secreta: a la derecha, las luces suben en cúpula y la copia baja; a la izquierda, los medios tonos se oscurecen."
+msgid "Exposure, Highlights and Shadows brighten to the right; Contrast steepens the print about its middle grey. White point and Black point set the photo's own ends, which the others hold. Hyper-Tone lifts the dark places and holds the light ones by the light around them. Secret Sauce: right, the lights rise in a dome and the print lies lower; left, the mids darken."
+msgstr "Exposición, Luces y Sombras aclaran hacia la derecha; Contraste endurece la copia alrededor de su gris medio. Punto blanco y Punto negro fijan los extremos de la foto, que los demás respetan. Hyper-Tone aclara las zonas oscuras y contiene las claras según la luz que las rodea. Salsa secreta: a la derecha, las luces suben en cúpula y la copia baja; a la izquierda, los medios tonos se oscurecen."
 
 #: crates/oni-studio/src/help/notes.rs
 msgid "ONI Flat is the bare inversion. ONI Default lifts the mids a stop and a half, ONI Shadows deepens the shadows, ONI Highlights brightens the lights; a paper prints as that paper would. Colour compression calms the most vivid colours; Black lift raises the black, White lift lowers the white."

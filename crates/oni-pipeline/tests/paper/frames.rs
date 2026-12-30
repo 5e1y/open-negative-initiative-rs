@@ -39,10 +39,10 @@ pub fn digital() -> PipelineSettings {
     s
 }
 
-/// A prepared negative without Colour sauce nor Hue bands, which its rest lays past what these checks read.
+/// A prepared negative without Colour sauce, Hue bands nor Hyper-Tone, which its rest lays past what these checks read.
 pub fn prepared_negative() -> PipelineSettings {
     let mut s = PipelineSettings::rest(ConversionMode::Negative, true);
-    (s.print.colour_sauce, s.print.hue_bands) = (Some(0.0), Some(0.0));
+    (s.print.colour_sauce, s.print.hue_bands, s.print.hyper_tone) = (Some(0.0), Some(0.0), Some(0.0));
     s.gains.stops = [-0.8, 0.0, 1.2];
     let windows = [(0.55, 1.6, 0.45), (0.54, 1.75, 0.5), (0.52, 1.9, 0.58)];
     for (w, (black, white, mid)) in [&mut s.levels.red, &mut s.levels.green, &mut s.levels.blue].into_iter().zip(windows) {

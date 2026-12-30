@@ -78,7 +78,8 @@ pub fn note_in(title: &str, shown: Shown) -> Option<&'static str> {
         ),
         "Lighting" => tr(
             "Exposure, Highlights and Shadows brighten to the right; Contrast steepens the print about its middle grey. White point and Black point \
-                set the photo's own ends, which the others hold. Secret Sauce: right, the lights rise in a dome and the print lies lower; left, the \
+                set the photo's own ends, which the others hold. Hyper-Tone lifts the dark places and holds the light ones by the \
+                light around them. Secret Sauce: right, the lights rise in a dome and the print lies lower; left, the \
                 mids darken.",
         ),
         "Tone" => tr(

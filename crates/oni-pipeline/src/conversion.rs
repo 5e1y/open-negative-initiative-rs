@@ -1,7 +1,7 @@
 //! Stages 4 to 7: the fused kernel's arguments as `Pipeline.apply` passes them, with the models they
 //! read (the points reaching the windows, chroma decompression, the roll's factor).
 
-use oni_render::{ColorMatrix, ColourSauce, Finish, Negative, Shoulder, Shown, Stage47};
+use oni_render::{ColorMatrix, ColourSauce, Finish, HyperTone, Negative, Shoulder, Shown, Stage47};
 use oni_settings::axis::{density_axis, graduation, pipeline};
 use oni_settings::levels::Levels;
 use oni_settings::tone::Print;
@@ -35,6 +35,12 @@ pub fn scene_white(s: &PipelineSettings) -> Option<ColorMatrix> {
 /// inversion of their shares, or the frame's paper on them, the print's ends its own.
 pub fn stage47(s: &PipelineSettings) -> Stage47 {
     printed(s).0
+}
+
+/// Hyper-Tone on the shares `k` shows; none at rest nor for a measure upstream of the print.
+pub fn hyper_tone(s: &PipelineSettings, k: &Stage47) -> Option<HyperTone> {
+    let amount = s.hyper_tone();
+    (amount != 0.0 && k.shown != Shown::Shares).then_some(HyperTone { amount })
 }
 
 /// The frame's paper and the enlarger's filtration, as stage 4-7 prints it; none where no paper prints.

@@ -22,6 +22,7 @@ pub(crate) mod gaussian;
 pub(crate) mod grain;
 pub(crate) mod halation;
 pub(crate) mod grid;
+pub(crate) mod hyper_tone;
 pub(crate) mod inversion;
 pub(crate) mod lamp;
 pub(crate) mod negative;

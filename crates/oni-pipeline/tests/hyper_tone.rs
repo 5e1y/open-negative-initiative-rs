@@ -1,0 +1,189 @@
+//! Hyper-Tone: its kernels against their references, in the pass that holds them; the dark places lifted and the light ones
+//! held by what surrounds them; one same light at every scale, crop and region; where it rests. Each verdict has a twin.
+
+mod common;
+#[path = "paper/frames.rs"]
+mod frames;
+
+use common::{V4, gap, graph, judge, mapped, noise, whole};
+use frames::*;
+use oni_graph::{Graph, Image, Rect, Source};
+use oni_pipeline::{Inputs, Pipeline, Request, conversion, stages};
+use oni_render::cpu::{self, Grid};
+use oni_render::{Gaussian, HyperTone, Shoulder, Shown, Stage47};
+use oni_settings::{ConversionMode, PipelineSettings, VirtualStock, cg};
+
+/// `s` with Hyper-Tone at `amount`.
+fn toned(s: PipelineSettings, amount: f32) -> PipelineSettings {
+    let mut s = s;
+    s.print.hyper_tone = Some(amount);
+    s
+}
+
+#[test]
+fn a_scanned_colour_negative_rests_on_half_every_other_mode_on_none_and_a_measure_takes_none() {
+    let laid = |s: &PipelineSettings| conversion::hyper_tone(s, &conversion::stage47(s)).map(|h| h.amount);
+    for mode in ConversionMode::ALL {
+        let s = PipelineSettings::rest(mode, true);
+        assert_eq!(laid(&s), (mode == ConversionMode::Negative).then_some(0.5), "{mode:?}");
+        // Twin: a hand's amount is laid in every mode.
+        assert_eq!(laid(&toned(s, 0.3)), Some(0.3), "{mode:?}");
+    }
+    let mut measured = toned(prepared_negative(), 1.0);
+    measured.print.bypassed = true;
+    assert_eq!(laid(&measured), None);
+}
+
+/// `image`'s moments, their blur, coefficients and second blur, on the references alone.
+fn map_of(shares: &[V4], w: usize, h: usize) -> Grid {
+    let blurred = |g: Grid, sigma: f64| {
+        let k = |vertical| Gaussian { sigma: sigma as f32, vertical, transparent: false };
+        cpu::gaussian(&cpu::gaussian(&g, &k(false)), &k(true))
+    };
+    let long = w.max(h) as f64;
+    let moments = mapped(shares, cpu::hyper_moments);
+    let mean = [moments.iter().map(|m| f64::from(m[0])).sum::<f64>() as f32 / moments.len() as f32, 0.0, 0.0, 1.0];
+    let first = blurred(Grid::new(0, 0, w, h, moments), HyperTone::REACH * long);
+    let coefficients = Grid { pixels: mapped(&first.pixels, |m| cpu::hyper_coefficients(m, mean)), ..first };
+    blurred(coefficients, HyperTone::REACH * long / 2.0)
+}
+
+#[test]
+fn the_gpu_draws_the_map_and_lays_it_as_their_references_do() {
+    let Some(mut g) = graph("the_gpu_draws_the_map_and_lays_it_as_their_references_do") else { return };
+    let (w, h) = (60, 40);
+    // A dark half and a light one, noise on both: every branch of the law, an edge held between them.
+    let shares: Vec<V4> = noise(w, h, 11, -0.1, 0.35).iter().enumerate().map(|(i, p)| if i as u32 % w < 25 { *p } else { [p[0] + 0.8, p[1] + 0.9, p[2] + 0.7, 1.0] }).collect();
+    for s in [unpapered(prepared_negative()), endura(prepared_negative())] {
+        let mut s = s;
+        (s.print.exposure, s.print.shoulder, s.print.colour_sauce) = (0.4, 20.0, Some(0.6));
+        let scans: Vec<V4> = shares.iter().map(|p| scan_at(&s, [0, 1, 2].map(|c| 0.5 + 1.2 * p[c]))).collect();
+        let film = g.upload(w, h, &scans).unwrap();
+        let k = conversion::stage47(&s);
+        assert!(k.negative.is_some() && k.shoulder != Shoulder::NONE);
+        // The windows' own shares, which a measure alone decompresses.
+        let bare = Stage47 { shown: Shown::Shares, decompression: 1.0, film_share: 0.0, colour_sauce: oni_render::ColourSauce::NONE, shoulder: Shoulder::NONE, finish: oni_render::Finish::NONE, ..k };
+        let read = mapped(&scans, |p| cpu::stage47(p, &bare));
+        let drawn = map_of(&read, w as usize, h as usize);
+        let map = stages::hyper_map(Image::new(&film), &k);
+        judge("the map", &whole(&mut g, &map), &drawn.pixels, &map_of(&mapped(&read, |p| p.map(|v| 1.02 * v)), w as usize, h as usize).pixels);
+        // Laid on the frame at half of the map's scale, its own colour laws and print past it.
+        let place = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
+        let shown = |t: V4| {
+            let sauced = cpu::shoulder(cpu::colour_sauce(t, &k.colour_sauce), &k.shoulder);
+            cpu::finish(match &k.shown { Shown::Paper(p) => cpu::paper(sauced, p), _ => cpu::inversion(sauced) }, &k.finish)
+        };
+        let laid = |amount: f32| -> Vec<V4> {
+            let at = |i: usize| [(i as u32 % w) as f32 + 0.5, (i as u32 / w) as f32 + 0.5];
+            read.iter().enumerate().map(|(i, p)| shown(cpu::hyper_tone(*p, at(i), &drawn, place, &HyperTone { amount }))).collect()
+        };
+        for amount in [0.5, 1.0] {
+            let out = whole(&mut g, &stages::hyper_toned(Image::new(&film), &k, &HyperTone { amount }, &map));
+            judge(&format!("Hyper-Tone {amount} in the chain"), &out, &laid(amount), &laid(amount - 0.02));
+        }
+    }
+}
+
+/// A photo of the prepared negative `long` wide: a dark left, a light right, both with a fine texture.
+fn halves(g: &mut Graph, s: &PipelineSettings, long: u32) -> Source {
+    let (w, h) = (long, long * 2 / 3);
+    let pixels: Vec<V4> = (0..w * h)
+        .map(|i| {
+            let (x, y) = (((i % w) as f32 + 0.5) / w as f32, ((i / w) as f32 + 0.5) / h as f32);
+            let fine = 0.08 * (x * 70.0).sin() * (y * 50.0).cos();
+            let side = 1.0 / (1.0 + (-(x - 0.5) * 40.0).exp());
+            scan_at(s, [0.75 + 0.6 * side + fine, 0.75 + 0.7 * side + fine, 0.75 + 0.75 * side + fine])
+        })
+        .collect();
+    g.upload(w, h, &pixels).unwrap()
+}
+
+/// The mean light of `pixels`' columns from `a` to `b`, shares of their width `w`.
+fn light(pixels: &[V4], w: usize, (a, b): (f32, f32)) -> f32 {
+    let within: Vec<f32> = pixels.iter().enumerate().filter(|(i, _)| ((i % w) as f32 / w as f32) >= a && ((i % w) as f32 / w as f32) < b).map(|(_, p)| p[1]).collect();
+    within.iter().sum::<f32>() / within.len() as f32
+}
+
+#[test]
+fn the_dark_side_rises_the_light_one_falls_and_their_texture_keeps_its_contrast() {
+    let Some(mut g) = graph("the_dark_side_rises_the_light_one_falls_and_their_texture_keeps_its_contrast") else { return };
+    let mut p = Pipeline::new();
+    let s = unpapered(prepared_negative()).per_pixel_only();
+    let film = halves(&mut g, &s, 480);
+    let mut shown = |s: &PipelineSettings| p.render(&mut g, &film, s, &Request::default(), &Inputs::default(), None).unwrap().1;
+    let (off, on) = (shown(&toned(s.clone(), 0.0)), shown(&toned(s.clone(), 1.0)));
+    let (dark, bright) = ((0.05, 0.3), (0.7, 0.95));
+    let risen = light(&on, 480, dark) / light(&off, 480, dark);
+    let held = light(&on, 480, bright) / light(&off, 480, bright);
+    assert!(risen > 1.15 && held < 0.95, "{risen} {held}");
+    // One pixel over its neighbour half a wave away, a texture finer than the surroundings.
+    let row = 480 * 100;
+    let spread = |v: &[V4], at: usize| (0..14).map(|d| v[row + at + d][1]).fold((f32::MAX, 0f32), |(a, b), x| (a.min(x), b.max(x)));
+    let ratio = |v: &[V4], at: usize| { let (a, b) = spread(v, at); b / a };
+    for at in [60, 400] {
+        assert!(ratio(&on, at) > 0.95 * ratio(&off, at), "{at}: {} {}", ratio(&on, at), ratio(&off, at));
+    }
+    // Twin: at none no pass is laid, every bit as a photo that never held it.
+    let mut never = s.clone();
+    never.print.hyper_tone = Some(0.0);
+    assert_eq!(shown(&never), off);
+    assert_ne!(on, off);
+}
+
+#[test]
+fn a_photo_holds_the_same_light_at_every_scale_crop_and_region() {
+    let Some(mut g) = graph("a_photo_holds_the_same_light_at_every_scale_crop_and_region") else { return };
+    let mut p = Pipeline::new();
+    let mut s = toned(unpapered(prepared_negative()).per_pixel_only(), 1.0);
+    s.geometry.crop = cg::Rect::new(0.2, 0.1, 0.7, 0.8);
+    let full = halves(&mut g, &s, 1500);
+    let plate = g.materialise(&Image::new(&full).lanczos(0.4)).unwrap();
+    let of = |scale: f64| Request { scale, ..Request::default() };
+    let exported = p.image(&mut g, &full, &s, &of(1.0), &Inputs::default()).unwrap();
+    let e = exported.extent();
+    let whole_frame = g.render(&exported, e, None).unwrap();
+    // The screen reads its surroundings off the preview, a zoom one region of the full scan.
+    let on_plate = || Inputs { plate: Some(&plate), ..Inputs::default() };
+    let zoomed = p.image(&mut g, &full, &s, &of(1.0), &on_plate()).unwrap();
+    let region = Rect::new(e.x + 100, e.y + 90, 300, 200);
+    let seen = g.render(&zoomed, region, None).unwrap();
+    let same: Vec<V4> = (0..region.h * region.w).map(|i| whole_frame[((90 + i / region.w) * e.w + 100 + i % region.w) as usize]).collect();
+    let (_, _, worst) = gap(&seen, &same);
+    assert!(worst < 0.004, "a zoom departs from the export by {worst}");
+    let request = Request { full_width: Some(1500.0), ..Request::default() };
+    let screen = p.image(&mut g, &plate, &s, &request, &on_plate()).unwrap();
+    let small = g.render(&screen, screen.extent(), None).unwrap();
+    let reduced = whole(&mut g, &exported.lanczos(f64::from(screen.extent().w) / f64::from(e.w)));
+    let mean = |v: &[V4]| v.iter().map(|p| p[1]).sum::<f32>() / v.len() as f32;
+    assert!((mean(&small) - mean(&reduced)).abs() < 0.002, "{} {}", mean(&small), mean(&reduced));
+    // Twin: a tenth less of it is another light.
+    let less = p.image(&mut g, &full, &toned(s, 0.9), &of(1.0), &on_plate()).unwrap();
+    assert!(gap(&g.render(&less, region, None).unwrap(), &same).2 > 0.004);
+}
+
+#[test]
+fn a_digital_photo_takes_it_off_its_scan_as_off_its_scene() {
+    let Some(mut g) = graph("a_digital_photo_takes_it_off_its_scan_as_off_its_scene") else { return };
+    let mut p = Pipeline::new();
+    let mut s = toned(PipelineSettings::rest(ConversionMode::Digital, false).on_stock(VirtualStock::NEUTRAL).per_pixel_only(), 1.0);
+    s.grain.amount = 0.0;
+    let (w, h) = (480, 320);
+    let pixels: Vec<V4> = (0..w * h).map(|i| { let v = if i % w < 200 { 0.03 } else { 0.5 }; [v, v, v, 1.0] }).collect();
+    let scene = g.upload(w, h, &pixels).unwrap();
+    let request = Request::default();
+    let direct = whole_of(&mut p, &mut g, &scene, &s, &request);
+    let scan = p.scan(&mut g, &scene, &s, &request, &Inputs::default()).unwrap();
+    let scan = g.materialise(&scan).unwrap();
+    let read = p.on_scan(&mut g, &scan, &s, &request, &Inputs::default()).unwrap();
+    let read = whole(&mut g, &read);
+    let (_, _, worst) = gap(&read, &direct);
+    assert!(worst < 0.004, "{worst}");
+    // Twin: without it the dark side stands lower.
+    let off = whole_of(&mut p, &mut g, &scene, &toned(s.clone(), 0.0), &request);
+    assert!(direct[(160 * w + 60) as usize][1] > 1.1 * off[(160 * w + 60) as usize][1]);
+}
+
+fn whole_of(p: &mut Pipeline, g: &mut Graph, source: &Source, s: &PipelineSettings, request: &Request) -> Vec<V4> {
+    let image = p.image(g, source, s, request, &Inputs::default()).unwrap();
+    whole(g, &image)
+}

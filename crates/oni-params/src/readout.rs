@@ -73,6 +73,7 @@ impl Quantity {
             | Knob::Stretch(_)
             | Knob::ColourSauce
             | Knob::HueBands
+            | Knob::HyperTone
             | Knob::Shoulder
             | Knob::ColourCompression
             | Knob::BlackLift

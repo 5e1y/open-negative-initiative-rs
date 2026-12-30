@@ -1,6 +1,7 @@
 //! The print a photo's settings ask for: its paper, and each amount it stores or rests on by its mode and that paper.
 
 use super::PipelineSettings;
+use crate::tone::Print;
 use crate::{ConversionMode, PaperStock};
 
 impl PipelineSettings {
@@ -29,6 +30,11 @@ impl PipelineSettings {
     /// elsewhere.
     pub fn hue_bands(&self) -> f32 {
         self.print.hue_bands.unwrap_or(if matches!(self.mode, ConversionMode::Digital | ConversionMode::Negative) { 1.0 } else { 0.0 })
+    }
+
+    /// Hyper-Tone as the print takes it: the stored one, or its rest on a scanned colour negative, none elsewhere.
+    pub fn hyper_tone(&self) -> f32 {
+        self.print.hyper_tone.unwrap_or(if self.mode == ConversionMode::Negative { Print::HYPER_TONE_REST } else { 0.0 })
     }
 
     /// Black lift and White lift as the print lays them.

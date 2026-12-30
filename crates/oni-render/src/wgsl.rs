@@ -16,6 +16,12 @@ pub const PAPER: &str = include_str!("wgsl/paper.wgsl");
 pub const INVERSION: &str = include_str!("wgsl/inversion.wgsl");
 /// `colour_sauce_px(t)`, on the window's shares before Secret Sauce bends them.
 pub const COLOUR_SAUCE: &str = include_str!("wgsl/colour_sauce.wgsl");
+/// `hyper_tone_px(t, p)`, on the window's shares before their colours, the photo's map read through `load1`.
+pub const HYPER_TONE: &str = include_str!("wgsl/hyper_tone.wgsl");
+/// `hyper_moments_px(t)`, on the shares the map is drawn from.
+pub const HYPER_MOMENTS: &str = include_str!("wgsl/hyper_moments.wgsl");
+/// `hyper_coefficients_px(moments, mean)`.
+pub const HYPER_COEFFICIENTS: &str = include_str!("wgsl/hyper_coefficients.wgsl");
 /// `shoulder_px(t)`, on the window's shares before the paper or the pure inversion shows them.
 pub const SHOULDER: &str = include_str!("wgsl/shoulder.wgsl");
 /// `finish_px(s)`, on the print's light past the paper or the pure inversion.

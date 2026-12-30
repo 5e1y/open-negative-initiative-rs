@@ -51,6 +51,10 @@ fn variants() -> Vec<PipelineSettings> {
     let mut uncoloured = PipelineSettings::rest(ConversionMode::Negative, true);
     (uncoloured.print.colour_sauce, uncoloured.print.hue_bands) = (Some(0.0), Some(0.0));
     variants.push(uncoloured);
+    // Without Hyper-Tone, whose passes are others; the digital ones below rest on none.
+    let mut untoned = PipelineSettings::rest(ConversionMode::Negative, true);
+    untoned.print.hyper_tone = Some(0.0);
+    variants.push(untoned);
     // Lighting alone on the negative, a first Exposure notch's pass.
     let mut lit = PipelineSettings::rest(ConversionMode::Negative, true);
     lit.print.exposure = 0.5;
