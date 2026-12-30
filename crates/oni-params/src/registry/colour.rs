@@ -223,7 +223,7 @@ fn lighting() -> Vec<Param> {
             .rest(Rest::Centred)
             .automation(white_point()),
         point("lighting.black", oni_i18n::marked("Black point"), "the window's black, each channel's tone share read above it", Knob::BlackPoint, Hue::Black).inverted(),
-        slider("lighting.hyper-tone", oni_i18n::marked("Hyper-Tone"), LIGHTING, Stage::Shoulder, tone, Slider::on(Knob::HyperTone, Print::HYPER_TONE_RANGE, Readout::Percent)).rest(Rest::Print),
+        slider("lighting.hyper-tone", oni_i18n::marked("Hyper-Tone"), LIGHTING, Stage::Shoulder, tone, Slider::on(Knob::HyperTone, Print::HYPER_TONE_RANGE, Readout::Percent)),
         slider("lighting.shoulder", oni_i18n::marked("Secret Sauce"), LIGHTING, Stage::Shoulder, sauce, Slider::on(Knob::Shoulder, Print::SHOULDER_RANGE, Readout::SignedWhole)),
     ]
 }

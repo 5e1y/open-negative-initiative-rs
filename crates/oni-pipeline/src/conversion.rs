@@ -39,7 +39,7 @@ pub fn stage47(s: &PipelineSettings) -> Stage47 {
 
 /// Hyper-Tone on the shares `k` shows; none at rest nor for a measure upstream of the print.
 pub fn hyper_tone(s: &PipelineSettings, k: &Stage47) -> Option<HyperTone> {
-    let amount = s.hyper_tone();
+    let amount = s.print.hyper_tone;
     (amount != 0.0 && k.shown != Shown::Shares).then_some(HyperTone { amount })
 }
 

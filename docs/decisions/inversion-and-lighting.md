@@ -65,9 +65,9 @@ Read before touching what turns a scan into a picture: the inversion, Lighting, 
   are black, falls to −2 where they are white, none at the photo's mean lightness held from 0.36 to 0.60, so a night stays a night. **One
   slider**, the owner's dose at its half: dark and light 50 on the page are 1.5 and 1 stop; Shadows and Highlights already part the two. The
   blur and the edge are constants. At 100 % a pale rim shows round a figure on a sky.
-- **Hyper-Tone rests at 50 % on a scanned colour negative, on none elsewhere**, every photo converted before included; format 112 holds a
-  hand's. A measure takes none, so no balance and no automatic point moves with it. The map is drawn off the preview on the screen and off
-  the frame itself in an export: they agree within 0.004. The engine and the page agree within 3/255 on 99 % of the pixels, beige aside, which the page lacks.
+- **Hyper-Tone rests on none, on every photo** (owner's call, 2026-12-30): no photo changes until a hand lays it; format 112 holds it. A
+  measure takes none, so no balance and no automatic point moves with it. The map is drawn off the preview on the screen and off the frame
+  itself in an export: they agree within 0.004. The engine and the page agree within 3/255 on 99 % of the pixels, the skins' beige aside.
 - **The colours lie as a paper's dyes lay them, before the paper** (owner's call, 2026-12-28, on a trial page): a full dye holds its own
   light back, so a real paper's vivid colours stop on a plateau, and both laws act on the window's three shares, before Secret Sauce
   (`kernel::colour_sauce`). **Hue bands** (`print.hueBands`, 0 to 1) comes first: the strongest and the weakest share stay and the third

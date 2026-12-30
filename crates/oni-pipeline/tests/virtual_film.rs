@@ -326,9 +326,7 @@ fn the_film_prints_a_grey_and_its_negative_is_read_as_any_negative() {
     let read_back = whole(&mut g, &scanned);
     let scan = g.upload(w, h, &read_back).unwrap();
     let mut read = |mode| {
-        // At a digital photo's own rest, which a negative's Hyper-Tone would leave.
-        let mut s = PipelineSettings { mode, ..digital.clone() };
-        s.print.hyper_tone = Some(0.0);
+        let s = PipelineSettings { mode, ..digital.clone() };
         pipeline.render(&mut g, &scan, &s, &Request::default(), &Default::default(), None).unwrap().1
     };
     let (negative, slide) = (read(ConversionMode::Negative), read(ConversionMode::Positive));

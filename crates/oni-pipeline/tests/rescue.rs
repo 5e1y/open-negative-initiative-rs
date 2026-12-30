@@ -59,8 +59,6 @@ fn ruined(recipe: Option<Recipe>) -> PipelineSettings {
     for (c, levels) in [&mut s.levels.red, &mut s.levels.green, &mut s.levels.blue].into_iter().enumerate() {
         (levels.black, levels.white) = (black[c], white[c]);
     }
-    // Its surroundings would move with a turn or a crop, the recipe alone being read here.
-    s.print.hyper_tone = Some(0.0);
     s.rescue = recipe.map(Rescue::whole);
     s
 }

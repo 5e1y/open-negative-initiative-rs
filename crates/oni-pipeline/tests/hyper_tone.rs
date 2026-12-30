@@ -16,16 +16,16 @@ use oni_settings::{ConversionMode, PipelineSettings, VirtualStock, cg};
 /// `s` with Hyper-Tone at `amount`.
 fn toned(s: PipelineSettings, amount: f32) -> PipelineSettings {
     let mut s = s;
-    s.print.hyper_tone = Some(amount);
+    s.print.hyper_tone = amount;
     s
 }
 
 #[test]
-fn a_scanned_colour_negative_rests_on_half_every_other_mode_on_none_and_a_measure_takes_none() {
+fn every_mode_rests_on_none_and_a_measure_takes_none() {
     let laid = |s: &PipelineSettings| conversion::hyper_tone(s, &conversion::stage47(s)).map(|h| h.amount);
     for mode in ConversionMode::ALL {
         let s = PipelineSettings::rest(mode, true);
-        assert_eq!(laid(&s), (mode == ConversionMode::Negative).then_some(0.5), "{mode:?}");
+        assert_eq!(laid(&s), None, "{mode:?}");
         // Twin: a hand's amount is laid in every mode.
         assert_eq!(laid(&toned(s, 0.3)), Some(0.3), "{mode:?}");
     }
@@ -124,9 +124,7 @@ fn the_dark_side_rises_the_light_one_falls_and_their_texture_keeps_its_contrast(
         assert!(ratio(&on, at) > 0.95 * ratio(&off, at), "{at}: {} {}", ratio(&on, at), ratio(&off, at));
     }
     // Twin: at none no pass is laid, every bit as a photo that never held it.
-    let mut never = s.clone();
-    never.print.hyper_tone = Some(0.0);
-    assert_eq!(shown(&never), off);
+    assert_eq!(shown(&s), off);
     assert_ne!(on, off);
 }
 
