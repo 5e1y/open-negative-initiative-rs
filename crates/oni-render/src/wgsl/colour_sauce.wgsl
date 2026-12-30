@@ -2,7 +2,7 @@
 // centre between its strongest and weakest shares, then its shares moved together onto its hue's plateau; alpha kept.
 
 // The sauce, the bands and the dome's white, then its cubic's powers, the families' edges and centres, the plateaus.
-struct Params { head: vec4<u32>, laid: vec4<f32>, s: vec4<f32>, families: array<vec4<f32>, 5>, plateaus: array<vec4<f32>, 6> }
+struct Params { head: vec4<u32>, laid: vec4<f32>, s: vec4<f32>, families: array<vec4<f32>, 6>, plateaus: array<vec4<f32>, 6> }
 
 const COLOUR_SAUCE_HUED_FROM: f32 = 0.0032;
 const COLOUR_SAUCE_HUED_TO: f32 = 0.6;
@@ -18,7 +18,7 @@ fn colour_sauce_eased(lo: f32, hi: f32, x: f32) -> f32 {
 
 fn colour_sauce_gathered(h: f32, w: f32) -> f32 {
     var at = 0;
-    while (at < 4 && h >= P.families[at].z) { at = at + 1; }
+    while (at < 5 && h >= P.families[at].z) { at = at + 1; }
     let f = P.families[at];
     let reach = select(f.x, f.z, h >= f.y) - f.y;
     let t = clamp((h - f.y) / reach, 0.0, 1.0);

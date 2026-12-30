@@ -145,7 +145,7 @@ pub struct Print {
     /// mode's and its paper's own.
     #[serde(rename = "colourSauce", skip_serializing_if = "Option::is_none")]
     pub colour_sauce: Option<f32>,
-    /// Hue bands: neighbouring hues drawn together in five families before the paper, 0 none to 1; none stored, its
+    /// Hue bands: neighbouring hues drawn together in six families before the paper, 0 none to 1; none stored, its
     /// mode's own.
     #[serde(rename = "hueBands", skip_serializing_if = "Option::is_none")]
     pub hue_bands: Option<f32>,

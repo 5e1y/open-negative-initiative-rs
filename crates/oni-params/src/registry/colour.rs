@@ -138,7 +138,7 @@ fn colour() -> Vec<Param> {
     let sauce = Formula::Kernel { kernel: "colour_sauce", equation: "a vivid colour's strongest share on Secret Sauce's dome, flat at 0.40 to 0.73 by hue, the three shares moved together" };
     let bands = Formula::Kernel {
         kernel: "colour_sauce",
-        equation: "the middle share slid between the two others, t − sin(πt)/π of the way from its hue family's centre to its edge; five families",
+        equation: "the middle share slid between the two others, t − sin(πt)/π of the way from its hue family's centre to its edge; six families",
     };
     vec![
         keys("colour.auto-balance", "Auto White Balance", COLOUR, Stage::Negative, laid, balances()).shown(coloured),

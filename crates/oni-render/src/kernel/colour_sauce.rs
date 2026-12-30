@@ -8,10 +8,17 @@ use super::*;
 /// dyes hold their own light back.
 pub(crate) const PLATEAUS: [f32; 6] = [0.47, 0.73, 0.40, 0.62, 0.51, 0.52];
 
-/// The five families hues are drawn into, red, yellow, green, blue and magenta: each one's lower edge, centre and upper
-/// edge on a wheel of six, red 0, yellow 1, green 2, cyan 3, blue 4 and magenta 5; magenta's upper edge is red's lower.
-pub(crate) const FAMILIES: [V3; 5] =
-    [[-0.5784, 0.1939, 0.4232], [0.4232, 0.6755, 0.9071], [0.9071, 1.7849, 3.2893], [3.2893, 3.7725, 4.3718], [4.3718, 4.7758, 5.4216]];
+/// The six families hues are drawn into, red, beige, yellow, green, blue and magenta: each one's lower edge, centre and
+/// upper edge on a wheel of six, red 0, yellow 1, green 2, cyan 3, blue 4 and magenta 5; magenta's upper edge is red's lower.
+pub(crate) const FAMILIES: [V3; 6] = [
+    [-0.5784, 0.1939, 0.25],
+    // The skins', whose hues lie from 0.3 to 0.5: an edge among them would part one face in red and yellow specks.
+    [0.25, 0.4, 0.55],
+    [0.55, 0.6755, 0.9071],
+    [0.9071, 1.7849, 3.2893],
+    [3.2893, 3.7725, 4.3718],
+    [4.3718, 4.7758, 5.4216],
+];
 
 /// The saturations of a pixel's shares, 1 − least / greatest, between which its hue begins to close: under the first it is
 /// the grain's own.
@@ -160,7 +167,7 @@ mod tests {
         for w in [0.3, 1.0] {
             assert!(wheel.windows(2).all(|h| gathered(h[1], w) - gathered(h[0], w) > -1e-5), "{w}: the hues keep their order");
         }
-        assert!((FAMILIES[4][2] - 6.0 - FAMILIES[0][0]).abs() < 1e-6 && FAMILIES.windows(2).all(|f| f[0][2] == f[1][0]), "the wheel closes");
+        assert!((FAMILIES[5][2] - 6.0 - FAMILIES[0][0]).abs() < 1e-6 && FAMILIES.windows(2).all(|f| f[0][2] == f[1][0]), "the wheel closes");
         for h in FAMILIES.iter().flatten() {
             assert!((gathered(*h, 1.0) - h).abs() < 1e-5, "{h}");
         }
@@ -171,13 +178,27 @@ mod tests {
     }
 
     #[test]
-    fn an_orange_drawn_to_red_keeps_its_strongest_and_weakest_shares_so_it_never_turns_pink() {
-        let orange = [0.9, 0.36, 0.1];
+    fn an_orange_drawn_to_beige_keeps_its_strongest_and_weakest_shares_so_it_never_turns_pink() {
+        let orange = [0.9, 0.5, 0.1];
         let drawn = laid(orange, &BANDS);
         assert!(drawn[1] < orange[1] - 0.02, "its green falls: {drawn:?}");
         assert!((drawn[0] - 0.9).abs() < 1e-6 && (drawn[2] - 0.1).abs() < 1e-6, "{drawn:?}");
-        // Twin: past red's edge the same move brings an orange to yellow, its green raised.
-        assert!(laid([0.9, 0.55, 0.1], &BANDS)[1] > 0.57);
+        // Twin: past beige's edge the same move brings an orange to yellow, its green raised.
+        assert!(laid([0.9, 0.56, 0.1], &BANDS)[1] > 0.57);
+    }
+
+    #[test]
+    fn a_lamp_lit_skin_closes_on_beige_and_a_red_stays_red() {
+        // Two pixels of one face, either side of its middle: their hues close, neither leaves for red or yellow.
+        let faces = [[0.5, 0.262, 0.14], [0.5, 0.309, 0.14]];
+        let hue = |v: V3| hued(v)[0];
+        let [low, high] = faces.map(|v| hue(laid(v, &BANDS)));
+        assert!(high - low < 0.35 * (hue(faces[1]) - hue(faces[0])), "{low} {high}");
+        assert!((0.38..0.43).contains(&low) && (0.38..0.43).contains(&high), "{low} {high}");
+        // Twin: families with an edge at 0.4232, inside the skins, would hold that edge; beige moves it.
+        assert!(gathered(0.4232, 1.0) < 0.41);
+        let red = hue(laid([0.9, 0.2, 0.1], &BANDS));
+        assert!((0.125..0.2).contains(&red), "{red}");
     }
 
     #[test]
