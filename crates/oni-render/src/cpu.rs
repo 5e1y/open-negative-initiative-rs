@@ -14,6 +14,7 @@ pub use crate::kernel::halation::{halation, halation_laid, halation_tail};
 pub use crate::kernel::grid::Grid;
 pub use crate::kernel::film_edge::film_edge;
 pub use crate::kernel::finish::finish;
+pub use crate::kernel::hyper_tone::{hyper_coefficients, hyper_moments, hyper_tone};
 pub use crate::kernel::inversion::inversion;
 pub use crate::kernel::lamp::lamp;
 pub use crate::kernel::negative::negative;

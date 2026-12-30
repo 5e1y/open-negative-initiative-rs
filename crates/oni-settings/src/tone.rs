@@ -149,6 +149,9 @@ pub struct Print {
     /// mode's own.
     #[serde(rename = "hueBands", skip_serializing_if = "Option::is_none")]
     pub hue_bands: Option<f32>,
+    /// Hyper-Tone: the dark places lifted and the light ones held by the density around them, 0 none to 1, none at rest.
+    #[serde(rename = "hyperTone", skip_serializing_if = "at_zero")]
+    pub hyper_tone: f32,
     /// Secret Sauce: the window's shares bent by two tone curves before a paper prints them, the slider's own value, 0
     /// none; right of it the white lies down into a shoulder.
     #[serde(skip_serializing_if = "at_zero")]
@@ -186,6 +189,7 @@ impl Default for Print {
             channel_contrast: [0.0; 3],
             colour_sauce: None,
             hue_bands: None,
+            hyper_tone: 0.0,
             shoulder: 0.0,
             colour_compression: None,
             black_lift: 0.0,
@@ -208,6 +212,7 @@ impl Print {
     pub const SHOULDER_RANGE: (f32, f32) = (-50.0, 50.0);
     pub const COLOUR_SAUCE_RANGE: (f32, f32) = (0.0, 1.0);
     pub const HUE_BANDS_RANGE: (f32, f32) = (0.0, 1.0);
+    pub const HYPER_TONE_RANGE: (f32, f32) = (0.0, 1.0);
     /// Colour compression's rail, Black lift's and White lift's, the same with or without a paper, each paper's file
     /// baking its rests on them.
     pub const COMPRESSION_RANGE: (f32, f32) = (0.0, 2.5);

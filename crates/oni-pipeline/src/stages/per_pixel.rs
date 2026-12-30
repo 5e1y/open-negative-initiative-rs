@@ -101,7 +101,17 @@ pub fn finish(k: &Finish) -> PerPixel {
 /// sauces, then the pure inversion or the paper; a measure's shares in the windows' own kernel.
 pub fn converted(image: Image, k: &Stage47) -> Image {
     let e = image.extent();
+    laid(image, shares(k, e).into_iter().chain(shown(k)).collect())
+}
+
+/// Lighting on the negative of extent `e`, then its windows' shares.
+pub(super) fn shares(k: &Stage47, e: Rect) -> Vec<PerPixel> {
     let lit = k.negative.map(|n| negative(&n.on_extent([e.x as f32, e.y as f32], [e.w as f32, e.h as f32])));
+    lit.into_iter().chain([stage47(k)]).collect()
+}
+
+/// What shows the windows' shares, both sauces laid on them: none for a measure.
+pub(super) fn shown(k: &Stage47) -> Vec<PerPixel> {
     let shown = match &k.shown {
         Shown::Inversion => Some(inversion()),
         Shown::Paper(p) => Some(paper(p)),
@@ -111,7 +121,7 @@ pub fn converted(image: Image, k: &Stage47) -> Image {
     let sauced = (k.colour_sauce != ColourSauce::NONE && shown.is_some()).then(|| colour_sauce(&k.colour_sauce));
     let shouldered = (k.shoulder != Shoulder::NONE && shown.is_some()).then(|| shoulder(&k.shoulder));
     let finished = (k.finish != Finish::NONE).then(|| finish(&k.finish));
-    laid(image, lit.into_iter().chain([stage47(k)]).chain(sauced).chain(shouldered).chain(shown).chain(finished).collect())
+    sauced.into_iter().chain(shouldered).chain(shown).chain(finished).collect()
 }
 
 /// `CIExposureAdjust` by `ev` stops.

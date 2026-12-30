@@ -19,7 +19,7 @@ pub enum Stage {
     Window,
     /// Lighting, the vignette and colour moving the negative's odds.
     Negative,
-    /// Hue bands, Colour sauce, then Secret Sauce's dome, on the window's shares.
+    /// Hyper-Tone, Hue bands, Colour sauce, then Secret Sauce's dome, on the window's shares.
     Shoulder,
     /// The paper's curves, or the pure inversion.
     Paper,

@@ -74,7 +74,7 @@ impl Engine {
                 false => negative.preview.clone(),
             };
             let image = match digital {
-                true => self.pipeline.on_scan(&mut self.graph, &preview, settings, &request, negative.seed),
+                true => self.pipeline.on_scan(&mut self.graph, &preview, settings, &request, &Inputs { seed: negative.seed, plate: Some(&preview), ..Inputs::default() }),
                 false => {
                     let inputs = inputs_of(&self.patches, &self.custom, settings, negative.seed, Some(&negative.preview));
                     self.pipeline.image(&mut self.graph, &negative.preview, settings, &request, &inputs)
@@ -120,7 +120,7 @@ impl Engine {
         };
         let request = Request { scale: reduce, ..request };
         let image = match digital {
-            true => self.pipeline.on_scan(&mut self.graph, &source, settings, &request, negative.seed),
+            true => self.pipeline.on_scan(&mut self.graph, &source, settings, &request, &Inputs { seed: negative.seed, plate: Some(&preview), ..Inputs::default() }),
             false => {
                 let inputs = inputs_of(&self.patches, &self.custom, settings, negative.seed, Some(&negative.preview));
                 self.pipeline.image(&mut self.graph, &source, settings, &request, &inputs)

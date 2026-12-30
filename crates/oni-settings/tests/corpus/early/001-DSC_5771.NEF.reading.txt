@@ -154,6 +154,7 @@ settings: PipelineSettings {
         ],
         colour_sauce: None,
         hue_bands: None,
+        hyper_tone: 0.0,
         shoulder: 0.0,
         colour_compression: None,
         black_lift: 0.0,

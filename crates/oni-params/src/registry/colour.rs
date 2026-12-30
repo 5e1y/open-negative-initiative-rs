@@ -213,6 +213,7 @@ fn lighting() -> Vec<Param> {
         slider(id, label, LIGHTING, Stage::Negative, negative(equation), track)
     };
     let sauce = Formula::Kernel { kernel: "shoulder", equation: "x + x³((1 − x)S(x) + W − 1), |g|/50 of the way; the print a quarter lower at +50" };
+    let tone = Formula::Kernel { kernel: "hyper_tone", equation: "the three shares × 2^(e/2.2), e = +3a stops where the light around is black, −2a where it is white, 0 at the photo's mean" };
     vec![
         lit("lighting.exposure", oni_i18n::marked("Exposure"), "each tone share's odds u / (1 − u) × the film's stop on the grey, ends held", Knob::Exposure, Print::EXPOSURE_RANGE, Readout::Stops),
         lit("lighting.contrast", oni_i18n::marked("Contrast"), "slope 4^contrast at the printed grey, on two arcs of odds, ends held", Knob::Contrast, Print::CONTRAST_RANGE, Readout::SignedPercent),
@@ -222,6 +223,7 @@ fn lighting() -> Vec<Param> {
             .rest(Rest::Centred)
             .automation(white_point()),
         point("lighting.black", oni_i18n::marked("Black point"), "the window's black, each channel's tone share read above it", Knob::BlackPoint, Hue::Black).inverted(),
+        slider("lighting.hyper-tone", oni_i18n::marked("Hyper-Tone"), LIGHTING, Stage::Shoulder, tone, Slider::on(Knob::HyperTone, Print::HYPER_TONE_RANGE, Readout::Percent)),
         slider("lighting.shoulder", oni_i18n::marked("Secret Sauce"), LIGHTING, Stage::Shoulder, sauce, Slider::on(Knob::Shoulder, Print::SHOULDER_RANGE, Readout::SignedWhole)),
     ]
 }

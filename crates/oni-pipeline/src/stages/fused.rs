@@ -67,6 +67,15 @@ pub(super) fn columns(params: Vec<u8>, after: &[PerPixel]) -> Fused {
     composed(&parts, ROW, params.into_iter().chain(after.iter().flat_map(|k| k.params.clone())).collect())
 }
 
+/// `before`, Hyper-Tone `params` reading its map as the first auxiliary image, then `after`, in one pass.
+pub(super) fn hyper_toned(before: &[PerPixel], params: Vec<u8>, after: &[PerPixel]) -> Fused {
+    const TONE: Part = ("hyper-tone", (wgsl::HYPER_TONE, "hyper_tone_px(v, p)"));
+    let of = |k: &PerPixel| (k.name, k.kernel.alone.expect("only kernels reading their input alone are fused"));
+    let parts: Vec<Part> = before.iter().map(of).chain([TONE]).chain(after.iter().map(of)).collect();
+    let bytes = |run: &[PerPixel]| run.iter().flat_map(|k| k.params.clone()).collect::<Vec<u8>>();
+    composed(&parts, "", [bytes(before), params, bytes(after)].concat())
+}
+
 /// A kernel's name, its body and its call on `v`.
 type Part = (&'static str, (&'static str, &'static str));
 

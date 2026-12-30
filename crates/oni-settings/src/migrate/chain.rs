@@ -213,6 +213,8 @@ pub const FILM_EDGE_VERSION: i64 = 109;
 pub const COLOUR_SAUCE_VERSION: i64 = 110;
 /// The version a digital photo came to rest on lifted blacks and a round vignette: an older one at the former rests takes them.
 pub const DIGITAL_RESTS_VERSION: i64 = 111;
+/// The version the print took Hyper-Tone: a build before it would drop it.
+pub const HYPER_TONE_VERSION: i64 = 112;
 
 /// `document` aged to this format's names and units; `mosaic` is `None` for a document of no file.
 pub(super) fn aged(document: Object, version: i64, mosaic: Option<bool>) -> Object {

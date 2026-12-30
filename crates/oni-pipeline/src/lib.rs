@@ -15,6 +15,7 @@ pub mod grain;
 pub mod halation;
 pub mod layers;
 mod healing;
+mod hyper_tone;
 pub mod negative;
 pub mod paper;
 mod rescue;
@@ -68,15 +69,20 @@ pub struct Inputs<'a> {
     pub reduced: HashMap<Id, f64>,
     pub custom_flat_field: Option<&'a CustomFlatField>,
     pub seed: [u32; 2],
-    /// The photo's whole frame at the preview's side: the film's plate its halation's glow is drawn on, and what the
-    /// laboratory reads a ruined negative on. None draws them on the render's own source reduced.
+    /// The photo's whole frame at the preview's side, which its halation's glow, a ruined negative's recipe and Hyper-Tone's
+    /// surroundings are drawn on. None draws them on the render's own source reduced.
     pub plate: Option<&'a Source>,
     /// The recipe asked for its key alone, to find a scan already made: nothing is drawn on the GPU, the halation's glow
     /// left a recipe, so a lookup never evicts nor redraws the glow a scan being made reads.
     pub keyed: bool,
 }
 
-impl Inputs<'_> {
+impl<'a> Inputs<'a> {
+    /// These inputs, `whole` the plate read.
+    fn on(&self, whole: &'a Source) -> Inputs<'a> {
+        Inputs { patches: self.patches.clone(), reduced: self.reduced.clone(), custom_flat_field: self.custom_flat_field, seed: self.seed, plate: Some(whole), keyed: self.keyed }
+    }
+
     /// The scale the patch of the correction `id` was cut at.
     fn cut_at(&self, id: Id) -> f64 {
         self.reduced.get(&id).copied().unwrap_or(1.0)
@@ -101,6 +107,8 @@ pub struct Pipeline {
     glow: Option<(u64, Source)>,
     /// The laboratory's maps last drawn, the oldest first.
     rescues: Vec<(rescue::Key, Source)>,
+    /// Hyper-Tone's reduced frames and maps last drawn, the oldest first.
+    surroundings: Vec<(u64, Source)>,
 }
 
 /// A render's pixel centre onto itself.
@@ -121,6 +129,7 @@ impl Pipeline {
         self.healing = Default::default();
         self.glow = None;
         self.rescues.clear();
+        self.surroundings.clear();
     }
 
     /// The recipe evaluated on the request's region and read back, with that region.

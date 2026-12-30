@@ -42,6 +42,7 @@ const HEAD: [u32; 4] = [0; 4];
 
 mod per_pixel;
 mod fused;
+mod hyper_tone;
 mod tabled;
 mod detail;
 mod resampling;
@@ -51,6 +52,7 @@ mod patch;
 
 pub use per_pixel::*;
 pub use fused::laid;
+pub use hyper_tone::*;
 pub use tabled::*;
 pub use detail::*;
 pub use resampling::*;

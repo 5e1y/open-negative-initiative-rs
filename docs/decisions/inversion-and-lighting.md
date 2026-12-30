@@ -57,6 +57,17 @@ Read before touching what turns a scan into a picture: the inversion, Lighting, 
   light is laid a quarter lower at +50 past the output clip as White lift lays it (`Shoulder::lowering`), so at +50 it prints as the owner's
   reference did with White lift at 25 %, on any paper; left of it the mids darken and the top steepens onto the white held. A measure
   takes none.
+- **Hyper-Tone lifts the dark places and holds the light ones, their texture kept** (owner's calls, 2026-12-30, on a trial page of nine real
+  scans): the Frontier's automatic dodging and burning (`print.hyperTone`, 0 to 1, `kernel::hyper_tone`), on the window's shares past
+  Lighting, before the colour laws and the paper, as Fuji lays it before its colour and its paper. The shares' lightness (0.30, 0.59, 0.11)
+  is read off a map of the framed photo at 320 px, blurred by 5 % of its long side, an edge holding part of its own lightness (15 on the
+  page, a variance of 0.237 kept by half). The three shares then move by one gain, 2^(e / 2.2): e rises to +3 stops where the surroundings
+  are black, falls to −2 where they are white, none at the photo's mean lightness held from 0.36 to 0.60, so a night stays a night. **One
+  slider**, the owner's dose at its half: dark and light 50 on the page are 1.5 and 1 stop; Shadows and Highlights already part the two. The
+  blur and the edge are constants. At 100 % a pale rim shows round a figure on a sky.
+- **Hyper-Tone rests on none, on every photo** (owner's call, 2026-12-30): no photo changes until a hand lays it; format 112 holds it. A
+  measure takes none, so no balance and no automatic point moves with it. The map is drawn off the preview on the screen and off the frame
+  itself in an export: they agree within 0.004. The engine and the page agree within 3/255 on 99 % of the pixels, the skins' beige aside.
 - **The colours lie as a paper's dyes lay them, before the paper** (owner's call, 2026-12-28, on a trial page): a full dye holds its own
   light back, so a real paper's vivid colours stop on a plateau, and both laws act on the window's three shares, before Secret Sauce
   (`kernel::colour_sauce`). **Hue bands** (`print.hueBands`, 0 to 1) comes first: the strongest and the weakest share stay and the third
