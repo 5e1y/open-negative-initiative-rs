@@ -60,15 +60,11 @@ Read before touching what turns a scan into a picture: the inversion, Lighting, 
 - **The colours lie as a paper's dyes lay them, before the paper** (owner's call, 2026-12-28, on a trial page): a full dye holds its own
   light back, so a real paper's vivid colours stop on a plateau, and both laws act on the window's three shares, before Secret Sauce
   (`kernel::colour_sauce`). **Hue bands** (`print.hueBands`, 0 to 1) comes first: the strongest and the weakest share stay and the third
-  slides between them toward the centre of its hue's family, six of them, edges and centres held, whole past a saturation of 0.6. Laid
+  slides between them toward the centre of its hue's family, five of them, edges and centres held, whole past a saturation of 0.6. Laid
   after the paper in Oklab at a lightness held, as it was first, it turned an orange to a pink, not a red: a pale rim between red and
-  yellow. One set of families serves every paper, each printing it its own way. **Beige, a skin's, is one of them, between red and yellow**
-  (owner's call, 2026-12-30): the skins of fourteen camera photos, all light or tanned, hold most of their hues from 0.25 to 0.5 on the shares'
-  wheel wherever the light is warm, and red's edge with yellow lay at 0.42, in their middle, so a face under a lamp burnt red on one side and yellow on the other, speckled. Its centre is 0.40, its
-  edges 0.25 and 0.55: such a face keeps its hue within 3° of the photo without the law, its speckles gone. Oranges and wood
-  close on it too, a lit floor by 4° toward red where it went 7° toward yellow; reds, under 0.25, keep their centre. On nine real scans the mean move is
-  0.008 at most in Oklab. A skin lit by a sodium lamp (0.5 to 0.6) lies across beige's upper edge and keeps its spread.
-  **Colour sauce** (`print.colourSauce`, 0 to 1) is Secret
+  yellow. One set of families serves every paper, each printing it its own way. No family holds the skins: a beige one, centred on 0.40 of the
+  shares' wheel between edges at 0.25 and 0.55, kept a face under a lamp from burning red, and the owner took it back the same day
+  (2026-12-30), the beiges turning red being close to a Frontier's print. **Colour sauce** (`print.colourSauce`, 0 to 1) is Secret
   Sauce's dome on the vivid colours, not the lights: a pixel's strongest share rises then lies flat on its hue's plateau, its three
   shares moved by one gain. The plateaus are the mean of the seven data sheets' papers, read as a share of ONI Default's window with the
   weak layers at 0.1: red 0.47, yellow 0.73, green 0.40, cyan 0.62, blue 0.51, magenta 0.52. It comes in between the saturations 0.3 and
@@ -78,8 +74,8 @@ Read before touching what turns a scan into a picture: the inversion, Lighting, 
   and on the Frontier, whose dyes hold their own plateau and would darken a red twice, 1 on ONI's tones; ONI Flat takes it whole. As the
   compression, a paper picked lays its own. Both rest so on a scanned colour negative. **On a digital photo both rest whole, always**
   (owner's call, 2026-12-30, "les deux effets de couleurs en bandes réduites au max en permanence"), whatever its paper and its film, one
-  edited before included. Hue bands lay at 50 % there first: whole, with no beige yet, they burnt a skin under a lamp red, speckled, and they turn
-  a bougainvillea from pink to red; a lamp's halo in the night reads a hue of 12° beside it instead of 7°, still red. A scanned slide and a black and white picture take none. A photo storing neither rests on them, so one converted before
+  edited before included. Hue bands lay at 50 % there first: whole, they burnt a skin under a lamp red, speckled, and turned a bougainvillea
+  from pink to red; a lamp's halo in the night reads a hue of 12° beside it instead of 7°, still red. A scanned slide and a black and white picture take none. A photo storing neither rests on them, so one converted before
   takes them too (owner's call, 2026-12-28); format 110 holds a hand's. As its settings do
   not move, `thumbnails::COLOURED` goes up with any change of these laws or rests, or its tile and its exported files would read as up to date. Colour compression shows only where a paper or a photo holds one.
 - **A slide is read on a negative's chain, never projected** (owner's call, 2026-12-01): a scanned slide is read without inversion, each
