@@ -367,5 +367,5 @@ fn rests(look: &str) -> Option<crate::paper::Rests> {
     }
     let r = serde_json::from_str::<Look>(look).ok()?.rests?;
     let finite = r.black.iter().chain(&r.white).chain([&r.compression]).all(|v| v.is_finite());
-    (finite && r.compression >= 0.0 && (0.0..=1.0).contains(&r.sauce) && (0..3).all(|c| 0.0 <= r.black[c] && r.black[c] < r.white[c])).then_some(r)
+    (finite && r.compression >= 0.0 && (0..3).all(|c| 0.0 <= r.black[c] && r.black[c] < r.white[c])).then_some(r)
 }

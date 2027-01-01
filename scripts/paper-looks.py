@@ -194,10 +194,9 @@ def compression_rest(printed, target):
     return 0.5 * (low + high)
 
 
-def rests(light, k, sauce=0.0):
-    """The finish a paper rests on: its compression, its Colour sauce, none where its dyes lay the vivid colours flat
-    themselves, and the light its print lays on the window's black and white."""
-    return {"compression": round(float(k), 4), "sauce": sauce, "black": [round(float(v), 6) for v in light(np.zeros(3))], "white": [round(float(v), 6) for v in light(np.ones(3))]}
+def rests(light, k):
+    """The finish a paper rests on: its compression, and the light its print lays on the window's black and white."""
+    return {"compression": round(float(k), 4), "black": [round(float(v), 6) for v in light(np.zeros(3))], "white": [round(float(v), 6) for v in light(np.ones(3))]}
 
 
 def look_light(curves, mix, floor, primaries):
@@ -377,7 +376,7 @@ def frontier_look(tone):
         # chroma, and its shares carried into sRGB lay a vivid colour's weakest channel on the code's steep foot.
         "primaries": IDENTITY,
         "latitude": round(white, 7),
-        "rests": rests(light, 0.0, 1.0),
+        "rests": rests(light, 0.0),
     }
     look["provenance"] = {
         "table": "crates/oni-pipeline/resources/scanner/frontier.cube",

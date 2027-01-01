@@ -59,7 +59,7 @@ fn the_gpu_draws_the_map_and_lays_it_as_their_references_do() {
     let shares: Vec<V4> = noise(w, h, 11, -0.1, 0.35).iter().enumerate().map(|(i, p)| if i as u32 % w < 25 { *p } else { [p[0] + 0.8, p[1] + 0.9, p[2] + 0.7, 1.0] }).collect();
     for s in [unpapered(prepared_negative()), endura(prepared_negative())] {
         let mut s = s;
-        (s.print.exposure, s.print.shoulder, s.print.colour_sauce) = (0.4, 20.0, Some(0.6));
+        (s.print.exposure, s.print.shoulder, s.print.colour_sauce) = (0.4, 20.0, 0.6);
         let scans: Vec<V4> = shares.iter().map(|p| scan_at(&s, [0, 1, 2].map(|c| 0.5 + 1.2 * p[c]))).collect();
         let film = g.upload(w, h, &scans).unwrap();
         let k = conversion::stage47(&s);

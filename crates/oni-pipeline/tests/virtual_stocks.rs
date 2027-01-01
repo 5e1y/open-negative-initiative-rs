@@ -34,7 +34,6 @@ fn on(stock: VirtualStock) -> PipelineSettings {
     s.halation.amount = 0.0;
     s.print_paper = Some(PaperStock::of("kodak-endura-premier"));
     (s.print.black_lift, s.print.white_lift) = s.paper().and_then(|p| p.rests()).map_or((0.0, 0.0), |r| r.lifts());
-    (s.print.colour_sauce, s.print.hue_bands) = (Some(0.0), Some(0.0));
     s
 }
 

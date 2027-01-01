@@ -82,7 +82,7 @@ def look(curve, name):
     latitude = round(2.4 / (math.log(10) * GREY_SHARE), 6)
     return {
         'axis': list(AXIS), 'curves': curves, 'crosstalk': identity, 'floor': [0.0, 0.0, 0.0], 'primaries': identity,
-        'latitude': latitude, 'rests': {'compression': 0.0, 'sauce': 1.0, 'black': [0.0, 0.0, 0.0], 'white': [1.0, 1.0, 1.0]},
+        'latitude': latitude, 'rests': {'compression': 0.0, 'black': [0.0, 0.0, 0.0], 'white': [1.0, 1.0, 1.0]},
         'provenance': {'baked': 'scripts/oni-papers.py', 'curve': name, 'handles': [list(h) for h in HANDLES], 'bend': BEND,
                        'grey': [round(GREY_SHARE, 6), round(LIFTED, 6)]},
     }

@@ -28,7 +28,7 @@ fn inverted(share: f32) -> f32 {
 fn plain() -> PipelineSettings {
     let mut s = PipelineSettings { print_paper: None, ..PipelineSettings::rest(ConversionMode::Digital, true) }.per_pixel_only();
     (s.grain.amount, s.halation.amount) = (0.0, 0.0);
-    (s.print.colour_sauce, s.print.hue_bands, s.print.black_lift) = (Some(0.0), Some(0.0), 0.0);
+    s.print.black_lift = 0.0;
     s
 }
 

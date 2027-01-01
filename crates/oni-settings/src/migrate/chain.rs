@@ -208,13 +208,14 @@ pub const STRAIGHTENED_VERSION: i64 = 107;
 pub const SHAPED_VIGNETTE_VERSION: i64 = 108;
 /// The version a digital photo came to be shown in its film and its holder's white: a build before it would drop them.
 pub const FILM_EDGE_VERSION: i64 = 109;
-/// The version the print took Colour sauce and Hue bands, an older photo resting on its mode's and its paper's: a build before
-/// it would drop them.
+/// The version the print took Colour sauce and Hue bands: a build before it would drop them.
 pub const COLOUR_SAUCE_VERSION: i64 = 110;
 /// The version a digital photo came to rest on lifted blacks and a round vignette: an older one at the former rests takes them.
 pub const DIGITAL_RESTS_VERSION: i64 = 111;
 /// The version the print took Hyper-Tone: a build before it would drop it.
 pub const HYPER_TONE_VERSION: i64 = 112;
+/// The version Colour sauce and Hue bands came to rest on none everywhere: one stored whole where it rested so takes none.
+pub const COLOUR_LAWS_OFF_VERSION: i64 = 113;
 
 /// `document` aged to this format's names and units; `mosaic` is `None` for a document of no file.
 pub(super) fn aged(document: Object, version: i64, mosaic: Option<bool>) -> Object {

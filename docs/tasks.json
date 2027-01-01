@@ -1441,5 +1441,12 @@
     "title": "Hyper-Tone laid a pale halo along the film's edge",
     "status": "done",
     "detail": "Owner's report, 2027-01-01: on a scan showing its bare film the map read the film as a dark place and the holder as a light one, so the picture paled along them and the holder moved. The map is now drawn off the picture alone, its measuring window clear of its margin as every reading is, and the tone fades to none past the picture's edges, so the film and the holder keep their own. Seen on fourteen borrowed real scans. COLOURED goes to 4."
+  },
+  {
+    "id": 6511,
+    "type": "improvement",
+    "title": "Colour sauce and Hue bands rest on none everywhere",
+    "status": "done",
+    "detail": "Owner's ask, 2027-01-01: both stay at 0 on every photo, scan or digital, on every paper and film, photos edited before included; a paper picked moves neither, and a paper's file holds no rest for them. Format 113 brings a value stored whole by a reset to none, a hand's other value kept; FILMED goes to 8 and COLOURED to 4. Hyper-Tone already rested on none."
   }
 ]

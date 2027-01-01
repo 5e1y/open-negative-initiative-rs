@@ -1,7 +1,7 @@
-//! The print a photo's settings ask for: its paper, and each amount it stores or rests on by its mode and that paper.
+//! The print a photo's settings ask for: its paper, and each amount it stores or rests on by that paper.
 
 use super::PipelineSettings;
-use crate::{ConversionMode, PaperStock};
+use crate::PaperStock;
 
 impl PipelineSettings {
     /// The paper the render prints on: the one the frame names, where a file defines it (owner's call: a paper is a
@@ -15,35 +15,19 @@ impl PipelineSettings {
         self.print.colour_compression.unwrap_or_else(|| self.paper().and_then(|p| p.rests()).map_or(0.0, |r| r.compression))
     }
 
-    /// Colour sauce as the print takes it: the stored one, or whole on a digital photo, on a scanned colour negative its
-    /// paper's rest, whole with no paper; none elsewhere.
-    pub fn colour_sauce(&self) -> f32 {
-        self.print.colour_sauce.unwrap_or_else(|| match self.mode {
-            ConversionMode::Digital => 1.0,
-            ConversionMode::Negative => self.paper().and_then(|p| p.rests()).map_or(1.0, |r| r.sauce),
-            _ => 0.0,
-        })
-    }
-
-    /// Hue bands as the print takes them: the stored ones, or whole on a digital photo and a scanned colour negative, none
-    /// elsewhere.
-    pub fn hue_bands(&self) -> f32 {
-        self.print.hue_bands.unwrap_or(if matches!(self.mode, ConversionMode::Digital | ConversionMode::Negative) { 1.0 } else { 0.0 })
-    }
-
     /// Black lift and White lift as the print lays them.
     pub fn lifts(&self) -> (f32, f32) {
         (self.print.black_lift, self.print.white_lift)
     }
 
-    /// These settings as a hand picks `paper`: printed on it at its own compression and Colour sauce, as a film picked lays
-    /// its own effects, its lifts kept; the paper already in use writes nothing.
+    /// These settings as a hand picks `paper`: printed on it at its own compression, as a film picked lays its own
+    /// effects, its lifts and its colour laws kept; the paper already in use writes nothing.
     pub fn on_paper(&self, paper: Option<PaperStock>) -> PipelineSettings {
         if paper == self.print_paper {
             return self.clone();
         }
         let mut out = PipelineSettings { print_paper: paper, ..self.clone() };
-        (out.print.colour_compression, out.print.colour_sauce) = (None, None);
+        out.print.colour_compression = None;
         out
     }
 
