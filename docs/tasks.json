@@ -1423,5 +1423,16 @@
     "title": "Hyper-Tone: the dark places lifted and the light ones held by the light around them",
     "status": "done",
     "detail": "Owner's ask, 2026-12-30: the Frontier's automatic dodging and burning, tried on a page of nine real scans, then integrated at the owner's dose (dark 50, light 50, blur 5 %, edges 15). One slider in Lighting, its half the dose, at none on every photo until a hand lays it (owner's call, 2026-12-30). It lies on the window's shares before the colour laws and the paper, off a 320 px map of the framed photo, the same on the screen, in a zoom and in an export. Format 112."
+  },
+  {
+    "id": 6509,
+    "type": "fix",
+    "title": "The Frontier SP-3000 reads and prints its table in the working space, its turn cancelled",
+    "status": "done",
+    "detail": "Only the light of its table was carried from sRGB to Rec. 2020: every photo lost about a quarter of its chroma on that paper. The conversion is gone, its primaries the identity, and so is the constant -7 degree turn of #4415, which turned reds pink (owner's calls, 2027-01-01). A conversion on both sides was tried and refused by the owner: banding and stray pixels in the vivid colours. Colour sauce rests whole on it, as on the pictures judged (Claude's choice, the owner's word awaited). COLOURED 3 and FILMED 7 draw the pictures again.",
+    "files": [
+      "scripts/paper-looks.py",
+      "crates/oni-settings/stocks/fujifilm-frontier-sp-3000.json"
+    ]
   }
 ]

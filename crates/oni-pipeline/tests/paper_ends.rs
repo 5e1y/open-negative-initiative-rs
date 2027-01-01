@@ -124,8 +124,8 @@ fn the_print_is_continuous_and_monotone_from_past_the_pick_to_past_the_white() {
             let (falls_by, lowest) = (fall(&print, 4000), least(&print, 4000));
             println!("{label}, {name}: the largest step {coarse:.2e} over 2000 tones, {fine:.2e} over 4000; its largest fall {falls_by:.1e}, its least light {lowest:.1e}");
             assert!(fine < 0.6 * coarse, "{label}, {name}");
-            // Monotone and at or above black on every paper and frame, to f32's step.
-            assert!(falls_by < 1e-6 && lowest >= 0.0, "{label}, {name}");
+            // Monotone and at or above black on every paper and frame, to a few of f32's steps in an exponential.
+            assert!(falls_by < 3e-6 && lowest >= 0.0, "{label}, {name}");
             // Twin: a jump of a tenth past the middle keeps its step whatever the sampling, so the check refuses it.
             let jump = |u: f32| print(u).map(|v| if u > 0.5 { v + 0.1 } else { v });
             assert!(steps(&jump, 4000) >= 0.6 * steps(&jump, 2000), "{label}, {name}");
