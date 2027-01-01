@@ -16,7 +16,7 @@ use std::fmt;
 /// What a sidecar names itself, so a walk tells one from another program's JSON.
 pub const FORMAT: &str = "oni-frame";
 /// Moved at every change of the document's shape, an added field included, or of what a field keeps.
-pub const VERSION: i64 = 113;
+pub const VERSION: i64 = 114;
 
 /// Long side the fraction scale was calibrated on, hence what a stored fraction meant.
 pub const RADIUS_REFERENCE_SIDE: f64 = 8368.0;
@@ -39,7 +39,7 @@ pub struct Document {
     pub exif_line: ExifLine,
     #[serde(rename = "autoBalance", skip_serializing_if = "Option::is_none")]
     pub auto_balance: Option<AutoBalance>,
-    #[serde(rename = "autoWhite", skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "autoLights", skip_serializing_if = "Option::is_none")]
     pub auto_white: Option<AutoWhite>,
     pub settings: PipelineSettings,
     /// The versions the person kept of the photo, oldest first.
@@ -95,7 +95,7 @@ pub struct Original {
     pub tail: Option<String>,
 }
 
-/// Auto White Point read with the frame as it opens, for the fingerprint of what it read: the White point a Reset lays.
+/// Auto White Point read with the frame as it opens, for the fingerprint of what it read: the Highlights a Reset lays.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AutoWhite {
     pub fingerprint: String,

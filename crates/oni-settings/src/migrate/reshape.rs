@@ -48,7 +48,8 @@ pub(super) fn reshaped(completed: Value) -> Result<(Document, Option<RollDraft>,
     let original = text("originalPrint").map(|print| Original { print, tail: text("originalTail") });
     // A balance kept that does not read whole is read again rather than guessed.
     let auto_balance = map.get("autoBalance").and_then(|v| serde_json::from_value::<AutoBalance>(v.clone()).ok());
-    let auto_white = map.get("autoWhite").and_then(|v| serde_json::from_value::<AutoWhite>(v.clone()).ok());
+    // A former reading was a White point's, under another name: the lights are read again.
+    let auto_white = map.get("autoLights").and_then(|v| serde_json::from_value::<AutoWhite>(v.clone()).ok());
     let stored: Stored = serde_json::from_value(Value::Object(map)).map_err(|e| Failure::Malformed(e.to_string()))?;
     let document = Document {
         format: FORMAT.into(),

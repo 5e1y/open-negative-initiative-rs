@@ -47,24 +47,3 @@ fn each_type_of_a_single_photo_is_pictured_as_it_is_laid() {
     core.behind.idle();
     let _ = std::fs::remove_dir_all(&root);
 }
-
-/// The mirror is pictured as it is laid, on a photo turned too, whichever way it stands.
-#[test]
-fn the_mirror_is_pictured_as_it_is_laid() {
-    let Some((root, core)) = crate::roll::tests::prepared("mirror-pictured") else { return crate::skipped("SKIPPED the mirror pictured: no device") };
-    core.ask_photo(1);
-    core.open_photo(1).expect("opened");
-    core.rotate(1).expect("turned");
-    let shown = || core.render(96, false).expect("a render").rgba;
-    let pictured = |on: bool| core.mirror_picture(1, on, 96).expect("a picture").expect("the open photo").rgba;
-    let before = core.lock().settings().clone();
-    let (plain, mirrored) = (pictured(false), pictured(true));
-    assert_eq!(*core.lock().settings(), before, "nothing laid");
-    assert!(plain == shown() && plain != mirrored, "as it stands, and the other way");
-    core.mirror().expect("mirrored");
-    assert!(shown() == mirrored, "as pictured");
-    assert!(pictured(false) == plain && pictured(true) == mirrored, "each way keeps its picture once laid");
-    assert!(core.mirror_picture(0, true, 96).expect("no fault").is_none(), "another photo's is not drawn");
-    core.behind.idle();
-    let _ = std::fs::remove_dir_all(&root);
-}

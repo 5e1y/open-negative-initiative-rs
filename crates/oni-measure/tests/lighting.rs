@@ -1,10 +1,11 @@
-//! Auto White Point on the graph: the White point laying a frame's lights on white whatever its Exposure, a speck alone
-//! never moving it, read on one render of the frame or on the reading a roll's measure kept; each claim beside its twin.
+//! Auto White Point on the graph: the Highlights laying a frame's lights on a paper's white, read before any Lighting, a
+//! speck alone never moving it, read on one render of the frame or on the reading a roll's measure kept; each claim beside its twin.
 
 use oni_graph::{Graph, Source};
 use oni_measure::lighting;
 use oni_measure::reader::{Copy, Laying, Reader};
 use oni_pipeline::Pipeline;
+use oni_render::HyperTone;
 use oni_settings::PipelineSettings;
 use oni_settings::levels::{Levels, LevelsSet};
 
@@ -37,7 +38,7 @@ fn scene(graph: &mut Graph, dense: &[(u32, u32, u32)]) -> Source {
 
 fn settings() -> PipelineSettings {
     let mut s = PipelineSettings::default();
-    let window = Levels { black: 0.1, white: 2.3, mid: 0.5, ..Levels::default() };
+    let window = Levels { black: 0.1, white: 1.88, mid: 0.5, ..Levels::default() };
     s.levels = LevelsSet { red: window, green: window, blue: window };
     s
 }
@@ -50,7 +51,7 @@ fn white_on(graph: &mut Graph, pipeline: &mut Pipeline, dense: &[(u32, u32, u32)
 }
 
 #[test]
-fn the_white_lays_the_frame_s_lights_on_white_and_a_speck_alone_never_moves_it() {
+fn the_reading_lays_the_frame_s_lights_on_the_paper_s_white_and_a_speck_alone_never_moves_it() {
     let Some(mut graph) = graph("lighting::white") else { return };
     let mut pipeline = Pipeline::new();
     let source = scene(&mut graph, &[]);
@@ -58,41 +59,25 @@ fn the_white_lays_the_frame_s_lights_on_white_and_a_speck_alone_never_moves_it()
     let mut r = Reader { graph: &mut graph, pipeline: &mut pipeline, laying: Laying::Nothing };
     let rest = settings();
     let white = lighting::white_point(&mut r, copy, &rest).unwrap();
-    let placed = PipelineSettings { print: oni_settings::tone::Print { white_point: white, ..rest.print }, ..rest.clone() };
-    let lit = lighting::lights(&mut r, copy, &placed).unwrap();
-    println!("White point {white:+.3}: the lights at {lit:.4}");
-    assert!((lit - 1.0).abs() < 0.02, "the lights land on white: {lit}");
-    // Twin: at rest the same lights stand well under white, so the landing is the White point's.
-    assert!(lighting::lights(&mut r, copy, &rest).unwrap() < 0.9);
+    let lights = lighting::lights(&mut r, copy, &rest).unwrap();
+    println!("Highlights {white:+.3}: the lights at {lights:.4}");
+    // The frame darkens evenly, so its large lights, under their top, ask for nothing: its brightest alone are laid.
+    let whole = oni_settings::tone::Print::QUARTER_RANGE.1;
+    assert!((white - whole * HyperTone::taking(lights, lighting::PRINTED_WHITE)).abs() < 1e-5, "{white}");
+    // Twin: aimed at the screen's white, the same lights ask for another.
+    assert!((white - whole * HyperTone::taking(lights, 1.0)).abs() > 0.05);
+    // Read before Lighting, whatever the hand laid there.
+    let mut lit = rest.clone();
+    (lit.print.exposure, lit.print.contrast, lit.print.highlights, lit.print.shadows) = (0.8, 0.3, -0.3, 0.2);
+    assert_eq!(lighting::white_point(&mut r, copy, &lit), Some(white));
+    assert!((lighting::lights(&mut r, copy, &lit).unwrap() - lights).abs() > 0.01, "twin: as shown, they move");
     drop(r);
 
     let alone = white_on(&mut graph, &mut pipeline, &[(48, 30, 1)]);
-    assert!((alone - white).abs() < 1e-3, "a speck alone leaves the white at {white}: {alone}");
-    // Twin: a patch of the same film, three pixels a side, is a light, and the white comes down to it.
+    assert!((alone - white).abs() < 1e-3, "a speck alone leaves the lights at {white}: {alone}");
+    // Twin: a patch of the same film, three pixels a side, is a light, and Highlights comes down to it.
     let patch = white_on(&mut graph, &mut pipeline, &[(48, 30, 3)]);
-    assert!(patch < white - 0.1, "the patch lowers the white from {white}: {patch}");
-}
-
-#[test]
-fn the_white_lands_the_lights_on_white_under_the_photo_s_own_exposure_which_it_leaves() {
-    let Some(mut graph) = graph("lighting::exposed") else { return };
-    let mut pipeline = Pipeline::new();
-    let source = scene(&mut graph, &[(48, 30, 4)]);
-    let copy = Copy { source: &source, full_width: None };
-    let mut r = Reader { graph: &mut graph, pipeline: &mut pipeline, laying: Laying::Nothing };
-    let mut exposed = settings();
-    exposed.print.exposure = 0.8;
-    // The points lay the photo's window before Exposure, which holds its ends: the white is read before them, whatever
-    // the photo's Exposure, and lays its lights on white under it.
-    let white = lighting::white_point(&mut r, copy, &exposed).unwrap();
-    assert_eq!(white, lighting::white_point(&mut r, copy, &settings()).unwrap());
-    let placed = PipelineSettings { print: oni_settings::tone::Print { white_point: white, ..exposed.print }, ..exposed.clone() };
-    let lit = lighting::lights(&mut r, copy, &placed).unwrap();
-    assert!((lit - 1.0).abs() < 0.02, "the lights on white with the photo's Exposure: {lit}");
-    // Twin: the white read on the lights as Exposure leaves them lays them past white.
-    let after = lighting::lights(&mut r, copy, &PipelineSettings { print: oni_settings::tone::Print { white_point: 0.0, ..exposed.print }, ..exposed.clone() }).unwrap();
-    let off = PipelineSettings { print: oni_settings::tone::Print { white_point: 1.0 - after, ..exposed.print }, ..exposed.clone() };
-    assert!((lighting::lights(&mut r, copy, &off).unwrap() - 1.0).abs() > 0.02);
+    assert!(patch < white - 0.05, "the patch lowers Highlights from {white}: {patch}");
 }
 
 #[test]
@@ -139,7 +124,7 @@ fn a_frame_kept_from_its_roll_s_reading_lands_where_a_reading_on_its_roll_does()
 }
 
 /// Auto White Point and Auto White Balance each read the frame before Lighting, never through the other: the white reads
-/// no filter the balance lays, the balance no point the white lays. Twins: read through them, each moves.
+/// no filter the balance lays, the balance no light the white lays. Twins: read through a White point or the filters, each moves.
 #[test]
 fn the_white_point_and_the_balance_never_read_each_other() {
     use oni_measure::filter_balance::{self, filtered, witness};
@@ -148,7 +133,11 @@ fn the_white_point_and_the_balance_never_read_each_other() {
     let source = scene(&mut graph, &[(40, 20, 8)]);
     let copy = Copy { source: &source, full_width: None };
     let mut r = Reader { graph: &mut graph, pipeline: &mut pipeline, laying: Laying::Nothing };
-    let s = settings();
+    // A window wide enough that the patch lies short of the curve's end, where every filter shows the same light.
+    let mut s = settings();
+    for window in [&mut s.levels.red, &mut s.levels.green, &mut s.levels.blue] {
+        window.white = 2.3;
+    }
     let mut balanced = s.clone();
     filtered(&mut balanced, [0.4, 0.0, -0.4]);
     let white = lighting::white_point(&mut r, copy, &s).expect("the frame reads");
@@ -156,7 +145,8 @@ fn the_white_point_and_the_balance_never_read_each_other() {
     let (seen, filtered_seen) = (lighting::lights(&mut r, copy, &s).unwrap(), lighting::lights(&mut r, copy, &balanced).unwrap());
     assert!((seen - filtered_seen).abs() > 1e-3, "twin: the frame's lights as shown move with the filters: {seen} {filtered_seen}");
 
-    let whitened = oni_core::auto::whitened(&s, -0.3);
+    let mut whitened = oni_core::auto::whitened(&s, -0.3);
+    whitened.print.white_point = -0.3;
     let walk = oni_measure::key::filters(&mut r, copy, &s, witness).expect("the frame balances");
     assert_eq!(oni_measure::key::filters(&mut r, copy, &whitened, witness), Some(walk), "the balance reads no point of the white");
     let through = filter_balance::filters(false, |f| oni_measure::key::light(&mut r, copy, &whitened, f, witness)).unwrap();

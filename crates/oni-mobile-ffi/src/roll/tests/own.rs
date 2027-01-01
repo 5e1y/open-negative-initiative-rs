@@ -166,8 +166,8 @@ fn each_conversion_is_pictured_as_it_would_be_laid() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
-/// A photo laid with no frame read opens on the automatic White point's aim, and one laid before it keeps its look until a
-/// press; the Exposure a hand set outlives that press.
+/// A photo laid with no frame read opens on its automatic Highlights, its Exposure at rest, and one no mode laid keeps its
+/// look until a press, which moves Highlights alone.
 #[test]
 fn a_one_shot_photo_opens_on_the_paper_s_white_and_one_laid_before_moves_on_a_press_alone() {
     let Some((root, core)) = negatives("own-paper-white") else { return crate::skipped("SKIPPED the paper's white: no device") };
@@ -178,27 +178,28 @@ fn a_one_shot_photo_opens_on_the_paper_s_white_and_one_laid_before_moves_on_a_pr
     core.behind.idle();
     let print = || core.lock().settings().print;
     let opened = print();
-    assert!(opened.white_point < 0.0 && opened.exposure > 0.0, "{opened:?}");
+    assert!(opened.highlights != 0.0 && (opened.white_point, opened.exposure) == (0.0, 0.0), "{opened:?}");
     core.flush();
-    // The photo as it was laid before the aim, its lights on the screen's white.
+    // The photo as no mode laid it.
     let path = core.path_of(2).expect("a photo");
     oni_settings::sidecar::update(Path::new(&path), false, |s| PipelineSettings { print: Default::default(), auto_white_point: None, ..s.clone() }).expect("written");
     core.ask_photo(2);
     core.open_photo(2).expect("a photo laid before");
     core.behind.idle();
-    assert_eq!((print().white_point, print().exposure), (0.0, 0.0), "nothing moves as it opens");
+    assert_eq!(print(), Default::default(), "nothing moves as it opens");
     core.press("lighting.auto-white".into()).expect("a press");
-    assert!(print().white_point < 0.0 && print().exposure == opened.exposure);
-    // Twin: the hand's own Exposure stays, the White point alone laid for it.
+    let laid = print();
+    assert!(laid.highlights != 0.0 && laid == oni_settings::tone::Print { highlights: laid.highlights, ..Default::default() }, "{laid:?}");
+    // Twin: the hand's own Exposure stays, and the lights, read before it, are laid alike.
     core.set_slider("lighting.exposure".into(), 0.55).expect("a slider");
     let hand = print().exposure;
     core.press("lighting.auto-white".into()).expect("a press");
-    assert!(print().exposure == hand && hand != opened.exposure);
+    assert!((print().exposure, print().highlights) == (hand, laid.highlights) && hand != 0.0);
     let _ = std::fs::remove_dir_all(&root);
 }
 
-/// Once its base is answered each photo's White point lies on its own lights, read again as its black moves, in the pick's
-/// one step and marking no photo edited; a White point the hand set stays.
+/// Once its base is answered each photo's Highlights lies on its own lights, read again as its black moves, in the pick's
+/// one step and marking no photo edited; one the hand set stays.
 #[test]
 fn every_photo_s_automatic_white_point_follows_its_black() {
     let Some((root, core)) = negatives("own-white-follows") else { return crate::skipped("SKIPPED the White point following the black: no device") };
@@ -224,7 +225,7 @@ fn every_photo_s_automatic_white_point_follows_its_black() {
     assert_eq!((opened.print, opened.auto_white_point), (first[1].print, first[1].auto_white_point), "the open one as it was picked");
     assert!(core.frames().iter().all(|f| !f.edited), "no reading is an edit");
     let hand = 0.2;
-    core.set_slider("lighting.white".into(), hand).expect("a slider");
+    core.set_slider("lighting.highlights".into(), hand).expect("a slider");
     let set = core.lock().settings().print;
     core.ask_photo(0);
     core.open_photo(0).expect("another photo");
@@ -233,7 +234,7 @@ fn every_photo_s_automatic_white_point_follows_its_black() {
     core.behind.idle();
     let second = all();
     assert_ne!(second[0].roll_reference.as_ref().unwrap().black, first[0].roll_reference.as_ref().unwrap().black);
-    assert!(second[0].print.white_point != first[0].print.white_point && second[2].print.white_point != first[2].print.white_point, "{:?} {:?}", whites(&first), whites(&second));
+    assert!(second[0].print.highlights != first[0].print.highlights && second[2].print.highlights != first[2].print.highlights, "{:?} {:?}", whites(&first), whites(&second));
     // Twin: the hand's own is no reading's to move.
     assert_eq!(second[1].print, set);
     core.undo();

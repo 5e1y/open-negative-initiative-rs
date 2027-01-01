@@ -216,6 +216,9 @@ pub const DIGITAL_RESTS_VERSION: i64 = 111;
 pub const HYPER_TONE_VERSION: i64 = 112;
 /// The version Colour sauce and Hue bands came to rest on none everywhere: one stored whole where it rested so takes none.
 pub const COLOUR_LAWS_OFF_VERSION: i64 = 113;
+/// The version Highlights came to move white itself and Auto White Point to lay it in place of the White point and Exposure:
+/// a build before it would read its reading as a White point.
+pub const LIGHTS_HELD_VERSION: i64 = 114;
 
 /// `document` aged to this format's names and units; `mosaic` is `None` for a document of no file.
 pub(super) fn aged(document: Object, version: i64, mosaic: Option<bool>) -> Object {

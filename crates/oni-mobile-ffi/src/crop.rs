@@ -1,5 +1,5 @@
-//! The crop tool: the open photo whole and clear of its film's edge, how it is framed now, and the frame, the angle and the
-//! turns the hand leaves it on, one step.
+//! The crop tool: the open photo whole and clear of its film's edge, how it is framed now, and the frame, the angle, the
+//! turns and the mirror the hand leaves it on, one step.
 
 use crate::roll::{Photo, Window};
 use crate::{Core, Done, Picture, failed};
@@ -20,7 +20,9 @@ pub struct CropFormat {
 /// How a photo is framed, as the screen shows it.
 #[derive(uniffi::Record, Clone, Debug, PartialEq)]
 pub struct Framed {
-    /// Quarter turns clockwise from where the photo stands.
+    /// Turned over left to right from where the photo stands, before its turns.
+    pub mirrored: bool,
+    /// Quarter turns clockwise, laid after it.
     pub quarters: i32,
     /// Degrees counter-clockwise, laid after the turns.
     pub angle: f32,
@@ -86,7 +88,7 @@ fn format(g: &Geometry, image: (f64, f64)) -> (Option<String>, bool) {
 /// How the screen shows `g` framing a photo of `image` pixels.
 fn shown(g: &Geometry, image: (f64, f64)) -> Framed {
     let (format, upright) = format(g, image);
-    Framed { quarters: 0, angle: g.angle, frame: crate::window::of(g.crop), format, upright }
+    Framed { mirrored: false, quarters: 0, angle: g.angle, frame: crate::window::of(g.crop), format, upright }
 }
 
 /// How near two shapes are one: a frame of a small file is laid on whole pixels.
@@ -99,7 +101,10 @@ fn framed(g: &Geometry, to: &Framed, image: (f64, f64)) -> Done<Geometry> {
         Some(key) => FORMATS.iter().find(|f| f.0 == key).ok_or_else(|| failed(format!("No format {key}.")))?.3,
     };
     let mut out = *g;
-    let clockwise = if g.turns_back() { 1 } else { -1 };
+    if to.mirrored {
+        out.mirror();
+    }
+    let clockwise = if out.turns_back() { 1 } else { -1 };
     out.rotate(i64::from(to.quarters) * clockwise, image);
     let (lo, hi) = Geometry::ANGLE_RANGE;
     out.angle = to.angle.clamp(lo, hi);
@@ -164,13 +169,16 @@ mod tests {
 
     #[test]
     fn a_frame_drawn_on_the_photo_as_the_screen_turned_it_is_laid_whichever_way_the_scan_lies() {
-        let to = Framed { quarters: 1, angle: 0.0, frame: Window { x: 0.1, y: 0.2, width: 0.5, height: 0.4 }, format: None, upright: true };
+        let to = Framed { mirrored: false, quarters: 1, angle: 0.0, frame: Window { x: 0.1, y: 0.2, width: 0.5, height: 0.4 }, format: None, upright: true };
         let plain = framed(&Geometry::default(), &to, RAW).unwrap();
         assert_eq!(plain.quarter_turns, 3, "clockwise on the screen");
         assert!(close(plain.crop, Rect { x: 0.1, y: 0.4, width: 0.5, height: 0.4 }));
         let flipped = framed(&Geometry { mirrored: true, ..Geometry::default() }, &to, RAW).unwrap();
         // Twin: mirrored, the same turn on the screen is the other one on the scan.
         assert!(flipped.quarter_turns == 1 && close(flipped.crop, plain.crop));
+        // Turned over by the tool itself, it lies as one that was: a whole photo's turns read the same.
+        let over = framed(&Geometry::default(), &Framed { mirrored: true, ..to.clone() }, RAW).unwrap();
+        assert!(over.mirrored && over.quarter_turns == 1 && close(over.crop, plain.crop));
         // A measuring window goes with the picture, never with the frame.
         let window = Some(Rect { x: 0.0, y: 0.0, width: 0.5, height: 1.0 });
         let read = framed(&Geometry { measure_window: window, ..Geometry::default() }, &to, RAW).unwrap().measure_window.unwrap();
@@ -183,7 +191,7 @@ mod tests {
             for upright in [false, true] {
                 let long = f64::from(f.long) / f64::from(f.short);
                 let (w, h) = if upright { (0.3 / long / 1.5, 0.3) } else { (0.3, 0.3 / long * 1.5) };
-                let to = Framed { quarters: 0, angle: 2.0, frame: Window { x: 0.3, y: 0.3, width: w, height: h }, format: Some(f.key.clone()), upright };
+                let to = Framed { mirrored: false, quarters: 0, angle: 2.0, frame: Window { x: 0.3, y: 0.3, width: w, height: h }, format: Some(f.key.clone()), upright };
                 let g = framed(&Geometry::default(), &to, RAW).unwrap();
                 let back = shown(&g, RAW);
                 assert_eq!(back.format, to.format);
@@ -198,7 +206,7 @@ mod tests {
         }
         // Twin: a photo no hand has cut is held to nothing, though it has its own shape.
         assert_eq!(shown(&Geometry::default().straightened(3.0, RAW), RAW).format, None);
-        let half = Framed { quarters: 0, angle: 0.0, frame: Window { x: 0.1, y: 0.1, width: 0.5, height: 0.5 }, format: None, upright: false };
+        let half = Framed { mirrored: false, quarters: 0, angle: 0.0, frame: Window { x: 0.1, y: 0.1, width: 0.5, height: 0.5 }, format: None, upright: false };
         assert_eq!(shown(&framed(&Geometry::default(), &half, RAW).unwrap(), RAW).format.as_deref(), Some(ORIGINAL));
         assert!(framed(&Geometry::default(), &Framed { format: Some("2:9".into()), ..half }, RAW).is_err());
     }
@@ -212,10 +220,11 @@ mod tests {
         assert_eq!((at.framed.quarters, at.framed.format.clone()), (0, None));
         // Twin: laid as it stands, nothing is recorded.
         assert!(!core.crop(at.framed.clone()).unwrap().can_undo);
-        let to = Framed { quarters: 1, angle: 3.0, frame: Window { x: 0.2, y: 0.2, width: 0.4, height: 0.4 }, ..at.framed };
+        let to = Framed { mirrored: true, quarters: 1, angle: 3.0, frame: Window { x: 0.2, y: 0.2, width: 0.4, height: 0.4 }, ..at.framed };
         assert!(core.crop(to).expect("a crop").can_undo);
         let after = core.lock().settings().clone();
         assert_eq!(PipelineSettings { geometry: before.geometry, ..after.clone() }, before);
+        assert!(after.geometry.mirrored && after.geometry.angle == 3.0, "turned over in the same step, its angle as the hand left it");
         let cut = core.extent().unwrap();
         let whole = core.whole_picture(0, 64).unwrap().expect("the photo");
         assert!(cut.width < at.height * 0.5 && whole.height == 64 && whole.width < 64, "turned and uncut: {}x{}", whole.width, whole.height);

@@ -1,4 +1,4 @@
-//! Hyper-Tone: its kernels against their references, in the pass that holds them; the dark places lifted and the light ones
+//! Hyper-Tone, Shadows and Highlights: their kernels against their references, in the pass that holds them; the dark places lifted and the light ones
 //! held by what surrounds them; one same light at every scale, crop and region; where it rests. Each verdict has a twin.
 
 mod common;
@@ -35,7 +35,7 @@ fn every_mode_rests_on_none_and_a_measure_takes_none() {
 }
 
 /// `image`'s moments, their blur, coefficients and second blur, on the references alone.
-fn map_of(shares: &[V4], w: usize, h: usize, read: Rect) -> Grid {
+fn map_of(shares: &[V4], w: usize, h: usize, read: Rect) -> (Grid, V4) {
     let shares: Vec<V4> = (0..(read.w * read.h) as usize).map(|i| shares[(read.y as usize + i / read.w as usize) * w + read.x as usize + i % read.w as usize]).collect();
     assert!(read.bottom() as usize <= h);
     let (w, h) = (read.w as usize, read.h as usize);
@@ -45,10 +45,10 @@ fn map_of(shares: &[V4], w: usize, h: usize, read: Rect) -> Grid {
     };
     let long = w.max(h) as f64;
     let moments = mapped(&shares, cpu::hyper_moments);
-    let mean = [moments.iter().map(|m| f64::from(m[0])).sum::<f64>() as f32 / moments.len() as f32, 0.0, 0.0, 1.0];
+    let mean = [0, 1, 2, 3].map(|c| moments.iter().map(|m| f64::from(m[c])).sum::<f64>() as f32 / moments.len() as f32);
     let first = blurred(Grid::new(read.x, read.y, w, h, moments), HyperTone::REACH * long);
-    let coefficients = Grid { pixels: mapped(&first.pixels, |m| cpu::hyper_coefficients(m, mean)), ..first };
-    blurred(coefficients, HyperTone::REACH * long / 2.0)
+    let coefficients = Grid { pixels: mapped(&first.pixels, cpu::hyper_coefficients), ..first };
+    (blurred(coefficients, HyperTone::REACH * long / 2.0), mean)
 }
 
 #[test]
@@ -70,24 +70,27 @@ fn the_gpu_draws_the_map_and_lays_it_as_their_references_do() {
         // A picture within the frame, so the map stops short of it and the tone fades past its edges.
         let frame = Rect::new(0, 0, w, h);
         let picture = stages::Picture { read: Rect::new(6, 4, 46, 30), edges: [3.5, 2.5, 54.5, 36.0] };
-        let drawn = map_of(&read, w as usize, h as usize, picture.read);
-        let map = stages::hyper_map(Image::new(&film), &picture, &k);
-        judge("the map", &whole(&mut g, &map), &drawn.pixels, &map_of(&mapped(&read, |p| p.map(|v| 1.02 * v)), w as usize, h as usize, picture.read).pixels);
+        let (drawn, mean) = map_of(&read, w as usize, h as usize, picture.read);
+        let map = stages::hyper_map(stages::hyper_moments(Image::new(&film), &picture, &k), &picture);
+        let other = map_of(&mapped(&read, |p| p.map(|v| 1.02 * v)), w as usize, h as usize, picture.read);
+        judge("the map", &whole(&mut g, &map[0]), &drawn.pixels, &other.0.pixels);
+        judge("its mean", &whole(&mut g, &map[1]), &[mean], &[other.1]);
         // Laid on the frame at the map's scale, its own colour laws and print past it.
         let on = |fade: f32| Surroundings { place: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]], edges: picture.edges, fade };
         let shown = |t: V4| {
             let sauced = cpu::shoulder(cpu::colour_sauce(t, &k.colour_sauce), &k.shoulder);
             cpu::finish(match &k.shown { Shown::Paper(p) => cpu::paper(sauced, p), _ => cpu::inversion(sauced) }, &k.finish)
         };
-        let faded = |amount: f32, fade: f32| -> Vec<V4> {
+        let faded = |h: HyperTone, fade: f32| -> Vec<V4> {
             let at = |i: usize| [(i as u32 % w) as f32 + 0.5, (i as u32 / w) as f32 + 0.5];
-            read.iter().enumerate().map(|(i, p)| shown(cpu::hyper_tone(*p, at(i), &drawn, &on(fade), &HyperTone { amount }))).collect()
+            read.iter().enumerate().map(|(i, p)| shown(cpu::hyper_tone(*p, at(i), &drawn, mean, &on(fade), &h))).collect()
         };
-        let laid = |amount: f32| faded(amount, (HyperTone::REACH * 46.0) as f32);
-        for amount in [0.5, 1.0] {
-            let out = whole(&mut g, &stages::hyper_toned(Image::new(&film), &k, &HyperTone { amount }, (&map, frame, &picture)));
-            judge(&format!("Hyper-Tone {amount} in the chain"), &out, &laid(amount), &laid(amount - 0.02));
-            judge(&format!("Hyper-Tone {amount} past the picture"), &out, &laid(amount), &faded(amount, 1e6));
+        let laid = |h: HyperTone| faded(h, (HyperTone::REACH * 46.0) as f32);
+        for (amount, zones) in [(0.5, [0.0; 2]), (1.0, [0.0; 2]), (0.0, [-1.0, -0.8]), (0.0, [0.9, 1.0]), (0.5, [0.5, -0.4])] {
+            let (h, less) = (HyperTone { amount, zones }, HyperTone { amount: 0.96 * amount, zones: zones.map(|z| 0.96 * z) });
+            let out = whole(&mut g, &stages::hyper_toned(Image::new(&film), &k, &h, (&map, frame, &picture)));
+            judge(&format!("{h:?} in the chain"), &out, &laid(h), &laid(less));
+            judge(&format!("{h:?} past the picture"), &out, &laid(h), &faded(h, 1e6));
         }
     }
 }
@@ -134,6 +137,34 @@ fn the_dark_side_rises_the_light_one_falls_and_their_texture_keeps_its_contrast(
     // Twin: at none no pass is laid, every bit as a photo that never held it.
     assert_eq!(shown(&s), off);
     assert_ne!(on, off);
+}
+
+/// Highlights lowers white itself and Shadows the darks, each its own side alone, every colour's hue and share kept.
+#[test]
+fn highlights_lowers_white_itself_shadows_the_darks_and_no_colour_turns() {
+    let Some(mut g) = graph("highlights_lowers_white_itself_shadows_the_darks_and_no_colour_turns") else { return };
+    let mut p = Pipeline::new();
+    let s = unpapered(prepared_negative()).per_pixel_only();
+    let film = halves(&mut g, &s, 480);
+    let mut shown = |shadows: f32, highlights: f32| {
+        let mut s = s.clone();
+        (s.print.shadows, s.print.highlights) = (shadows, highlights);
+        p.render(&mut g, &film, &s, &Request::default(), &Inputs::default(), None).unwrap().1
+    };
+    let off = shown(0.0, 0.0);
+    let (dark, bright) = ((0.05, 0.3), (0.7, 0.95));
+    let on = |v: &[V4], side: (f32, f32)| light(v, 480, side) / light(&off, 480, side);
+    for (shadows, highlights, moved, kept) in [(0.0, -0.25, bright, dark), (0.0, 0.25, bright, dark), (0.25, 0.0, dark, bright), (-0.25, 0.0, dark, bright)] {
+        let v = shown(shadows, highlights);
+        let sense = (shadows + highlights).signum();
+        assert!((on(&v, moved) - 1.0) * sense > 0.05 && (on(&v, kept) - 1.0).abs() < 0.03, "{shadows} {highlights}: {} {}", on(&v, moved), on(&v, kept));
+    }
+    // One gain on the three shares: their ratios stay, where the former law's one lift on them drew them together.
+    let codes = |v: &[V4]| { let p = v[480 * 160 + 430]; [0, 1, 2].map(|c| cpu::screen_code(p[c])) };
+    let (before, after) = (codes(&off), codes(&shown(0.0, -0.4)));
+    assert!((after[0] / after[2] - before[0] / before[2]).abs() < 2e-3 && after[0] < 0.9 * before[0], "{before:?} {after:?}");
+    let lifted = before.map(|v| v + after[0] - before[0]);
+    assert!((lifted[0] / lifted[2] - before[0] / before[2]).abs() > 2e-3, "twin: {lifted:?}");
 }
 
 #[test]

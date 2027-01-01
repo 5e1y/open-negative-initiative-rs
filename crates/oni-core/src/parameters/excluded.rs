@@ -16,7 +16,7 @@ pub const EXCLUDED: [(&str, &str); 18] = [
     ("rollReference", "the window this frame's roll was measured on, which a look from another roll must not move"),
     ("measuredGains", "the gains this slide's own measure placed, which no other frame's measure is"),
     ("balanceFilters", "the light Auto White Balance read on this photo, which its rest lays and no other photo's light is"),
-    ("autoWhitePoint", "the White point Auto White Point found on this photo's own lights, which its rest lays"),
+    ("autoWhitePoint", "the Highlights Auto White Point found on this photo's own lights, which its rest lays"),
     ("captureStops", "how this scan's capture was exposed against its roll's"),
     ("rgbPasses", "the three files this frame is composed of"),
     ("passOf", "the frame a pass belongs to"),

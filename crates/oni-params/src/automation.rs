@@ -158,7 +158,7 @@ impl Automation for Balance {
     }
 }
 
-/// Auto White Point: the photo's lights laid on a photo paper's white, read before any Lighting move.
+/// Auto White Point: the photo's lights laid by Highlights on a photo paper's white, read before any Lighting move.
 pub struct WhitePoint;
 
 impl Automation for WhitePoint {
@@ -171,7 +171,7 @@ impl Automation for WhitePoint {
     }
 
     fn tip(&self) -> &'static str {
-        oni_i18n::marked("This photo's lights on the white of a photo paper, Exposure holding its greys")
+        oni_i18n::marked("This photo's lights on the white of a photo paper, its large ones held lower, its darks kept")
     }
 
     fn looks_at(&self) -> Stage {

@@ -51,7 +51,7 @@ fn variants() -> Vec<PipelineSettings> {
     let mut sauced = PipelineSettings::rest(ConversionMode::Negative, true);
     sauced.print.colour_sauce = 0.5;
     variants.push(sauced);
-    // Hyper-Tone, whose passes are others, as a first notch lays it.
+    // Hyper-Tone, Highlights and Shadows, one pass of their own, as a first notch of any lays it.
     let mut toned = PipelineSettings::rest(ConversionMode::Negative, true);
     toned.print.hyper_tone = 0.5;
     variants.push(toned);

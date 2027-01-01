@@ -1,6 +1,5 @@
-//! Auto White Point on a frame Prepare the Roll already read: its three shares before Lighting's points kept from the
-//! roll's measure, then carried onto the settings the roll writes through the chain's own map of each channel, read on
-//! a ramp of scan values, so the frame is neither decoded nor rendered again.
+//! Auto White Point on a frame Prepare the Roll already read: its shares before Lighting, kept from the roll's measure and
+//! carried onto the settings the roll writes on a ramp of scan values, so the frame is neither decoded nor rendered again.
 
 use crate::lighting::{before_points, code, in_bands, medians, white_on, windows};
 use crate::reader::{Copy, Reader};
@@ -45,7 +44,7 @@ pub fn kept(r: &mut Reader, copy: Copy, s: &PipelineSettings) -> Option<Kept> {
     Some(Kept { settings, windows })
 }
 
-/// The White point on `s`, read on the frame `kept` holds, each channel carried onto `s` before its points.
+/// The Highlights Auto White Point lays on `s`, read on the frame `kept` holds, each channel carried onto `s` before its points.
 pub fn white_point(r: &mut Reader, kept: &Kept, s: &PipelineSettings) -> Option<f32> {
     let unpointed = before_points(s);
     let maps = Maps::between(ramp(r, &kept.settings)?, ramp(r, &unpointed)?);
@@ -59,7 +58,7 @@ pub fn white_point(r: &mut Reader, kept: &Kept, s: &PipelineSettings) -> Option<
             medians(*w, *h, &top)
         })
         .collect();
-    white_on(shares)
+    white_on(shares, s)
 }
 
 /// Each channel's share on `s` along the ramp, the frame's place-bound steps left out: they lie the same under

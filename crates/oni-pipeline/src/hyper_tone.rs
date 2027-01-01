@@ -1,4 +1,4 @@
-//! Hyper-Tone's map: a photo's surroundings read once on its whole frame at a small size, then laid on a render at any
+//! The map Hyper-Tone, Shadows and Highlights read: a photo's surroundings read once on its whole frame at a small size, then laid on a render at any
 //! size and place, so the screen, a zoom and an export hold the same light.
 
 use super::*;
@@ -9,8 +9,9 @@ use oni_settings::geometry::clear_of_margin;
 
 /// The long side of the frame the map is drawn on.
 const SIDE: f64 = 320.0;
-/// The reduced frames and maps kept, 1 MB each: the canvas's, its original's and a few tiles'.
-const KEPT: usize = 8;
+/// The reduced frames and what their maps are made of kept, four a photo at 1 MB each at most: the canvas's, its
+/// original's and a few tiles'.
+const KEPT: usize = 16;
 /// The pixels drawn at a time off a full frame, so an export never holds it whole beside its own render.
 const BAND: u64 = 20_000;
 
@@ -28,7 +29,7 @@ fn picture(g: &Geometry, frame: Rect) -> stages::Picture {
 }
 
 impl Pipeline {
-    /// `framed` read by `k` and shown, Hyper-Tone laid on its shares where `s` holds one: its map drawn on `reduced`, the
+    /// `framed` read by `k` and shown, Shadows, Highlights and Hyper-Tone laid on its shares where `s` holds one: its map drawn on `reduced`, the
     /// same frame at the scale it is handed, off the full one's.
     pub(super) fn shown(
         &mut self,
@@ -44,8 +45,8 @@ impl Pipeline {
         Ok(stages::hyper_toned(framed, &k, &h, (&map, frame, &picture)))
     }
 
-    /// The map of `k`'s shares on the picture `g` shows of its frame, reduced to `at`, that frame's extent and its picture: a
-    /// slide of Lighting draws it again off the frame kept.
+    /// The map of `k`'s shares on the picture `g` shows of its frame, reduced to `at`, and their mean, that frame's extent and
+    /// its picture: a slide of Lighting draws them again off the frame kept.
     fn surrounded(
         &mut self,
         graph: &mut Graph,
@@ -53,12 +54,14 @@ impl Pipeline {
         g: &Geometry,
         at: f64,
         reduced: impl FnOnce(&mut Self, &mut Graph, f64) -> Result<Image>,
-    ) -> Result<(Image, Rect, stages::Picture)> {
+    ) -> Result<([Image; 2], Rect, stages::Picture)> {
         let small = reduced(self, graph, at)?;
         let small = self.surrounding(graph, small)?;
         let (frame, picture) = (small.extent(), picture(g, small.extent()));
-        let map = self.surrounding(graph, stages::hyper_map(Image::new(&small), &picture, k))?;
-        Ok((Image::new(&map), frame, picture))
+        let moments = self.surrounding(graph, stages::hyper_moments(Image::new(&small), &picture, k))?;
+        let [map, mean] = stages::hyper_map(Image::new(&moments), &picture);
+        let drawn = [Image::new(&self.surrounding(graph, map)?), Image::new(&self.surrounding(graph, mean)?)];
+        Ok((drawn, frame, picture))
     }
 
     /// `image` drawn, or as it was kept.

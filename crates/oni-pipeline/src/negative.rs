@@ -1,8 +1,5 @@
-//! Lighting on the negative, the one operation every pipe takes: a frame's density read back to the log exposure its
-//! development lays, Contrast, the colour tools and the filters laid there, developed again, then Exposure on its tone
-//! share, and its points, zones and mids; the print, ONI's or a paper, at its rest, so it bounds every colour the tools
-//! lay. A negative, colour or black and white, scanned or a digital photo's, develops as its window's share's odds: no
-//! film, its ends held.
+//! Lighting on the negative, the one operation every pipe takes: a density read back to its log exposure, every move laid there,
+//! developed again under its points; the print comes past it, so it bounds every colour the tools lay.
 
 use crate::finishing;
 use crate::paper::{self, bisected, spanned};
@@ -152,7 +149,6 @@ fn moved(s: &PipelineSettings, r: Read) -> Option<Negative> {
         origin: r.origin,
         points_black: points.map(|p| p.0),
         points_white: points.map(|p| p.1),
-        zones: [print.shadows, print.highlights],
         mids: own(print.channel_mid),
     };
     // Moves a black and white print reads none of lay nothing.

@@ -58,7 +58,6 @@ fn moves() -> Vec<(&'static str, fn(&mut PipelineSettings), f64)> {
         ("Exposure -1", |s| s.print.exposure -= 1.0, 2.0),
         ("Contrast +0.5", |s| s.print.contrast = 0.5, 1.0),
         ("Contrast -0.5", |s| s.print.contrast = -0.5, 1.9),
-        ("Shadows +0.25, Highlights -0.25", |s| (s.print.shadows, s.print.highlights) = (0.25, -0.25), 1.9),
         ("filters R -2, B +2", |s| s.print.set_filters([-2.0, 0.0, 2.0]), 2.4),
         ("filters R +2, B -2", |s| s.print.set_filters([2.0, 0.0, -2.0]), 3.0),
         ("Exposure +0.36, filters R -2, B +2", |s| {

@@ -210,19 +210,25 @@ fn lighting() -> Vec<Param> {
         let track = Slider { fill: Fill::Ramp(hue), knob_hue: Some(hue), ..Slider::on(knob, Print::POINT_RANGE, Readout::SignedPercent) };
         slider(id, label, LIGHTING, Stage::Negative, negative(equation), track)
     };
-    let sauce = Formula::Kernel { kernel: "shoulder", equation: "x + x³((1 − x)S(x) + W − 1), |g|/50 of the way; the print a quarter lower at +50" };
-    let tone = Formula::Kernel { kernel: "hyper_tone", equation: "the three shares × 2^(e/2.2), e = +3a stops where the light around is black, −2a where it is white, 0 at the photo's mean" };
+    let zone = |equation| Formula::Kernel { kernel: "hyper_tone", equation };
+    let around = |id, label, equation, knob| slider(id, label, LIGHTING, Stage::Shoulder, zone(equation), Slider::on(knob, Print::QUARTER_RANGE, Readout::SignedPercent));
     vec![
         lit("lighting.exposure", oni_i18n::marked("Exposure"), "each tone share's odds u / (1 − u) × the film's stop on the grey, ends held", Knob::Exposure, Print::EXPOSURE_RANGE, Readout::Stops),
         lit("lighting.contrast", oni_i18n::marked("Contrast"), "slope 4^contrast at the printed grey, on two arcs of odds, ends held", Knob::Contrast, Print::CONTRAST_RANGE, Readout::SignedPercent),
-        lit("lighting.highlights", oni_i18n::marked("Highlights"), "t · 3.6 p² (1 − p) over the window from black to white, monotone, ends held", Knob::Highlights, Print::QUARTER_RANGE, Readout::SignedPercent),
-        lit("lighting.shadows", oni_i18n::marked("Shadows"), "t · 3.6 p (1 − p)² over the window from black to white, monotone, ends held", Knob::Shadows, Print::QUARTER_RANGE, Readout::SignedPercent),
-        point("lighting.white", oni_i18n::marked("White point"), "the window's white, each channel's tone share read beneath it", Knob::WhitePoint, Hue::White)
+        slider(
+            "lighting.hyper-tone",
+            oni_i18n::marked("Hyper-Tone"),
+            LIGHTING,
+            Stage::Shoulder,
+            zone("the three shares × 2^(e/2.2), e = +3a stops where the light around is black, −2a where it is white, 0 at the photo's mean"),
+            Slider::on(Knob::HyperTone, Print::HYPER_TONE_RANGE, Readout::Percent),
+        ),
+        around("lighting.highlights", oni_i18n::marked("Highlights"), "the three shares × one gain, t / (1 + ct) of the light around past 0.2, white itself moved", Knob::Highlights)
             .rest(Rest::Centred)
             .automation(white_point()),
+        around("lighting.shadows", oni_i18n::marked("Shadows"), "the three shares × one gain of the light around under 0.42, none past it", Knob::Shadows),
+        point("lighting.white", oni_i18n::marked("White point"), "the window's white, each channel's tone share read beneath it", Knob::WhitePoint, Hue::White),
         point("lighting.black", oni_i18n::marked("Black point"), "the window's black, each channel's tone share read above it", Knob::BlackPoint, Hue::Black).inverted(),
-        slider("lighting.hyper-tone", oni_i18n::marked("Hyper-Tone"), LIGHTING, Stage::Shoulder, tone, Slider::on(Knob::HyperTone, Print::HYPER_TONE_RANGE, Readout::Percent)),
-        slider("lighting.shoulder", oni_i18n::marked("Secret Sauce"), LIGHTING, Stage::Shoulder, sauce, Slider::on(Knob::Shoulder, Print::SHOULDER_RANGE, Readout::SignedWhole)),
     ]
 }
 
@@ -242,6 +248,7 @@ fn tone() -> Vec<Param> {
         chosen: |s| s.print_paper.map(|p| p.key()),
         choose: |s, key| s.on_paper(PaperStock::all().into_iter().find(|p| Some(p.key()) == key)),
     };
+    let sauce = Formula::Kernel { kernel: "shoulder", equation: "x + x³((1 − x)S(x) + W − 1), |g|/50 of the way; the print a quarter lower at +50" };
     let paper = Formula::Textures { kernel: "paper", textures: "three curves from the window's share to each dye, the dyes' 3 × 3 crosstalk, its black and white" };
     let ends = Formula::Kernel { kernel: "output_clip", equation: "past the clip, a crushed black lifted whole and a burnt white lowered whole, in the paper's tints" };
     let compression = Formula::Kernel { kernel: "finish", equation: "Oklab chroma past 0.10 eased toward a ceiling, lightness and hue kept" };
@@ -264,6 +271,7 @@ fn tone() -> Vec<Param> {
     let chrome = Formula::Kernel { kernel: "saturation_curve", equation: "the saturation curve's sauce, neutral at 0 up to the double curve" };
     vec![
         choice("tone.paper", oni_i18n::marked("Paper"), TONE, Stage::Paper, paper, papers),
+        slider("lighting.shoulder", oni_i18n::marked("Secret Sauce"), TONE, Stage::Shoulder, sauce, Slider::on(Knob::Shoulder, Print::SHOULDER_RANGE, Readout::SignedWhole)),
         slider("tone.compression", oni_i18n::marked("Colour compression"), TONE, Stage::Finish, compression, Slider::on(Knob::ColourCompression, Print::COMPRESSION_RANGE, Readout::Decimal)).rest(Rest::Print).shown(compressed),
         slider("tone.black-lift", oni_i18n::marked("Black lift"), TONE, Stage::Ends, ends, Slider::on(Knob::BlackLift, Print::BLACK_LIFT_RANGE, Readout::FinePercent)),
         slider("tone.white-lift", oni_i18n::marked("White lift"), TONE, Stage::Ends, ends, Slider::on(Knob::WhiteLift, Print::WHITE_LIFT_RANGE, Readout::Percent)),

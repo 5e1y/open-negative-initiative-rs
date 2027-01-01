@@ -120,6 +120,7 @@ pub struct Print {
     /// Stops of light off the frame's pipe's rest, 0 at rest in every mode.
     pub exposure: f32,
     pub contrast: f32,
+    /// Shadows and Highlights: one gain on the three layers by the light around, the darks' and the white's own, 0 none.
     pub shadows: f32,
     pub highlights: f32,
     pub red: Tone,

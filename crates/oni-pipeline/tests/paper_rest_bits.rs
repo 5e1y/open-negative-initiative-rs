@@ -17,7 +17,7 @@ const TOLERANCE: f32 = 1e-5;
 
 fn frames() -> Vec<(&'static str, PipelineSettings)> {
     let mut lit = prepared_negative();
-    (lit.print.exposure, lit.print.contrast, lit.print.shadows) = (0.7, 0.3, -0.2);
+    (lit.print.exposure, lit.print.contrast) = (0.7, 0.3);
     vec![("negative", prepared_negative()), ("digital", digital()), ("black and white", mono()), ("lit negative", lit)]
 }
 
