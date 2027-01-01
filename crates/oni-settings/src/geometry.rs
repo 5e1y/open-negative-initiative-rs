@@ -109,9 +109,13 @@ impl Geometry {
     /// What a reading takes of what stage 0 hands on, the crop or the whole frame while it is bypassed: the measuring
     /// window clear of its margin, the crop's own while none is laid; `None` when it leaves nothing out.
     pub fn read_in_crop(&self) -> Option<Rect> {
-        let read = clear_of_margin(self.measure_window.unwrap_or(self.crop));
-        let seen = relative(read, if self.crop_bypassed { Rect::UNIT } else { self.crop });
+        let seen = self.seen_in_crop(clear_of_margin(self.measure_window.unwrap_or(self.crop)));
         (seen != Rect::UNIT).then_some(seen)
+    }
+
+    /// `area` in fractions of what stage 0 hands on, the crop or the whole frame while it is bypassed.
+    pub fn seen_in_crop(&self, area: Rect) -> Rect {
+        relative(area, if self.crop_bypassed { Rect::UNIT } else { self.crop })
     }
 
     /// Arming an untouched window lays it on the crop it follows; a placed one is left alone.

@@ -2,27 +2,48 @@
 
 use super::*;
 use oni_graph::Image;
-use oni_render::HyperTone;
+use oni_graph::stages::Crop;
+use oni_render::{HyperTone, Surroundings};
 
 kernel!(HYPER_MOMENTS, wgsl::HYPER_MOMENTS, call "hyper_moments_px(v)");
 shader!(HYPER_COEFFICIENTS, [wgsl::HYPER_COEFFICIENTS], "fn pixel(p: vec2<i32>) -> vec4<f32> { return hyper_coefficients_px(load(p), load1(vec2<i32>(0, 0))); }");
 
+/// Where a film's picture lies on a frame, in its pixels: what is read of it, clear of its bare film and of its holder, and
+/// its edges, past which Hyper-Tone fades.
+#[derive(Clone, Copy, Debug)]
+pub struct Picture {
+    pub read: Rect,
+    pub edges: [f32; 4],
+}
+
+impl Picture {
+    /// The whole of `frame`.
+    pub fn whole(frame: Rect) -> Self {
+        Picture { read: frame, edges: [frame.x, frame.y, frame.right(), frame.bottom()].map(|v| v as f32) }
+    }
+
+    /// The long side of what is read of it.
+    fn long(&self) -> f64 {
+        f64::from(self.read.w.max(self.read.h))
+    }
+}
+
 /// `converted` with Hyper-Tone `h` between the windows and the colour laws, in the same pass, its surroundings read off
-/// `drawn`, the photo's map.
-pub fn hyper_toned(image: Image, k: &Stage47, h: &HyperTone, drawn: &Image) -> Image {
-    let (e, m) = (image.extent(), drawn.extent());
+/// `drawn`, the photo's map, with the extent of the frame it was drawn on and its picture there.
+pub fn hyper_toned(image: Image, k: &Stage47, h: &HyperTone, (drawn, m, picture): (&Image, Rect, &Picture)) -> Image {
+    let e = image.extent();
     let to = [f64::from(m.w) / f64::from(e.w.max(1)), f64::from(m.h) / f64::from(e.h.max(1))];
     let from = |to: f64, map: i32, frame: i32| (f64::from(map) - to * f64::from(frame)) as f32;
     let place = [[to[0] as f32, 0.0, from(to[0], m.x, e.x)], [0.0, to[1] as f32, from(to[1], m.y, e.y)]];
-    image.then_reading(HyperToned::new(&shares(k, e), h, place, m, &shown(k)), std::slice::from_ref(drawn))
+    let on = Surroundings { place, edges: picture.edges, fade: (HyperTone::REACH * picture.long()) as f32 };
+    image.then_reading(HyperToned::new(&shares(k, e), h, on, drawn.extent(), &shown(k)), std::slice::from_ref(drawn))
 }
 
-/// The map Hyper-Tone reads a photo's surroundings off, drawn on its whole frame reduced, `image`, read by `k`: its
-/// lightness blurred, less what each edge holds, with its middle.
-pub fn hyper_map(image: Image, k: &Stage47) -> Image {
-    let e = image.extent();
-    let long = f64::from(e.w.max(e.h));
-    let moments = laid(image, shares(k, e).into_iter().chain([hyper_moments()]).collect());
+/// The map Hyper-Tone reads a photo's surroundings off, drawn on its `picture` in its whole frame reduced, `image`, read
+/// by `k`: its lightness blurred, less what each edge holds, with its middle.
+pub fn hyper_map(image: Image, picture: &Picture, k: &Stage47) -> Image {
+    let (frame, long) = (image.extent(), picture.long());
+    let moments = laid(image.then(Crop(picture.read)), shares(k, frame).into_iter().chain([hyper_moments()]).collect());
     // Each side rounds to one pixel: the mean of the whole.
     let mean = moments.clone().averaged(1.0 / long);
     let coefficients = blurred(moments, HyperTone::REACH * long, false).then_reading(HyperCoefficients, &[mean]);
@@ -63,8 +84,8 @@ struct HyperToned {
 }
 
 impl HyperToned {
-    fn new(before: &[PerPixel], k: &HyperTone, place: [[f32; 3]; 2], drawn: Rect, after: &[PerPixel]) -> Self {
-        HyperToned { pass: fused::hyper_toned(before, uniform([0; 4], &k.rows(place)), after), place, drawn }
+    fn new(before: &[PerPixel], k: &HyperTone, on: Surroundings, drawn: Rect, after: &[PerPixel]) -> Self {
+        HyperToned { pass: fused::hyper_toned(before, uniform([0; 4], &k.rows(&on)), after), place: on.place, drawn }
     }
 }
 
