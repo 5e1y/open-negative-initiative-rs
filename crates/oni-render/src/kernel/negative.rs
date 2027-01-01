@@ -6,7 +6,7 @@
 use super::*;
 use super::saturation_curve::SaturationCurve;
 use super::spectrogram::Spectrogram;
-use super::stage47::{midded, quartered};
+use super::stage47::midded;
 
 pub use corners::Corners;
 
@@ -194,12 +194,11 @@ pub struct Negative {
     /// exposure about the reference's.
     pub lightness: [f32; LIGHTNESS_NODES],
     /// The density's tone share: `origin + density / span`, 0 where the print lays black and 1 where it lays white;
-    /// the points stretch it, the zones lay one share by the mean tone, the mids each channel's own.
+    /// the points stretch it, the mids bend each channel's own.
     pub span: V3,
     pub origin: f32,
     pub points_black: V3,
     pub points_white: V3,
-    pub zones: V2,
     pub mids: V3,
 }
 
@@ -222,8 +221,8 @@ impl Negative {
             v3(self.slope, d.log_low),
             v3(self.shift, d.log_step),
             v3(self.span, self.origin),
-            v3(self.points_black, self.zones[0]),
-            v3(self.points_white, self.zones[1]),
+            v3(self.points_black, 0.0),
+            v3(self.points_white, 0.0),
             v3(self.mids, 0.0),
             v3(c[0], 0.0),
             v3(c[1], 0.0),

@@ -198,11 +198,15 @@ fn a_stretch_stays_a_share_of_the_span_through_picks_and_whites() {
         let own = spans(core);
         [0, 1, 2].map(|c| own[c] / ((r.white[c] - r.black[c]) * oni_settings::axis::graduation::span()))
     };
-    let panel = core.panel().expect("the panel");
-    assert!(panel.iter().flat_map(|b| &b.controls).any(|c| matches!(c, crate::panel::Control::Slider { id, .. } if id == "stretch.red")), "the stretch is shown");
+    let shown_now = |core: &crate::Core| {
+        let panel = core.panel().expect("the panel");
+        panel.iter().flat_map(|b| &b.controls).any(|c| matches!(c, crate::panel::Control::Slider { id, .. } if id == "stretch.red"))
+    };
+    assert!(!shown_now(&core), "a stretch at rest stays out of the row");
     let black = core.lock().settings().levels.red.black;
     let (laid, shown) = (spans(&core), core.render(96, false).expect("a render"));
     core.set_slider("stretch.red".into(), 0.9).expect("the stretch moved by hand");
+    assert!(shown_now(&core), "the stretch moved is shown");
     let (moved, kept) = (spans(&core), share(&core));
     assert!(moved[0] < laid[0] - 1e-3 && moved[1] == laid[1] && moved[2] == laid[2], "{moved:?} from {laid:?}");
     assert_eq!(core.lock().settings().levels.red.black, black, "the anchored black stays");

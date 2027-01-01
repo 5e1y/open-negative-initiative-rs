@@ -12,6 +12,7 @@ workspace = true
 oni-core = { path = "../oni-core" }
 oni-graph = { path = "../oni-graph" }
 oni-pipeline = { path = "../oni-pipeline" }
+oni-render = { path = "../oni-render" }
 oni-settings.workspace = true
 oni-hack = { version = "0.1", path = "../oni-hack" }
 

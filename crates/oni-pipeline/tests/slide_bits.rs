@@ -18,7 +18,7 @@ fn pipes() -> Vec<(&'static str, PipelineSettings)> {
         l.black = 0.222;
     }
     let mut lit = prepared.clone();
-    (lit.print.exposure, lit.print.contrast, lit.print.shadows, lit.print.highlights) = (0.7, 0.3, 0.2, -0.1);
+    (lit.print.exposure, lit.print.contrast) = (0.7, 0.3);
     lit.print.set_filters([0.2, -0.1, 0.05]);
     let mut compressed = prepared.clone();
     compressed.print.colour_compression = Some(2.5);

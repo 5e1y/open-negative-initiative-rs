@@ -18,27 +18,32 @@ Read before touching what turns a scan into a picture: the inversion, Lighting, 
   without bound. The moves turn about the share the frame's paper prints a scene grey at, read once on its baked curves
   (`paper::printed_grey`: 0.300 on ONI Default, 0.32 to 0.33 on every sheet), the same on the three channels; on ONI Flat about the sRGB
   code of 0.184. Contrast runs from −200 % to +200 %, its slope at that grey 4^contrast on two arcs of odds, each channel's own contrast
-  kept at ±50 % (`tone::CONTRAST_RANGE`); Highlights and Shadows turn about no grey, each pass weighing t 3.6 p² (1 − p) and t 3.6 p (1 −
-  p)² over the window from black to white, monotone, their ends held (`stage47::ZONE_REACH`).
+  kept at ±50 % (`tone::CONTRAST_RANGE`).
+- **Highlights and Shadows are one gain on the three shares, read on the light around** (owner's ask, 2027-01-01, on a trial page of nine real
+  scans): the former Highlights held the white and added one part to the three shares, so a light taken down went orange and its white stayed
+  glaring, which the White point alone could answer. Each now reads Hyper-Tone's blurred map in Hyper-Tone's own pass (`kernel::hyper_tone`,
+  `lit` and `shaded`), before it, on a second lightness, the mean of the luma and of the strongest share, an edge holding part of its own (a
+  variance of 0.0296 kept by half). Highlights bends what lies over a share of 0.20, t / (1 + 2.4 k t) down, 0.9 k the way up, so the white itself
+  comes down; Shadows the darks under 0.42, black held. The ranges stay ±50 %, no stored value migrates. The engine and the page agree within
+  1/255 on 99 % of the pixels in Highlights on most scans, 4 at worst at full travel.
 - **Lighting holds the photo's own black and white** (owner's calls, 2026-11-24 and 29): a photo's Black point and White point lay its
-  window first (`Negative::pointed`), each channel's tone share read between them before any move; Exposure, Contrast, Highlights and
-  Shadows then hold those ends, so no tone passes the photo's white. Exposure gains every tone share's odds `u / (1 − u)` by what the film's
-  own stop lays on the grey's, the same on the three channels, any travel monotone; the automatic White point reads the frame's lights
+  window first (`Negative::pointed`), each channel's tone share read between them before any move; Exposure and
+  Contrast then hold those ends, so no tone passes the photo's white. Exposure gains every tone share's odds `u / (1 − u)` by what the film's
+  own stop lays on the grey's, the same on the three channels, any travel monotone; Auto reads the frame's lights
   before every Lighting move.
-- **The automatic White point aims at a photo paper's white, not the screen's** (owner's ask, 2026-12-24, `auto::paper_white`): the
-  photo's lights print at 90 % of the screen's light (the pick among 80, 85 and 90; a paper gives back about 80), so they keep their
-  matter and the print reads less digital. One-shot readings already lay the lights on the window's white, which left the key nothing to
-  do. The White point alone darkens the greys by some 0.5 stop, so an Exposure at rest is laid with it (+0.6), where a grey holds; one the
-  hand set stays and the lights still land there. The reading itself (`autoWhite`, `autoWhitePoint`) stays the one onto the screen's
-  white: a photo laid before the aim keeps its look as it opens, a press, a Reset or a new Prepare lays the aim. A roll or a photo laid
-  with no frame read opens on it too, its lights its own.
+- **Auto White Point lays Highlights, aimed at a photo paper's white** (owner's asks, 2026-12-24 and 2027-01-01, `lighting::white_on`): the
+  photo's brightest lights print at 90 % of the screen's light (the pick among 80, 85 and 90; a paper gives back about 80), so they keep their
+  matter. Its large lights, the lightest twentieth, are held under a share of 0.58, past which every paper crowds them into its last tenth: the
+  owner liked the key most where it came down and wished it did more often. The lower of the two is laid; a slide, shown on no paper, has the
+  first alone. On nine scans it reads from −36 to +12, as on the trial page. It lays nothing else: the former one laid the White point and +0.6 stop
+  of Exposure to hold the greys, which the new Highlights leaves where they are. Format 114 gives back what that one laid and has the lights
+  read again, a hand's own move kept (`migrate::lights_held`). Its key keeps its name, `autoWhitePoint`; the reading is `autoLights`.
 - **On the phone every photo's automatic White point follows its film's black** (owner's ask, 2026-12-24). No light reads right before the
-  base is answered, so Prepare lays the aim on an assumed reading (`auto::ASSUMED`, the lights on the window's white) and each photo then
+  base is answered, so Prepare leaves Highlights at rest (`auto::ASSUMED`) and each photo then
   reads its own: the open one within the step that picks or skips the base, the others behind the hand, their tiles and exports first where
   they are asked sooner. A black, a conversion, a film or a measuring window moved reads it again (`auto::waiting`, `roll/own.rs`). It moves
-  only while the White point and the Exposure are those it laid (`auto::stands`): one the hand set, or a photo laid before the aim, stays,
-  and no reading is a step nor marks a photo edited. A crop, dust or a hand's levels read nothing again. Five RAWs read from −0.12 to +0.02
-  where 0 was assumed, some 0.1 s each on the software GPU.
+  only while Highlights is the one it laid (`auto::stands`): one the hand set stays,
+  and no reading is a step nor marks a photo edited. A crop, dust or a hand's levels read nothing again. Some 0.1 s each on the software GPU.
 - **The vignette is Exposure on the corners** (owner's call, 2026-12-23): its stops, −8 to +8, are laid on the odds in Exposure's own pass
   and at its gain a stop (`Negative::at`), whole at the corner, falling to none toward the centre. So the corners
   lighten above 0 and darken below, the photo's black and white hold, and a light on that white stays white however far it is taken. Format

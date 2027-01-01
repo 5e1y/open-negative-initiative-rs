@@ -88,7 +88,7 @@ pub struct PipelineSettings {
     /// The Auto White Balance choice that laid the photo's filters; none once a hand moved them, or never laid.
     #[serde(rename = "balanceMode", skip_serializing_if = "Option::is_none", default)]
     pub balance_mode: Option<filter_balance::Auto>,
-    /// The White point Auto White Point found on the photo when its roll was prepared, which its rest lays while
+    /// The Highlights Auto White Point found on the photo when its roll was prepared, which its rest lays while
     /// Settings keeps that mode on.
     #[serde(rename = "autoWhitePoint", skip_serializing_if = "Option::is_none", default)]
     pub auto_white_point: Option<f32>,

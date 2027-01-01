@@ -53,7 +53,6 @@ fn at_rest() -> Negative {
         origin: 0.0,
         points_black: [0.0; 3],
         points_white: [0.0; 3],
-        zones: [0.0; 2],
         mids: [0.0; 3],
     }
 }
@@ -121,7 +120,7 @@ fn every_move_keeps_the_negative_rising_and_finite_past_its_curves() {
         Negative { slope: [2.0; 3], pivot: [0.2; 3], ..k },
         Negative { slope: [0.5, 0.6, 0.5], pivot: [0.2; 3], shift: [0.3, 0.0, -0.3], ..k },
         Negative { own_slope: [2.0, 1.0, 0.5], own_pivot: [0.2; 3], own_shift: [0.3, 0.0, -0.3], shift: [0.5; 3], ..k },
-        Negative { points_black: [0.1; 3], points_white: [0.2; 3], zones: [0.25, -0.25], mids: [0.2, 0.0, -0.2], ..k },
+        Negative { points_black: [0.1; 3], points_white: [0.2; 3], mids: [0.2, 0.0, -0.2], ..k },
     ];
     for (i, m) in moves.iter().enumerate() {
         let mut last = [f32::NEG_INFINITY; 3];
@@ -167,7 +166,7 @@ fn a_positive_reads_its_light_and_its_tone_share_runs_from_its_densest() {
 }
 
 #[test]
-fn the_tones_stretch_the_range_lay_the_zones_by_tone_and_hold_both_ends() {
+fn the_tones_stretch_the_range_and_hold_both_ends() {
     let k = Negative { span: [1.0, 1.2, 1.4], ..at_rest() };
     let ends = |p: &Negative| (p.toned([0.0; 3]), p.toned(p.span));
     // The points: a black point of 0.1 reads a tenth of the range as bare film, a white point the top tenth as the densest.
@@ -176,21 +175,6 @@ fn the_tones_stretch_the_range_lay_the_zones_by_tone_and_hold_both_ends() {
     assert!(at.iter().all(|v| v.abs() < 1e-6), "the black point's density reads as bare film: {at:?}");
     let top = pointed.pointed([0.9, 1.08, 1.26]);
     assert!((0..3).all(|c| (top[c] - k.span[c]).abs() < 1e-5), "the white point's as the densest: {top:?}");
-    // The zones: no density at the bare film or at the densest, Shadows lifting the lower range most, Highlights the upper.
-    for zones in [[0.25, 0.0], [-0.25, 0.0], [0.0, 0.25], [0.0, -0.4]] {
-        let z = Negative { zones, ..k };
-        let (low, high) = ends(&z);
-        assert!(low.iter().all(|v| v.abs() < 1e-7) && (0..3).all(|c| (high[c] - k.span[c]).abs() < 1e-6), "{zones:?}");
-    }
-    let shadows = Negative { zones: [0.25, 0.0], ..k };
-    let lifted = |p: &Negative, u: f32| p.toned(k.span.map(|s| s * u))[0] / k.span[0] - u;
-    assert!(lifted(&shadows, 0.25) > lifted(&shadows, 0.75) && lifted(&shadows, 0.25) > 0.1, "{}", lifted(&shadows, 0.25));
-    let highlights = Negative { zones: [0.0, 0.25], ..k };
-    assert!(lifted(&highlights, 0.75) > lifted(&highlights, 0.25) && lifted(&highlights, 0.75) > 0.1);
-    // One density by the mean tone: a coloured amount moves on every channel by the same share of its range.
-    let colour = shadows.toned([0.2, 0.36, 0.7]);
-    let moved: V3 = map(colour, |c, v| v / k.span[c] - [0.2, 0.3, 0.5][c]);
-    assert!((moved[0] - moved[2]).abs() < 1e-6 && moved[0] > 0.0, "{moved:?}");
     // The mids: a channel's own, ends held.
     let mids = Negative { mids: [0.2, 0.0, 0.0], ..k };
     let (low, high) = ends(&mids);
@@ -331,28 +315,6 @@ fn exposure_holds_the_photos_own_white_point_and_no_tone_passes_it() {
     // Twin: Exposure held at the roll's window, then the points, pushes a tone under the photo's white past it.
     let roll_first = |d: V3| (k.exposed(d)[1] / k.span[1]) / 0.5;
     assert!((0..50).any(|i| roll_first([i as f32 * 0.01; 3]) > 1.0));
-}
-
-#[test]
-fn shadows_and_highlights_reach_the_middle_tones_monotone_their_ends_held() {
-    use super::super::stage47::quartered;
-    // A quarter of a travel moves the middle grey by a ninth of the window, either side, monotone to the rail's end.
-    for travel in [-0.5f32, -0.25, 0.25, 0.5] {
-        for high in [false, true] {
-            assert!(quartered(0.0, travel, high).abs() < 1e-7 && (quartered(1.0, travel, high) - 1.0).abs() < 1e-6);
-            let slopes: Vec<f32> = (0..1000).map(|i| (quartered((i + 1) as f32 / 1000.0, travel, high) - quartered(i as f32 / 1000.0, travel, high)) * 1000.0).collect();
-            // Two passes at the rail's end steepen an end at most 1.9 times each, under the former passes' 4.
-            assert!(slopes.iter().all(|s| *s > 0.0 && *s < 3.7), "{travel} {high}: {:?}", slopes.iter().copied().fold(0.0f32, f32::max));
-        }
-    }
-    let (shadows, highlights) = (quartered(0.5, 0.25, false) - 0.5, quartered(0.5, 0.25, true) - 0.5);
-    assert!(shadows > 0.1 && highlights > 0.1, "{shadows} {highlights}");
-    // Each still leans its own way: Shadows lifts a dark tone more than a light one, Highlights the other way round.
-    assert!(quartered(0.25, 0.25, false) - 0.25 > quartered(0.75, 0.25, false) - 0.75);
-    assert!(quartered(0.75, 0.25, true) - 0.75 > quartered(0.25, 0.25, true) - 0.25);
-    // Twin: the former passes, 4 p (1 − p)³ and 4 p³ (1 − p), moved the grey by 0.0625 only.
-    let former = 0.25 * 4.0 * 0.5f32.powi(4);
-    assert!(former < 0.07 && shadows > 1.5 * former);
 }
 
 #[test]

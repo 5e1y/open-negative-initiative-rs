@@ -4606,6 +4606,7 @@ dependencies = [
  "oni-hack",
  "oni-library",
  "oni-pipeline",
+ "oni-render",
  "oni-settings",
  "serde_json",
 ]

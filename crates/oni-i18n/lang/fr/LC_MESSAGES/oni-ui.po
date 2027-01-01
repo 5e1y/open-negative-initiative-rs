@@ -1638,8 +1638,8 @@ msgid "Auto"
 msgstr "Auto"
 
 #: crates/oni-params/src/automation.rs
-msgid "This photo's lights on the white of a photo paper, Exposure holding its greys"
-msgstr "Les lumières de cette photo sur le blanc d'un papier photo, l'exposition gardant ses gris"
+msgid "This photo's lights on the white of a photo paper, its large ones held lower, its darks kept"
+msgstr "Les lumières de cette photo sur le blanc d'un papier photo, ses grandes plages claires tenues plus bas, ses ombres gardées"
 
 #: crates/oni-params/src/curves.rs crates/oni-studio/src/app/card.rs crates/oni-studio/src/gallery/tile_marks.rs
 msgid "RGB"
@@ -1886,6 +1886,10 @@ msgid "Contrast"
 msgstr "Contraste"
 
 #: crates/oni-params/src/registry/colour.rs
+msgid "Hyper-Tone"
+msgstr "Hyper-Tone"
+
+#: crates/oni-params/src/registry/colour.rs
 msgid "Highlights"
 msgstr "Hautes lumières"
 
@@ -1896,14 +1900,6 @@ msgstr "Point blanc"
 #: crates/oni-params/src/registry/colour.rs
 msgid "Black point"
 msgstr "Point noir"
-
-#: crates/oni-params/src/registry/colour.rs
-msgid "Hyper-Tone"
-msgstr "Hyper-Tone"
-
-#: crates/oni-params/src/registry/colour.rs
-msgid "Secret Sauce"
-msgstr "Sauce secrète"
 
 #: crates/oni-params/src/registry/colour.rs crates/oni-studio/src/app/menus/bar.rs crates/oni-studio/src/kit/mark.rs crates/oni-studio/src/welcome/view.rs crates/oni-studio/src/wrapped/frame.rs
 msgid "ONI"
@@ -1917,7 +1913,7 @@ msgstr "ONI Flat"
 msgid "Oval"
 msgstr "Ovale"
 
-#: crates/oni-params/src/registry/colour.rs
+#: crates/oni-mobile-ffi/src/panel/tests.rs crates/oni-params/src/registry/colour.rs
 msgid "Circle"
 msgstr "Cercle"
 
@@ -1928,6 +1924,10 @@ msgstr "Disponible avec un vignetage"
 #: crates/oni-params/src/registry/colour.rs
 msgid "Paper"
 msgstr "Papier"
+
+#: crates/oni-params/src/registry/colour.rs
+msgid "Secret Sauce"
+msgstr "Sauce secrète"
 
 #: crates/oni-params/src/registry/colour.rs
 msgid "Colour compression"
@@ -4698,12 +4698,12 @@ msgid "One channel's own white point, black point, mids and contrast, over Light
 msgstr "Le point blanc, le point noir, les tons moyens et le contraste propres à un canal, par-dessus ceux de Lumière : ils teintent ses hautes lumières ou ses ombres. Un point marque un canal modifié."
 
 #: crates/oni-studio/src/help/notes.rs
-msgid "Exposure, Highlights and Shadows brighten to the right; Contrast steepens the print about its middle grey. White point and Black point set the photo's own ends, which the others hold. Hyper-Tone lifts the dark places and holds the light ones by the light around them. Secret Sauce: right, the lights rise in a dome and the print lies lower; left, the mids darken."
-msgstr "Exposition, Hautes lumières et Ombres éclaircissent vers la droite ; Contraste raidit le tirage autour de son gris moyen. Point blanc et Point noir fixent les extrémités de la photo, que les autres tiennent. L’Hyper-Tone éclaircit les zones sombres et retient les zones claires selon la lumière qui les entoure. Sauce secrète : à droite, les lumières montent en dôme et le tirage descend ; à gauche, les tons moyens foncent."
+msgid "Exposure, Highlights and Shadows brighten to the right; Contrast steepens the print about its middle grey. Highlights takes the photo's lights down, its white with them, or opens them; Shadows does the same of its darks. Hyper-Tone lifts the dark places and holds the light ones by the light around them. White point and Black point set the photo's own ends, which Exposure and Contrast hold."
+msgstr "Exposition, Hautes lumières et Ombres éclaircissent vers la droite ; Contraste raidit le tirage autour de son gris moyen. Hautes lumières descend les lumières de la photo, son blanc avec elles, ou les ouvre ; Ombres fait de même des parties sombres. L’Hyper-Tone éclaircit les zones sombres et retient les claires selon la lumière qui les entoure. Point blanc et Point noir posent les extrémités propres à la photo, qu’Exposition et Contraste tiennent."
 
 #: crates/oni-studio/src/help/notes.rs
-msgid "ONI Flat is the bare inversion. ONI Default lifts the mids a stop and a half, ONI Shadows deepens the shadows, ONI Highlights brightens the lights; a paper prints as that paper would. Colour compression calms the most vivid colours; Black lift raises the black, White lift lowers the white."
-msgstr "ONI Flat est l’inversion nue. ONI Default relève les tons moyens d’un diaph et demi, ONI Shadows creuse les ombres, ONI Highlights éclaircit les lumières ; un papier tire comme ce papier le ferait. La compression des couleurs calme les couleurs les plus vives ; Noir relevé relève le noir, Blanc abaissé abaisse le blanc."
+msgid "ONI Flat is the bare inversion. ONI Default lifts the mids a stop and a half, ONI Shadows deepens the shadows, ONI Highlights brightens the lights; a paper prints as that paper would. Colour compression calms the most vivid colours; Black lift raises the black, White lift lowers the white. Secret Sauce: right, the lights rise in a dome and the print lies lower; left, the mids darken."
+msgstr "ONI Flat est l’inversion nue. ONI Default relève les tons moyens d’un diaph et demi, ONI Shadows creuse les ombres, ONI Highlights éclaircit les lumières ; un papier tire comme ce papier le ferait. La compression des couleurs calme les couleurs les plus vives ; Noir relevé relève le noir, Blanc abaissé abaisse le blanc. Sauce secrète : à droite, les lumières montent en dôme et le tirage descend ; à gauche, les tons moyens foncent."
 
 #: crates/oni-studio/src/help/notes.rs
 msgid "Red, Green and Blue gains for the paper the picture is proofed on; in any other working space they do nothing. Auto ICC Correction sets them from the paper's profile so a grey prints grey."

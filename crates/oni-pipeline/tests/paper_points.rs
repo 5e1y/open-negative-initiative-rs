@@ -69,7 +69,7 @@ fn negative_of(s: &PipelineSettings) -> Negative {
 
 /// The negative's range on each dye, as a moved Lighting reads it.
 fn span_of(s: &PipelineSettings) -> [f32; 3] {
-    negative_of(&moved(s, |p| p.shadows = 1e-3)).span
+    negative_of(&moved(s, |p| p.contrast = 1e-3)).span
 }
 
 fn apart(a: [f32; 3], b: [f32; 3]) -> f32 {
@@ -107,39 +107,6 @@ fn the_points_move_the_density_read_as_bare_film_and_as_the_densest() {
 }
 
 #[test]
-fn shadows_and_highlights_lay_density_by_tone_the_ends_held() {
-    for (frame, s) in frames() {
-        let rest = paper_of(&s);
-        let span = span_of(&s);
-        let plain = |u: f32| rest.printed(sh(&s, span.map(|a| a * u)));
-        let luma = |v: [f32; 3]| 0.2627 * v[0] + 0.678 * v[1] + 0.0593 * v[2];
-        for (label, zones) in [("Shadows +0.2", [0.2, 0.0]), ("Highlights +0.2", [0.0, 0.2]), ("Shadows -0.25", [-0.25, 0.0]), ("Highlights -0.4", [0.0, -0.4])] {
-            let t = moved(&s, |q| (q.shadows, q.highlights) = (zones[0], zones[1]));
-            let (p, n) = (paper_of(&t), negative_of(&t));
-            let along = |u: f32| p.printed(sh(&s, n.toned(span.map(|a| a * u))));
-            let ends = apart(along(0.0), plain(0.0)).max(apart(along(1.0), plain(1.0)));
-            // The density laid, as a share of the range, at a quarter and at three quarters of it.
-            let laid = |u: f32| n.toned(span.map(|a| a * u))[1] / span[1] - u;
-            let (low, high) = (laid(0.25), laid(0.75));
-            let printed = |u: f32| luma(along(u)) / luma(plain(u));
-            println!("{frame}, {label}: ends within {ends:.1e}; density laid {low:+.4} at a quarter, {high:+.4} at three quarters; the print x{:.3}, x{:.3}", printed(0.25), printed(0.75));
-            assert!(ends < 1e-6, "{frame}, {label}");
-            let (near, far, at) = if zones[0] != 0.0 { (low, high, 0.25) } else { (high, low, 0.75) };
-            let sense = zones[0] + zones[1];
-            assert!(near * sense > 0.0 && near.abs() > 2.0 * far.abs() && (printed(at) - 1.0) * sense > 0.0, "{frame}, {label}: {near} {far}");
-            // One density by the mean tone: a coloured amount moves along the negative's range, each dye by the same share.
-            let u = [0.2f32, 0.3, 0.5];
-            let toned = n.toned(std::array::from_fn(|c| span[c] * u[c]));
-            let shares: Vec<f32> = (0..3).map(|c| toned[c] / span[c] - u[c]).collect();
-            assert!(shares.iter().all(|v| (v - shares[0]).abs() < 1e-6 && v.abs() > 1e-3), "{frame}, {label}: {shares:?}");
-            // Twin: each channel toned by its own tone moves the three apart, a colour laid by the zones.
-            let own: Vec<f32> = (0..3).map(|c| n.toned(span.map(|a| a * u[c]))[c] / span[c] - u[c]).collect();
-            assert!((own[0] - own[2]).abs() > 1e-3, "{frame}, {label}: {own:?}");
-        }
-    }
-}
-
-#[test]
 fn each_channels_mids_and_contrast_are_its_own_in_density() {
     for (frame, s) in frames() {
         let rest = paper_of(&s);
@@ -162,6 +129,6 @@ fn each_channels_mids_and_contrast_are_its_own_in_density() {
         assert!(negative_of(&moved(&s, |q| q.contrast = 0.1)).slope.iter().all(|v| (v - GRADE_BASE.powf(0.1)).abs() < 1e-6));
     }
     // Black and white reads no channel's own.
-    let m = negative_of(&moved(&mono(), |q| (q.channel_mid, q.channel_contrast, q.shadows) = ([0.2; 3], [0.2; 3], 0.1)));
+    let m = negative_of(&moved(&mono(), |q| (q.channel_mid, q.channel_contrast, q.contrast) = ([0.2; 3], [0.2; 3], 0.1)));
     assert!(m.mids == [0.0; 3] && m.own_slope == [1.0; 3]);
 }

@@ -1,5 +1,5 @@
 //! The tones Lighting lays on the negative's density, each read on its tone share: first the photo's own window, its
-//! black and white points; then Exposure held at that window's ends, and the zones and the mids.
+//! black and white points; then Exposure held at that window's ends, and each channel's mids.
 
 use super::*;
 
@@ -24,9 +24,9 @@ impl Negative {
         })
     }
 
-    /// Whether the points, zones or mids lay any density.
+    /// Whether the points or mids lay any density.
     pub fn tones(&self) -> bool {
-        self.points() || self.zones != [0.0; 2] || self.mids != [0.0; 3]
+        self.points() || self.mids != [0.0; 3]
     }
 
     fn points(&self) -> bool {
@@ -45,19 +45,12 @@ impl Negative {
         })
     }
 
-    /// The density above the bare film Lighting's zones and mids leave, each read on its tone share.
+    /// The density above the bare film each channel's mids leave, read on its tone share.
     pub fn toned(&self, density: V3) -> V3 {
-        if self.zones == [0.0; 2] && self.mids == [0.0; 3] {
+        if self.mids == [0.0; 3] {
             return density;
         }
-        let u = map(density, |c, d| self.origin + d / self.span[c]);
-        let tone = (u[0] + u[1] + u[2]) / 3.0;
-        let lift = if self.zones != [0.0; 2] && (0.0..=1.0).contains(&tone) {
-            quartered(quartered(tone, self.zones[0], false), self.zones[1], true) - tone
-        } else {
-            0.0
-        };
-        map(u, |c, v| (midded(v + lift, self.mids[c]) - self.origin) * self.span[c])
+        map(density, |c, d| (midded(self.origin + d / self.span[c], self.mids[c]) - self.origin) * self.span[c])
     }
 
     /// The tone a colour `about` the pivot is read at on the print's lightness: on a film's development its layers' luma

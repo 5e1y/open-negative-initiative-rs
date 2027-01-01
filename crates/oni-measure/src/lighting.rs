@@ -1,16 +1,25 @@
-//! Auto White Point: each photo's White point on its own lights, read once through the frame as Lighting shows it
-//! before its points, so the key writes Lighting's White point and nothing else.
+//! Auto White Point: the Highlights that lays each photo's own lights on a photo paper's white, read once through the frame
+//! before Lighting, so the key writes Highlights and nothing else.
 
 use crate::plane::Plane;
 use crate::reader::{Copy, Reader};
 use crate::truncate::Stage;
 use crate::window::measurement_windows;
+use oni_render::HyperTone;
 use oni_settings::PipelineSettings;
 use oni_settings::tone::Print;
 
 /// The share of the frame's pixels the white leaves under it, their brightest channel read once specks and grain are
 /// taken out; past it, dust and grain decide where the white lands.
 pub(crate) const WHITE_QUANTILE: f32 = 0.9999;
+/// The same under the photo's large lights, a wall's or a sky's, and the share they are held under: past it every paper
+/// crowds them into its last tenth, flat.
+const BROAD_QUANTILE: f32 = 0.95;
+const BROAD_TOP: f32 = 0.58;
+/// The light a photo paper's white gives back, a share of the screen's (owner's call), and the tone share a paper prints it
+/// at: every paper's within a few hundredths, so a paper chosen later asks for no other reading.
+pub const PAPER_WHITE: f32 = 0.90;
+pub const PRINTED_WHITE: f32 = 0.818;
 
 thread_local! {
     /// The frames this thread rendered for Lighting's readings, which a press of Auto makes once.
@@ -103,15 +112,19 @@ pub fn lights(r: &mut Reader, copy: Copy, s: &PipelineSettings) -> Option<f32> {
     quantile(shares(r, copy, s)?, WHITE_QUANTILE)
 }
 
-/// The White point that lays the frame's lights on white, read on one render of the frame before its points.
+/// The Highlights that lays the frame's lights on a paper's white, read on one render of the frame before Lighting.
 pub fn white_point(r: &mut Reader, copy: Copy, s: &PipelineSettings) -> Option<f32> {
-    white_on(shares(r, copy, &before_points(s))?)
+    white_on(shares(r, copy, &before_points(s))?, s)
 }
 
-/// The White point that lays the lights of the frame's brightest `shares`, read before its points, on white.
-pub(crate) fn white_on(mut shares: Vec<f32>) -> Option<f32> {
-    let lights = selected(&mut shares, WHITE_QUANTILE)?;
-    Some((1.0 - lights).clamp(Print::POINT_RANGE.0, Print::POINT_RANGE.1))
+/// The Highlights that lays the lights of the frame's brightest `shares`, read before Lighting, on a paper's white, its
+/// large ones under `BROAD_TOP`; a slide, shown with no paper, lands its lights there on the screen.
+pub(crate) fn white_on(mut shares: Vec<f32>, s: &PipelineSettings) -> Option<f32> {
+    let (low, high) = Print::QUARTER_RANGE;
+    let slide = s.mode.is_slide();
+    let lights = HyperTone::taking(selected(&mut shares, WHITE_QUANTILE)?, if slide { oni_settings::tone::code(PAPER_WHITE) } else { PRINTED_WHITE });
+    let broad = selected(&mut shares, BROAD_QUANTILE).filter(|b| !slide && *b > BROAD_TOP).map(|b| HyperTone::taking(b, BROAD_TOP));
+    Some((high * broad.map_or(lights, |b| b.min(lights))).clamp(low, high))
 }
 
 /// The frame's brightest shares as `s` shows them, in its measuring windows, through a 3 × 3 median.
@@ -129,6 +142,26 @@ fn selected(values: &mut [f32], q: f32) -> Option<f32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_lights_land_on_the_paper_s_white_and_large_ones_under_the_last_tenth() {
+        use oni_settings::ConversionMode;
+        let s = PipelineSettings::rest(ConversionMode::Negative, true);
+        let frame = |light: f32, part: usize| (0..10_000).map(|i| if i < part { light } else { 0.3 }).collect::<Vec<f32>>();
+        let whole = Print::QUARTER_RANGE.1;
+        // A small light lands on the paper's white, down or up; a large one of the same share lower.
+        for light in [0.95, 0.7] {
+            let small = white_on(frame(light, 100), &s).unwrap();
+            assert!((small - whole * HyperTone::taking(light, PRINTED_WHITE)).abs() < 1e-6, "{light}");
+            let large = white_on(frame(light, 2_000), &s).unwrap();
+            assert!((large - whole * HyperTone::taking(light, BROAD_TOP)).abs() < 1e-6 && large < small - 0.02, "{light}");
+        }
+        // Twin: a slide reads no large light apart, and lands its lights higher.
+        let slide = PipelineSettings::rest(ConversionMode::Positive, true);
+        let (small, large) = (white_on(frame(0.95, 100), &slide), white_on(frame(0.95, 2_000), &slide));
+        assert!(small == large && small > white_on(frame(0.95, 100), &s));
+        assert!(white_on(frame(0.05, 9_999), &s).unwrap() <= whole, "a black frame asks for no more than the rail");
+    }
 
     #[test]
     fn a_speck_alone_never_reaches_the_frame_s_lights_where_a_lit_patch_does() {

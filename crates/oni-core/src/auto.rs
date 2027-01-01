@@ -1,7 +1,5 @@
-//! The automatic modes Settings sets: each photo's own White point, read as the step that writes its roll leaves it and
+//! The automatic modes Settings sets: Auto White Point, each photo's own lights laid by Highlights, read as the step that writes its roll leaves it and
 //! laid in that step, and its balance's choice, laid as it opens; shown on their controls, a photo's rest lays them again.
-
-pub mod paper_white;
 
 use crate::balance::{self, Auto, Outcome};
 use crate::parameters::imported;
@@ -45,7 +43,7 @@ impl Modes {
 
 /// The reading Auto White Point takes on a photo, `None` where its frame reads nothing.
 pub trait Reads {
-    /// The White point that would lay the photo's lights on the screen's white, which `whitened` aims from.
+    /// The Highlights that lays the photo's lights on a photo paper's white, read before any Lighting move.
     fn white_point(&self, path: &str, s: &PipelineSettings) -> Option<f32>;
 }
 
@@ -55,42 +53,39 @@ pub fn whitens(s: &PipelineSettings) -> bool {
     !s.mode.is_digital()
 }
 
-/// The photo's lights laid on a photo paper's white, `white` being its reading: what Lighting's Auto key writes.
+/// The photo's lights laid on a photo paper's white, `white` being its reading, a Highlights: what the Auto key writes.
 pub fn whitened(s: &PipelineSettings, white: f32) -> PipelineSettings {
-    paper_white::laid(s, white)
+    let mut out = s.clone();
+    out.print.highlights = white;
+    out
 }
 
-/// The reading a photo stands on until its own lights are read: its film's whites taken for them, on the screen's white.
+/// The reading a photo stands on until its own lights are read: none laid.
 pub const ASSUMED: f32 = 0.0;
 
 /// How far a stored handle may lie from the one the reading lays and still be it: a stored value's rounding.
 const LAID: f32 = 1e-5;
 
-/// Whether the photo's White point and Exposure are those Auto White Point laid from its reading, no hand's since.
+/// Whether the photo's Highlights is the one Auto White Point laid from its reading, no hand's since.
 pub fn stands(s: &PipelineSettings) -> bool {
-    let on = |white: f32| {
-        let laid = whitened(s, white).print;
-        (laid.white_point - s.print.white_point).abs() < LAID && (laid.exposure - s.print.exposure).abs() < LAID
-    };
-    whitens(s) && s.auto_white_point.is_some_and(on)
+    whitens(s) && s.auto_white_point.is_some_and(|white| (white - s.print.highlights).abs() < LAID)
 }
 
-/// Whether the photo's automatic White point still waits on its own lights being read.
+/// Whether the photo's automatic Highlights still waits on its own lights being read.
 pub fn waits(s: &PipelineSettings) -> bool {
     s.auto_white_point == Some(ASSUMED) && stands(s)
 }
 
-/// The photo once its film's black or whites moved under it: an automatic White point waits on its lights being read
+/// The photo once its film's black or whites moved under it: an automatic Highlights waits on its lights being read
 /// there while the mode is on, one the hand set stays.
 pub fn waiting(s: PipelineSettings, modes: Modes) -> PipelineSettings {
     if modes.white && stands(&s) { Found { balance: None, white: Some(ASSUMED) }.laid(&s) } else { s }
 }
 
-/// A photo joining a roll with its White point and Exposure at rest, given the automatic White point its lights are then
-/// read for; one a hand moved stays.
+/// A photo joining a roll with its Highlights at rest, given the automatic one its lights are then read for; one a hand
+/// moved stays.
 pub fn joined(s: PipelineSettings, modes: Modes) -> PipelineSettings {
-    let rests = s.print.white_point == 0.0 && s.print.exposure == 0.0;
-    let white = (modes.white && whitens(&s) && rests).then_some(ASSUMED);
+    let white = (modes.white && whitens(&s) && s.print.highlights == 0.0).then_some(ASSUMED);
     Found { balance: None, white }.laid(&s)
 }
 
@@ -160,26 +155,25 @@ mod tests {
         let on = Modes { white: true, balance: None };
         let taken = |mode: ConversionMode| {
             let rest = PipelineSettings::rest(mode, true);
-            let read = Found::read("a", &rest, on, &Photos).laid(&rest).print.white_point;
+            let read = Found::read("a", &rest, on, &Photos).laid(&rest).print.highlights;
             let rest_laid = rest_white_under(rest.clone(), Some(0.2), on);
             // A photo an earlier reading laid, the hand's Exposure on it: its rest returns to what the modes find.
             let once = PipelineSettings { auto_white_point: Some(0.2), ..whitened(&rest, 0.2) };
             let back = rested(&crate::knob::Knob::Exposure.set(&once, 0.5), on);
-            (read, rest_laid.print.white_point, rest_laid.auto_white_point, back.print.white_point, back.auto_white_point)
+            (read, rest_laid.print.highlights, rest_laid.auto_white_point, back.print.highlights, back.auto_white_point)
         };
-        let at_rest = PipelineSettings::rest(ConversionMode::Digital, true).print.white_point;
+        let at_rest = PipelineSettings::rest(ConversionMode::Digital, true).print.highlights;
         assert_eq!(taken(ConversionMode::Digital), (at_rest, at_rest, None, at_rest, None));
         // Twin: a negative takes each of the three.
-        let at = |white: f32| whitened(&PipelineSettings::rest(ConversionMode::Negative, true), white).print.white_point;
-        assert_eq!(taken(ConversionMode::Negative), (at(0.12), at(0.2), Some(0.2), at(0.2), Some(0.2)));
+        assert_eq!(taken(ConversionMode::Negative), (0.12, 0.2, Some(0.2), 0.2, Some(0.2)));
         assert!(whitens(&PipelineSettings::rest(ConversionMode::Positive, true)), "a slide is served as a negative is");
         // Twin: Settings' Auto White Point off, a negative's rest lays no reading kept for it.
         let negative = PipelineSettings::rest(ConversionMode::Negative, true);
         assert_eq!(rest_white_under(negative.clone(), Some(0.2), Modes::OFF), negative);
     }
 
-    /// A White point the modes laid waits on the photo's lights once its film moves under it; one the hand moved, or its
-    /// Exposure, stays, as does one laid before the modes held the photo's greys.
+    /// A Highlights the modes laid waits on the photo's lights once its film moves under it, whatever else the hand moved;
+    /// one the hand moved stays.
     #[test]
     fn an_automatic_white_waits_on_its_lights_as_the_film_moves_and_the_hand_s_stays() {
         let on = Modes { white: true, balance: None };
@@ -191,14 +185,13 @@ mod tests {
         assert_eq!(waiting(read.clone(), Modes::OFF), read, "twin: with the mode off nothing is read again");
         assert!(waits(&laid(ASSUMED)));
         assert_eq!(joined(rest.clone(), on), laid(ASSUMED));
-        // Twins: each move of the hand, and a photo laid before, keep all they have.
-        let white = crate::knob::Knob::WhitePoint.set(&read, -0.2);
-        let exposed = crate::knob::Knob::Exposure.set(&read, 0.2);
-        let before = PipelineSettings { auto_white_point: Some(0.12), print: oni_settings::tone::Print { white_point: 0.12, ..rest.print }, ..rest.clone() };
-        for s in [white, exposed, before, rest.clone()] {
+        let exposed = |s: &PipelineSettings| crate::knob::Knob::Exposure.set(s, 0.2);
+        assert_eq!(waiting(exposed(&read), on), exposed(&laid(ASSUMED)));
+        // Twins: a move of the hand and a photo no mode laid keep all they have.
+        for s in [crate::knob::Knob::Highlights.set(&read, -0.2), rest.clone()] {
             assert_eq!(waiting(s.clone(), on), s);
         }
-        let moved = crate::knob::Knob::Exposure.set(&rest, 0.2);
+        let moved = crate::knob::Knob::Highlights.set(&rest, 0.2);
         assert_eq!((joined(moved.clone(), on), joined(rest.clone(), Modes::OFF)), (moved, rest));
     }
 
@@ -223,10 +216,10 @@ mod tests {
         let laid = |p: &str, modes: Modes| Found::read(p, &rest, modes, &Photos).laid(&rest);
         let [a, b, c] = ["a", "b", "c"].map(|p| laid(p, modes));
         assert_eq!((&a.print, &b.print), (&whitened(&rest, 0.12).print, &whitened(&rest, -0.05).print));
-        assert!(a.print.white_point != b.print.white_point, "twin: each its own");
+        assert!(a.print.highlights != b.print.highlights, "twin: each its own");
         assert_eq!((a.print.exposure, b.print.exposure), (0.4, 0.4), "Exposure stays where it was");
         assert_eq!((a.print.filters(), a.balance_mode), (rest.print.filters(), None), "the balance waits on the photo's opening");
-        assert_eq!(c.print.white_point, rest.print.white_point);
+        assert_eq!(c.print.highlights, rest.print.highlights);
         // Twin: the white off leaves the photo whole.
         assert_eq!(laid("a", Modes { white: false, ..modes }), rest);
     }
@@ -251,7 +244,7 @@ mod tests {
         let found = Found { balance: Some((Outcome { reference: None, filters: [0.3, 0.0, -0.3] }, Auto::Warm)), white: Some(0.07) };
         let prepared = found.laid(&rest);
         let mut edited = crate::knob::Knob::Exposure.set(&prepared, 0.6);
-        edited = crate::knob::Knob::WhitePoint.set(&edited, -0.2);
+        edited = crate::knob::Knob::Highlights.set(&edited, -0.2);
         edited = crate::knob::Knob::Temperature.set(&edited, 0.4);
         let both = Modes { white: true, balance: Some(Auto::Warm) };
         assert_eq!(rested(&edited, both), prepared, "the rest is the photo as its roll's modes laid it");
@@ -259,7 +252,7 @@ mod tests {
         assert_eq!((soft.print.filters(), soft.auto_balance_mode()), ([0.15, 0.0, -0.15], Some(Auto::Soft)), "another choice lays itself on the same correction");
         // Twins: the modes off rest on the bare rest, their findings kept, so turning them on again lays them again.
         let off = rested(&edited, Modes::OFF);
-        assert_eq!((off.print.white_point, off.print.filters(), off.print.exposure), (rest.print.white_point, rest.print.filters(), rest.print.exposure));
+        assert_eq!((off.print.highlights, off.print.filters(), off.print.exposure), (rest.print.highlights, rest.print.filters(), rest.print.exposure));
         assert_eq!((off.balance_filters, off.auto_white_point), (Some([0.3, 0.0, -0.3]), Some(0.07)));
         assert_eq!(rested(&off, both), prepared);
         let unread = PipelineSettings { balance_filters: None, ..edited.clone() };
@@ -268,7 +261,7 @@ mod tests {
         let slide = PipelineSettings { mode: ConversionMode::Positive, ..edited.clone() };
         assert_eq!(rested(&slide, both).auto_balance_mode(), None, "a slide's rest lays no automatic balance");
         // A photo whose roll found nothing rests on the bare rest whatever the modes.
-        assert_eq!(rested(&crate::knob::Knob::WhitePoint.set(&rest, -0.2), both), rest);
+        assert_eq!(rested(&crate::knob::Knob::Highlights.set(&rest, -0.2), both), rest);
     }
 
     #[test]

@@ -77,15 +77,16 @@ pub fn note_in(title: &str, shown: Shown) -> Option<&'static str> {
                 channel moved.",
         ),
         "Lighting" => tr(
-            "Exposure, Highlights and Shadows brighten to the right; Contrast steepens the print about its middle grey. White point and Black point \
-                set the photo's own ends, which the others hold. Hyper-Tone lifts the dark places and holds the light ones by the \
-                light around them. Secret Sauce: right, the lights rise in a dome and the print lies lower; left, the \
-                mids darken.",
+            "Exposure, Highlights and Shadows brighten to the right; Contrast steepens the print about its middle grey. Highlights takes the \
+                photo's lights down, its white with them, or opens them; Shadows does the same of its darks. Hyper-Tone lifts the dark \
+                places and holds the light ones by the light around them. White point and Black point set the photo's own ends, which \
+                Exposure and Contrast hold.",
         ),
         "Tone" => tr(
             "ONI Flat is the bare inversion. ONI Default lifts the mids a stop and a half, ONI Shadows deepens the shadows, ONI Highlights brightens \
                 the lights; a paper prints as that paper would. Colour compression calms the most vivid colours; Black lift raises the black, White \
-                lift lowers the white.",
+                lift lowers the white. \
+                Secret Sauce: right, the lights rise in a dome and the print lies lower; left, the mids darken.",
         ),
         "ICC Profile Correction" => tr(
             "Red, Green and Blue gains for the paper the picture is proofed on; in any other working space they do nothing. Auto ICC Correction sets \

@@ -9,6 +9,7 @@ use oni_params::{Automation, Param, Prefs, Tab};
 use oni_settings::PipelineSettings;
 use std::sync::Arc;
 
+mod aside;
 mod field;
 mod kinds;
 #[cfg(test)]
@@ -17,6 +18,7 @@ mod tests;
 pub(crate) use field::FIELD;
 pub use kinds::*;
 pub(crate) use kinds::LEFT;
+use aside::{BESIDE, aside, beside, moved_aside, turned_over};
 
 /// Whether `p` belongs to the roll rather than its photo: the Roll tab's settings and the film's stock. Each channel's
 /// gain and stretch are the photo's own, among its effects, so a cast the roll's alignment leaves can be moved on one photo.
@@ -48,7 +50,8 @@ fn prefs() -> Prefs {
 
 /// Whether the phone lays `p` on `s`: the Roll and Colour tabs. The Crop tab's angle is its crop tool's (`crop.rs`).
 fn reached(p: &Param, s: &PipelineSettings) -> bool {
-    matches!(p.tab, Tab::Roll | Tab::Colour) && !LEFT.contains(&p.block) && !matches!(p.control, oni_params::Control::Drawn(_)) && (p.shown)(s, prefs())
+    let laid = matches!(p.tab, Tab::Roll | Tab::Colour) && !LEFT.contains(&p.block) && !matches!(p.control, oni_params::Control::Drawn(_));
+    laid && (p.shown)(s, prefs()) && (!aside(p, s) || moved_aside(p, s))
 }
 
 /// Each key of `p` serving `s`, its latch read on `s` and on `fresh`, the frame as the roll lays it before any edit.
@@ -85,7 +88,7 @@ fn control(p: &Param, s: &PipelineSettings) -> Option<Control> {
                 fine: Readout::fine(k, s, stored, rest, oni_i18n::current()),
                 idle,
                 idle_reason,
-                keys: keys_on(p, s, &fresh),
+                keys: keys_on(p, s, &fresh).into_iter().chain(beside(p, s, &fresh)).collect(),
                 lit: k.lit().into(),
                 knob: k.knob_hue.map(Ink::from),
                 at_rest: stored == rest || stored == k.knob.get(&fresh),
@@ -125,7 +128,7 @@ impl Core {
         st.path()?;
         let s = st.settings();
         let mut blocks: Vec<Block> = Vec::new();
-        for p in oni_params::all().iter().filter(|p| reached(p, s)) {
+        for p in oni_params::all().iter().filter(|p| reached(p, s) && BESIDE.iter().all(|(_, choice)| *choice != p.id)) {
             // The square stands where the first of what it holds would.
             let c = if field::holds(p.id) { (p.id == field::FIRST).then(|| field::control(s)).flatten() } else { control(p, s) };
             let Some(c) = c else { continue };
@@ -219,8 +222,14 @@ impl Core {
         Ok(())
     }
 
-    /// Automatic key `id` pressed: it reads the open photo and lays what it read, one step.
+    /// Key `id` pressed, one step: an automatic one reads the open photo and lays what it read, a choice's takes its other
+    /// option.
     pub fn press(&self, id: String) -> Done<()> {
+        let over = turned_over(&id, self.lock().settings());
+        if let Some(command) = over {
+            self.command(command);
+            return Ok(());
+        }
         let a: &'static dyn Automation = oni_params::automations().find(|a| a.id() == id).ok_or_else(|| failed(format!("No key {id}.")))?;
         let (path, s) = {
             let st = self.lock();
@@ -337,17 +346,19 @@ fn rests(s: &PipelineSettings) -> bool {
     *s == oni_core::parameters::reset_blank(s)
 }
 
-/// What moved between two framings, the measuring window aside: a mirror, a turn alone, or the crop with whatever came
+/// What moved between two framings, the measuring window aside: a mirror or a turn alone, or the crop with whatever came
 /// with it; none where they are one framing.
 fn reframed(b: &oni_settings::frame::Geometry, a: &oni_settings::frame::Geometry) -> Option<&'static str> {
     let kept = |x: f64, y: f64| (x - y).abs() < 1e-6;
     let area = kept(b.crop.width * b.crop.height, a.crop.width * a.crop.height);
-    if b.mirrored != a.mirrored {
+    let mut over = *b;
+    over.mirror();
+    if b.mirrored != a.mirrored && over.quarter_turns == a.quarter_turns && over.angle == a.angle && kept(over.crop.x, a.crop.x) && area {
         Some(tr("Mirror Horizontally"))
     } else if b.quarter_turns != a.quarter_turns && b.angle == a.angle && area {
         Some(tr("Rotate"))
     } else {
-        ((b.quarter_turns, b.angle, b.crop, b.ratio) != (a.quarter_turns, a.angle, a.crop, a.ratio)).then(|| tr("Crop"))
+        ((b.mirrored, b.quarter_turns, b.angle, b.crop, b.ratio) != (a.mirrored, a.quarter_turns, a.angle, a.crop, a.ratio)).then(|| tr("Crop"))
     }
 }
 
@@ -366,6 +377,8 @@ fn changes(before: Option<&PipelineSettings>, after: Option<&PipelineSettings>, 
     let mut controls: Vec<Change> = Vec::new();
     for p in oni_params::all().iter().filter(|p| (reached(p, b) || reached(p, a)) && moved(p, b, a)) {
         let (id, label) = field::shown_as(p, a);
+        // A key beside a slider is told under it.
+        let id = BESIDE.iter().find(|(_, choice)| *choice == id).map_or(id, |(slider, _)| slider.to_string());
         // What the square holds moves as one control.
         if controls.iter().all(|c| c.id.as_ref() != Some(&id)) {
             controls.push(Change { id: Some(id), label: label.to_string() });

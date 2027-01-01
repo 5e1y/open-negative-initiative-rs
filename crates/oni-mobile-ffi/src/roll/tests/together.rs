@@ -58,13 +58,21 @@ fn a_pick_waits_on_no_other_photo_and_what_they_say_lands_behind_it() {
     assert!(now[0] != was && now == [now[0]; 3], "{was:?} {now:?}");
     core.behind.idle();
     for i in [0, 2] {
-        // Each White point is its lights' over the new proportions. Twin: over the old ones it reads elsewhere.
+        // Each Highlights is its lights' over the new proportions. Twin: over the old ones it reads elsewhere, on windows short
+        // enough that these dark frames' lights ask for less than Highlights has.
         let path = core.path_of(i).unwrap();
         let on = windowed(&path, &kept(&path), &core.scanned());
         let read = |s: &PipelineSettings| oni_engine::measuring::white::read(&path, s, false).expect("a reading");
         let before = RollReference { spreads: was, ..on.roll_reference.clone().unwrap() };
         assert_eq!(on.auto_white_point, Some(read(&on)));
-        assert_ne!(read(&on), read(&oni_core::balance::carried(&oni_settings::span::placed(before), &on)));
+        let short = |s: &PipelineSettings| {
+            let mut s = s.clone();
+            for w in [&mut s.levels.red, &mut s.levels.green, &mut s.levels.blue] {
+                w.white = w.black + 0.21 * (w.white - w.black);
+            }
+            read(&s)
+        };
+        assert_ne!(short(&on), short(&oni_core::balance::carried(&oni_settings::span::placed(before), &on)));
     }
     let exposure = core.lock().settings().print.exposure;
     core.undo();

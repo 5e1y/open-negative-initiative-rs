@@ -294,6 +294,46 @@ fn the_vignette_s_reach_and_shape_wait_for_one_laid() {
     assert_eq!((shape.choose)(&round, Some("oval")), s);
 }
 
+/// What the phone keeps out of its row, a colour photo's points, its gains and stretches among them, stands in it only
+/// while a photo carries it off its rest, so nothing acts unseen.
+#[test]
+fn a_slider_kept_out_of_the_row_comes_back_while_a_photo_carries_it() {
+    use oni_settings::ConversionMode::{Digital, Monochrome, Negative};
+    for mode in [Negative, Monochrome, Digital] {
+        let s = PipelineSettings::rest(mode, true);
+        let in_row = |s: &PipelineSettings, id: &str| oni_params::all().iter().any(|p| p.id == id && reached(p, s));
+        for p in oni_params::all().iter().filter(|p| aside(p, &s) && (p.shown)(&s, prefs())) {
+            let k = p.slider().expect("sliders alone are kept aside");
+            assert!(!in_row(&s, p.id), "{mode:?} {}", p.id);
+            // Twin: moved, and live, it stands there; its reach alone waits for a vignette.
+            let mut moved = k.knob.set(&s, k.range.0 * 0.3 + k.range.1 * 0.7);
+            moved.vignette.stops = -1.0;
+            assert!(in_row(&moved, p.id), "{mode:?} {}", p.id);
+        }
+        assert_eq!(["lighting.white", "lighting.black"].map(|id| in_row(&s, id)), [mode == Monochrome; 2]);
+        assert!(["lighting.highlights", "lighting.shadows", "lighting.hyper-tone", "lighting.shoulder"].iter().all(|id| in_row(&s, id)), "{mode:?}");
+    }
+}
+
+/// The vignette's shape is a key beside its slider, its second option's, told under that slider once undone.
+#[test]
+fn the_vignette_s_shape_is_a_key_beside_its_slider() {
+    let s = PipelineSettings::default();
+    let key = |s: &PipelineSettings| match control(param("effects.vignette").unwrap(), s) {
+        Some(Control::Slider { keys, .. }) => keys.into_iter().map(|k| (k.id, k.label, k.pressed)).collect::<Vec<_>>(),
+        _ => panic!("a slider"),
+    };
+    let circle = |pressed| vec![("effects.vignette-shape".to_string(), tr("Circle").to_string(), pressed)];
+    assert_eq!(key(&s), circle(false));
+    let mut round = s.clone();
+    round.vignette.circular = true;
+    assert_eq!(key(&round), circle(true));
+    assert_eq!(changes(Some(&round), Some(&s), None)[0].id.as_deref(), Some("effects.vignette"));
+    assert!(turned_over("effects.vignette-shape", &s).is_some());
+    // Twin: no other choice is pressed as a key.
+    assert!(turned_over("tone.paper", &s).is_none());
+}
+
 #[test]
 fn an_undo_that_moved_no_control_says_its_step() {
     let s = PipelineSettings::default();

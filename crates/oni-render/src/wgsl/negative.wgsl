@@ -11,8 +11,8 @@ struct Params {
     slope_low: vec4<f32>,
     shift_step: vec4<f32>,
     span_origin: vec4<f32>,
-    points_black_shadows: vec4<f32>,
-    points_white_highlights: vec4<f32>,
+    points_black: vec4<f32>,
+    points_white: vec4<f32>,
     mids: vec4<f32>,
     couplers: array<vec4<f32>, 3>,
     foot: vec4<f32>,
@@ -133,19 +133,6 @@ fn negative_developed(e: vec3<f32>) -> vec3<f32> {
     return vec3<f32>(negative_at(true, x.x, 0u).x, negative_at(true, x.y, 1u).x, negative_at(true, x.z, 2u).x);
 }
 
-// One pass of Highlights or Shadows over the whole window, as `cpu`'s `quarter_pass`: `t · 3.6 · p² (1 − p)` toward
-// white, `t · 3.6 · p (1 − p)²` toward black.
-fn negative_pass(p: f32, t: f32, high: bool) -> f32 {
-    if (high) { return p + t * 3.6 * p * p * (1.0 - p); }
-    return p + t * 3.6 * p * (1.0 - p) * (1.0 - p);
-}
-
-fn negative_quartered(p: f32, travel: f32, high: bool) -> f32 {
-    if (abs(travel) <= 0.25) { return negative_pass(p, travel, high); }
-    let first = select(-0.25, 0.25, travel > 0.0);
-    return negative_pass(negative_pass(p, first, high), travel - first, high);
-}
-
 fn negative_midded(p: f32, mids: f32) -> f32 {
     if (mids == 0.0 || p < 0.0 || p > 1.0) { return p; }
     return p + mids * 16.0 * p * p * (1.0 - p) * (1.0 - p);
@@ -154,8 +141,8 @@ fn negative_midded(p: f32, mids: f32) -> f32 {
 // The density, in the development's sense, on the photo's own window: each channel's tone share read between its black and
 // white points, so every move after holds those ends; none while the points rest.
 fn negative_pointed(density: vec3<f32>) -> vec3<f32> {
-    let black = P.points_black_shadows.xyz;
-    let white = P.points_white_highlights.xyz;
+    let black = P.points_black.xyz;
+    let white = P.points_white.xyz;
     if (all(black == vec3<f32>(0.0)) && all(white == vec3<f32>(0.0))) { return density; }
     let sense = P.pivot_sense.w;
     let span = P.span_origin.xyz;
@@ -164,23 +151,14 @@ fn negative_pointed(density: vec3<f32>) -> vec3<f32> {
     return sense * (u - vec3<f32>(origin)) * span;
 }
 
-// The zones and the mids on the tone share.
+// Each channel's mids on its tone share.
 fn negative_toned(density: vec3<f32>) -> vec3<f32> {
     let span = P.span_origin.xyz;
     let origin = P.span_origin.w;
-    let zones = vec2<f32>(P.points_black_shadows.w, P.points_white_highlights.w);
     let mids = P.mids.xyz;
-    if (all(zones == vec2<f32>(0.0)) && all(mids == vec3<f32>(0.0))) {
-        return density;
-    }
+    if (all(mids == vec3<f32>(0.0))) { return density; }
     let u = vec3<f32>(origin) + density / span;
-    let tone = (u.x + u.y + u.z) / 3.0;
-    var lift = 0.0;
-    if (any(zones != vec2<f32>(0.0)) && tone >= 0.0 && tone <= 1.0) {
-        lift = negative_quartered(negative_quartered(tone, zones.x, false), zones.y, true) - tone;
-    }
-    let v = u + vec3<f32>(lift);
-    let toned = vec3<f32>(negative_midded(v.x, mids.x), negative_midded(v.y, mids.y), negative_midded(v.z, mids.z));
+    let toned = vec3<f32>(negative_midded(u.x, mids.x), negative_midded(u.y, mids.y), negative_midded(u.z, mids.z));
     return (toned - vec3<f32>(origin)) * span;
 }
 

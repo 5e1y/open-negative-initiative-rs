@@ -310,11 +310,10 @@ fn extremes() -> Vec<(&'static str, fn(&mut Print))> {
         ("Exposure -4", |p| p.exposure -= 4.0),
         ("Contrast +0.5", |p| p.contrast = 0.5),
         ("Contrast -0.5", |p| p.contrast = -0.5),
-        ("Shadows +0.25, Highlights -0.25", |p| (p.shadows, p.highlights) = (0.25, -0.25)),
         ("points", |p| (p.black_point, p.white_point) = (0.2, 0.3)),
         ("warmest", |p| p.set_filters(Print::TEMPERATURE_AXIS.map(|a| a * Print::TEMPERATURE_RANGE.1))),
         ("all", |p| {
-            (p.exposure, p.contrast, p.shadows, p.highlights, p.black_point) = (p.exposure + 2.0, 0.4, 0.2, -0.2, -0.1);
+            (p.exposure, p.contrast, p.black_point) = (p.exposure + 2.0, 0.4, -0.1);
             p.set_filters([0.5, -0.3, 0.0]);
             p.channel_contrast = [0.3, 0.0, -0.3];
         }),
@@ -380,7 +379,7 @@ fn the_gpu_lays_lighting_on_the_negative_as_its_reference_does() {
 #[test]
 fn a_scans_stock_moves_no_pixel_under_any_lighting() {
     let scan = pixels();
-    let moves: [fn(&mut Print); 4] = [|p| p.exposure = 1.3, |p| p.contrast = 0.4, |p| p.set_filters([0.3, -0.2, 0.0]), |p| (p.highlights, p.shadows) = (-0.3, 0.2)];
+    let moves: [fn(&mut Print); 3] = [|p| p.exposure = 1.3, |p| p.contrast = 0.4, |p| p.set_filters([0.3, -0.2, 0.0])];
     for paper in [None, Some(PaperStock::of("kodak-endura-premier"))] {
         let on = |set: &'static str, f: fn(&mut Print)| {
             let s = lit(&PipelineSettings { dye_set: oni_settings::DyeSet::of(set), print_paper: paper, ..prepared_negative() }, f);

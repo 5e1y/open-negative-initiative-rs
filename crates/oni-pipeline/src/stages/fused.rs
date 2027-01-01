@@ -67,7 +67,7 @@ pub(super) fn columns(params: Vec<u8>, after: &[PerPixel]) -> Fused {
     composed(&parts, ROW, params.into_iter().chain(after.iter().flat_map(|k| k.params.clone())).collect())
 }
 
-/// `before`, Hyper-Tone `params` reading its map as the first auxiliary image, then `after`, in one pass.
+/// `before`, Hyper-Tone `params` reading its map and its mean as the auxiliary images, then `after`, in one pass.
 pub(super) fn hyper_toned(before: &[PerPixel], params: Vec<u8>, after: &[PerPixel]) -> Fused {
     const TONE: Part = ("hyper-tone", (wgsl::HYPER_TONE, "hyper_tone_px(v, p)"));
     let of = |k: &PerPixel| (k.name, k.kernel.alone.expect("only kernels reading their input alone are fused"));

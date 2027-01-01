@@ -37,10 +37,11 @@ pub fn stage47(s: &PipelineSettings) -> Stage47 {
     printed(s).0
 }
 
-/// Hyper-Tone on the shares `k` shows; none at rest nor for a measure upstream of the print.
+/// Shadows, Highlights and Hyper-Tone on the shares `k` shows; none at rest nor for a measure upstream of the print.
 pub fn hyper_tone(s: &PipelineSettings, k: &Stage47) -> Option<HyperTone> {
-    let amount = s.print.hyper_tone;
-    (amount != 0.0 && k.shown != Shown::Shares).then_some(HyperTone { amount })
+    let whole = Print::QUARTER_RANGE.1;
+    let laid = HyperTone { amount: s.print.hyper_tone, zones: [s.print.shadows / whole, s.print.highlights / whole] };
+    (laid != HyperTone::default() && k.shown != Shown::Shares).then_some(laid)
 }
 
 /// The frame's paper and the enlarger's filtration, as stage 4-7 prints it; none where no paper prints.
