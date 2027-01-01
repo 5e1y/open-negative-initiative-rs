@@ -3,6 +3,9 @@
 
 use super::*;
 use oni_render::Stage47;
+use oni_settings::cg;
+use oni_settings::frame::Geometry;
+use oni_settings::geometry::clear_of_margin;
 
 /// The long side of the frame the map is drawn on.
 const SIDE: f64 = 320.0;
@@ -10,6 +13,19 @@ const SIDE: f64 = 320.0;
 const KEPT: usize = 8;
 /// The pixels drawn at a time off a full frame, so an export never holds it whole beside its own render.
 const BAND: u64 = 20_000;
+
+/// Where the film's picture lies on `frame`, what `g` shows of its scan; the whole frame where no window says.
+fn picture(g: &Geometry, frame: Rect) -> stages::Picture {
+    let Some(window) = g.measure_window else { return stages::Picture::whole(frame) };
+    // A window counts its rows from the bottom, a frame from the top.
+    let on = |area: cg::Rect| {
+        let a = g.seen_in_crop(area);
+        let (x, y) = (|v: f64| f64::from(frame.x) + v * f64::from(frame.w), |v: f64| f64::from(frame.y) + (1.0 - v) * f64::from(frame.h));
+        [x(a.x), y(a.y + a.height), x(a.x + a.width), y(a.y)]
+    };
+    let [x0, y0, x1, y1] = on(clear_of_margin(window)).map(|v| v.round() as i32);
+    stages::Picture { read: Rect::from_corners(x0, y0, x1.max(x0 + 1), y1.max(y0 + 1)).nearest_in(&frame), edges: on(window).map(|v| v as f32) }
+}
 
 impl Pipeline {
     /// `framed` read by `k` and shown, Hyper-Tone laid on its shares where `s` holds one: its map drawn on `reduced`, the
@@ -24,16 +40,25 @@ impl Pipeline {
     ) -> Result<Image> {
         let k = conversion::stage47(s);
         let Some(h) = conversion::hyper_tone(s, &k).filter(|_| !measuring) else { return Ok(stages::converted(framed, &k)) };
-        let map = self.surrounded(graph, &k, SIDE * scale / f64::from(framed.extent().w.max(framed.extent().h).max(1)), reduced)?;
-        Ok(stages::hyper_toned(framed, &k, &h, &map))
+        let (map, frame, picture) = self.surrounded(graph, &k, &s.geometry, SIDE * scale / f64::from(framed.extent().w.max(framed.extent().h).max(1)), reduced)?;
+        Ok(stages::hyper_toned(framed, &k, &h, (&map, frame, &picture)))
     }
 
-    /// The map of `k`'s shares on the frame reduced to `at`: a slide of Lighting draws it again off the frame kept.
-    fn surrounded(&mut self, graph: &mut Graph, k: &Stage47, at: f64, reduced: impl FnOnce(&mut Self, &mut Graph, f64) -> Result<Image>) -> Result<Image> {
+    /// The map of `k`'s shares on the picture `g` shows of its frame, reduced to `at`, that frame's extent and its picture: a
+    /// slide of Lighting draws it again off the frame kept.
+    fn surrounded(
+        &mut self,
+        graph: &mut Graph,
+        k: &Stage47,
+        g: &Geometry,
+        at: f64,
+        reduced: impl FnOnce(&mut Self, &mut Graph, f64) -> Result<Image>,
+    ) -> Result<(Image, Rect, stages::Picture)> {
         let small = reduced(self, graph, at)?;
         let small = self.surrounding(graph, small)?;
-        self.surrounding(graph, stages::hyper_map(Image::new(&small), k))
-            .map(|map| Image::new(&map))
+        let (frame, picture) = (small.extent(), picture(g, small.extent()));
+        let map = self.surrounding(graph, stages::hyper_map(Image::new(&small), &picture, k))?;
+        Ok((Image::new(&map), frame, picture))
     }
 
     /// `image` drawn, or as it was kept.

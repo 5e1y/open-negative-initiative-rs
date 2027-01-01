@@ -10,7 +10,7 @@ use frames::*;
 use oni_graph::{Graph, Image, Rect, Source};
 use oni_pipeline::{Inputs, Pipeline, Request, conversion, stages};
 use oni_render::cpu::{self, Grid};
-use oni_render::{Gaussian, HyperTone, Shoulder, Shown, Stage47};
+use oni_render::{Gaussian, HyperTone, Shoulder, Shown, Stage47, Surroundings};
 use oni_settings::{ConversionMode, PipelineSettings, VirtualStock, cg};
 
 /// `s` with Hyper-Tone at `amount`.
@@ -35,15 +35,18 @@ fn every_mode_rests_on_none_and_a_measure_takes_none() {
 }
 
 /// `image`'s moments, their blur, coefficients and second blur, on the references alone.
-fn map_of(shares: &[V4], w: usize, h: usize) -> Grid {
+fn map_of(shares: &[V4], w: usize, h: usize, read: Rect) -> Grid {
+    let shares: Vec<V4> = (0..(read.w * read.h) as usize).map(|i| shares[(read.y as usize + i / read.w as usize) * w + read.x as usize + i % read.w as usize]).collect();
+    assert!(read.bottom() as usize <= h);
+    let (w, h) = (read.w as usize, read.h as usize);
     let blurred = |g: Grid, sigma: f64| {
         let k = |vertical| Gaussian { sigma: sigma as f32, vertical, transparent: false };
         cpu::gaussian(&cpu::gaussian(&g, &k(false)), &k(true))
     };
     let long = w.max(h) as f64;
-    let moments = mapped(shares, cpu::hyper_moments);
+    let moments = mapped(&shares, cpu::hyper_moments);
     let mean = [moments.iter().map(|m| f64::from(m[0])).sum::<f64>() as f32 / moments.len() as f32, 0.0, 0.0, 1.0];
-    let first = blurred(Grid::new(0, 0, w, h, moments), HyperTone::REACH * long);
+    let first = blurred(Grid::new(read.x, read.y, w, h, moments), HyperTone::REACH * long);
     let coefficients = Grid { pixels: mapped(&first.pixels, |m| cpu::hyper_coefficients(m, mean)), ..first };
     blurred(coefficients, HyperTone::REACH * long / 2.0)
 }
@@ -64,22 +67,27 @@ fn the_gpu_draws_the_map_and_lays_it_as_their_references_do() {
         // The windows' own shares, which a measure alone decompresses.
         let bare = Stage47 { shown: Shown::Shares, decompression: 1.0, film_share: 0.0, colour_sauce: oni_render::ColourSauce::NONE, shoulder: Shoulder::NONE, finish: oni_render::Finish::NONE, ..k };
         let read = mapped(&scans, |p| cpu::stage47(p, &bare));
-        let drawn = map_of(&read, w as usize, h as usize);
-        let map = stages::hyper_map(Image::new(&film), &k);
-        judge("the map", &whole(&mut g, &map), &drawn.pixels, &map_of(&mapped(&read, |p| p.map(|v| 1.02 * v)), w as usize, h as usize).pixels);
-        // Laid on the frame at half of the map's scale, its own colour laws and print past it.
-        let place = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]];
+        // A picture within the frame, so the map stops short of it and the tone fades past its edges.
+        let frame = Rect::new(0, 0, w, h);
+        let picture = stages::Picture { read: Rect::new(6, 4, 46, 30), edges: [3.5, 2.5, 54.5, 36.0] };
+        let drawn = map_of(&read, w as usize, h as usize, picture.read);
+        let map = stages::hyper_map(Image::new(&film), &picture, &k);
+        judge("the map", &whole(&mut g, &map), &drawn.pixels, &map_of(&mapped(&read, |p| p.map(|v| 1.02 * v)), w as usize, h as usize, picture.read).pixels);
+        // Laid on the frame at the map's scale, its own colour laws and print past it.
+        let on = |fade: f32| Surroundings { place: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]], edges: picture.edges, fade };
         let shown = |t: V4| {
             let sauced = cpu::shoulder(cpu::colour_sauce(t, &k.colour_sauce), &k.shoulder);
             cpu::finish(match &k.shown { Shown::Paper(p) => cpu::paper(sauced, p), _ => cpu::inversion(sauced) }, &k.finish)
         };
-        let laid = |amount: f32| -> Vec<V4> {
+        let faded = |amount: f32, fade: f32| -> Vec<V4> {
             let at = |i: usize| [(i as u32 % w) as f32 + 0.5, (i as u32 / w) as f32 + 0.5];
-            read.iter().enumerate().map(|(i, p)| shown(cpu::hyper_tone(*p, at(i), &drawn, place, &HyperTone { amount }))).collect()
+            read.iter().enumerate().map(|(i, p)| shown(cpu::hyper_tone(*p, at(i), &drawn, &on(fade), &HyperTone { amount }))).collect()
         };
+        let laid = |amount: f32| faded(amount, (HyperTone::REACH * 46.0) as f32);
         for amount in [0.5, 1.0] {
-            let out = whole(&mut g, &stages::hyper_toned(Image::new(&film), &k, &HyperTone { amount }, &map));
+            let out = whole(&mut g, &stages::hyper_toned(Image::new(&film), &k, &HyperTone { amount }, (&map, frame, &picture)));
             judge(&format!("Hyper-Tone {amount} in the chain"), &out, &laid(amount), &laid(amount - 0.02));
+            judge(&format!("Hyper-Tone {amount} past the picture"), &out, &laid(amount), &faded(amount, 1e6));
         }
     }
 }
@@ -134,6 +142,7 @@ fn a_photo_holds_the_same_light_at_every_scale_crop_and_region() {
     let mut p = Pipeline::new();
     let mut s = toned(unpapered(prepared_negative()).per_pixel_only(), 1.0);
     s.geometry.crop = cg::Rect::new(0.2, 0.1, 0.7, 0.8);
+    s.geometry.measure_window = Some(cg::Rect::new(0.26, 0.17, 0.55, 0.6));
     let full = halves(&mut g, &s, 1500);
     let plate = g.materialise(&Image::new(&full).lanczos(0.4)).unwrap();
     let of = |scale: f64| Request { scale, ..Request::default() };
@@ -157,6 +166,59 @@ fn a_photo_holds_the_same_light_at_every_scale_crop_and_region() {
     // Twin: a tenth less of it is another light.
     let less = p.image(&mut g, &full, &toned(s, 0.9), &of(1.0), &on_plate()).unwrap();
     assert!(gap(&g.render(&less, region, None).unwrap(), &same).2 > 0.004);
+}
+
+#[test]
+fn the_film_and_the_holder_round_a_picture_lay_no_halo_on_it_and_keep_their_own_tones() {
+    let Some(mut g) = graph("the_film_and_the_holder_round_a_picture_lay_no_halo_on_it_and_keep_their_own_tones") else { return };
+    let mut p = Pipeline::new();
+    let s = toned(unpapered(prepared_negative()).per_pixel_only(), 1.0);
+    // The picture, one light all over, in 5 % of bare film then the holder.
+    let (w, h) = (480u32, 320u32);
+    let past = |i: u32| { let (x, y) = (i % w, i / w); x.min(w - 1 - x).min(y).min(h - 1 - y) };
+    let pixels: Vec<V4> = (0..w * h).map(|i| scan_at(&s, [match past(i) { 0..24 => 1.9, 24..48 => 0.5, _ => 1.1 }; 3])).collect();
+    let film = g.upload(w, h, &pixels).unwrap();
+    let edge = (48.0 / f64::from(w), 48.0 / f64::from(h));
+    let picture = cg::Rect::new(edge.0, edge.1, 1.0 - 2.0 * edge.0, 1.0 - 2.0 * edge.1);
+    let on = |window: Option<cg::Rect>, amount: f32| { let mut s = toned(s.clone(), amount); s.geometry.measure_window = window; s };
+    let mut shown = |s: &PipelineSettings| p.render(&mut g, &film, s, &Request::default(), &Inputs::default(), None).unwrap().1;
+    // The picture's own row, from its edge to its middle.
+    let spread = |v: &[V4]| (52..w / 2).map(|x| v[(h / 2 * w + x) as usize][1]).fold((f32::MAX, 0f32), |(a, b), x| (a.min(x), b.max(x)));
+    let halo = |v: &[V4]| { let (a, b) = spread(v); b / a - 1.0 };
+    let off = shown(&on(None, 0.0));
+    let found = shown(&on(Some(picture), 1.0));
+    // A window laid over all of the bare film still reads the picture alone.
+    let wide = shown(&on(Some(cg::Rect::new(edge.0 - 0.05, edge.1 - 0.05, picture.width + 0.1, picture.height + 0.1)), 1.0));
+    assert!(halo(&found) < 0.002 && halo(&wide) < 0.01, "{} {}", halo(&found), halo(&wide));
+    let holder = |v: &[V4]| v[(h / 2 * w + 2) as usize][1];
+    assert!((holder(&found) - holder(&off)).abs() < 1e-4, "{} {}", holder(&found), holder(&off));
+    // Twin: read over the whole frame, the film lifts the picture beside it and the holder moves.
+    let whole = shown(&on(None, 1.0));
+    assert!(halo(&whole) > 0.1 && (holder(&whole) - holder(&off)).abs() > 0.01, "{} {}", halo(&whole), holder(&whole));
+}
+
+#[test]
+fn the_edge_laid_round_a_digital_photo_moves_none_of_its_light() {
+    let Some(mut g) = graph("the_edge_laid_round_a_digital_photo_moves_none_of_its_light") else { return };
+    let mut p = Pipeline::new();
+    let mut s = toned(PipelineSettings::rest(ConversionMode::Digital, false).on_stock(VirtualStock::NEUTRAL).per_pixel_only(), 1.0);
+    s.grain.amount = 0.0;
+    let (w, h) = (360, 240);
+    let pixels: Vec<V4> = (0..w * h).map(|i| { let v = 0.03 + 0.5 * (i % w) as f32 / w as f32; [v, v, v, 1.0] }).collect();
+    let scene = g.upload(w, h, &pixels).unwrap();
+    let bare = whole_of(&mut p, &mut g, &scene, &s, &Request::default());
+    s.film_edge = oni_settings::blocks::FilmEdge { film: true, white: true };
+    let edged = p.image(&mut g, &scene, &s, &Request::default(), &Inputs::default()).unwrap();
+    assert!(edged.extent().w > w, "an edge is laid");
+    // Clear of the line the film is joined along.
+    let inner = Rect::new(4, 4, w - 8, h - 8);
+    let within = g.render(&edged, inner, None).unwrap();
+    let own = |v: &[V4]| -> Vec<V4> { (0..inner.w * inner.h).map(|i| v[((4 + i / inner.w) * w + 4 + i % inner.w) as usize]).collect() };
+    let worst = gap(&within, &own(&bare)).2;
+    assert!(worst < 1e-4, "{worst}");
+    // Twin: another amount is another light.
+    s.film_edge = oni_settings::blocks::FilmEdge::NONE;
+    assert!(gap(&own(&whole_of(&mut p, &mut g, &scene, &toned(s, 0.9), &Request::default())), &own(&bare)).2 > 1e-4);
 }
 
 #[test]

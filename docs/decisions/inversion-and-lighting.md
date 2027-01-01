@@ -68,6 +68,12 @@ Read before touching what turns a scan into a picture: the inversion, Lighting, 
 - **Hyper-Tone rests on none, on every photo** (owner's call, 2026-12-30): no photo changes until a hand lays it; format 112 holds it. A
   measure takes none, so no balance and no automatic point moves with it. The map is drawn off the preview on the screen and off the frame
   itself in an export: they agree within 0.004. The engine and the page agree within 3/255 on 99 % of the pixels, the skins' beige aside.
+- **Hyper-Tone reads the picture alone** (owner's report, 2027-01-01: a white halo round the photo): its map is drawn inside the measuring
+  window, 8 % in as every reading is, its edge carried outward; the whole frame where no window lies (a digital photo, whose Bords is laid past
+  it all). Read over the whole scan, bare film was a dark place and the holder a light one: the picture paled along them, by up to 19 levels of
+  255 within 2 % of its edge at 100 %, against 1 to 3 now on a plain sky. Inside the window's own edge alone, film would still lie on the
+  map's edge wherever the window is a little too wide: 30 % of 53 borrowed colour scans, against 6 % read 8 % in. Past the picture's edges
+  the tone fades to none over the map's blur: the film and the holder keep their tones.
 - **The colours lie as a paper's dyes lay them, before the paper** (owner's call, 2026-12-28, on a trial page): a full dye holds its own
   light back, so a real paper's vivid colours stop on a plateau, and both laws act on the window's three shares, before Secret Sauce
   (`kernel::colour_sauce`). **Hue bands** (`print.hueBands`, 0 to 1) comes first: the strongest and the weakest share stay and the third
