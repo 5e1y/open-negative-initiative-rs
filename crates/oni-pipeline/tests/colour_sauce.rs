@@ -55,13 +55,14 @@ fn the_sauce_rests_on_none_where_its_paper_s_dyes_lay_the_vivid_colours_flat_and
     let laid = |s: &PipelineSettings| conversion::stage47(s).colour_sauce;
     for p in PaperStock::all() {
         let s = on(p);
-        let toned = p.key().starts_with("oni-");
-        assert_eq!(laid(&s), ColourSauce { amount: if toned { 1.0 } else { 0.0 }, bands: 1.0 }, "{p:?}");
+        // ONI's tones, and the Frontier SP-3000, judged with the sauce whole.
+        let whole = p.key().starts_with("oni-") || p.key() == "fujifilm-frontier-sp-3000";
+        assert_eq!(laid(&s), ColourSauce { amount: if whole { 1.0 } else { 0.0 }, bands: 1.0 }, "{p:?}");
         // The papers resting on none print a vivid red darker, at rest, than ONI Default does without the sauce.
         let mut bare = unpapered(s.clone()).on_paper(Some(PaperStock::ONI_DEFAULT));
         bare.print.colour_sauce = Some(0.0);
         let red = |s: &PipelineSettings| cpu::paper([1.0, 0.1, 0.1, 1.0], &conversion::stage47(s).paper().expect("a paper"))[0];
-        assert!(toned || red(&s) < red(&bare), "{p:?}: {} {}", red(&s), red(&bare));
+        assert!(whole || red(&s) < red(&bare), "{p:?}: {} {}", red(&s), red(&bare));
     }
     // A hand's amount stays on its paper, and another paper picked lays its own; the bands stay the hand's.
     let mut moved = coloured(on(PaperStock::ONI_DEFAULT), 0.4);

@@ -82,7 +82,8 @@ Read before touching what turns a scan into a picture: the inversion, Lighting, 
   0.7: greys, skins and grain keep their light. A law that darkened the vivid colours was refused by the owner; a dome on the saturation
   turned skins orange, or reds pink as the compression does; the dyes simulated whole tinted skins and hair.
 - **Colour sauce rests on none where the paper already lays them flat** (2026-12-28): its file's `rests.sauce` is 0 on a data sheet's paper
-  and on the Frontier, whose dyes hold their own plateau and would darken a red twice, 1 on ONI's tones; ONI Flat takes it whole. As the
+  and on ONI 1.6 Frontier, whose dyes hold their own plateau and would darken a red twice, 1 on ONI's tones and, since 2027-01-01, on the
+  Frontier SP-3000, which was judged with it whole on real scans (Claude's choice, the owner's word awaited); ONI Flat takes it whole. As the
   compression, a paper picked lays its own. Both rest so on a scanned colour negative. **On a digital photo both rest whole, always**
   (owner's call, 2026-12-30, "les deux effets de couleurs en bandes réduites au max en permanence"), whatever its paper and its film, one
   edited before included. Hue bands lay at 50 % there first: whole, they burnt a skin under a lamp red, speckled, and turned a bougainvillea
