@@ -118,7 +118,7 @@ def main():
             "floor": [0.0, 0.0, 0.0],
             "primaries": identity.tolist(),
             "latitude": latitude,
-            "rests": {"compression": 0.0, "sauce": 0.0 if key == "frontier-16" else 1.0, "black": own(0.0), "white": own(1.0)},
+            "rests": {"compression": 0.0, "black": own(0.0), "white": own(1.0)},
             "provenance": {"baked": "scripts/oni-16-papers.py", "pairs": len(ids), "crosstalk": bool(use_mix)},
         },
     }

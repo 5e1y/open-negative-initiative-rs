@@ -59,7 +59,6 @@ fn on_axis(rgb: V3, mode: ConversionMode, ceiling: f32) -> V3 {
     s.levels = LevelsSet { red: Levels::on_axis(), green: Levels::on_axis(), blue: Levels::on_axis() };
     s.density_ceiling = ceiling;
     s.print.black_point = 0.0;
-    (s.print.colour_sauce, s.print.hue_bands) = (Some(0.0), Some(0.0));
     stage47(rgb, &s)
 }
 

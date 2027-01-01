@@ -47,10 +47,10 @@ fn variants() -> Vec<PipelineSettings> {
     plain.secret_sauce = 0.0;
     variants.push(plain);
     variants.push(PipelineSettings::rest(ConversionMode::Negative, true));
-    // A negative whose Colour sauce and Hue bands a hand brought to none.
-    let mut uncoloured = PipelineSettings::rest(ConversionMode::Negative, true);
-    (uncoloured.print.colour_sauce, uncoloured.print.hue_bands) = (Some(0.0), Some(0.0));
-    variants.push(uncoloured);
+    // Colour sauce and Hue bands, one pass, as a first notch of either lays it.
+    let mut sauced = PipelineSettings::rest(ConversionMode::Negative, true);
+    sauced.print.colour_sauce = 0.5;
+    variants.push(sauced);
     // Hyper-Tone, whose passes are others, as a first notch lays it.
     let mut toned = PipelineSettings::rest(ConversionMode::Negative, true);
     toned.print.hyper_tone = 0.5;

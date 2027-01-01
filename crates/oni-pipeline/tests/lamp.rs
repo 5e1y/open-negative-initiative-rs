@@ -9,11 +9,11 @@ use oni_pipeline::{Pipeline, Request, film, halation, stages};
 use oni_render::{Lamp, cpu};
 use oni_settings::{ConversionMode, PipelineSettings, VirtualStock};
 
-/// A digital photo on `stock` with its halation of `amount` alone, neither colour law nor lifted black past it.
+/// A digital photo on `stock` with its halation of `amount` alone, no lifted black past it.
 fn haloed(stock: VirtualStock, amount: f32) -> PipelineSettings {
     let mut s = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(stock).per_pixel_only();
     (s.grain.amount, s.bloom.size, s.halation.amount, s.halation.size) = (0.0, 0.0, amount, 200.0);
-    (s.print.colour_sauce, s.print.hue_bands, s.print.black_lift) = (Some(0.0), Some(0.0), 0.0);
+    s.print.black_lift = 0.0;
     s
 }
 

@@ -141,14 +141,12 @@ pub struct Print {
     /// Each channel's own contrast, turned about Lighting's pivot after its curve.
     #[serde(rename = "channelContrast", skip_serializing_if = "at_rest")]
     pub channel_contrast: V3,
-    /// Colour sauce: the vivid colours' shares raised then laid flat on their hue's plateau, 0 none to 1; none stored, its
-    /// mode's and its paper's own.
-    #[serde(rename = "colourSauce", skip_serializing_if = "Option::is_none")]
-    pub colour_sauce: Option<f32>,
-    /// Hue bands: neighbouring hues drawn together in five families before the paper, 0 none to 1; none stored, its
-    /// mode's own.
-    #[serde(rename = "hueBands", skip_serializing_if = "Option::is_none")]
-    pub hue_bands: Option<f32>,
+    /// Colour sauce: the vivid colours' shares raised then laid flat on their hue's plateau, 0 none to 1, none at rest.
+    #[serde(rename = "colourSauce", skip_serializing_if = "at_zero")]
+    pub colour_sauce: f32,
+    /// Hue bands: neighbouring hues drawn together in five families before the paper, 0 none to 1, none at rest.
+    #[serde(rename = "hueBands", skip_serializing_if = "at_zero")]
+    pub hue_bands: f32,
     /// Hyper-Tone: the dark places lifted and the light ones held by the density around them, 0 none to 1, none at rest.
     #[serde(rename = "hyperTone", skip_serializing_if = "at_zero")]
     pub hyper_tone: f32,
@@ -187,8 +185,8 @@ impl Default for Print {
             channel_black: [0.0; 3],
             channel_mid: [0.0; 3],
             channel_contrast: [0.0; 3],
-            colour_sauce: None,
-            hue_bands: None,
+            colour_sauce: 0.0,
+            hue_bands: 0.0,
             hyper_tone: 0.0,
             shoulder: 0.0,
             colour_compression: None,

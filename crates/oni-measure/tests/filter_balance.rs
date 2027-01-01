@@ -178,10 +178,9 @@ fn the_key_reads_the_photo_before_its_paper() {
     let on_flat = key::filters(&mut r, copy, &flat, witness).expect("the cast photo reads");
     assert_eq!(key::filters(&mut r, copy, &endura, witness), Some(on_flat), "the paper moves no filter");
     assert_eq!(key::balance_fingerprint(&endura, "file 1@2"), key::balance_fingerprint(&flat, "file 1@2"), "nor the fingerprint");
-    // The walk as `key::filters` makes it, its witnesses chosen once, on the paper's print alone, neither colour law under it.
+    // The walk as `key::filters` makes it, its witnesses chosen once, on the paper's print.
     let printed = |r: &mut Reader, f: [f32; 3]| {
         let mut t = endura.clone();
-        (t.print.colour_sauce, t.print.hue_bands) = (Some(0.0), Some(0.0));
         filter_balance::filtered(&mut t, f);
         r.balance_raster(copy, &t)
     };

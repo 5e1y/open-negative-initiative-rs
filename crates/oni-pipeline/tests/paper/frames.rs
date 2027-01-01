@@ -31,18 +31,17 @@ pub fn unpapered(s: PipelineSettings) -> PipelineSettings {
     PipelineSettings { print_paper: None, ..s }
 }
 
-/// A digital photo without Colour sauce, Hue bands nor lifted blacks, which its rest lays past what these checks read.
+/// A digital photo without lifted blacks, which its rest lays past what these checks read.
 pub fn digital() -> PipelineSettings {
     let mut s = PipelineSettings::rest(ConversionMode::Digital, true).on_stock(VirtualStock::of("kodak-portra-800"));
     s.print_paper = Some(SHEET_PAPER);
-    (s.print.colour_sauce, s.print.hue_bands, s.print.black_lift) = (Some(0.0), Some(0.0), 0.0);
+    s.print.black_lift = 0.0;
     s
 }
 
-/// A prepared negative without Colour sauce nor Hue bands, which its rest lays past what these checks read.
+/// A prepared negative.
 pub fn prepared_negative() -> PipelineSettings {
     let mut s = PipelineSettings::rest(ConversionMode::Negative, true);
-    (s.print.colour_sauce, s.print.hue_bands) = (Some(0.0), Some(0.0));
     s.gains.stops = [-0.8, 0.0, 1.2];
     let windows = [(0.55, 1.6, 0.45), (0.54, 1.75, 0.5), (0.52, 1.9, 0.58)];
     for (w, (black, white, mid)) in [&mut s.levels.red, &mut s.levels.green, &mut s.levels.blue].into_iter().zip(windows) {
