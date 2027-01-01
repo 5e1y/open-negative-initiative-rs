@@ -8,7 +8,7 @@ that prints a grey neutral along the window; its look's crosstalk is the broad-b
 through its dyes' spectra under D50 read by the 1931 observer, the curves unmixed through it so a grey keeps the sheet's
 densities. The Frontier SP-3000: its measured table's neutral line from its black to its
 white, a crosstalk fitted on the 1,440 nodes its measurements constrain, then its greys on Crystal Archive DP II's tone
-curve between those ends; its shares read in sRGB, its table's space, and its light carried back.
+curve between those ends, its table read and printed in the working space alike.
 
 Every such paper then lifts its middle tones as ONI Default does (owner's call): its curves read at a share whose odds a
 gain raises, black and white held, the gain the one that prints a scene grey where Exposure at +1.5 stops lays it on the
@@ -363,10 +363,7 @@ def frontier_look(tone):
     p = fitted(residual, np.eye(3).ravel(), 80)
     mix = p.reshape(3, 3) / p.reshape(3, 3)[1, 1]
     grey = tone
-    # The table takes sRGB colours and prints sRGB ones, so the window's shares are carried into sRGB before its curves and
-    # its light back after: carried back alone, a scan lost a quarter of its chroma.
-    reads = np.linalg.inv(to_2020)
-    light = look_light(printed(mix, s_nodes)[1], mix, np.zeros(3), primaries)
+    light = look_light(printed(mix, s_nodes)[1], mix, np.zeros(3), np.eye(3))
     got, curves = printed(mix, s_nodes)
     errors = np.linalg.norm(oklab(got) - want, axis=1) * 100
     figures = {"nodes": int(len(nodes)), "median": round(float(np.median(errors)), 3), "p90": round(float(np.percentile(errors, 90)), 3), "max": round(float(errors.max()), 3)}
@@ -376,8 +373,9 @@ def frontier_look(tone):
         "curves": [[round(float(v), 7) for v in row] for row in curves],
         "crosstalk": mix.tolist(),
         "floor": [0.0, 0.0, 0.0],
-        "primaries": [[round(float(v), 7) for v in row] for row in primaries],
-        "reads": [[round(float(v), 7) for v in row] for row in reads],
+        # The table's space on both sides is the working one: its light alone carried from sRGB takes a quarter of a scan's
+        # chroma, and its shares carried into sRGB lay a vivid colour's weakest channel on the code's steep foot.
+        "primaries": IDENTITY,
         "latitude": round(white, 7),
         "rests": rests(light, 0.0),
     }

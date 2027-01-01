@@ -1427,12 +1427,11 @@
   {
     "id": 6509,
     "type": "fix",
-    "title": "The Frontier SP-3000's table carried to the working space on both sides",
+    "title": "The Frontier SP-3000 reads and prints its table in the working space, its turn cancelled",
     "status": "done",
-    "detail": "The table takes sRGB colours and prints sRGB ones, and only its light was carried back to Rec. 2020: every photo lost about a quarter of its chroma on that paper. Its look now names the space its curves read (reads), the window's shares carried there before them and the print's light back after, in the paper kernel and its CPU reference; the constant -7 degree turn of #4415, which turned reds pink, is cancelled (owner's call, 2027-01-01). COLOURED 3 and FILMED 7 draw the pictures again.",
+    "detail": "Only the light of its table was carried from sRGB to Rec. 2020: every photo lost about a quarter of its chroma on that paper. The conversion is gone, its primaries the identity, and so is the constant -7 degree turn of #4415, which turned reds pink (owner's calls, 2027-01-01). A conversion on both sides was tried and refused by the owner: banding and stray pixels in the vivid colours. COLOURED 3 and FILMED 7 draw the pictures again.",
     "files": [
       "scripts/paper-looks.py",
-      "crates/oni-render/src/kernel/paper.rs",
       "crates/oni-settings/stocks/fujifilm-frontier-sp-3000.json"
     ]
   }

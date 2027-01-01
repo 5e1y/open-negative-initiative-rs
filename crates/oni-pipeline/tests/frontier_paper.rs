@@ -85,9 +85,9 @@ fn against(p: &Paper) -> (f64, f64) {
         .iter()
         .map(|(x, code)| {
             let srgb = code.map(|v| decoded(v.clamp(0.0, 1.0)) as f32);
-            // The table's light carried to the working space as the paper's is.
+            // The table's light on the paper's own primaries.
             let table = p.ended(std::array::from_fn(|r| (0..3).map(|c| p.primaries[r][c] * srgb[c]).sum::<f32>()));
-            let (got, want) = (oklab(to709(p.shown(in_working(shares_of(&n, *x))))), oklab(to709(table)));
+            let (got, want) = (oklab(to709(p.shown(shares_of(&n, *x)))), oklab(to709(table)));
             let turn = (got[2].atan2(got[1]) - want[2].atan2(want[1])).to_degrees().rem_euclid(360.0);
             if got[1].hypot(got[2]).min(want[1].hypot(want[2])) > 0.03 { turn.min(360.0 - turn) } else { f64::NAN }
         })
@@ -103,15 +103,6 @@ const SRGB_TO_2020: [[f32; 3]; 3] = [[0.627_404, 0.329_283, 0.043_313], [0.069_0
 fn in_srgb(v: [f32; 3]) -> [f64; 3] {
     let m = [[1.660_49, -0.587_641, -0.072_850], [-0.124_550, 1.132_9, -0.008_349], [-0.018_150, -0.100_579, 1.118_73]];
     std::array::from_fn(|r| (0..3).map(|c| m[r][c] * f64::from(v[c])).sum())
-}
-
-/// The window's shares whose light is the one sRGB `shares` hold.
-fn in_working(shares: [f32; 3]) -> [f32; 3] {
-    let i = oni_render::cpu::inversion([shares[0], shares[1], shares[2], 1.0]);
-    std::array::from_fn(|r| {
-        let v: f32 = (0..3).map(|c| SRGB_TO_2020[r][c] * i[c]).sum();
-        if v <= 0.003_130_8 { v * 12.92 } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 }
-    })
 }
 
 /// The Oklab hue in degrees and chroma of a working-space light.
@@ -132,29 +123,18 @@ fn kept_and_red(p: &Paper, gain: f32) -> (f64, f64) {
     (held / all, print.0 - inverted.0)
 }
 
-/// The furthest under none any share of the window prints in sRGB, a colour past that space's own.
-fn past_srgb(p: &Paper) -> f64 {
-    let at = |i: usize| (i % 9) as f32 / 8.0;
-    (0..729).flat_map(|i| in_srgb(p.shown([at(i), at(i / 9), at(i / 81)]))).map(|v| -v).fold(0.0, f64::max)
-}
-
-const WORKING: [[f32; 3]; 3] = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
-
 #[test]
-fn its_table_read_in_its_own_srgb_keeps_a_scans_chroma_and_hue_and_no_colour_prints_past_srgb() {
+fn its_table_is_read_and_printed_in_the_working_space_and_keeps_a_scans_chroma_and_hue() {
     let p = paper_of(&frames()[0].1);
     let gain = lift_of(FRONTIER);
-    let ((kept, red), past) = (kept_and_red(&p, gain), past_srgb(&p));
-    // Twins: its light alone carried back, a quarter of the chroma leaves; turned 7° with it, a red turns pink; its table
-    // laid on the working primaries, a vivid colour prints past sRGB.
-    let (dulled, _) = kept_and_red(&Paper { reads: WORKING, ..p }, gain);
+    let (kept, red) = kept_and_red(&p, gain);
+    // Twins: its light alone carried from sRGB, a quarter of the chroma leaves; turned 7° with it, a red turns pink.
+    let (dulled, _) = kept_and_red(&Paper { primaries: SRGB_TO_2020, ..p }, gain);
     let turned = [[0.617_958, 0.392_286, -0.010_244], [0.062_787, 0.897_7, 0.039_512], [0.077_076, 0.005_969, 0.916_955]];
-    let (_, pink) = kept_and_red(&Paper { reads: WORKING, primaries: turned, ..p }, gain);
-    let wide = past_srgb(&Paper { reads: WORKING, primaries: WORKING, ..p });
-    println!("the Frontier keeps {kept:.2} of the inversion's chroma, a red turned {red:+.1}°, {past:.4} past sRGB");
-    println!("twins: half carried {dulled:.2}, turned {pink:+.1}°, on the working primaries {wide:.2} past sRGB");
-    assert!(red.abs() < 8.0 && past < 1e-3, "{kept} {red} {past}");
-    assert!(dulled < 0.8 * kept && pink < -4.0 && wide > 0.1, "{dulled} {pink} {wide}");
+    let (_, pink) = kept_and_red(&Paper { primaries: turned, ..p }, gain);
+    println!("the Frontier keeps {kept:.2} of the inversion's chroma, a red turned {red:+.1}°; half carried {dulled:.2}, turned {pink:+.1}°");
+    assert!(red.abs() < 8.0, "{kept} {red}");
+    assert!(dulled < 0.8 * kept && pink < -4.0, "{dulled} {pink}");
 }
 
 #[test]

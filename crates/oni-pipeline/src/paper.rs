@@ -14,8 +14,9 @@ mod lighting;
 mod printing;
 pub use printing::*;
 
-/// A paper's look as its file holds it, every field named by the stocks' README; a file that names no `reads` has its
-/// curves read the working space.
+/// A paper's look as its file holds it: the window's share its curves span, each layer's dye amount at each node, the
+/// dyes' crosstalk and D-min, the light's primaries, the log exposure the window spans, and the enlarger's filtration
+/// the bake laid where an enlarger printed it.
 #[derive(Deserialize)]
 struct Look {
     axis: [f32; 2],
@@ -23,16 +24,9 @@ struct Look {
     crosstalk: [V3; 3],
     floor: V3,
     primaries: [V3; 3],
-    #[serde(default = "working")]
-    reads: [V3; 3],
     latitude: f32,
     #[serde(default)]
     filtration: Option<V3>,
-}
-
-/// The curves of a file that names no space read the working one.
-fn working() -> [V3; 3] {
-    [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
 }
 
 /// A paper as the stage reads it.
@@ -43,8 +37,6 @@ pub struct Sheet {
     pub floor: V3,
     pub crosstalk: [V3; 3],
     pub primaries: [V3; 3],
-    /// The window's light from the working space to the space the curves read.
-    pub reads: [V3; 3],
     pub latitude: f32,
     /// The enlarger's filtration in CC, what the paper's block shows; none on a machine's print.
     pub filtration: Option<V3>,
@@ -56,7 +48,7 @@ fn parse(json: &[u8]) -> Result<Sheet, String> {
     if l.curves.len() != PAPER_CURVE_NODES {
         return Err(format!("a paper's look holds {} nodes, not {PAPER_CURVE_NODES}", l.curves.len()));
     }
-    let numbers = l.axis.iter().chain(l.curves.iter().flatten()).chain(l.crosstalk.iter().flatten()).chain(&l.floor).chain(l.primaries.iter().chain(&l.reads).flatten());
+    let numbers = l.axis.iter().chain(l.curves.iter().flatten()).chain(l.crosstalk.iter().flatten()).chain(&l.floor).chain(l.primaries.iter().flatten());
     if !numbers.chain([&l.latitude]).all(|v| v.is_finite()) || l.filtration.is_some_and(|f| !f.iter().all(|v| v.is_finite())) {
         return Err("a paper's look holding a number that is not finite".into());
     }
@@ -70,7 +62,6 @@ fn parse(json: &[u8]) -> Result<Sheet, String> {
         floor: l.floor,
         crosstalk: l.crosstalk,
         primaries: l.primaries,
-        reads: l.reads,
         latitude: l.latitude,
         filtration: l.filtration,
     })
