@@ -16,11 +16,11 @@ const HEAD: u64 = 512;
 
 /// Bumped whenever a film the app lays on a digital photo develops the same settings into other pixels, so a picture
 /// drawn before is told apart.
-pub const FILMED: u32 = 6;
+pub const FILMED: u32 = 7;
 
 /// Bumped whenever a scanned colour negative of the same settings prints into other pixels, its rests and its colour laws
 /// moving with the app, so a picture drawn before is told apart.
-pub const COLOURED: u32 = 2;
+pub const COLOURED: u32 = 3;
 
 /// The generation of the pixels `mode` develops the same settings into; none where no build ever moved them.
 pub fn generation(mode: ConversionMode) -> Option<u32> {

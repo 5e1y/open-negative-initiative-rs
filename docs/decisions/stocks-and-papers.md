@@ -22,10 +22,13 @@ Read before touching a file of `crates/oni-settings/stocks`, a paper, the finish
   drawn and the spectra when a film is baked; the stock files are read once a launch, on every core.
 - **The Frontier is a paper** (owner's calls, 2026-11-22 to 29): the Fujifilm Frontier SP-3000 prints in the paper list, its look baked from
   its measured table (`frontier.cube`): its greys on Crystal Archive DP II's tone curve, a tenth softer at the grey, between its own black
-  and white, its hues turned back by the constant −7° its table measures, a 3 × 3 folded into its primaries that keeps every grey, and a
-  crosstalk fitted on the 1,440 nodes its measurements constrain, nothing extrapolated past them
-  (`docs/research/frontier/frontier-paper.md`); its middle tones lifted as every paper's. A photo of ONI 1.6 migrates onto the 2.0 chain,
-  its Lighting as the chain reads it, and prints on its face's 1.6 paper (owner's call, 2026-12-01): ONI 1.6 for Pro, ONI 1.6 Scanner and
+  and white, and a crosstalk fitted on the 1,440 nodes its measurements constrain, nothing extrapolated past them
+  (`docs/research/frontier/frontier-paper.md`); its middle tones lifted as every paper's. **Its table takes sRGB colours and prints sRGB
+  ones, so it is carried to the working space on both sides** (owner's call, 2027-01-01): the look's `reads` carries the window's shares
+  into sRGB before the curves, its `primaries` the print's light back after. Carried back alone, as it was, it dulled every photo by about
+  a quarter; the constant −7° turn laid with it (#4415) turned reds pink and is cancelled (owner's call, 2027-01-01). Measured on nine
+  scans of the owner's, fourteen public negatives (Canon, Nikon, Fujifilm and Sony RAWs, one flatbed TIFF) and eight digital photos, its
+  mean chroma stays under ONI Default's on each group. A photo of ONI 1.6 migrates onto the 2.0 chain, its Lighting as the chain reads it, and prints on its face's 1.6 paper (owner's call, 2026-12-01): ONI 1.6 for Pro, ONI 1.6 Scanner and
   ONI 1.6 Frontier for the Scanner face's machines, Tone papers baked by `scripts/oni-16-papers.py` on pairs of 1.6.0's renders and ONI
   Flat's; the Scanner keys lie in the gains (`migrate::sixteen`), the Frontier's rest D+0.5 M+2 Y−2 in its paper.
 - **A paper is its curves** (owner's calls, 2026-11-23 to 29): a paper is a look at the chain's end, three curves from the window's share to

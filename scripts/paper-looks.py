@@ -8,7 +8,7 @@ that prints a grey neutral along the window; its look's crosstalk is the broad-b
 through its dyes' spectra under D50 read by the 1931 observer, the curves unmixed through it so a grey keeps the sheet's
 densities. The Frontier SP-3000: its measured table's neutral line from its black to its
 white, a crosstalk fitted on the 1,440 nodes its measurements constrain, then its greys on Crystal Archive DP II's tone
-curve between those ends and its hues turned back by the constant turn its table measures.
+curve between those ends; its shares read in sRGB, its table's space, and its light carried back.
 
 Every such paper then lifts its middle tones as ONI Default does (owner's call): its curves read at a share whose odds a
 gain raises, black and white held, the gain the one that prints a scene grey where Exposure at +1.5 stops lays it on the
@@ -314,21 +314,6 @@ def toned(black, white, look):
     return np.minimum.accumulate(-np.log10(np.maximum(low + shown * (high - low), 1e-6)))
 
 
-# The turn of the Frontier's hues about the grey its table measures, every lightness alike (about a third of its hue's
-# error against the pure inversion): taken back by a 3 x 3 on its light, rows summing to 1 so a grey stays, in its primaries.
-HUE_TURN = -7.0
-
-
-def turned_hues(light):
-    """The 3 x 3 on a print's linear Rec. 2020 `light`, rows summing to 1, that best turns its Oklab hues by HUE_TURN."""
-    lab = oklab(light)
-    c, h = np.hypot(lab[:, 1], lab[:, 2]), np.arctan2(lab[:, 2], lab[:, 1]) + np.radians(HUE_TURN)
-    want = np.stack([lab[:, 0], c * np.cos(h), c * np.sin(h)], -1)
-    matrix = lambda p: np.eye(3) + np.array([[p[0], p[1], -p[0] - p[1]], [p[2], p[3], -p[2] - p[3]], [p[4], p[5], -p[4] - p[5]]])
-    p = fitted(lambda p: (oklab(light @ matrix(p).T) - want).ravel() * 100, np.zeros(6), 40)
-    return matrix(p)
-
-
 def frontier_look(tone):
     table = Table()
     # Its neutral line between 0.15 D, under which it prints black, and its reach; held outside.
@@ -378,11 +363,10 @@ def frontier_look(tone):
     p = fitted(residual, np.eye(3).ravel(), 80)
     mix = p.reshape(3, 3) / p.reshape(3, 3)[1, 1]
     grey = tone
-    primaries = turned_hues(look_light(printed(mix, s_nodes)[1], mix, np.zeros(3), to_2020)(s_nodes)) @ to_2020
-    table_light = lambda s: decoded(table.code(densities(s).reshape(-1, 3))).reshape(np.shape(s)) @ to_2020.T
+    # The table takes sRGB colours and prints sRGB ones, so the window's shares are carried into sRGB before its curves and
+    # its light back after: carried back alone, a scan lost a quarter of its chroma.
+    reads = np.linalg.inv(to_2020)
     light = look_light(printed(mix, s_nodes)[1], mix, np.zeros(3), primaries)
-    k = compression_rest(ring_chromas(light), ring_chromas(table_light))
-    print(f"Frontier: its compression rest {k:.3f}")
     got, curves = printed(mix, s_nodes)
     errors = np.linalg.norm(oklab(got) - want, axis=1) * 100
     figures = {"nodes": int(len(nodes)), "median": round(float(np.median(errors)), 3), "p90": round(float(np.percentile(errors, 90)), 3), "max": round(float(errors.max()), 3)}
@@ -393,8 +377,9 @@ def frontier_look(tone):
         "crosstalk": mix.tolist(),
         "floor": [0.0, 0.0, 0.0],
         "primaries": [[round(float(v), 7) for v in row] for row in primaries],
+        "reads": [[round(float(v), 7) for v in row] for row in reads],
         "latitude": round(white, 7),
-        "rests": rests(light, k),
+        "rests": rests(light, 0.0),
     }
     look["provenance"] = {
         "table": "crates/oni-pipeline/resources/scanner/frontier.cube",

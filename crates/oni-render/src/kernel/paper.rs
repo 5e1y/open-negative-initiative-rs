@@ -1,8 +1,7 @@
-//! The paper, a look at the chain's end: each layer's dye amount read off its curve at its channel's window share, the
-//! dyes' Status A crosstalk over the D-min, each density's light on its own channel through the paper's primaries, then
-//! its ends: the frame's pick on pure black and the paper's white on pure white. Every curve is baked in the paper's file
-//! (`scripts/paper-looks.py`); Lighting and the colour tools act on the negative before it (`negative`).
+//! The paper, a look at the chain's end: the window's shares read in its curves' space, its dyes, their light, its ends.
+//! Every number is baked in the paper's file (`scripts/paper-looks.py`); Lighting acts on the negative before it.
 
+use super::inversion::decoded;
 use super::*;
 
 /// The nodes of each layer's curve, on a uniform axis of the window's share.
@@ -10,10 +9,16 @@ pub const PAPER_CURVE_NODES: usize = 256;
 
 const LOG2_10: f32 = std::f32::consts::LOG2_10;
 
+/// The shares read in the working space itself.
+const IDENTITY: [V3; 3] = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+
 /// The window's shares printed on a paper: its curves, its dyes and their crosstalk, the light's primaries and the
 /// print's ends.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Paper {
+    /// The window's light from the working space to the space the curves read, a row a channel; the identity on a paper
+    /// whose curves read the working space itself.
+    pub reads: [V3; 3],
     /// Each layer's dye amount over the paper's D-min along the window's share from `curve_low` by `curve_step`, held at
     /// either end.
     pub curves: [V3; PAPER_CURVE_NODES],
@@ -33,12 +38,16 @@ pub struct Paper {
 }
 
 impl Paper {
-    /// The uniform: the axis, the primaries, the print's ends, the dyes, then the curves.
+    /// The uniform: the axis and the black and white flag, whether the shares change space and the matrix that changes
+    /// them, the primaries, the print's ends, the dyes, then the curves.
     pub fn rows(&self) -> Vec<V4> {
         let flag = |on: bool| if on { 1.0 } else { 0.0 };
         let m = &self.primaries;
         let mut rows = vec![
-            [self.curve_low, self.curve_step, flag(self.luma), 0.0],
+            [self.curve_low, self.curve_step, flag(self.luma), flag(self.reads != IDENTITY)],
+            v3(self.reads[0], 0.0),
+            v3(self.reads[1], 0.0),
+            v3(self.reads[2], 0.0),
             v3(m[0], 0.0),
             v3(m[1], 0.0),
             v3(m[2], 0.0),
@@ -53,7 +62,16 @@ impl Paper {
         rows
     }
 
-    /// Each layer's dye amount over the D-min at the window's `shares`.
+    /// The window's `shares` in the space the curves read: their light carried there, then back to a share; a grey stays.
+    pub fn read(&self, shares: V3) -> V3 {
+        if self.reads == IDENTITY {
+            return shares;
+        }
+        let light = map(shares, |_, s| decoded(s));
+        map(shares, |c, _| coded(dot(self.reads[c], light)))
+    }
+
+    /// Each layer's dye amount over the D-min at `shares` as its curves read them.
     pub fn amounts(&self, shares: V3) -> V3 {
         map(shares, |c, t| {
             let f = clamp((t - self.curve_low) / self.curve_step, 0.0, (PAPER_CURVE_NODES - 1) as f32);
@@ -76,7 +94,7 @@ impl Paper {
 
     /// The print of the window's `shares`, a black and white print on its luma; before its ends.
     pub fn printed(&self, shares: V3) -> V3 {
-        let light = self.viewed(self.dyed(self.amounts(shares)));
+        let light = self.viewed(self.dyed(self.amounts(self.read(shares))));
         if self.luma { [dot(light, LUMA); 3] } else { light }
     }
 
@@ -93,6 +111,11 @@ impl Paper {
     pub fn shown(&self, shares: V3) -> V3 {
         self.ended(self.printed(shares))
     }
+}
+
+/// The share whose light is `light`: `decoded` undone, its straight foot carried on under none.
+fn coded(light: f32) -> f32 {
+    if light <= 0.0031308 { light * 12.92 } else { 1.055 * light.powf(1.0 / 2.4) - 0.055 }
 }
 
 /// The light a print holding `density` of each pure dye reflects, in linear Rec. 2020.

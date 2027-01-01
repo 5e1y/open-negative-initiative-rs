@@ -3,8 +3,6 @@ use super::*;
 static CURVES: std::sync::LazyLock<[V3; PAPER_CURVE_NODES]> =
     std::sync::LazyLock::new(|| std::array::from_fn(|i| { let d = 0.01 * i as f32; [d, 2.0 * d, 3.0 * d] }));
 
-const IDENTITY: [V3; 3] = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
-
 /// A linear curve on each layer over the window's share, its pick and white apart, pure dyes on no D-min.
 fn narrow() -> Paper {
     Paper {
@@ -14,6 +12,7 @@ fn narrow() -> Paper {
         floor: [0.0; 3],
         crosstalk: IDENTITY,
         primaries: IDENTITY,
+        reads: IDENTITY,
         pick: [0.01, 0.02, 0.03],
         white: [0.8, 0.85, 0.9],
         luma: false,
@@ -96,4 +95,21 @@ fn each_channel_reads_its_own_dye_and_the_others_crosstalk_over_the_d_min() {
         assert_eq!(pure.dyed(pure.amounts(shares)), pure.amounts(shares), "{shares:?}");
         assert_eq!(pure.printed(shares), viewed(pure.amounts(shares)));
     }
+}
+
+#[test]
+fn the_shares_are_read_in_the_space_the_curves_were_measured_in() {
+    let reads = [[1.66, -0.59, -0.07], [-0.12, 1.13, -0.01], [-0.02, -0.1, 1.12]];
+    let k = Paper { reads, ..narrow() };
+    for u in [0.0, 0.03, 0.4, 1.0, 1.3] {
+        assert!(k.read([u; 3]).iter().all(|v| (v - u).abs() < 2e-6), "a grey stays: {u} {:?}", k.read([u; 3]));
+    }
+    let (shares, light) = ([0.7, 0.3, 0.02], |v: V3| map(v, |_, s| decoded(s)));
+    let (got, from) = (light(k.read(shares)), light(shares));
+    assert!((0..3).all(|c| (got[c] - dot(reads[c], from)).abs() < 1e-6), "the light carried: {got:?}");
+    assert!(k.read([0.0, 0.9, 0.0])[0] < 0.0, "a colour out of that space goes on under none");
+    assert_eq!(k.printed(shares), k.viewed(k.dyed(k.amounts(k.read(shares)))));
+    // Twins: the identity reads the shares as they are, and the matrix laid on the shares' codes is another colour.
+    assert_eq!(narrow().read(shares), shares);
+    assert!((dot(reads[0], shares) - k.read(shares)[0]).abs() > 0.05);
 }
