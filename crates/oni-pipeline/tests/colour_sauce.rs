@@ -1,5 +1,5 @@
-//! Hue bands and Colour sauce on the window's shares: none at rest on any photo, a hand's kept on any paper; the GPU its
-//! reference. Each verdict has a twin.
+//! Hue bands and Colour sauce on the window's shares: whole at rest on every paper but ONI Default, none off a paper, a hand's kept;
+//! the GPU its reference. Each verdict has a twin.
 
 mod common;
 #[path = "paper/frames.rs"]
@@ -15,17 +15,23 @@ use oni_settings::{ConversionMode, PaperStock, PipelineSettings, VirtualStock};
 /// `s` with both colour laws at `amount`.
 fn coloured(s: PipelineSettings, amount: f32) -> PipelineSettings {
     let mut s = s;
-    (s.print.colour_sauce, s.print.hue_bands) = (amount, amount);
+    (s.print.colour_sauce, s.print.hue_bands) = (Some(amount), Some(amount));
     s
 }
 
 #[test]
-fn both_rest_on_none_on_every_photo_and_paper_and_a_hand_s_stay_whatever_paper_is_picked() {
+fn both_rest_whole_on_every_paper_but_oni_default_and_a_hand_s_stay_whatever_paper_is_picked() {
     let laid = |s: &PipelineSettings| conversion::stage47(s).colour_sauce;
     for mode in ConversionMode::ALL {
         let s = PipelineSettings::rest(mode, true);
         for paper in PaperStock::all().into_iter().map(Some).chain([None]) {
-            assert_eq!(laid(&s.on_paper(paper)), ColourSauce::NONE, "{mode:?} {paper:?}");
+            let colour = matches!(mode, ConversionMode::Digital | ConversionMode::Negative);
+            let own = if colour && paper.is_some_and(|p| p != PaperStock::ONI_DEFAULT) { ColourSauce { amount: 1.0, bands: 1.0 } } else { ColourSauce::NONE };
+            assert_eq!(laid(&s.on_paper(paper)), own, "{mode:?} {paper:?}");
+            // Stored at its rest by a reset, a law follows the next paper.
+            let next = Some(PaperStock::ONI_DEFAULT).filter(|d| paper != Some(*d));
+            let reset = coloured(s.on_paper(paper), own.amount);
+            assert_eq!(laid(&reset.on_paper(next)), ColourSauce::NONE, "{mode:?} {paper:?}");
         }
     }
     for film in ["kodak-portra-400", "digital", "neutral"] {

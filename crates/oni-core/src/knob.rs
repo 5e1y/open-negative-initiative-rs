@@ -223,8 +223,8 @@ impl Knob {
             Knob::Level(c, h) => handle(levels(s, c), h),
             Knob::Stretch(c) => stretch(s, c),
             Knob::Exposure => p.exposure,
-            Knob::ColourSauce => p.colour_sauce,
-            Knob::HueBands => p.hue_bands,
+            Knob::ColourSauce => s.colour_sauce(),
+            Knob::HueBands => s.hue_bands(),
             Knob::HyperTone => p.hyper_tone,
             Knob::Shoulder => p.shoulder,
             Knob::ColourCompression => s.colour_compression(),
@@ -292,8 +292,8 @@ impl Knob {
                 }
             }
             Knob::Exposure => out.print.exposure = v,
-            Knob::ColourSauce => out.print.colour_sauce = v,
-            Knob::HueBands => out.print.hue_bands = v,
+            Knob::ColourSauce => out.print.colour_sauce = Some(v),
+            Knob::HueBands => out.print.hue_bands = Some(v),
             Knob::HyperTone => out.print.hyper_tone = v,
             Knob::Shoulder => out.print.shoulder = v,
             Knob::ColourCompression => out.print.colour_compression = Some(v),

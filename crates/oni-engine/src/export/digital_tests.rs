@@ -46,8 +46,8 @@ fn lab_tiff(name: &str) -> (std::path::PathBuf, std::path::PathBuf) {
 fn opened(file: &Path, stock: VirtualStock) -> PipelineSettings {
     let rest = PipelineSettings::rest(ConversionMode::Digital, oni_decode::decodes_via_mosaic(file));
     let mut s = PipelineSettings { print_paper: None, ..rest }.picking(stock);
-    // The lifted blacks, which a digital photo rests on, are a look over what the file holds.
-    s.print.black_lift = 0.0;
+    // Colour sauce, Hue bands and the lifted blacks, which a digital photo rests on, are a look over what the file holds.
+    (s.print.colour_sauce, s.print.hue_bands, s.print.black_lift) = (Some(0.0), Some(0.0), 0.0);
     s
 }
 

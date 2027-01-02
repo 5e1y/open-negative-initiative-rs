@@ -53,7 +53,7 @@ pub fn printing(s: &PipelineSettings) -> Option<crate::paper::Printing> {
 /// under both sauces and finished; for a measure upstream of the print, as it is.
 fn on_paper(s: &PipelineSettings, k: Stage47) -> (Stage47, Option<crate::paper::Printing>) {
     // A black and white picture's three shares are one silver, which holds no colour.
-    let colour_sauce = if s.is_monochrome() { ColourSauce::NONE } else { ColourSauce { amount: s.print.colour_sauce, bands: s.print.hue_bands } };
+    let colour_sauce = if s.is_monochrome() { ColourSauce::NONE } else { ColourSauce { amount: s.colour_sauce(), bands: s.hue_bands() } };
     let shoulder = Shoulder { amount: s.print.shoulder };
     match crate::paper::printing(s, &k) {
         Some(p) => (Stage47 { shown: Shown::Paper(p.paper), colour_sauce, shoulder, finish: crate::paper::finish(s), ..k }, Some(p)),
