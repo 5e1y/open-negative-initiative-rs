@@ -203,7 +203,12 @@ def look_light(curves, mix, floor, primaries):
     return lambda s: (10.0 ** -(floor + np.stack([np.interp(s[..., c], SHARES, curves[:, c]) for c in range(3)], -1) @ mix.T)) @ primaries.T
 
 
-def sheet_look(data, dyes):
+# What a paper keeps of its dyes' side reads, 1 when unnamed: a camera's broad channels already mix a negative's layers,
+# which a paper reads apart, so the whole spill would dull a scan twice. Judged by eye on real scans.
+SIDE_READS = {"fujifilm-crystal-archive-digital-dpii": 0.73, "fujifilm-crystal-archive-digital-pearl": 0.73}
+
+
+def sheet_look(data, dyes, kept=1.0):
     sheet = Sheet(data)
     offsets, black, latitude = sheet.placed()
     log = black + offsets - latitude * SHARES[:, None]
@@ -216,6 +221,10 @@ def sheet_look(data, dyes):
     curves = np.minimum.accumulate(grey @ np.linalg.inv(mix).T, axis=0)
     light = look_light(curves, mix, sheet.floor, np.eye(3))
     k = compression_rest(ring_chromas(light), ring_chromas(spectral))
+    # Cleaner dyes under the same greys; the compression stays the whole band's, or it would take their colour back.
+    mix = np.eye(3) + kept * (mix - np.eye(3))
+    curves = np.minimum.accumulate(grey @ np.linalg.inv(mix).T, axis=0)
+    light = look_light(curves, mix, sheet.floor, np.eye(3))
     print(f"  broad band against the dyes' spectral print: {figures}; its compression rest {k:.3f}")
     return {
         "axis": [LOW, HIGH],
@@ -433,7 +442,7 @@ def datasheets(dataset):
 
 def main():
     sheets = datasheets(sys.argv[1])
-    sheet_of = lambda paper: sheet_look(paper["profile"]["data"], sheets.paper_dyes(sheets.STOCK[paper["profile"]["provenance"]["dataset_id"]])[0])
+    sheet_of = lambda paper: sheet_look(paper["profile"]["data"], sheets.paper_dyes(sheets.STOCK[paper["profile"]["provenance"]["dataset_id"]])[0], SIDE_READS.get(paper["key"], 1.0))
     print(f"{TONE}, the Frontier's tone, unlifted:")
     tone = sheet_of(json.loads((STOCKS / f"{TONE}.json").read_text()))
     for path in sorted(p for p in STOCKS.glob("*.json") if not p.name.startswith(".")):

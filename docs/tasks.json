@@ -1455,5 +1455,17 @@
     "title": "The phone's editor tidied: new Highlights and Shadows, one Auto, twelve settings on a scan",
     "status": "done",
     "detail": "Owner's ask (2027-01-01, on a trial page of nine real scans). Highlights and Shadows are one gain on the three shares, read on Hyper-Tone's blurred map in its own pass, so white itself comes down and no colour turns; Auto White Point lays Highlights alone, the lower of two aims, and no Exposure. Format 114 gives back the White point and the Exposure the former mode laid and has the lights read again. On the phone the two points stay on black and white alone; White lift, the vignette's reach, Chrome and each channel's gain and stretch leave the row unless the photo carries one off its rest; the vignette's shape is a key beside its slider; the mirror is the crop's, laid in its one step (Framed.mirrored). Hyper-Tone stands beside Contrast, Secret Sauce after Paper. Engine against page: 1/255 on 99 % of the pixels for Highlights on most scans, the same Auto on all nine. The studio is not compiled."
+  },
+  {
+    "id": 6514,
+    "type": "change",
+    "title": "Crystal Archive DP II and Pearl print through cleaner dyes",
+    "status": "done",
+    "detail": "Their broad-band crosstalk keeps 0.73 of its side reads (SIDE_READS in scripts/paper-looks.py), greys, ends and compression rest unmoved: a camera already mixes a negative's layers, so the whole spill dulled a scan twice. Owner's call, 2027-01-02, the middle column of a board on real scans with Colour sauce and Hue bands whole. COLOURED 5 and FILMED 9 draw the pictures again. The Kodak papers wait for their own board.",
+    "files": [
+      "scripts/paper-looks.py",
+      "crates/oni-settings/stocks/fujifilm-crystal-archive-digital-dpii.json",
+      "crates/oni-settings/stocks/fujifilm-crystal-archive-digital-pearl.json"
+    ]
   }
 ]
