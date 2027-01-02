@@ -36,8 +36,13 @@ Read before touching a file of `crates/oni-settings/stocks`, a paper, the finish
   nothing solved in the app. Each layer develops its dye on its own curve (contrast, shape, the layers' drift, D-min and Dmax), each channel
   reads the dyes through a broad-band crosstalk: the 3 × 3 that best stands for the print through its sheet's dye spectra under a D50
   viewing light, read by the 1931 observer, its curves unmixed through it so a grey keeps the sheet's Status A densities; each density
-  absorbs its own Rec. 2020 channel alone. The broad band prints as fitted, its strength fixed (`scripts/paper-looks.py` reads the dye
-  spectra in the emulsion dataset; no spectrum ships). Every data sheet and the Frontier lift their middle tones as ONI Default does
+  absorbs its own Rec. 2020 channel alone. The broad band prints as fitted (`scripts/paper-looks.py` reads the dye
+  spectra in the emulsion dataset; no spectrum ships), but on Crystal Archive DP II and Pearl, which keep 0.73 of its side reads
+  (`SIDE_READS`; owner's call, 2027-01-02, on real scans with Colour sauce and Hue bands whole). A camera's broad channels already mix a
+  negative's layers, which a paper reads apart (`docs/research/dye-spill.md`), so the whole spill dulled a scan twice: at even tones they
+  printed 0.67 of ONI Default's chroma, now 0.74, greys and ends unmoved. **The cure lies in the paper, never before it** (owner's call,
+  2027-01-01): what enters a paper is taken as right, whatever the scanner or the camera. Their colour compression's rest stays the whole
+  band's, or it would take that colour back. Every data sheet and the Frontier lift their middle tones as ONI Default does
   (owner's call, 2026-11-29): the bake reads their curves at a share whose odds a gain raises, black and white held, the gain solved so a
   scene grey prints where Exposure at +1.5 stops lays it on the pure inversion (0.432 of light), 0.88 to 1.33 stops, kept as the look's
   `lift`; their colour, crosstalk and ends stay their own.

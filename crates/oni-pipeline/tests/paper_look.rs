@@ -56,6 +56,8 @@ fn a_data_sheets_broad_band_prints_its_greys_as_status_a_and_flattens_its_satura
         let mean = kept.iter().sum::<f64>() / kept.len() as f64;
         println!("{}: a grey within {grey:.1e} of Status A's; saturated colours keep {mean:.3} of their Status A chroma ({kept:.3?})", p.name());
         assert!(grey < 1e-4 && mean < 0.97, "{p:?}: {grey} {mean}");
+        // Crystal Archive's dyes are eased, as a scan reaches it with its layers already mixed: it dulls less than the others.
+        assert_eq!(p.key().starts_with("fujifilm-crystal-archive"), mean > 0.9, "{p:?}: {mean}");
         // Twin: the Status A crosstalk read as the look keeps every colour's chroma.
         let same = SATURATED.iter().map(|s| chroma(a.shown(*s)) / chroma(through_status_a(&a, p).shown(*s))).fold(0.0f64, |m, v| m.max((v - 1.0).abs()));
         assert!(same < 1e-3 && k.crosstalk != a.crosstalk, "{p:?}: {same}");

@@ -1462,5 +1462,17 @@
     "title": "Every paper but ONI Default lays Colour sauce and Hue bands whole",
     "status": "done",
     "detail": "Owner's ask, 2027-01-02: both lie whole on every paper, being what makes its look; ONI Default and ONI Flat keep them at none, staying faithful to the negative. A paper's file holds its own rest for both (rests.sauce), a photo storing neither follows it, a hand's value stays. Format 115, FILMED 9, COLOURED 5."
+  },
+  {
+    "id": 6514,
+    "type": "change",
+    "title": "Crystal Archive DP II and Pearl print through cleaner dyes",
+    "status": "done",
+    "detail": "Their broad-band crosstalk keeps 0.73 of its side reads (SIDE_READS in scripts/paper-looks.py), greys, ends and compression rest unmoved: a camera already mixes a negative's layers, so the whole spill dulled a scan twice. Owner's call, 2027-01-02, the middle column of a board on real scans with Colour sauce and Hue bands whole. COLOURED 5 and FILMED 9 draw the pictures again. The Kodak papers wait for their own board.",
+    "files": [
+      "scripts/paper-looks.py",
+      "crates/oni-settings/stocks/fujifilm-crystal-archive-digital-dpii.json",
+      "crates/oni-settings/stocks/fujifilm-crystal-archive-digital-pearl.json"
+    ]
   }
 ]
