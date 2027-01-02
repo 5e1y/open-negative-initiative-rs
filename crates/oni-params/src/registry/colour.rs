@@ -162,8 +162,12 @@ fn colour() -> Vec<Param> {
         filter("colour.magenta", oni_i18n::marked("M"), Channel::Green),
         filter("colour.yellow", oni_i18n::marked("Y"), Channel::Blue),
         slider("colour.saturation", "Saturation", COLOUR, Stage::Negative, density, Slider::on(Knob::Density, color_density::RANGE, Readout::SignedPercent)).shown(coloured),
-        slider("colour.sauce", oni_i18n::marked("Colour sauce"), COLOUR, Stage::Shoulder, sauce, Slider::on(Knob::ColourSauce, Print::COLOUR_SAUCE_RANGE, Readout::Percent)).shown(coloured),
-        slider("colour.bands", oni_i18n::marked("Hue bands"), COLOUR, Stage::Shoulder, bands, Slider::on(Knob::HueBands, Print::HUE_BANDS_RANGE, Readout::Percent)).shown(coloured),
+        slider("colour.sauce", oni_i18n::marked("Colour sauce"), COLOUR, Stage::Shoulder, sauce, Slider::on(Knob::ColourSauce, Print::COLOUR_SAUCE_RANGE, Readout::Percent))
+            .rest(Rest::Print)
+            .shown(coloured),
+        slider("colour.bands", oni_i18n::marked("Hue bands"), COLOUR, Stage::Shoulder, bands, Slider::on(Knob::HueBands, Print::HUE_BANDS_RANGE, Readout::Percent))
+            .rest(Rest::Print)
+            .shown(coloured),
     ]
 }
 

@@ -282,6 +282,7 @@ fn filmed() -> PipelineSettings {
     s.print_paper = Some(oni_settings::PaperStock::of("kodak-endura-premier"));
     (s.grain.amount, s.halation.amount) = (0.0, 0.0);
     (s.print.black_lift, s.print.white_lift) = s.paper().and_then(|p| p.rests()).unwrap().lifts();
+    (s.print.colour_sauce, s.print.hue_bands) = (Some(0.0), Some(0.0));
     s
 }
 

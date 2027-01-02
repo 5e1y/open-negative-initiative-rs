@@ -11,6 +11,7 @@ fn digital() -> PipelineSettings {
     s.print.set_filters([0.1, 0.0, -0.15]);
     s.levels.green.mid = 0.4;
     s.gains.stops[0] += 0.2;
+    (s.print.colour_sauce, s.print.hue_bands) = (Some(0.0), Some(0.0));
     s
 }
 

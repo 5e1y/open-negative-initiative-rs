@@ -219,6 +219,9 @@ pub const COLOUR_LAWS_OFF_VERSION: i64 = 113;
 /// The version Highlights came to move white itself and Auto White Point to lay it in place of the White point and Exposure:
 /// a build before it would read its reading as a White point.
 pub const LIGHTS_HELD_VERSION: i64 = 114;
+/// The version a paper came to lay Colour sauce and Hue bands of its own: an older photo storing none of them takes its
+/// paper's.
+pub const PAPER_SAUCE_VERSION: i64 = 115;
 
 /// `document` aged to this format's names and units; `mosaic` is `None` for a document of no file.
 pub(super) fn aged(document: Object, version: i64, mosaic: Option<bool>) -> Object {

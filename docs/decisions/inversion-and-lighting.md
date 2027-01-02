@@ -92,14 +92,16 @@ Read before touching what turns a scan into a picture: the inversion, Lighting, 
   weak layers at 0.1: red 0.47, yellow 0.73, green 0.40, cyan 0.62, blue 0.51, magenta 0.52. It comes in between the saturations 0.3 and
   0.7: greys, skins and grain keep their light. A law that darkened the vivid colours was refused by the owner; a dome on the saturation
   turned skins orange, or reds pink as the compression does; the dyes simulated whole tinted skins and hair.
-- **Colour sauce and Hue bands rest on none, on every photo and every paper** (owner's call, 2027-01-01, "qu'ils restent à zéro en
-  permanence"): a scan, a slide, a digital photo, one edited before included, and a paper picked moves neither. They lay whole at first
-  (2026-12-28 to 31): on ONI's tones, on the Frontier SP-3000, on every digital photo. Whole, Hue bands burns a skin under a lamp red,
-  speckled, and turns a bougainvillea from pink to red; on a data sheet's paper and ONI 1.6 Frontier, whose dyes hold their own plateau,
-  Colour sauce darkens a red twice. Format 113 holds both on none at rest; a value stored whole where it rested whole, as a block's reset
-  stored it, goes to none, any other a hand laid stays. `thumbnails::COLOURED` and `FILMED` go up with any change of these laws or rests, or
-  a photo's tile and its exported files would read as up to date. Colour compression is another setting, resting on its paper's own: a
-  data sheet's 0.24 to 0.28, none elsewhere; it shows only where a paper or a photo holds one.
+- **Colour sauce and Hue bands rest whole on every paper but ONI Default, whose print reads the negative as it is, and ONI Flat**
+  (owner's calls, 2027-01-02, after none everywhere the day before: they make a paper's look): a paper's file holds its own rest
+  (`rests.sauce`, none unless written), for a scan as for a digital photo, one edited before included; what a hand moved stays whatever
+  paper is picked. They lay whole at first (2026-12-28 to 31): on ONI's tones, on the Frontier SP-3000, on every digital photo. Whole, Hue
+  bands burns a skin under a lamp red, speckled, and turns a bougainvillea from pink to red; on a data sheet's paper and ONI 1.6 Frontier,
+  whose dyes hold their own plateau, Colour sauce darkens a red twice. Format 113 held both on none and 115 on the paper's own; a value
+  stored at the rest of its time, as a block's reset stored it, follows today's, any other a hand laid stays. `thumbnails::COLOURED` and
+  `FILMED` go up with any change of these laws or rests, or a photo's tile and its exported files would read as up to date. Colour
+  compression is another setting, resting on its paper's own: a data sheet's 0.24 to 0.28, none elsewhere; it shows only where a paper or a
+  photo holds one.
 - **A slide is read on a negative's chain, never projected** (owner's call, 2026-12-01): a scanned slide is read without inversion, each
   channel between its black, the densest its scan still resolves, and its white on the backlight at rest gains (no white is picked); the
   window's share is the sRGB code of its light, then the negatives' Lighting, read from the densest with its ends held, Tone, the finish and

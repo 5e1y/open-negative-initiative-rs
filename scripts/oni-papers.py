@@ -80,9 +80,11 @@ def look(curve, name):
     identity = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
     # The log exposure a share spans at the grey, sRGB's slope there.
     latitude = round(2.4 / (math.log(10) * GREY_SHARE), 6)
+    # Every paper but ONI Default lays Colour sauce and Hue bands.
+    sauce = {} if name == 'ONI Default' else {'sauce': 1.0}
     return {
         'axis': list(AXIS), 'curves': curves, 'crosstalk': identity, 'floor': [0.0, 0.0, 0.0], 'primaries': identity,
-        'latitude': latitude, 'rests': {'compression': 0.0, 'black': [0.0, 0.0, 0.0], 'white': [1.0, 1.0, 1.0]},
+        'latitude': latitude, 'rests': {'compression': 0.0, **sauce, 'black': [0.0, 0.0, 0.0], 'white': [1.0, 1.0, 1.0]},
         'provenance': {'baked': 'scripts/oni-papers.py', 'curve': name, 'handles': [list(h) for h in HANDLES], 'bend': BEND,
                        'grey': [round(GREY_SHARE, 6), round(LIFTED, 6)]},
     }

@@ -38,7 +38,7 @@ impl PaperStock {
         self.entry().map_or("", |e| e.brand)
     }
 
-    /// The finish its file's look rests on: its compression, its black and its white.
+    /// The finish its file's look rests on: its compression, its colour laws, its black and its white.
     pub fn rests(self) -> Option<Rests> {
         self.entry()?.rests
     }
@@ -54,6 +54,9 @@ impl PaperStock {
 #[derive(Debug, Clone, Copy, PartialEq, serde::Deserialize)]
 pub struct Rests {
     pub compression: f32,
+    /// Colour sauce and Hue bands on a colour print of it; none where its file names none, as ONI Default's.
+    #[serde(default)]
+    pub sauce: f32,
     pub black: [f32; 3],
     pub white: [f32; 3],
 }

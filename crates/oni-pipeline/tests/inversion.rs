@@ -13,9 +13,11 @@ use oni_settings::{ConversionMode, PaperStock, PipelineSettings, VirtualStock};
 
 const PAPER: PaperStock = PaperStock::of("kodak-endura-premier");
 
-/// A prepared colour negative on a camera scan: each channel's own gain and window, in density, no paper named.
+/// A prepared colour negative on a camera scan: each channel's own gain and window, in density, no paper named, neither
+/// Colour sauce nor Hue bands on it.
 fn prepared() -> PipelineSettings {
-    let mut s = PipelineSettings { print_paper: None, ..PipelineSettings::rest(ConversionMode::Negative, true) };
+    let print = oni_settings::tone::Print { colour_sauce: Some(0.0), hue_bands: Some(0.0), ..Default::default() };
+    let mut s = PipelineSettings { print_paper: None, print, ..PipelineSettings::rest(ConversionMode::Negative, true) };
     s.gains.stops = [-0.9, 0.0, 0.7];
     (s.levels.red, s.levels.green, s.levels.blue) = (Levels::with_ends(0.31, 1.62), Levels::with_ends(0.28, 1.71), Levels::with_ends(0.35, 1.48));
     s

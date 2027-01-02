@@ -195,8 +195,9 @@ def compression_rest(printed, target):
 
 
 def rests(light, k):
-    """The finish a paper rests on: its compression, and the light its print lays on the window's black and white."""
-    return {"compression": round(float(k), 4), "black": [round(float(v), 6) for v in light(np.zeros(3))], "white": [round(float(v), 6) for v in light(np.ones(3))]}
+    """The finish a paper rests on: its compression, Colour sauce and Hue bands whole, as every paper but ONI Default lays them,
+    and the light its print lays on the window's black and white."""
+    return {"compression": round(float(k), 4), "sauce": 1.0, "black": [round(float(v), 6) for v in light(np.zeros(3))], "white": [round(float(v), 6) for v in light(np.ones(3))]}
 
 
 def look_light(curves, mix, floor, primaries):
